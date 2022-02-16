@@ -3,8 +3,6 @@ package hu.blackbelt.judo.esm.fullstack.project.archetype;
 import com.github.jknack.handlebars.internal.lang3.StringUtils;
 import lombok.SneakyThrows;
 import lombok.extern.java.Log;
-import org.springframework.core.convert.TypeDescriptor;
-import org.springframework.expression.*;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
 
 import java.util.List;

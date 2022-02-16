@@ -1,6 +1,7 @@
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
-    <groupId>hu.blackbelt.judo.tatami</groupId>
+    <groupId>hu.blackbelt.judo.archetype</groupId>
     <artifactId>judo-esm-fullstack-project-archetype</artifactId>
     <version>${revision}</version>
     <packaging>bundle</packaging>
@@ -23,15 +24,8 @@
         <revision>1.0.0-SNAPSHOT</revision>
         <maven>3.8.3</maven>
 
-        <project-shortname>judo-tatami-esm-archetype</project-shortname>
-        <project-repositoryId>BlackBeltTechnology/judo-tatami-archetype</project-repositoryId>
-
-        <osgi-default-import>
-            org.osgi.framework;version="[1.8,2.0)",
-            !lombok,
-            org.slf4j;version="[1.6,2)",
-            javax.annotation;version="[1.0,2)"
-        </osgi-default-import>
+        <project-shortname>judo-esm-fullstack-project-archetype</project-shortname>
+        <project-repositoryId>BlackBeltTechnology/judo-esm-fullstack-project-archetype</project-repositoryId>
 
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <timestamp>${maven.build.timestamp}</timestamp>
@@ -42,32 +36,10 @@
         <maven.compiler.target>11</maven.compiler.target>
 
         <slf4j-version>1.6.6</slf4j-version>
-        <tycho-version>2.6.0</tycho-version>
-
-        <epsilon-runtime-version>1.4.0.20211025_234532_02f4b628_develop</epsilon-runtime-version>
-
-        <!-- Xtend / Xcore -->
-        <emf-version>2.21.0</emf-version>
-        <emf-common-version>2.18.0</emf-common-version>
-        <core-resources-version>3.12.0</core-resources-version>
-        <eclipse-text-version>3.5.101</eclipse-text-version>
-        <emf-codegen-version>2.19.0</emf-codegen-version>
-        <emf-codegen-ecore-version>2.21.0</emf-codegen-ecore-version>
-        <emf-ecore-xmi-version>2.16.0</emf-ecore-xmi-version>
-        <xtext-version>2.17.0</xtext-version>
-        <ecore-xtext-version>1.2.0</ecore-xtext-version>
-        <ecore-xcore-version>1.3.1</ecore-xcore-version>
-        <ecore-xcore-lib-version>1.3.0</ecore-xcore-lib-version>
-        <emf-mwe2-launch-version>2.10.0</emf-mwe2-launch-version>
-        <emf-mwe-utils-version>1.4.0</emf-mwe-utils-version>
-        <xpand-version>2.0.0</xpand-version>
-        <emf-mapping-ecore2xml>2.11.0</emf-mapping-ecore2xml>
-
         <log4j.configuration>log4j.properties</log4j.configuration>
 
-
-        <!-- Model versions -->
-        <judo-meta-esm-version>1.1.0.20211026_000714_0d3dbdac_develop</judo-meta-esm-version>
+        <epsilon-runtime-version>1.4.0.20211025_234532_02f4b628_develop</epsilon-runtime-version>
+        <judo-esm-archetype-version>1.0.0.20220216_223344_0d487349_feature_JNG_2877_AddApplicationArchetype</judo-esm-archetype-version>
         <judo-meta-esm-version>1.1.0.20211026_000714_0d3dbdac_develop</judo-meta-esm-version>
 
     </properties>
@@ -88,237 +60,36 @@
     </scm>
 
     <dependencies>
+
+        <dependency>
+            <groupId>hu.blackbelt.judo.meta</groupId>
+            <artifactId>hu.blackbelt.judo.meta.esm.model</artifactId>
+            <version>${judo-meta-esm-version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.github.jknack</groupId>
+            <artifactId>handlebars</artifactId>
+            <version>4.1.2</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-expression</artifactId>
+            <version>5.0.0.RELEASE</version>
+        </dependency>
+
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <version>1.18.22</version>
             <scope>provided</scope>
         </dependency>
-
-        <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-api</artifactId>
-            <scope>provided</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.osgi</groupId>
-            <artifactId>org.osgi.core</artifactId>
-            <version>6.0.0</version>
-            <scope>provided</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.osgi</groupId>
-            <artifactId>osgi.cmpn</artifactId>
-            <version>6.0.0</version>
-            <scope>provided</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.osgi</groupId>
-            <artifactId>org.osgi.annotation</artifactId>
-            <version>6.0.0</version>
-            <scope>provided</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>com.github.jknack</groupId>
-            <artifactId>handlebars</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>org.springframework</groupId>
-            <artifactId>spring-expression</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>com.google.guava</groupId>
-            <artifactId>guava</artifactId>
-            <version>27.1-jre</version>
-        </dependency>
-        <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter</artifactId>
-            <version>5.5.1</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.hamcrest</groupId>
-            <artifactId>hamcrest</artifactId>
-            <version>2.1</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.mockito</groupId>
-            <artifactId>mockito-core</artifactId>
-            <version>3.0.0</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-log4j12</artifactId>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.hamcrest</groupId>
-            <artifactId>hamcrest-library</artifactId>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>com.jcabi</groupId>
-            <artifactId>jcabi-log</artifactId>
-            <version>0.18</version>
-            <scope>test</scope>
-        </dependency>
     </dependencies>
 
-    <dependencyManagement>
-        <dependencies>
-            <dependency>
-                <groupId>org.slf4j</groupId>
-                <artifactId>slf4j-api</artifactId>
-                <version>${slf4j-version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.slf4j</groupId>
-                <artifactId>slf4j-ext</artifactId>
-                <version>${slf4j-version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.slf4j</groupId>
-                <artifactId>slf4j-simple</artifactId>
-                <version>${slf4j-version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.slf4j</groupId>
-                <artifactId>slf4j-log4j12</artifactId>
-                <version>${slf4j-version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.slf4j</groupId>
-                <artifactId>jul-to-slf4j</artifactId>
-                <version>${slf4j-version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.slf4j</groupId>
-                <artifactId>jcl-over-slf4j</artifactId>
-                <version>${slf4j-version}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>org.eclipse.emf</groupId>
-                <artifactId>org.eclipse.emf.ecore</artifactId>
-                <version>${emf-version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.eclipse.emf</groupId>
-                <artifactId>org.eclipse.emf.common</artifactId>
-                <version>${emf-common-version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.eclipse.emf</groupId>
-                <artifactId>org.eclipse.emf.ecore.xmi</artifactId>
-                <version>${emf-ecore-xmi-version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.eclipse.jdt</groupId>
-                <artifactId>org.eclipse.jdt.core</artifactId>
-                <version>3.13.102</version>
-            </dependency>
-
-            <dependency>
-                <groupId>hu.blackbelt.judo.meta</groupId>
-                <artifactId>hu.blackbelt.judo.meta.esm.model</artifactId>
-                <version>${judo-meta-esm-version}</version>
-            </dependency>
-            <dependency>
-                <groupId>hu.blackbelt.judo.meta</groupId>
-                <artifactId>hu.blackbelt.judo.meta.esm.model.northwind</artifactId>
-                <version>${judo-meta-esm-version}</version>
-                <scope>test</scope>
-            </dependency>
-
-            <dependency>
-                <groupId>hu.blackbelt.epsilon</groupId>
-                <artifactId>epsilon-runtime-execution</artifactId>
-                <version>${epsilon-runtime-version}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>hu.blackbelt.epsilon</groupId>
-                <artifactId>epsilon-runtime-osgi</artifactId>
-                <version>${epsilon-runtime-version}</version>
-            </dependency>
-
-            <!--
-            <dependency>
-                <groupId>hu.blackbelt.judo.tatami</groupId>
-                <artifactId>judo-tatami-esm-validation</artifactId>
-                <version>${judo-tatami-version}</version>
-            </dependency>
-            -->
-            <dependency>
-                <groupId>org.hamcrest</groupId>
-                <artifactId>hamcrest-library</artifactId>
-                <version>1.3</version>
-            </dependency>
-
-            <dependency>
-                <groupId>hu.blackbelt.judo.tatami</groupId>
-                <artifactId>judo-tatami-esm2ui</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>hu.blackbelt.judo.tatami</groupId>
-                <artifactId>judo-tatami-ui2client</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>hu.blackbelt.judo.tatami</groupId>
-                <artifactId>judo-tatami-client-workflow</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>org.ops4j.pax.tinybundles</groupId>
-                <artifactId>tinybundles</artifactId>
-                <version>3.0.0</version>
-            </dependency>
-
-            <dependency>
-                <groupId>hu.blackbelt.bundles.throwing-function</groupId>
-                <artifactId>com.pivovarit.throwing-function</artifactId>
-                <version>1.5.1_1</version>
-            </dependency>
-
-            <dependency>
-                <groupId>com.github.jknack</groupId>
-                <artifactId>handlebars</artifactId>
-                <version>4.1.2</version>
-            </dependency>
-
-            <dependency>
-                <groupId>org.springframework</groupId>
-                <artifactId>spring-expression</artifactId>
-                <version>5.0.0.RELEASE</version>
-            </dependency>
-
-        </dependencies>
-    </dependencyManagement>
     <build>
         <pluginManagement>
             <plugins>
-                <plugin>
-                    <groupId>org.apache.karaf.tooling</groupId>
-                    <artifactId>karaf-maven-plugin</artifactId>
-                    <version>${karaf-version}</version>
-                </plugin>
-
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
@@ -366,12 +137,6 @@
                     </configuration>
                 </plugin>
 
-                <plugin>
-                    <groupId>org.apache.felix</groupId>
-                    <artifactId>maven-bundle-plugin</artifactId>
-                    <version>5.1.2</version>
-                </plugin>
-
                 <!--This plugin's configuration is used to store Eclipse m2e settings only. It has no influence on the Maven build itself.-->
                 <plugin>
                     <groupId>org.eclipse.m2e</groupId>
@@ -394,44 +159,22 @@
                                         </goals>
                                     </pluginExecutionFilter>
                                     <action>
-                                        <ignore />
+                                        <ignore/>
                                     </action>
                                 </pluginExecution>
                                 <pluginExecution>
                                     <pluginExecutionFilter>
                                         <groupId>
-                                            org.apache.karaf.tooling
+                                            hu.blackbelt.judo
                                         </groupId>
                                         <artifactId>
-                                            karaf-maven-plugin
-                                        </artifactId>
-                                        <versionRange>
-                                            [4.2.1,)
-                                        </versionRange>
-                                        <goals>
-                                            <goal>verify</goal>
-                                            <goal>
-                                                features-generate-descriptor
-                                            </goal>
-                                        </goals>
-                                    </pluginExecutionFilter>
-                                    <action>
-                                        <ignore />
-                                    </action>
-                                </pluginExecution>
-                                <pluginExecution>
-                                    <pluginExecutionFilter>
-                                        <groupId>
-                                            hu.blackbelt.judo.tatami
-                                        </groupId>
-                                        <artifactId>
-                                            judo-tatami-esm-archetype-maven-plugin
+                                            judo-esm-archetype-maven-plugin
                                         </artifactId>
                                         <versionRange>
                                             [1.0.0-SNAPSHOT,)
                                         </versionRange>
                                         <goals>
-                                            <goal>generate-backend</goal>
+                                            <goal>generate</goal>
                                         </goals>
                                     </pluginExecutionFilter>
                                     <action>
@@ -449,18 +192,19 @@
                 <groupId>org.apache.felix</groupId>
                 <artifactId>maven-bundle-plugin</artifactId>
                 <extensions>true</extensions>
+                <version>5.1.2</version>
                 <configuration>
                     <obrRepository>NONE</obrRepository>
                     <instructions>
                         <Include-Resource>
                             templates=target/classes
                         </Include-Resource>
-                        <Export-Package>hu.blackbelt.judo.fullsteck.archetype.helpers</Export-Package>
+                        <Export-Package>hu.blackbelt.judo.esm.fullsteck.project.archetype</Export-Package>
                     </instructions>
                 </configuration>
             </plugin>
 
-			<plugin>
+            <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>flatten-maven-plugin</artifactId>
                 <version>1.1.0</version>
@@ -499,71 +243,71 @@
             </activation>
 
             <build>
-              <plugins>
-                <plugin>
-                  <groupId>net.nicoulaj.maven.plugins</groupId>
-                  <artifactId>checksum-maven-plugin</artifactId>
-                  <version>1.10</version>
-                  <executions>
-                    <execution>
-                      <goals>
-                        <goal>artifacts</goal>
-                      </goals>
-                    </execution>
-                  </executions>
-                  <configuration>
-                    <csvSummary>true</csvSummary>
-                    <csvSummaryFile>artifacts-checksums.csv</csvSummaryFile>
-                    <xmlSummary>true</xmlSummary>
-                    <xmlSummaryFile>artifacts-checksums.xml</xmlSummaryFile>
-                  </configuration>
-                </plugin>
-        
-                <plugin>
-                    <groupId>org.codehaus.mojo</groupId>
-                    <artifactId>build-helper-maven-plugin</artifactId>
-                    <version>3.2.0</version>
-                    <executions>
-                        <execution>
-                            <id>attach-checksum-artifacts</id>
-                            <phase>package</phase>
-                            <goals>
-                                <goal>attach-artifact</goal>
-                            </goals>
-                            <configuration>
-                                <artifacts>
-                                    <artifact>
-                                        <file>${basedir}/target/artifacts-checksums.csv</file>
-                                        <type>csv</type>
-                                        <classifier>checksum</classifier>
-                                    </artifact>
-                                    <artifact>
-                                        <file>${basedir}/target/artifacts-checksums.xml</file>
-                                        <type>xml</type>
-                                        <classifier>checksum</classifier>
-                                    </artifact>
-                                </artifacts>
-                            </configuration>
-                        </execution>
-                    </executions>
-                </plugin>
-              </plugins>
+                <plugins>
+                    <plugin>
+                        <groupId>net.nicoulaj.maven.plugins</groupId>
+                        <artifactId>checksum-maven-plugin</artifactId>
+                        <version>1.10</version>
+                        <executions>
+                            <execution>
+                                <goals>
+                                    <goal>artifacts</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                        <configuration>
+                            <csvSummary>true</csvSummary>
+                            <csvSummaryFile>artifacts-checksums.csv</csvSummaryFile>
+                            <xmlSummary>true</xmlSummary>
+                            <xmlSummaryFile>artifacts-checksums.xml</xmlSummaryFile>
+                        </configuration>
+                    </plugin>
+
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                        <version>3.2.0</version>
+                        <executions>
+                            <execution>
+                                <id>attach-checksum-artifacts</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>attach-artifact</goal>
+                                </goals>
+                                <configuration>
+                                    <artifacts>
+                                        <artifact>
+                                            <file>${basedir}/target/artifacts-checksums.csv</file>
+                                            <type>csv</type>
+                                            <classifier>checksum</classifier>
+                                        </artifact>
+                                        <artifact>
+                                            <file>${basedir}/target/artifacts-checksums.xml</file>
+                                            <type>xml</type>
+                                            <classifier>checksum</classifier>
+                                        </artifact>
+                                    </artifacts>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
             </build>
         </profile>
 
         <profile>
-			<id>release-dummy</id>
-			<distributionManagement>
-				<snapshotRepository>
-					<id>dummy-distribution</id>
-					<url>file:///tmp/${project.groupId}-${project.artifactId}-${project.version}/maven-snapshot/</url>
-				</snapshotRepository>
-				<repository>
-					<id>dummy-distribution</id>
-					<url>file:///tmp/${project.groupId}-${project.artifactId}-${project.version}/maven-release/</url>
-				</repository>
-			</distributionManagement>
-		</profile>
+            <id>release-dummy</id>
+            <distributionManagement>
+                <snapshotRepository>
+                    <id>dummy-distribution</id>
+                    <url>file:///tmp/${project.groupId}-${project.artifactId}-${project.version}/maven-snapshot/</url>
+                </snapshotRepository>
+                <repository>
+                    <id>dummy-distribution</id>
+                    <url>file:///tmp/${project.groupId}-${project.artifactId}-${project.version}/maven-release/</url>
+                </repository>
+            </distributionManagement>
+        </profile>
 
         <profile>
             <id>release-judong</id>
@@ -588,6 +332,7 @@
                     <plugin>
                         <groupId>org.sonatype.plugins</groupId>
                         <artifactId>nexus-staging-maven-plugin</artifactId>
+                        <version>1.6.8</version>
                         <extensions>true</extensions>
                         <configuration>
                             <serverId>ossrh</serverId>
@@ -599,6 +344,7 @@
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-source-plugin</artifactId>
+                        <version>3.2.1</version>
                         <executions>
                             <execution>
                                 <id>attach-sources</id>
@@ -633,87 +379,30 @@
 
             <build>
                 <plugins>
-                    <!-- Unpack ESM -->
                     <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-dependency-plugin</artifactId>
-                        <version>3.1.2</version>
+                        <groupId>hu.blackbelt.judo.archetype</groupId>
+                        <artifactId>judo-esm-archetype-maven-plugin</artifactId>
+                        <version>${judo-esm-archetype-version}</version>
                         <executions>
-                            <execution>
-                                <id>unpack-northwind-esm-model</id>
-                                <phase>generate-test-resources</phase>
-                                <goals>
-                                    <goal>unpack</goal>
-                                </goals>
-                                <configuration>
-                                    <artifactItems>
-                                        <artifactItem>
-                                            <groupId>hu.blackbelt.judo.meta</groupId>
-                                            <artifactId>hu.blackbelt.judo.meta.esm.model.northwind</artifactId>
-                                            <version>${judo-meta-esm-version}</version>
-                                            <outputDirectory>${basedir}/target/test-classes/esm</outputDirectory>
-                                        </artifactItem>
-                                    </artifactItems>
-                                </configuration>
-                            </execution>
-                        </executions>
-                        <dependencies>
-                            <dependency>
-                                <groupId>org.slf4j</groupId>
-                                <artifactId>slf4j-simple</artifactId>
-                                <version>${slf4j-version}</version>
-                            </dependency>
-                        </dependencies>
-                    </plugin>
-
-                    <plugin>
-                        <groupId>hu.blackbelt.judo.tatami</groupId>
-                        <artifactId>judo-tatami-esm-archetype-maven-plugin</artifactId>
-                        <version>${project.version}</version>
-                        <executions>
-
-                            <execution>
-                                <id>execute-esm-test-model-from-file</id>
-                                <phase>generate-test-resources</phase>
-                                <goals>
-                                    <goal>generate-backend</goal>
-                                </goals>
-                                <configuration>
-                                    <uris>
-                                        <uri>file:${basedir}/src/main/resources/templates</uri>
-                                    </uris>
-                                    <helpers>
-                                        <helper>hu.blackbelt.judo.esm.fullstack.project.archetype.EsmProjectHelper</helper>
-                                    </helpers>
-                                    <type>backend-project</type>
-                                    <esm>${basedir}/target/classes/esm/northwind-esm.model</esm>
-                                    <destination>${basedir}/target/classes/esm/file</destination>
-                                    <templateParameters>
-                                        <groupId>${project.groupId}</groupId>
-                                        <artifactId>${project.artifactId}</artifactId>
-                                        <version>${project.version}</version>
-                                        <projectPostfix>-custom</projectPostfix>
-                                        <languages></languages>
-                                    </templateParameters>
-                                </configuration>
-                            </execution>
 
                             <execution>
                                 <id>execute-esm-test-model-from-artifact</id>
-                                <phase>compile</phase>
+                                <phase>test</phase>
                                 <goals>
-                                    <goal>generate-backend</goal>
+                                    <goal>generate</goal>
                                 </goals>
                                 <configuration>
                                     <uris>
-                                        <uri>file:${basedir}/src/main/resources/templates</uri>
+                                        <uri>${basedir}/src/main/resources</uri>
                                     </uris>
                                     <helpers>
                                         <helper>hu.blackbelt.judo.esm.fullstack.project.archetype.EsmProjectHelper</helper>
                                     </helpers>
                                     <type>fullstack-project</type>
-                                    <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
-                                    <destination>${basedir}/target/classes/esm/artifact</destination>
+                                    <esm>
+                                        mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model
+                                    </esm>
+                                    <destination>${basedir}/target/test-classes/esm/artifact</destination>
                                     <templateParameters>
                                         <groupId>${project.groupId}</groupId>
                                         <artifactId>${project.artifactId}</artifactId>
@@ -721,34 +410,6 @@
                                     </templateParameters>
                                 </configuration>
                             </execution>
-
-                            <execution>
-                                <id>execute-esm-test-model-from-artifact-singleclient</id>
-                                <phase>compile</phase>
-                                <goals>
-                                    <goal>generate-backend</goal>
-                                </goals>
-                                <configuration>
-                                    <uris>
-                                        <uri>file:${basedir}/src/main/resources/templates</uri>
-                                    </uris>
-                                    <helpers>
-                                        <helper>hu.blackbelt.judo.esm.fullstack.project.archetype.EsmProjectHelper</helper>
-                                    </helpers>
-                                    <type>fullstack-project</type>
-                                    <esm>${basedir}/target/classes/esm/northwind-esm.model</esm>
-                                    <destination>${basedir}/target/classes/esm/singleclient</destination>
-                                    <actors>
-                                        <actor>northwind__authexternaluser</actor>
-                                    </actors>
-                                    <templateParameters>
-                                        <groupId>${project.groupId}</groupId>
-                                        <artifactId>${project.artifactId}</artifactId>
-                                        <version>${project.version}</version>
-                                    </templateParameters>
-                                </configuration>
-                            </execution>
-
                         </executions>
 
                         <dependencies>
@@ -757,17 +418,10 @@
                                 <artifactId>hu.blackbelt.judo.meta.esm.model.northwind</artifactId>
                                 <version>${judo-meta-esm-version}</version>
                             </dependency>
-<!--
-                            <dependency>
-                                <groupId>hu.blackbelt.judo.tatami</groupId>
-                                <artifactId>judo-tatami-esm-archetype-backend</artifactId>
-                                <version>${project.version}</version>
-                            </dependency>
--->
                         </dependencies>
                     </plugin>
 
-
+<!--
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-verifier-plugin</artifactId>
@@ -785,7 +439,7 @@
                             </execution>
                         </executions>
                     </plugin>
-
+-->
                 </plugins>
             </build>
         </profile>
