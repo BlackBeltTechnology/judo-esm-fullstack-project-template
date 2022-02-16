@@ -1,0 +1,11 @@
+package {{ lower model.name }};
+
+import org.osgi.service.component.annotations.Component;
+
+import javax.ws.rs.ApplicationPath;
+import javax.ws.rs.core.Application;
+
+@Component(immediate = true, service = Application.class)
+@ApplicationPath("/{{ lower model.name }}/actors/{{ path actorType.name }}/{{ capitalize actorType.name }}-custom")
+public class Custom{{ capitalize actorType.name }}Application extends AbstractCustomApplication {
+}
