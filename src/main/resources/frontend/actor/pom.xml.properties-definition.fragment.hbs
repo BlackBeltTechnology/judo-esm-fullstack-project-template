@@ -1,0 +1,13 @@
+<!-- To redefine project definition create 'pom.xml.properties-definition.fragment.override.hbs' file -->
+
+<!--
+<model-artifactId>{{ plainName model.fQName }}</model-artifactId>
+<model-name>{{ plainName model.fQName }}</model-name>
+<model-version>${project.version}</model-version>
+-->
+<actor>{{ plainName actorType.fQName }}</actor>
+<actor-shortname>{{ pathName actorType.name }}</actor-shortname>
+<actor-name>{{ actorType.name}}</actor-name>
+
+<flutter-home>${project.parent.basedir}/.flutter</flutter-home>
+<override-dir>${project.parent.basedir}/generator-overrides</override-dir>

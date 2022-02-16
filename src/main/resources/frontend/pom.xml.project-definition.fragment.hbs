@@ -1,0 +1,12 @@
+<!-- No parent. To define create 'pom.xml.project-definition.fragment.hbs' file -->
+
+<parent>
+    <artifactId>{{ lower model.name }}{{ projectPostfix }}</artifactId>
+    <groupId>{{ groupId }}</groupId>
+    <version>{{ version }}</version>
+</parent>
+<artifactId>{{ lower model.name }}{{ projectPostfix }}-frontend</artifactId>
+<version>{{ version }}</version>
+<description>Build a {{ model.name }} web project for hosting in {{ model.name }}{{ projectPostfix }}</description>
+
+
