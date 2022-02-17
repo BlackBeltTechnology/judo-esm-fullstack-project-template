@@ -7,6 +7,7 @@
     <repository>mvn:hu.blackbelt.judo.platform/judo-platform-karaf-features/${judo-platform-version}/xml/features</repository>
     <repository>mvn:hu.blackbelt.judo.platform/judo-platform-karaf-features/${judo-platform-version}/xml/features-sdk</repository>
     <repository>mvn:hu.blackbelt.karaf.features/jxls-features/${osgi-jxls-version}/xml/features</repository>
+    {{> karaf-features/src/main/feature/feature.xml.extra-repositories.fragment.hbs }}
 
     <feature name="{{ lower model.name }}{{ projectPostfix }}-judo-platform-prototype" version="${project.version}" description="JUDO Platform - {{ lower model.name }}{{ projectPostfix }}" install="false">
         <feature dependency="true" prerequisite="true">wrap</feature>
@@ -18,39 +19,13 @@
         <!-- For Excel -->
         <feature>jxls</feature>
         <feature>tika</feature>
+
         <bundle>mvn:org.json/json/20170516</bundle>
         <bundle>mvn:org.apache.sling/org.apache.sling.commons.johnzon/1.1.2</bundle>
         <bundle>mvn:org.apache.sling/org.apache.sling.commons.mime/2.2.2</bundle>
         <bundle>mvn:org.apache.sling/org.apache.sling.commons.osgi/2.4.2</bundle>
 
-        <bundle>mvn:{{ groupId }}/{{ lower model.name }}{{ projectPostfix }}-model/${project.version}</bundle>
-        <bundle>mvn:{{ groupId }}/{{ lower model.name }}{{ projectPostfix }}-model/${project.version}/jar/sdk</bundle>
-        <bundle>mvn:{{ groupId }}/{{ lower model.name }}{{ projectPostfix }}-model/${project.version}/jar/sdk-internal</bundle>
-        <bundle>mvn:{{ groupId }}/{{ lower model.name }}{{ projectPostfix }}-model/${project.version}/jar/script2operation</bundle>
-        <bundle>mvn:{{ groupId }}/{{ lower model.name }}{{ projectPostfix }}-model/${project.version}/jar/jaxrsapi</bundle>
-
-        <bundle>mvn:{{ groupId }}/{{ lower model.name }}{{ projectPostfix }}-app/${project.version}</bundle>
-
-
-        {{# each actorTypes as |actorType| }}
-        <bundle>mvn:{{ groupId }}/{{ lower model.name }}{{ projectPostfix }}-frontend-{{ pathName actorType.fQName }}/${project.version}</bundle>
-        {{/ each }}
-
-        <bundle>mvn:{{ groupId }}/{{ lower model.name }}{{ projectPostfix }}-custom-rest/${project.version}</bundle>
-
-
-        <!-- Create CXF Context very much like Default Application CxContext, but ignoring JudoAuthorizingInterceptor, because -->
-        <!-- we dont want to check the method level access -->
-        <config name="{{ lower model.name }}.CustomApplicationCxfContextActivator">
-            applicationCxfContext.target=(judo.model.name={{ lower model.name }})
-            context.{{ lower model.name }}.custom=true
-            context.busId=doors_custom
-            context.skipDefaultJsonProviderRegistration=true
-            context.wadlServiceDescriptionAvailable=true
-            context.interceptors.in.components=(&amp;(objectClass=org.apache.cxf.interceptor.Interceptor)(interceptor.direction=in)(judo.model.name={{ lower model.name }})(!(service.factoryPid=hu.blackbelt.judo.services.security.cxf.JudoAuthorizingInterceptor)))
-            context.interceptors.out.components=(&amp;(objectClass=org.apache.cxf.interceptor.Interceptor)(interceptor.direction=out)(judo.model.name={{ lower model.name }}))
-            context.interceptors.fault.components=(&amp;(objectClass=org.apache.cxf.interceptor.Interceptor)(interceptor.direction=fault)(judo.model.name={{ lower model.name }}))
-        </config>
+        {{> karaf-features/src/main/feature/feature.xml.model-bundles.fragment.hbs }}
 
     </feature>
 

@@ -3,20 +3,15 @@
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
-    <parent>
-        <artifactId>{{ lower model.name }}{{ projectPostfix }}</artifactId>
-        <groupId>{{ groupId }}</groupId>
-        <version>{{ version }}</version>
-    </parent>
+    <!-- This is generated file. It is composed from template fragment which can be extended -->
 
-    <artifactId>{{ lower model.name }}{{ projectPostfix }}-app</artifactId>
+    {{> app/pom.xml.project-definition.fragment.hbs }}
+
     <packaging>bundle</packaging>
 
     <properties>
-        <asciidoctorj-version>2.5.2</asciidoctorj-version>
-        <jruby-version>9.2.19.0</jruby-version>
+        {{> app/pom.xml.properties-definition.fragment.hbs }}
     </properties>
-
 
     <build>
         <pluginManagement>
@@ -63,6 +58,8 @@
                     <version>3.0.0-M5</version>
                 </plugin>
 
+                {{> app/pom.xml.extra-plugin-management.fragment.hbs }}
+
             </plugins>
         </pluginManagement>
         <plugins>
@@ -87,6 +84,9 @@
                     </instructions>
                 </configuration>
             </plugin>
+
+            {{> app/pom.xml.extra-plugins.fragment.hbs }}
+
         </plugins>
     </build>
 
@@ -196,6 +196,9 @@
             <version>3.12.4</version>
             <scope>test</scope>
         </dependency>
+
+
+        {{> app/pom.xml.extra-dependencies.fragment.hbs }}
     </dependencies>
 
 </project>

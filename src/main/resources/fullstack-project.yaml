@@ -47,33 +47,6 @@
   templateName: app/pom.xml.hbs
 
 ###############################################
-# custom-rest
-###############################################
-- pathExpression: "'custom-rest/pom.xml'"
-  templateName: custom-rest/pom.xml.hbs
-
-- pathExpression: >
-    'custom-rest/src/main/java/' +
-    (#model.name).toLowerCase() +
-    '/AbstractCustomApplication.dart'
-  templateName: custom-rest/src/main/java/AbstractCustomApplication.java.hbs
-
-- factoryExpression: "{#application}"
-  actorTypeBased: true
-  pathExpression: >
-    'custom-rest/src/main/java/' +
-    (#model.name).toLowerCase() +
-    '/Custom' + #capitalize(#actorType.name) + 'Application.dart'
-  templateName: custom-rest/src/main/java/CustomActorApplication.java.hbs
-
-- pathExpression: >
-    'custom-rest/src/main/java/' +
-    (#model.name).toLowerCase() +
-    '/CustomApplicationCxfContextActivator.dart'
-  templateName: custom-rest/src/main/java/CustomApplicationCxfContextActivator.java.hbs
-
-
-###############################################
 # docker
 ###############################################
 

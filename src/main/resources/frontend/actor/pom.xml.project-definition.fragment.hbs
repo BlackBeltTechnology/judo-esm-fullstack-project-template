@@ -1,4 +1,4 @@
-<!-- To redefine project definition create 'pom.xml.project-definition.fragment.override.hbs' file -->
+<!-- To define project definition create 'frontend/actor/pom.xml.project-definition.fragment.override.hbs' file -->
 <parent>
     <groupId>{{ groupId }}</groupId>
     <artifactId>{{ lower model.name }}{{ projectPostfix }}-frontend</artifactId>
@@ -6,4 +6,4 @@
 </parent>
 <artifactId>{{ lower model.name }}{{ projectPostfix }}-frontend-{{ pathName actorType.fQName }}</artifactId>
 <description>{{ model.name}} - {{ actorType.name }} flutter frontend</description>
-
+<!-- End of 'frontend/actor/pom.xml.project-definition.fragment.override.hbs' -->
