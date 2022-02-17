@@ -87,7 +87,7 @@
                                     <psm2AsmTrace>mvn:${model-groupId}:${model-artifactId}:${model-version}!model/${model-name}-psm2asm.model</psm2AsmTrace>
                                     <modelName>${model-name}</modelName>
                                     <destination>${project.basedir}/models</destination>
-                                    <dialectList>postgresql</dialectList>
+                                    <dialectList>${dialectList}</dialectList>
                                     <validateModels>${validateModels}</validateModels>
                                     <ignoreAsm2Openapi>${ignoreOpenapi}</ignoreAsm2Openapi>
                                     <ignoreAsm2Rdbms>false</ignoreAsm2Rdbms>

@@ -6,7 +6,6 @@
 
     <repository>mvn:hu.blackbelt.judo.platform/judo-platform-karaf-features/${judo-platform-version}/xml/features</repository>
     <repository>mvn:hu.blackbelt.judo.platform/judo-platform-karaf-features/${judo-platform-version}/xml/features-sdk</repository>
-    <repository>mvn:hu.blackbelt.karaf.features/jxls-features/${osgi-jxls-version}/xml/features</repository>
     {{> karaf-features/src/main/feature/feature.xml.extra-repositories.fragment.hbs }}
 
     <feature name="{{ lower model.name }}{{ projectPostfix }}-judo-platform-prototype" version="${project.version}" description="JUDO Platform - {{ lower model.name }}{{ projectPostfix }}" install="false">
@@ -15,10 +14,6 @@
         <feature>war</feature>
         <feature>pax-cdi-weld</feature>
         <feature>judo-platform-default-sdk</feature>
-
-        <!-- For Excel -->
-        <feature>jxls</feature>
-        <feature>tika</feature>
 
         <bundle>mvn:org.json/json/20170516</bundle>
         <bundle>mvn:org.apache.sling/org.apache.sling.commons.johnzon/1.1.2</bundle>

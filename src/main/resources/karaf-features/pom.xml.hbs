@@ -2,8 +2,13 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
+    {{> karaf-features/pom.xml.project-definition.fragment.hbs }}
 
     <packaging>feature</packaging>
+
+    <properties>
+        {{> karaf-features/pom.xml.properties-definition.fragment.hbs }}
+    </properties>
 
     <build>
         <resources>
@@ -106,12 +111,5 @@
             <scope>runtime</scope>
             <version>${judo-platform-version}</version>
         </dependency>
-
-        <dependency>
-            <groupId>{{ groupId }}</groupId>
-            <artifactId>{{ lower model.name }}{{ projectPostfix }}-custom-rest</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-
     </dependencies>
 </project>
