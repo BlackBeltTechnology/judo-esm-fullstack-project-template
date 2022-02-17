@@ -1,0 +1,10 @@
+<!-- To redifine create 'pom.xml.model-properties-definition.fragment.hbs' override file -->
+<model-groupId>{{ groupId }}</model-groupId>
+<model-artifactId>{{ lower model.name }}</model-artifactId>
+<model-name>{{ lower model.name }}</model-name>
+<model-version>{{ modelVersion}}</model-version>
+
+<dialectList>postgresql</dialectList>
+<ignoreOpenapi>true</ignoreOpenapi>
+<validateModels>false</validateModels>
+<!-- End of 'pom.xml.model-properties-definition.fragment.hbs' -->
