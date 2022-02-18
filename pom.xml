@@ -39,7 +39,7 @@
         <log4j.configuration>log4j.properties</log4j.configuration>
 
         <epsilon-runtime-version>1.4.0.20211025_234532_02f4b628_develop</epsilon-runtime-version>
-        <judo-esm-archetype-version>1.0.0.20220218_122713_668b7d55_feature_JNG_2877_AddApplicationArchetype</judo-esm-archetype-version>
+        <judo-esm-archetype-version>1.0.0.20220218_132604_3d698097_feature_JNG_2877_AddApplicationArchetype</judo-esm-archetype-version>
 
         <judo-meta-esm-version>1.1.0.20220208_205625_7d624d23_develop</judo-meta-esm-version>
         <judo-tatami-version>1.1.0.20220211_165110_3ca56c9a_develop</judo-tatami-version>
