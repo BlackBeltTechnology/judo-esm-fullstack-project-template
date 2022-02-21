@@ -14,7 +14,6 @@ The steps to follow are the following:
 * * in development an easy way is to checkout the "from" tag, then `mvn clean install` and `./run-offline-postgresql.sh`
 . stop the running application instance
 . back up the database
-* in project `{{ lower model.name}}-infrastructure` use `./tinker.sh dev db_dump`
 . execute the migration
 . upgrade the application instance
 * e.g. `git checkout develop && mvn clean install -DskipDocker`
