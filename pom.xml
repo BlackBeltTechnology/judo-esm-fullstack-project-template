@@ -214,7 +214,7 @@
                         <Include-Resource>
                             target/classes
                         </Include-Resource>
-                        <Export-Package>hu.blackbelt.judo.esm.fullsteck.project.archetype</Export-Package>
+                        <Export-Package>hu.blackbelt.judo.esm.fullstack.project.archetype</Export-Package>
                     </instructions>
                 </configuration>
             </plugin>

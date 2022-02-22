@@ -27,20 +27,20 @@
 # app
 ###############################################
 
-- pathExpression: "'app/src/main/java/.githolder'"
-  templateName: app/src/main/java/githolder
+- pathExpression: "'app/src/main/java/gitkeep'"
+  templateName: app/src/main/java/gitkeep
   copy: true
 
-- pathExpression: "'app/src/main/resources/.githolder'"
-  templateName: app/src/main/resources/githolder
+- pathExpression: "'app/src/main/resources/gitkeep'"
+  templateName: app/src/main/resources/gitkeep
   copy: true
 
-- pathExpression: "'app/src/test/java/.githolder'"
-  templateName: app/src/test/java/githolder
+- pathExpression: "'app/src/test/java/gitkeep'"
+  templateName: app/src/test/java/gitkeep
   copy: true
 
-- pathExpression: "'app/src/test/resources/.githolder'"
-  templateName: app/src/test/resources/githolder
+- pathExpression: "'app/src/test/resources/gitkeep'"
+  templateName: app/src/test/resources/gitkeep
   copy: true
 
 - pathExpression: "'app/pom.xml'"
@@ -87,8 +87,8 @@
 - pathExpression: "'schema/README.adoc'"
   templateName: schema/README.adoc.hbs
 
-- pathExpression: "'schema/migration/.gitkeep'"
-  templateName: schema/migration/.gitkeep
+- pathExpression: "'schema/migration/gitkeep'"
+  templateName: schema/migration/gitkeep
   copy: true
 
 ###############################################

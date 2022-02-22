@@ -5,7 +5,7 @@ The frontend is generated from a given ESM (Editor Specific Model) via UI (User 
 
 The development cycle is new ESM version is released, the `model` subproject (or
 the whole project) should be compiled. The new version of UI model
-is sored in side `model` directory and actor subprojects uses that UI model to
+is stored in side `model` directory and actor subprojects uses that UI model to
 generate flutter codes.
 
 ## Compiling
@@ -82,13 +82,13 @@ For example: `Admin`
 
 - `flutter-home`
 +
-Where the flutter is installed. Recommended to use the paren's project
+Where the flutter is installed. Recommended to use the parent's project
 directory to use same environment for all actors, but it can be changed by actor basis.
 Default: `${project.parent.basedir}/.flutter`
 
 - `override-dir`
 +
-The client override codes placed. By default all acturs uses same override, but it can be configured by actor bases
+The client override codes placed. By default all actors uses same override, but it can be configured by actor bases
 Default: `${project.parent.basedir}/generator-overrides`
 
 
