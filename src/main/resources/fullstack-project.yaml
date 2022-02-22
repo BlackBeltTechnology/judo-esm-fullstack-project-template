@@ -1,0 +1,113 @@
+- pathExpression: "'.gitignore'"
+  templateName: gitignore
+  copy: true
+
+- pathExpression: "'pom.xml'"
+  templateName: pom.xml.hbs
+
+- pathExpression: "'README.adoc'"
+  templateName: README.adoc.hbs
+
+- pathExpression: "'run-keycloak.sh'"
+  templateName: run-keycloak.sh.hbs
+
+- pathExpression: "'run-offline.sh'"
+  templateName: run-offline.sh.hbs
+
+- pathExpression: "'run-offline-docker.sh'"
+  templateName: run-offline-docker.sh.hbs
+
+- pathExpression: "'run-offline-postgresql.sh'"
+  templateName: run-offline-postgresql.sh.hbs
+
+- pathExpression: "'run-postgresql.sh'"
+  templateName: run-postgresql.sh.hbs
+
+###############################################
+# app
+###############################################
+
+- pathExpression: "'app/src/main/java/gitkeep'"
+  templateName: app/src/main/java/gitkeep
+  copy: true
+
+- pathExpression: "'app/src/main/resources/gitkeep'"
+  templateName: app/src/main/resources/gitkeep
+  copy: true
+
+- pathExpression: "'app/src/test/java/gitkeep'"
+  templateName: app/src/test/java/gitkeep
+  copy: true
+
+- pathExpression: "'app/src/test/resources/gitkeep'"
+  templateName: app/src/test/resources/gitkeep
+  copy: true
+
+- pathExpression: "'app/pom.xml'"
+  templateName: app/pom.xml.hbs
+
+###############################################
+# docker
+###############################################
+
+- pathExpression: "'docker/pom.xml'"
+  templateName: docker/pom.xml.hbs
+
+###############################################
+# karaf-features
+###############################################
+
+- pathExpression: "'karaf-features/pom.xml'"
+  templateName: karaf-features/pom.xml.hbs
+
+- pathExpression: "'karaf-features/src/main/feature/feature.xml'"
+  templateName: karaf-features/src/main/feature/feature.xml.hbs
+
+###############################################
+# karaf-offline
+###############################################
+
+- pathExpression: "'karaf-offline/pom.xml'"
+  templateName: karaf-offline/pom.xml.hbs
+
+###############################################
+# model
+###############################################
+
+- pathExpression: "'model/pom.xml'"
+  templateName: model/pom.xml.hbs
+
+###############################################
+# schema
+###############################################
+
+- pathExpression: "'schema/pom.xml'"
+  templateName: schema/pom.xml.hbs
+
+- pathExpression: "'schema/README.adoc'"
+  templateName: schema/README.adoc.hbs
+
+- pathExpression: "'schema/migration/gitkeep'"
+  templateName: schema/migration/gitkeep
+  copy: true
+
+###############################################
+# frontend
+###############################################
+
+- pathExpression: "'frontend/.gitignore'"
+  templateName: frontend/gitignore
+  copy: true
+
+- pathExpression: "'frontend/pom.xml'"
+  templateName: frontend/pom.xml.hbs
+
+- pathExpression: "'frontend/README.adoc'"
+  templateName: frontend/README.adoc.hbs
+
+- pathExpression: "'frontend/' + #pathName(#actorType.fQName) + '/pom.xml'"
+  templateName: frontend/actor/pom.xml.hbs
+  actorTypeBased: true
+
+- pathExpression: "'frontend/model/pom.xml'"
+  templateName: frontend/model/pom.xml.hbs

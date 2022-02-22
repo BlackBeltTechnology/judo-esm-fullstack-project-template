@@ -1,0 +1,9 @@
+<!-- To redefine project definition create 'frontend/actor/pom.xml.properties-definition.fragment.override.hbs' file -->
+<actor>{{ plainName actorType.fQName }}</actor>
+<actor-shortname>{{ pathName actorType.name }}</actor-shortname>
+<actor-name>{{ actorType.name}}</actor-name>
+
+<flutter-home>${project.parent.basedir}/.flutter</flutter-home>
+<override-dir>${project.parent.basedir}/generator-overrides</override-dir>
+<flutter-version>2.2.3</flutter-version>
+<!-- End of 'frontend/actor/pom.xml.properties-definition.fragment.override.hbs' -->
