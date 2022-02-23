@@ -1,5 +1,4 @@
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <groupId>hu.blackbelt.judo.archetype</groupId>
     <artifactId>judo-esm-fullstack-project-archetype</artifactId>
@@ -39,23 +38,23 @@
         <log4j.configuration>log4j.properties</log4j.configuration>
 
         <epsilon-runtime-version>1.4.0.20211025_234532_02f4b628_develop</epsilon-runtime-version>
-        <judo-esm-archetype-version>1.0.0.20220222_145033_b935b5b5_develop</judo-esm-archetype-version>
+        <judo-esm-archetype-version>1.0.0.20220222_212936_68e61752_develop</judo-esm-archetype-version>
 
-        <judo-meta-esm-version>1.1.0.20220208_205625_7d624d23_develop</judo-meta-esm-version>
-        <judo-tatami-version>1.1.0.20220211_165110_3ca56c9a_develop</judo-tatami-version>
+        <judo-meta-esm-version>1.1.0.20220222_211540_d9c63dd9_develop</judo-meta-esm-version>
+        <judo-tatami-version>1.1.0.20220222_214009_01b81a1a_develop</judo-tatami-version>
 
         <flutter-maven-plugin-version>1.0.1</flutter-maven-plugin-version>
         <structured-map-proxy-version>1.0.6.20211214_193249_67313498_develop</structured-map-proxy-version>
         <judo-dao-api-version>1.0.2.20211104_152509_0c96c4e3_develop</judo-dao-api-version>
         <judo-dispatcher-api-version>1.0.2.20211021_104251_84f05cf1_develop</judo-dispatcher-api-version>
-        <judo-sdk-common-version>1.0.0.20220208_211010_e027da90_develop</judo-sdk-common-version>
-        <mapper-version>1.0.2</mapper-version>
+        <judo-sdk-common-version>1.0.0.20220222_212930_4db08770_develop</judo-sdk-common-version>
+        <mapper-version>1.0.3.20211206_200551_f5c3cfcd_develop</mapper-version>
 
         <judo-tatami-version>1.1.0.20220208_212014_8431adb2_develop</judo-tatami-version>
-        <judo-platform-version>2.0.1.20220208_214016_273569e0_develop</judo-platform-version>
-        <judo-services-version>1.1.0.20220208_212811_66711a2e_develop</judo-services-version>
-        <judo-rdbms-schema-version>1.0.0.20220208_212811_9ef8725b_develop</judo-rdbms-schema-version>
-        <judo-tatami-client-version>1.1.0.20220215_113341_5e2bcd5d_develop</judo-tatami-client-version>
+        <judo-platform-version>2.0.1.20220223_015524_8f8fcede_develop</judo-platform-version>
+        <judo-services-version>1.1.0.20220223_004736_5da59c6c_develop</judo-services-version>
+        <judo-rdbms-schema-version>1.0.0.20220223_002455_c63888b1_develop</judo-rdbms-schema-version>
+        <judo-tatami-client-version>1.1.0.20220222_214809_fe0fc744_develop</judo-tatami-client-version>
 
     </properties>
 
@@ -174,7 +173,7 @@
                                         </goals>
                                     </pluginExecutionFilter>
                                     <action>
-                                        <ignore/>
+                                        <ignore />
                                     </action>
                                 </pluginExecution>
                                 <pluginExecution>
@@ -193,7 +192,7 @@
                                         </goals>
                                     </pluginExecutionFilter>
                                     <action>
-                                        <ignore></ignore>
+                                        <ignore />
                                     </action>
                                 </pluginExecution>
                             </pluginExecutions>
