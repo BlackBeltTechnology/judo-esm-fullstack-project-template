@@ -111,3 +111,23 @@
 
 - pathExpression: "'frontend/model/pom.xml'"
   templateName: frontend/model/pom.xml.hbs
+
+###############################################
+# launcher
+###############################################
+
+- pathExpression: "'launcher/Compile ' + #model.name + ' Custom Application.launch'"
+  templateName: launcher/CompileCustomApp.launch.hbs
+
+- pathExpression: "'launcher/Build ' + #model.name + ' Application.launch'"
+  templateName: launcher/BuildApplication.launch.hbs
+
+- pathExpression: "'launcher/Build ' + #model.name + ' Application without frontend.launch'"
+  templateName: launcher/BuildApplicationWithoutFrontend.launch.hbs
+
+- pathExpression: "'launcher/Run And Open ' + #model.name + ' ' + #actorType.name + ' Frontend.launch'"
+  templateName: launcher/RunFrontend.launch.hbs
+  actorTypeBased: true
+
+- pathExpression: "'launcher/Run ' + #model.name + ' Application.launch'"
+  templateName: launcher/RunApplication.launch.hbs
