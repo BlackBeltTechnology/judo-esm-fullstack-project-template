@@ -1,6 +1,6 @@
-# {{ lower model.name }}{{ projectPostfix }}
+# {{ model.name }} Application
 
-The {{ lower model.name }} backend is a multi module project to create karaf backend service.
+The {{ model.name }} backend is a multi module project to create karaf backend service.
 It uses PSM (Platform Specific Model) to extract information and create intermediate models which is used by backend runtime.
 The PSM model are created in the `{{ lower model.name }}-model` project.
 
@@ -21,9 +21,11 @@ It is used to extract Expression / OpenAPI / RDBMS / Keycloak model.
 Measurement Model - Its extracted from PSM.
 It contains all measurement types and the relations between to be able to make arithmetic operations with it.
 
+
 - Expression
 +
 Expression Model - it translates model's JQL (derived expressions, default expressions etc.) to a syntax independent AST, which can be interpreted by the backend service.
+
 
 - Script
 +
@@ -36,14 +38,17 @@ It is used to generate runtime codes custom services.
 OpenAPI Model - It used to create external clients for the backend service.
 It is our REST contract.
 
+
 - RDBMS
 +
 RDBMS Model - The persistence database model which describes tables / column / indexes.
 It is used to translates DAO operations to SQL level.
 
+
 - Liquibase
 +
 Liquibase Model - Executable DDL model representation of RDBMS model.
+
 
 - Keycloak
 +
@@ -178,6 +183,17 @@ By default it is accessible in port 8080, so in browser:
 ./run-offline.sh
 ----
 
+
+### Run with docker
+
+The script below imports the Docker image to the Docker registry and runs it.
+
+[source,]
+----
+./run-offline-docker.sh
+----
+
+
 ### Run with PostgreSQL
 
 When backend running with postgresql, when docker is installed, run:
@@ -195,7 +211,7 @@ The backend is accessible in port 8181, so in browser:
 
 Example:
 
-`http://localhost:8181/{{ lower model.name }}/{{ lower model.name }}\__actors__employee__employee`
+`http://localhost:8181/{{ lower model.name }}/{{ lower model.name }}\__actor`
 
 ## Settings
 

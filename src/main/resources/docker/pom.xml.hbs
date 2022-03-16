@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
         <artifactId>{{ lower model.name }}{{ projectPostfix }}</artifactId>
@@ -10,6 +10,8 @@
     <artifactId>{{ lower model.name }}{{ projectPostfix }}-docker</artifactId>
     <packaging>jar</packaging>
 
+    <name>{{  model.name }} docker</name>
+    <description>{{ model.name }} Docker image in {{ model.name }}{{ projectPostfix }}</description>
     <properties>
         <DOCKER_IMAGE_TAGS>dev</DOCKER_IMAGE_TAGS>
     </properties>
@@ -112,7 +114,32 @@
                         </executions>
                     </plugin>
 
-                    <!-- 2. rename unpacked assembly to be able to pack friendly named directory inside docker image -->
+                    <!-- 2. Delete earlier created friendly named directory -->
+                    <plugin>
+                        <artifactId>maven-clean-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>remove-docker-base-directory</id>
+                                <phase>prepare-package</phase>
+                                <goals>
+                                    <goal>clean</goal>
+                                </goals>
+                                <configuration>
+                                    <excludeDefaultDirectories>true</excludeDefaultDirectories>
+                                    <filesets>
+                                        <fileset>
+                                            <directory>${project.basedir}/target/assembly/{{ lower model.name }}{{ projectPostfix }}</directory>
+                                            <followSymlinks>false</followSymlinks>
+                                        </fileset>
+                                    </filesets>
+                                    <verbose>true</verbose>
+                                </configuration>
+
+                            </execution>
+                        </executions>
+                    </plugin>
+
+                    <!-- 3. rename unpacked assembly to be able to pack friendly named directory inside docker image -->
                     <plugin>
                         <groupId>com.coderplus.maven.plugins</groupId>
                         <artifactId>copy-rename-maven-plugin</artifactId>
@@ -133,7 +160,7 @@
                         </executions>
                     </plugin>
 
-                    <!-- 3. Create dummy file because JIB needed - to avoid the error -->
+                    <!-- 4. Create dummy file because JIB needed - to avoid the error there is no files presented -->
                     <plugin>
                         <artifactId>maven-antrun-plugin</artifactId>
                         <version>1.4</version>
@@ -152,7 +179,7 @@
                         </executions>
                     </plugin>
 
-                    <!-- 4. Creating image -->
+                    <!-- 5. Create image -->
                     <plugin>
                         <groupId>com.google.cloud.tools</groupId>
                         <artifactId>jib-maven-plugin</artifactId>
@@ -217,7 +244,7 @@
                         </executions>
                     </plugin>
 
-                    <!-- 5. Attach the artifact -->
+                    <!-- 6. Attach the artifact -->
                     <plugin>
                         <groupId>org.codehaus.mojo</groupId>
                         <artifactId>build-helper-maven-plugin</artifactId>
