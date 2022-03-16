@@ -37,24 +37,24 @@
         <slf4j-version>1.6.6</slf4j-version>
         <log4j.configuration>log4j.properties</log4j.configuration>
 
-        <epsilon-runtime-version>1.4.0.20220301_160608_fabab744_develop</epsilon-runtime-version>
-        <judo-esm-archetype-version>1.0.0.20220309_105735_f7addfc8_develop</judo-esm-archetype-version>
+        <epsilon-runtime-version>1.4.0.20220316_214617_dcae201c_develop</epsilon-runtime-version>
+        <judo-esm-archetype-version>1.0.0.20220316_215956_98d68028_develop</judo-esm-archetype-version>
 
-        <judo-meta-esm-version>1.1.0.20220309_105257_5569efaa_develop</judo-meta-esm-version>
-        <judo-tatami-version>1.1.0.20220309_110842_ebe5d159_develop</judo-tatami-version>
+        <judo-meta-esm-version>1.1.0.20220316_215529_ccb8dcd7_develop</judo-meta-esm-version>
+        <judo-tatami-version>1.1.0.20220316_221014_e7a9f6c8_develop</judo-tatami-version>
 
         <flutter-maven-plugin-version>1.0.1</flutter-maven-plugin-version>
         <structured-map-proxy-version>1.0.6.20220301_160543_e228df4d_develop</structured-map-proxy-version>
         <judo-dao-api-version>1.0.2.20220301_152834_cea2e81e_develop</judo-dao-api-version>
         <judo-dispatcher-api-version>1.0.2.20220301_152852_a63b2efa_develop</judo-dispatcher-api-version>
-        <judo-sdk-common-version>1.0.0.20220309_105732_c4ce7b8b_develop</judo-sdk-common-version>
+        <judo-sdk-common-version>1.0.0.20220316_215953_21c38a89_develop</judo-sdk-common-version>
         <mapper-version>1.0.3.20220301_153541_5a46e1fe_develop</mapper-version>
 
         <judo-tatami-version>1.1.0.20220208_212014_8431adb2_develop</judo-tatami-version>
-        <judo-platform-version>2.0.1.20220309_141633_03b6d797_develop</judo-platform-version>
-        <judo-services-version>1.1.0.20220309_112915_0c2d5bd5_develop</judo-services-version>
-        <judo-rdbms-schema-version>1.0.0.20220309_111654_ab7d520e_develop</judo-rdbms-schema-version>
-        <judo-tatami-client-version>1.1.0.20220309_111654_708ecc80_develop</judo-tatami-client-version>
+        <judo-platform-version>2.0.1.20220316_224052_10579b5f_develop</judo-platform-version>
+        <judo-services-version>1.1.0.20220316_223032_cb29f8cf_develop</judo-services-version>
+        <judo-rdbms-schema-version>1.0.0.20220316_221818_30656419_develop</judo-rdbms-schema-version>
+        <judo-tatami-client-version>1.1.0.20220316_221818_3915703d_develop</judo-tatami-client-version>
 
     </properties>
 
