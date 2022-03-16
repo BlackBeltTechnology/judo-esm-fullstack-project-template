@@ -8,10 +8,13 @@
     </parent>
 
     <artifactId>{{ lower model.name }}{{ projectPostfix }}-schema</artifactId>
+    <name>{{ model.name }} schema migration</name>
+    <description>{{ model.name }} schema migration</description>
+
     <packaging>bundle</packaging>
 
     <properties>
-        <modelName>{{ lower model.name }}</modelName>
+        <modelName>{{ model.name }}</modelName>
         <updateModelVersion>${project.version}</updateModelVersion>
         <modelArtifact>{{ lower model.name }}</modelArtifact>
         <schemaDialect>postgresql</schemaDialect>
