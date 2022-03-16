@@ -114,7 +114,7 @@
                         </executions>
                     </plugin>
 
-                    <!-- 2. delete earlier created friendly named directory -->
+                    <!-- 2. Delete earlier created friendly named directory -->
                     <plugin>
                         <artifactId>maven-clean-plugin</artifactId>
                         <executions>
@@ -160,7 +160,7 @@
                         </executions>
                     </plugin>
 
-                    <!-- 4. Create dummy file because JIB needed - to avoid the error -->
+                    <!-- 4. Create dummy file because JIB needed - to avoid the error there is no files presented -->
                     <plugin>
                         <artifactId>maven-antrun-plugin</artifactId>
                         <version>1.4</version>
@@ -179,7 +179,7 @@
                         </executions>
                     </plugin>
 
-                    <!-- 5. Creating image -->
+                    <!-- 5. Create image -->
                     <plugin>
                         <groupId>com.google.cloud.tools</groupId>
                         <artifactId>jib-maven-plugin</artifactId>
