@@ -26,7 +26,7 @@
                             <Bundle-SymbolicName>${project.groupId}.${project.artifactId}</Bundle-SymbolicName>
                             <Import-Package>!lombok, *</Import-Package>
                             <DynamicImport-Package>sdk.{{ lower model.name }}.*</DynamicImport-Package>
-                            <Export-Package>{{ groupId }}.{{ lower model.name }}.operations.*</Export-Package>
+                            <!-- <Export-Package>{{ groupId }}.{{ lower model.name }}.operations.*</Export-Package> -->
                         </instructions>
                     </configuration>
                     <executions>
@@ -135,9 +135,8 @@
 
         <dependency>
             <groupId>{{ groupId }}</groupId>
-            <artifactId>{{ lower model.name }}{{ projectPostfix }}-model</artifactId>
+            <artifactId>{{ lower model.name }}{{ projectPostfix }}-sdk</artifactId>
             <version>${project.version}</version>
-            <classifier>sdk</classifier>
         </dependency>
 
         <dependency>
@@ -196,7 +195,6 @@
             <version>3.12.4</version>
             <scope>test</scope>
         </dependency>
-
 
         {{> app/pom.xml.extra-dependencies.fragment.hbs }}
     </dependencies>

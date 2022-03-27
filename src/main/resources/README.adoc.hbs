@@ -92,9 +92,9 @@ mvn clean install -Dmodel-version=1.0.0-SNAPSHOT -Dfrontend-version=1.0.0-SNAPSH
 The docker image is created by default.
 To skip creating the docker image, use the system property: -DskipDocker
 
-- `skipModels`
+- `skipBackendModels`
 +
-Use the -DskipModels system property to ignore model pipeline.
+Use the -skipBackendModels system property to ignore model pipeline for backend.
 When model has no change, it can be ignored, it can save time in building.
 
 Sometimes it's necessary to check which is slow in building.
