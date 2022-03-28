@@ -84,6 +84,7 @@
     </build>
 
     <modules>
+        <module>sdk</module>
         <module>app</module>
         {{> pom.xml.extra-modules.fragment.hbs }}
     </modules>
@@ -93,7 +94,7 @@
             <id>build-model</id>
             <activation>
                 <property>
-                    <name>!skipModel</name>
+                    <name>!skipBackendModels</name>
                 </property>
             </activation>
 
@@ -159,7 +160,9 @@
     <repositories>
         {{> pom.xml.repository-definition.fragment.hbs }}
     </repositories>
-
+    <distributionManagement>
+        {{> pom.xml.distribution-management.fragment.hbs }}
+    </distributionManagement>
     <dependencyManagement>
         <dependencies>
             <dependency>

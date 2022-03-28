@@ -11,10 +11,33 @@
         {{> frontend/pom.xml.properties-definition.fragment.hbs }}
     </properties>
 
-    <modules>
-        <module>model</module>
-        {{# each actorTypes as |actorType| }}
-        <module>{{ pathName actorType.fQName }}</module>
-        {{/ each }}
-    </modules>
+    <profiles>
+        <profile>
+            <id>build-frontend-model</id>
+            <activation>
+                <property>
+                    <name>!skipFrontendModel</name>
+                </property>
+            </activation>
+
+            <modules>
+                <module>model</module>
+            </modules>
+        </profile>
+
+        <profile>
+            <id>build-flutter</id>
+            <activation>
+                <property>
+                    <name>!skipFlutter</name>
+                </property>
+            </activation>
+
+            <modules>
+                {{# each actorTypes as |actorType| }}
+                    <module>{{ pathName actorType.fQName }}</module>
+                {{/ each }}
+            </modules>
+        </profile>
+    </profiles>
 </project>
