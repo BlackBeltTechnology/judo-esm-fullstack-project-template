@@ -160,7 +160,9 @@
     <repositories>
         {{> pom.xml.repository-definition.fragment.hbs }}
     </repositories>
-
+    <distributionManagement>
+        {{> pom.xml.distribution-management.fragment.hbs }}
+    </distributionManagement>
     <dependencyManagement>
         <dependencies>
             <dependency>
