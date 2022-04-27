@@ -41,7 +41,7 @@
         <judo-esm-archetype-version>1.0.0.20220405_162652_4958b3cb_develop</judo-esm-archetype-version>
 
         <judo-meta-esm-version>1.1.0.20220405_162202_08801cc6_develop</judo-meta-esm-version>
-        <judo-tatami-version>1.1.0.20220405_164003_ca74107c_develop</judo-tatami-version>
+        <judo-tatami-version>1.1.0.20220411_100226_8bf5bb27_develop</judo-tatami-version>
 
         <flutter-maven-plugin-version>1.0.2.20220326_002737_efc0629e_develop</flutter-maven-plugin-version>
         <structured-map-proxy-version>1.0.6.20220301_160543_e228df4d_develop</structured-map-proxy-version>
@@ -51,10 +51,10 @@
         <mapper-version>1.0.3.20220301_153541_5a46e1fe_develop</mapper-version>
 
         <judo-tatami-version>1.1.0.20220208_212014_8431adb2_develop</judo-tatami-version>
-        <judo-platform-version>2.0.1.20220405_194211_d62e88ce_develop</judo-platform-version>
-        <judo-services-version>1.1.0.20220405_170240_8fae0b0a_develop</judo-services-version>
-        <judo-rdbms-schema-version>1.0.0.20220405_164837_c6d8d988_develop</judo-rdbms-schema-version>
-        <judo-tatami-client-version>1.1.0.20220405_164836_73c0887f_develop</judo-tatami-client-version>
+        <judo-platform-version>2.0.1.20220427_101347_d37962ad_develop</judo-platform-version>
+        <judo-services-version>1.1.0.20220427_100308_f8ed6e54_develop</judo-services-version>
+        <judo-rdbms-schema-version>1.0.0.20220427_095024_21052722_develop</judo-rdbms-schema-version>
+        <judo-tatami-client-version>1.1.0.20220427_095011_4b15321b_develop</judo-tatami-client-version>
 
     </properties>
 
