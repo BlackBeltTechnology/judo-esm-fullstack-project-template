@@ -170,6 +170,13 @@
     <dependencyManagement>
         <dependencies>
             <dependency>
+                <groupId>fr.jmini.ecentral</groupId>
+                <artifactId>eclipse-platform-dependencies</artifactId>
+                <version>4.18</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
                 <groupId>org.junit.jupiter</groupId>
                 <artifactId>junit-jupiter</artifactId>
                 <version>5.8.0</version>
@@ -186,6 +193,7 @@
                 <artifactId>logback-classic</artifactId>
                 <version>1.2.11</version>
             </dependency>
+            {{> pom.xml.extra-dependency-management.fragment.hbs }}
         </dependencies>
     </dependencyManagement>
 
