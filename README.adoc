@@ -30,7 +30,7 @@ It can be used as:
         <judo-tatami-version>1.1.0.20220211_165110_3ca56c9a_develop</judo-tatami-version>
 
         <flutter-maven-plugin-version>1.0.1</flutter-maven-plugin-version>
-        <structured-map-proxy-version>1.0.6.20211214_193249_67313498_develop</structured-map-proxy-version>
+        <structured-map-proxy-version>1.1.0</structured-map-proxy-version>
         <judo-dao-api-version>1.0.2.20211104_152509_0c96c4e3_develop</judo-dao-api-version>
         <judo-dispatcher-api-version>1.0.2.20211021_104251_84f05cf1_develop</judo-dispatcher-api-version>
         <judo-sdk-common-version>1.0.0.20220208_211010_e027da90_develop</judo-sdk-common-version>
