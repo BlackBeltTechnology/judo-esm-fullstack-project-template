@@ -40,10 +40,10 @@
         <surefire-version>3.0.0-M5</surefire-version>
 
         <epsilon-runtime-version>1.5.0</epsilon-runtime-version>
-        <judo-esm-archetype-version>1.0.0.20221123_203333_b8ff8102_develop</judo-esm-archetype-version>
+        <judo-esm-archetype-version>1.0.0.20221209_165530_88b737d0_feature_JNG_3961_boolean_representation</judo-esm-archetype-version>
 
-        <judo-meta-esm-version>1.1.1.20221123_202758_74311053_develop</judo-meta-esm-version>
-        <judo-tatami-version>1.1.0.20221209_042311_d8e515a9_develop</judo-tatami-version>
+        <judo-meta-esm-version>1.1.1.20221209_152156_c8222819_develop</judo-meta-esm-version>
+        <judo-tatami-version>1.1.0.20221209_154415_ed00327f_feature_JNG_3961_boolean_representation</judo-tatami-version>
 
         <flutter-maven-plugin-version>1.0.2.20220326_002737_efc0629e_develop</flutter-maven-plugin-version>
         <structured-map-proxy-version>1.2.0</structured-map-proxy-version>
