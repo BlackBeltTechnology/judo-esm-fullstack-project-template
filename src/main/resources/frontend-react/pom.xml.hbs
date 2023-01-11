@@ -1,0 +1,144 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <!-- This is generated file. It is composed from template fragment which can be extended -->
+
+    {{> frontend-react/pom.xml.project-definition.fragment.hbs }}
+
+    <packaging>pom</packaging>
+
+    <properties>
+        <judo-meta-ui-version>1.0.0.20220618_232754_311274d9_develop</judo-meta-ui-version>
+        <judo-tatami-ui2web-version>1.0.0-SNAPSHOT</judo-tatami-ui2web-version>
+        <judo-ui-archetype-version>1.0.0.20221003_142712_453def5b_develop</judo-ui-archetype-version>
+
+        <ui-model>${basedir}/model/{{ model.name }}-ui.model</ui-model>
+
+        <generated-project-directory>${basedir}/{{ model.name }}-ui</generated-project-directory>
+        <node-version>16.15.1</node-version>
+        <pnpm-version>7.13.1</pnpm-version>
+        <node-install-dir>${basedir}/.nodejs</node-install-dir>
+        <external-packages-version>1.0.0-SNAPSHOT</external-packages-version>
+        {{> frontend-react/pom.xml.properties-definition.fragment.hbs }}
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>hu.blackbelt.judo.tatami</groupId>
+            <artifactId>judo-tatami-ui2web</artifactId>
+            <version>${judo-tatami-ui2web-version}</version>
+        </dependency>
+        <dependency>
+            <groupId>hu.blackbelt.judo.tatami</groupId>
+            <artifactId>judo-tatami-ui-external-packages</artifactId>
+            <version>${judo-tatami-ui2web-version}</version>
+        </dependency>
+    </dependencies>
+
+    <profiles>
+        <profile>
+            <id>build-frontend-react-model</id>
+            <activation>
+                <property>
+                    <name>!skipFrontendModel</name>
+                </property>
+            </activation>
+
+            <modules>
+                <module>model</module>
+            </modules>
+        </profile>
+
+        <profile>
+            <id>build-react</id>
+            <activation>
+                <property>
+                    <name>!skipReact</name>
+                </property>
+            </activation>
+
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <version>3.1.0</version>
+                        <executions>
+                            <execution>
+                                <id>test-build</id>
+                                <phase>test</phase>
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <workingDirectory>${generated-project-directory}</workingDirectory>
+                                    <executable>mvn</executable>
+                                    <arguments>
+                                        <argument>clean</argument>
+                                        <argument>install</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+    </profiles>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>hu.blackbelt.judo.archetype</groupId>
+                <artifactId>judo-ui-archetype-maven-plugin</artifactId>
+                <version>${judo-ui-archetype-version}</version>
+                <executions>
+                    <execution>
+                        <id>execute-react-frontend-generation</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <ui>${ui-model}</ui>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.tatami:judo-tatami-ui2web:${judo-tatami-ui2web-version}</uri>
+                            </uris>
+                            <helpers>
+                                <helper>hu.blackbelt.judo.tatami.ui2web.UiNPMHelper</helper>
+                                <helper>hu.blackbelt.judo.tatami.ui2web.UiPageHelper</helper>
+                                <helper>hu.blackbelt.judo.tatami.ui2web.UiGeneralHelper</helper>
+                                <helper>hu.blackbelt.judo.tatami.ui2web.UiI18NHelper</helper>
+                                <helper>hu.blackbelt.judo.tatami.ui2web.UiTableHelper</helper>
+                                <helper>hu.blackbelt.judo.tatami.ui2web.UiSecurityHelper</helper>
+                                <helper>hu.blackbelt.judo.tatami.ui2web.UiServiceHelper</helper>
+                                <helper>hu.blackbelt.judo.tatami.ui2web.UiWidgetHelper</helper>
+                                <helper>hu.blackbelt.judo.tatami.ui2web.UiActionsHelper</helper>
+                            </helpers>
+                            <type>web-project</type>
+                            <destination>${generated-project-directory}</destination>
+                            <templateParameters>
+                                <groupId>{{ groupId }}</groupId>
+                                <artifactId>{{ lower model.name }}{{ projectPostfix }}-frontend-react</artifactId>
+                                <version>{{ version }}</version>
+                                <serviceGeneratorVersion>{{ version }}</serviceGeneratorVersion>
+                                <uiMetaVersion>${judo-meta-ui-version}</uiMetaVersion>
+                                <nodeInstallDir>${node-install-dir}</nodeInstallDir>
+
+                                <appModelName>{{ model.name }}</appModelName>
+                                <!--<appScope>@blackbelt</appScope>-->
+                                <appVersion>1.0.0</appVersion>
+                                <nodeVersion>${node-version}</nodeVersion>
+                                <pnpmVersion>${pnpm-version}</pnpmVersion>
+                                <externalPackagesVersion>${external-packages-version}</externalPackagesVersion>
+                                <defaultLanguage>en</defaultLanguage>
+                                <tablePageLimit>10</tablePageLimit>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

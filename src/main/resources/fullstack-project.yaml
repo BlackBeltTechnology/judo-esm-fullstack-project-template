@@ -99,25 +99,42 @@
   copy: true
 
 ###############################################
-# frontend
+# frontend - flutter
 ###############################################
 
-- pathExpression: "'frontend/.gitignore'"
-  templateName: frontend/gitignore
+- pathExpression: "'frontend-flutter/.gitignore'"
+  templateName: frontend-flutter/gitignore
   copy: true
 
-- pathExpression: "'frontend/pom.xml'"
-  templateName: frontend/pom.xml.hbs
+- pathExpression: "'frontend-flutter/pom.xml'"
+  templateName: frontend-flutter/pom.xml.hbs
 
-- pathExpression: "'frontend/README.adoc'"
-  templateName: frontend/README.adoc.hbs
+- pathExpression: "'frontend-flutter/README.adoc'"
+  templateName: frontend-flutter/README.adoc.hbs
 
-- pathExpression: "'frontend/' + #pathName(#actorType.fQName) + '/pom.xml'"
-  templateName: frontend/actor/pom.xml.hbs
+- pathExpression: "'frontend-flutter/' + #pathName(#actorType.fQName) + '/pom.xml'"
+  templateName: frontend-flutter/actor/pom.xml.hbs
   actorTypeBased: true
 
-- pathExpression: "'frontend/model/pom.xml'"
-  templateName: frontend/model/pom.xml.hbs
+- pathExpression: "'frontend-flutter/model/pom.xml'"
+  templateName: frontend-flutter/model/pom.xml.hbs
+
+###############################################
+# frontend - react
+###############################################
+
+- pathExpression: "'frontend-react/.gitignore'"
+  templateName: frontend-react/gitignore
+  copy: true
+
+- pathExpression: "'frontend-react/pom.xml'"
+  templateName: frontend-react/pom.xml.hbs
+
+- pathExpression: "'frontend-react/model/pom.xml'"
+  templateName: frontend-react/model/pom.xml.hbs
+
+- pathExpression: "'frontend-react/README.adoc'"
+  templateName: frontend-react/README.adoc.hbs
 
 ###############################################
 # launcher

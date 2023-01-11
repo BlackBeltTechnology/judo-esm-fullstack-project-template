@@ -1,4 +1,4 @@
-<!-- To redefine project definition create 'frontend/actor/pom.xml.properties-definition.fragment.override.hbs' file -->
+<!-- To redefine project definition create 'frontend-flutter/actor/pom.xml.properties-definition.fragment.override.hbs' file -->
 <actor>{{ plainName actorType.fQName }}</actor>
 <actor-shortname>{{ pathName actorType.name }}</actor-shortname>
 <actor-name>{{ actorType.name}}</actor-name>
@@ -7,4 +7,4 @@
 <override-dir>{{# if overrideDirectory }}{{ overrideDirectory }}{{ else }}${project.parent.basedir}/generator-overrides{{/ if }}</override-dir>
 
 <flutter-version>2.2.3</flutter-version>
-<!-- End of 'frontend/actor/pom.xml.properties-definition.fragment.override.hbs' -->
+<!-- End of 'frontend-flutter/actor/pom.xml.properties-definition.fragment.override.hbs' -->
