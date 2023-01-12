@@ -1,39 +1,35 @@
 # {{ plainName model.name }}-frontend-react
 
-The {{ model.name }} frontend is a multi module project to create flutter frontend applications.
+The {{ model.name }} frontend is a multi module project to create React frontend applications.
 The frontend is generated from a given ESM (Editor Specific Model) via UI (User Interface model).
 
-The development cycle is new ESM version is released, the `model` subproject (or
-the whole project) should be compiled. The new version of UI model
-is stored in side `model` directory and actor subprojects uses that UI model to
-generate flutter codes.
+The development cycle is new ESM version is released, the `model` subproject (or the whole project) should be compiled.
+The new version of UI model is stored in side `model` directory and actor subprojects uses that UI model to generate
+React code.
 
 ## Compiling
 
-To create and package flutter applications, run:
+To create and package React applications, run:
 
 [source,]
 ----
 mvn clean install
 ----
 
-It uses the model version defined in `pom.xml`. In development
-sometimes other version is required (for example locally compiled ESM)
-On that case `model-version` can be overrided.
+It uses the model version defined in `pom.xml`. In development sometimes other version is required (for example locally
+compiled ESM) On that case `model-version` can be overridden.
 
 [source,]
 ----
 mvn clean install -Dmodel-version=1.0.0-SNAPSHOT
 ----
 
-
 The pom.xml contains the model and all actors as a submodule.
 
 - `model`
 +
-The model project. It creates the UI model from ESM model
-and stores on model directory. (basedir). This UI model is used
-by actors.
+The model project. It creates the UI model from ESM model and stores it in the model directory(basedir). This UI model
+is used by actors.
 
 {{# each actorTypes as |actorType| }}
 - `{{ plainName actorType.fQName }}`
@@ -41,9 +37,7 @@ by actors.
 {{ actorType.name }} actor
 {{/ each }}
 
-
 The submodules can be compiled / deployed separately.
-
 
 ## Properties parent `pom.xml`
 
@@ -53,7 +47,7 @@ Maven artifactId of {{ plainName model.name }}-model. Default: {{ plainName mode
 
 - `model-name {{ plainName model.name }}`
 +
-Model name in ESM. Defaulr: {{ plainName model.name }}
+Model name in ESM. Default: {{ plainName model.name }}
 
 - `model-version`
 +
@@ -63,32 +57,35 @@ Maven version
 
 - `actor`
 +
-Actor fully qualified name, equals with the submodule name by default in flutter
-compatible way.
-For exmaple: `module\__actors__admin__admin`
+Actor fully qualified name, equals with the submodule name by default.
 
+For example: `module\__actors__admin__admin`
 
 - `actor-shortname`
 +
-Actor short name which is the plain actor name in flutter compatible way.
-For examole: `admin`
+Actor short name which is the plain actor name.
 
+For examole: `admin`
 
 - `actor-name`
 +
-Actor short name which is the plain actor name as it is
+Actor short name which is the plain actor name as is.
+
 For example: `Admin`
 
 
-- `flutter-home`
+- `node-install-dir`
 +
-Where the flutter is installed. Recommended to use the parent's project
-directory to use same environment for all actors, but it can be changed by actor basis.
-Default: `${project.parent.basedir}/.flutter`
+Where NodeJS is installed. We recommend to use the parent project's directory to use same environment for all actors,
+but it can also be changed by an actor basis.
+
+Default: `${project.parent.basedir}/.nodejs`
 
 - `override-dir`
 +
-The client override codes placed. By default all actors uses same override, but it can be configured by actor bases
+Where the client override code should be placed. By default all actors use the same override, but it can also be
+configured by an actor basis
+
 Default: `${project.parent.basedir}/generator-overrides`
 
 
@@ -96,65 +93,49 @@ Default: `${project.parent.basedir}/generator-overrides`
 
 The following profile options can be used as system parameter to setup the build
 
-- `skipModels` (in model and actor submodules)
+- `skipFrontendModel`
 +
-It will ignore the ESM2UI steps, so the UI model will not be touched in `model` project.
-
-- `skipDist` (in actor submodules)
-+
-It will not make web build for project. When developer use on run method from
-Android Studio or other IDE, its not neccesary to run. (only code generatrion and
-build_runner)
-
-- `forceClean` (in actor submodules)
-+
-Without that the `build_runner` will make inremental build, means
-the cached states are reused. When there is a build problem, try this
-option first.
-
-- `runServer` (in actor submodules)
-+
-When frontend model frequently changes (Labels, some component placing made in Designer) full compile have not to be made.
-In a separate terminal window exec:
+Skips the transformation of the UI model from the ESM model.
 
 [source,]
 ----
-mvn -DskipDist -DrunServer
+mvn -DskipFrontendModel
 ----
 
-After in brower go to `http://localhost:5555`. On that case the normal build (with `-DskipDist`) can be made. After page
-refresh new version will be shown.
+- `skipPrepareNodeJS`
++
+Skips the setup of NodeJS (download, install of NodeJS it self, not application dependencies!).
 
+[source,]
+----
+mvn -DskipPrepareNodeJS
+----
 
-Sometimes it's neccessary to check which is slow in building.
-Run with:
+- `skipGenerateServices`
++
+Skips the generation of the REST abstraction services (can be used when there are no model changes).
 
-`-Dprofile -DprofileFormat=HTML`
+[source,]
+----
+mvn -DskipGenerateServices
+----
 
-After it there will be a HTML report in `.profiler` directory.
+- `quick` (Build the apps in a "reckless" mode)
++
+Triggering this flag results in no NPM install step, no code formatting, and no type checking. Yields fastest possible
+build times.
 
+[source,]
+----
+mvn -Dquick
+----
 
-## The compile steps on model submodule
+- `local`
++
+Adding this flag results in keeping the `<base href="/">` section of the `index.html` file in tact. Should be used only
+when a developer wants to use NPM scripts, e.g.: `preview`, `watch`, etc when developing on `localhost`.
 
-1. On install it runs the `Esm2Ui` transformation and stores the `esm` and `ui` model, except `-DskipModels` option given.
-
-## The compile steps on actor submodule
-
-The compile consists the following steps:
-
-1. Clean - it cleans the `target` directory and build/dist (when `-DskipDis` not set). If neccessary install flutter and optionally run `pub clean` when `-DforceClean` set. To ignore it does not run `clean` in maven.
-
-2. Generate - It runs the `Ui2Client` transformation from UI model stored in the `model` submodule.
-
-3. Compile - It runs flutter and makes following flutter steps:
-- `pub get` - Resolving dependencies in `pubspec.yaml`
-- extract l10n - It creates the `l10n/intl_messages.arb` It contains
-the messages extracted from the code.
-- generate l10n - It creates dart code from localized messages.
-- build runner - Flutter code generarors. (mobx, autoinject, autoroute)
-- code format - Format all source codes
-- build web - build web target. In the index.html it replaces basepath which
-will be context path in the backend service. (when `-DskipDist` not set)
-
-4. Package - It packs the `build/web` contents as a OSGi deployable web archive.
-
+[source,]
+----
+mvn -Dlocal
+----
