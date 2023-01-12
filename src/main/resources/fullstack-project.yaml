@@ -130,6 +130,10 @@
 - pathExpression: "'frontend-react/pom.xml'"
   templateName: frontend-react/pom.xml.hbs
 
+- pathExpression: "'frontend-react/' + #pathName(#actorType.fQName) + '/pom.xml'"
+  templateName: frontend-react/actor/pom.xml.hbs
+  actorTypeBased: true
+
 - pathExpression: "'frontend-react/model/pom.xml'"
   templateName: frontend-react/model/pom.xml.hbs
 

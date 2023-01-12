@@ -9,11 +9,16 @@
 
     <properties>
         <judo-meta-ui-version>1.0.0.20220618_232754_311274d9_develop</judo-meta-ui-version>
-        <judo-tatami-ui2web-version>1.0.0-SNAPSHOT</judo-tatami-ui2web-version>
         <judo-ui-archetype-version>1.0.0.20221003_142712_453def5b_develop</judo-ui-archetype-version>
+        <frontend-maven-plugin-version>1.12.1</frontend-maven-plugin-version>
+
+        <judo-tatami-ui2web-version>1.0.0-SNAPSHOT</judo-tatami-ui2web-version>
+        <judo-tatami-ui2typescript-maven-plugin-version>1.0.0-SNAPSHOT</judo-tatami-ui2typescript-maven-plugin-version>
+        <judo-tatami-ui-external-packages-version>1.0.0-SNAPSHOT</judo-tatami-ui-external-packages-version>
 
         <ui-model>${basedir}/model/{{ model.name }}-ui.model</ui-model>
 
+        <model-name>{{ model.name }}</model-name>
         <generated-project-directory>${basedir}/{{ model.name }}-ui</generated-project-directory>
         <node-version>16.15.1</node-version>
         <pnpm-version>7.13.1</pnpm-version>
@@ -31,7 +36,7 @@
         <dependency>
             <groupId>hu.blackbelt.judo.tatami</groupId>
             <artifactId>judo-tatami-ui-external-packages</artifactId>
-            <version>${judo-tatami-ui2web-version}</version>
+            <version>${judo-tatami-ui-external-packages-version}</version>
         </dependency>
     </dependencies>
 
@@ -50,6 +55,38 @@
         </profile>
 
         <profile>
+            <id>prepare-nodejs</id>
+            <activation>
+                <property>
+                    <name>!skipPrepareNodeJS</name>
+                </property>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>com.github.eirslett</groupId>
+                        <artifactId>frontend-maven-plugin</artifactId>
+                        <version>${frontend-maven-plugin-version}</version>
+                        <executions>
+                            <execution>
+                                <id>install node and pnpm</id>
+                                <goals>
+                                    <goal>install-node-and-pnpm</goal>
+                                </goals>
+                                <phase>generate-resources</phase>
+                            </execution>
+                        </executions>
+                        <configuration>
+                            <nodeVersion>v${node-version}</nodeVersion>
+                            <pnpmVersion>${pnpm-version}</pnpmVersion>
+                            <installDirectory>${node-install-dir}</installDirectory>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <profile>
             <id>build-react</id>
             <activation>
                 <property>
@@ -57,88 +94,11 @@
                 </property>
             </activation>
 
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.codehaus.mojo</groupId>
-                        <artifactId>exec-maven-plugin</artifactId>
-                        <version>3.1.0</version>
-                        <executions>
-                            <execution>
-                                <id>test-build</id>
-                                <phase>test</phase>
-                                <goals>
-                                    <goal>exec</goal>
-                                </goals>
-                                <configuration>
-                                    <workingDirectory>${generated-project-directory}</workingDirectory>
-                                    <executable>mvn</executable>
-                                    <arguments>
-                                        <argument>clean</argument>
-                                        <argument>install</argument>
-                                    </arguments>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-                </plugins>
-            </build>
+            <modules>
+                {{# each actorTypes as |actorType| }}
+                    <module>{{ pathName actorType.fQName }}</module>
+                {{/ each }}
+            </modules>
         </profile>
-
     </profiles>
-
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>hu.blackbelt.judo.archetype</groupId>
-                <artifactId>judo-ui-archetype-maven-plugin</artifactId>
-                <version>${judo-ui-archetype-version}</version>
-                <executions>
-                    <execution>
-                        <id>execute-react-frontend-generation</id>
-                        <phase>generate-sources</phase>
-                        <goals>
-                            <goal>generate</goal>
-                        </goals>
-                        <configuration>
-                            <ui>${ui-model}</ui>
-                            <uris>
-                                <uri>mvn:hu.blackbelt.judo.tatami:judo-tatami-ui2web:${judo-tatami-ui2web-version}</uri>
-                            </uris>
-                            <helpers>
-                                <helper>hu.blackbelt.judo.tatami.ui2web.UiNPMHelper</helper>
-                                <helper>hu.blackbelt.judo.tatami.ui2web.UiPageHelper</helper>
-                                <helper>hu.blackbelt.judo.tatami.ui2web.UiGeneralHelper</helper>
-                                <helper>hu.blackbelt.judo.tatami.ui2web.UiI18NHelper</helper>
-                                <helper>hu.blackbelt.judo.tatami.ui2web.UiTableHelper</helper>
-                                <helper>hu.blackbelt.judo.tatami.ui2web.UiSecurityHelper</helper>
-                                <helper>hu.blackbelt.judo.tatami.ui2web.UiServiceHelper</helper>
-                                <helper>hu.blackbelt.judo.tatami.ui2web.UiWidgetHelper</helper>
-                                <helper>hu.blackbelt.judo.tatami.ui2web.UiActionsHelper</helper>
-                            </helpers>
-                            <type>web-project</type>
-                            <destination>${generated-project-directory}</destination>
-                            <templateParameters>
-                                <groupId>{{ groupId }}</groupId>
-                                <artifactId>{{ lower model.name }}{{ projectPostfix }}-frontend-react</artifactId>
-                                <version>{{ version }}</version>
-                                <serviceGeneratorVersion>{{ version }}</serviceGeneratorVersion>
-                                <uiMetaVersion>${judo-meta-ui-version}</uiMetaVersion>
-                                <nodeInstallDir>${node-install-dir}</nodeInstallDir>
-
-                                <appModelName>{{ model.name }}</appModelName>
-                                <!--<appScope>@blackbelt</appScope>-->
-                                <appVersion>1.0.0</appVersion>
-                                <nodeVersion>${node-version}</nodeVersion>
-                                <pnpmVersion>${pnpm-version}</pnpmVersion>
-                                <externalPackagesVersion>${external-packages-version}</externalPackagesVersion>
-                                <defaultLanguage>en</defaultLanguage>
-                                <tablePageLimit>10</tablePageLimit>
-                            </templateParameters>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
-        </plugins>
-    </build>
 </project>

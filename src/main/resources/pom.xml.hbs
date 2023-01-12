@@ -127,7 +127,7 @@
                     {{# if (isFlutter frontendType) }}
                         <name>!skipFrontendFlutter</name>
                     {{ else }}
-                        <name>skipFrontendFlutter</name>
+                        <name>buildFrontendFlutter</name>
                     {{/ if }}
                 </property>
             </activation>
@@ -144,7 +144,7 @@
                     {{# if (isReact frontendType) }}
                         <name>!skipFrontendReact</name>
                     {{ else }}
-                        <name>skipFrontendReact</name>
+                        <name>buildFrontendReact</name>
                     {{/ if }}
                 </property>
             </activation>
