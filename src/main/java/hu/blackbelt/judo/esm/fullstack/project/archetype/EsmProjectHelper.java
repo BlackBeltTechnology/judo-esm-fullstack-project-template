@@ -118,4 +118,16 @@ public class EsmProjectHelper {
         }catch (Exception e){}
         return retStr;
     }
+
+    public static String resolveFrontendType(String frontend) {
+        return frontend != null ? frontend : "flutter";
+    }
+
+    public static Boolean isFlutter(String frontend) {
+        return frontend == null || frontend.equals("flutter");
+    }
+
+    public static Boolean isReact(String frontend) {
+        return !isFlutter(frontend);
+    }
 }
