@@ -45,7 +45,7 @@
                         <version>${judo-ui-archetype-version}</version>
                         <executions>
                             <execution>
-                                <id>execute-ui-test-model-from-file</id>
+                                <id>execute-ui-model-from-file</id>
                                 <phase>generate-sources</phase>
                                 <goals>
                                     <goal>generate</goal>
@@ -77,13 +77,13 @@
                                         <nodeInstallDir>${node-install-dir}</nodeInstallDir>
 
                                         <appModelName>{{ model.name }}</appModelName>
-                                        <appScope>@blackbelt</appScope>
-                                        <appVersion>1.0.0</appVersion>
+                                        {{# if appScope }}<appScope>{{ appScope }}</appScope>{{/ if }}
+                                        <appVersion>{{ appVersion }}</appVersion>
                                         <nodeVersion>${node-version}</nodeVersion>
                                         <pnpmVersion>${pnpm-version}</pnpmVersion>
                                         <externalPackagesVersion>${judo-tatami-ui-external-packages-version}</externalPackagesVersion>
-                                        <defaultLanguage>en</defaultLanguage>
-                                        <tablePageLimit>10</tablePageLimit>
+                                        <defaultLanguage>{{ defaultLanguage }}</defaultLanguage>
+                                        <tablePageLimit>{{ tablePageLimit }}</tablePageLimit>
                                     </templateParameters>
                                 </configuration>
                             </execution>

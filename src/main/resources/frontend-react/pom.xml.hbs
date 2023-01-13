@@ -8,20 +8,20 @@
     <packaging>pom</packaging>
 
     <properties>
-        <judo-meta-ui-version>1.0.0.20220618_232754_311274d9_develop</judo-meta-ui-version>
-        <judo-ui-archetype-version>1.0.0.20221003_142712_453def5b_develop</judo-ui-archetype-version>
+        <judo-meta-ui-version>{{ judoMetaUIVersion }}</judo-meta-ui-version>
+        <judo-ui-archetype-version>{{ judoUIArchetypeVersion }}</judo-ui-archetype-version>
         <frontend-maven-plugin-version>1.12.1</frontend-maven-plugin-version>
 
-        <judo-tatami-ui2web-version>1.0.0.20230112_184340_e381e6b5_develop</judo-tatami-ui2web-version>
-        <judo-tatami-ui2typescript-maven-plugin-version>1.0.0.20230112_184340_e381e6b5_develop</judo-tatami-ui2typescript-maven-plugin-version>
-        <judo-tatami-ui-external-packages-version>1.0.0.20230112_184340_e381e6b5_develop</judo-tatami-ui-external-packages-version>
+        <judo-tatami-ui2web-version>{{ judoTatamiUI2WebVersion }}</judo-tatami-ui2web-version>
+        <judo-tatami-ui2typescript-maven-plugin-version>{{ judoTatamiUI2TypeScriptMavenPluginVersion }}</judo-tatami-ui2typescript-maven-plugin-version>
+        <judo-tatami-ui-external-packages-version>{{ judoTatamiUIExternalPackagesVersion }}</judo-tatami-ui-external-packages-version>
 
         <ui-model>${basedir}/model/{{ model.name }}-ui.model</ui-model>
 
         <model-name>{{ model.name }}</model-name>
         <generated-project-directory>${basedir}/{{ model.name }}-ui</generated-project-directory>
-        <node-version>16.15.1</node-version>
-        <pnpm-version>7.13.1</pnpm-version>
+        <node-version>{{ nodeVersion }}</node-version>
+        <pnpm-version>{{ pnpmVersion }}</pnpm-version>
         <node-install-dir>${basedir}/.nodejs</node-install-dir>
         {{> frontend-react/pom.xml.properties-definition.fragment.hbs }}
     </properties>
