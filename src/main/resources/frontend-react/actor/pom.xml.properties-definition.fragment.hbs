@@ -1,0 +1,10 @@
+<!-- To redefine project definition create 'frontend-react/actor/pom.xml.properties-definition.fragment.override.hbs' file -->
+<actor>{{ plainName actorType.fQName }}</actor>
+<actor-shortname>{{ pathName actorType.name }}</actor-shortname>
+<actor-name>{{ actorType.name}}</actor-name>
+<actor-fq-name>{{ actorType.fQName}}</actor-fq-name>
+
+<node-install-dir>${project.parent.basedir}/.nodejs</node-install-dir>
+<override-dir>{{# if overrideDirectory }}{{ overrideDirectory }}{{ else }}${project.parent.basedir}/generator-overrides{{/ if }}</override-dir>
+<services-target-folder>${basedir}/src/generated</services-target-folder>
+<!-- End of 'frontend-react/actor/pom.xml.properties-definition.fragment.override.hbs' -->

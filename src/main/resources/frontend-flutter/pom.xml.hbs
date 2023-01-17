@@ -3,17 +3,17 @@
     <modelVersion>4.0.0</modelVersion>
     <!-- This is generated file. It is composed from template fragment which can be extended -->
 
-    {{> frontend/pom.xml.project-definition.fragment.hbs }}
+    {{> frontend-flutter/pom.xml.project-definition.fragment.hbs }}
 
     <packaging>pom</packaging>
 
     <properties>
-        {{> frontend/pom.xml.properties-definition.fragment.hbs }}
+        {{> frontend-flutter/pom.xml.properties-definition.fragment.hbs }}
     </properties>
 
     <profiles>
         <profile>
-            <id>build-frontend-model</id>
+            <id>build-frontend-flutter-model</id>
             <activation>
                 <property>
                     <name>!skipFrontendModel</name>
