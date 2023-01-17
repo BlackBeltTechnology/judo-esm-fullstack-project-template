@@ -67,10 +67,13 @@
                                         <helper>hu.blackbelt.judo.tatami.ui2web.UiActionsHelper</helper>
                                     </helpers>
                                     <type>web-project</type>
+                                    <applications>
+                                        ${actor-fq-name}
+                                    </applications>
                                     <destination>${basedir}</destination>
                                     <templateParameters>
                                         <groupId>${project.groupId}</groupId>
-                                        <artifactId>action-group-test</artifactId>
+                                        <artifactId>${project.artifactId}</artifactId>
                                         <version>${project.version}</version>
                                         <serviceGeneratorVersion>${project.version}</serviceGeneratorVersion>
                                         <uiMetaVersion>${judo-meta-ui-version}</uiMetaVersion>
@@ -118,7 +121,7 @@
                                     <modelName>${model-name}</modelName>
                                     <destination>${services-target-folder}</destination>
                                     <mode>raw</mode>
-                                    <onlyActors>{{ application.actor.name }}</onlyActors>
+                                    <onlyActors>${actor-fq-name}</onlyActors>
                                     {{# if appScope }}<npmScope>{{ appScope }}</npmScope>{{/ if }}
                                 </configuration>
                             </execution>
