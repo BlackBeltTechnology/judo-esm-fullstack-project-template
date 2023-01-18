@@ -24,25 +24,44 @@ It can be used as:
         <slf4j-version>1.6.6</slf4j-version>
         <log4j.configuration>log4j.properties</log4j.configuration>
 
-        <judo-esm-archetype-version>1.0.0.20220218_122713_668b7d55_feature_JNG_2877_AddApplicationArchetype</judo-esm-archetype-version>
+        <judo-esm-archetype-version>1.0.0.20221123_203333_b8ff8102_develop</judo-esm-archetype-version>
 
-        <judo-meta-esm-version>1.1.0.20220208_205625_7d624d23_develop</judo-meta-esm-version>
-        <judo-tatami-version>1.1.0.20220211_165110_3ca56c9a_develop</judo-tatami-version>
+        <judo-meta-esm-version>1.1.1.20221123_202758_74311053_develop</judo-meta-esm-version>
+        <judo-tatami-version>1.1.0.20221130_232047_4e092061_develop</judo-tatami-version>
 
-        <flutter-maven-plugin-version>1.0.1</flutter-maven-plugin-version>
-        <structured-map-proxy-version>1.0.6.20211214_193249_67313498_develop</structured-map-proxy-version>
-        <judo-dao-api-version>1.0.2.20211104_152509_0c96c4e3_develop</judo-dao-api-version>
-        <judo-dispatcher-api-version>1.0.2.20211021_104251_84f05cf1_develop</judo-dispatcher-api-version>
-        <judo-sdk-common-version>1.0.0.20220208_211010_e027da90_develop</judo-sdk-common-version>
-        <mapper-version>1.0.2</mapper-version>
+        <structured-map-proxy-version>1.2.0</structured-map-proxy-version>
+        <judo-dao-api-version>1.0.3</judo-dao-api-version>
+        <judo-dispatcher-api-version>1.0.2</judo-dispatcher-api-version>
+        <judo-sdk-common-version>1.0.2</judo-sdk-common-version>
+        <mapper-version>1.0.3</mapper-version>
 
-        <judo-tatami-version>1.1.0.20220208_212014_8431adb2_develop</judo-tatami-version>
-        <judo-platform-version>2.0.1.20220208_214016_273569e0_develop</judo-platform-version>
-        <judo-services-version>1.1.0.20220208_212811_66711a2e_develop</judo-services-version>
-        <judo-rdbms-schema-version>1.0.0.20220208_212811_9ef8725b_develop</judo-rdbms-schema-version>
-        <judo-tatami-client-version>1.1.0.20220215_113341_5e2bcd5d_develop</judo-tatami-client-version>
+        <judo-platform-version>2.0.1.20221201_123317_7aaf1bb6_develop</judo-platform-version>
+        <judo-services-version>1.1.0.20221201_102536_3fc7de65_develop</judo-services-version>
+        <judo-rdbms-schema-version>1.0.0.20221130_231648_bcdcd861_develop</judo-rdbms-schema-version>
         <judo-esm-fullstack-project-archetype-version>1.0.0-SNAPSHOT</judo-esm-fullstack-project-archetype-version>
 
+        <!-- Frontend -->
+
+        <frontend-type>react</frontend-type>
+
+        <!-- Flutter -->
+
+        <flutter-maven-plugin-version-defined>1.0.2.20220326_002737_efc0629e_develop</flutter-maven-plugin-version-defined>
+        <judo-tatami-client-version-defined>1.1.0.20221130_232930_6f7e22f4_develop</judo-tatami-client-version-defined>
+
+        <!-- React -->
+        <node-version-defined>16.15.1</node-version-defined>
+        <pnpm-version-defined>7.13.1</pnpm-version-defined>
+        <judo-meta-ui-version-defined>1.0.0.20220618_232754_311274d9_develop</judo-meta-ui-version-defined>
+        <judo-ui-archetype-version-defined>1.0.0.20221003_142712_453def5b_develop</judo-ui-archetype-version-defined>
+        <judo-tatami-ui2web-version-defined>1.0.0.20230117_190258_43070f4d_develop</judo-tatami-ui2web-version-defined>
+        <judo-tatami-ui2typescript-maven-plugin-version-defined>1.0.0.20230117_190258_43070f4d_develop</judo-tatami-ui2typescript-maven-plugin-version-defined>
+        <judo-tatami-ui-external-packages-version-defined>1.0.0.20230117_190258_43070f4d_develop</judo-tatami-ui-external-packages-version-defined>
+
+        <appScope>@example</appScope>
+        <appVersion>1.0.0</appVersion>
+        <defaultLanguage>en</defaultLanguage>
+        <tablePageLimit>10</tablePageLimit>
     </properties>
 
     <build>
@@ -83,7 +102,6 @@ It can be used as:
                                 <ignoreOpenAPI>true</ignoreOpenAPI>
                                 <validateModels>false</validateModels>
 
-                                <flutterMavenPluginVersion>${flutter-maven-plugin-version}</flutterMavenPluginVersion>
                                 <structuredMapProxyVersion>${structured-map-proxy-version}</structuredMapProxyVersion>
                                 <judoDaoApiVersion>${judo-dao-api-version}</judoDaoApiVersion>
                                 <judoDispatcherApiVersion>${judo-dispatcher-api-version}</judoDispatcherApiVersion>
@@ -94,8 +112,30 @@ It can be used as:
                                 <judoPlatformVersion>${judo-platform-version}</judoPlatformVersion>
                                 <judoServicesVersion>${judo-services-version}</judoServicesVersion>
                                 <judoRdbmsSchemaVersion>${judo-rdbms-schema-version}</judoRdbmsSchemaVersion>
-                                <judoTatamiClientVersion>${judo-tatami-client-version}</judoTatamiClientVersion>
 
+                                <!-- Frontend -->
+
+                                <frontendType>${frontend-type}</frontendType>
+
+                                <!-- Flutter -->
+
+                                <flutterMavenPluginVersion>${flutter-maven-plugin-version-defined}</flutterMavenPluginVersion>
+                                <judoTatamiClientVersion>${judo-tatami-client-version-defined}</judoTatamiClientVersion>
+
+                                <!-- React -->
+
+                                <nodeVersion>${node-version-defined}</nodeVersion>
+                                <pnpmVersion>${pnpm-version-defined}</pnpmVersion>
+                                <judoMetaUIVersion>${judo-meta-ui-version-defined}</judoMetaUIVersion>
+                                <judoUIArchetypeVersion>${judo-ui-archetype-version-defined}</judoUIArchetypeVersion>
+                                <judoTatamiUI2WebVersion>${judo-tatami-ui2web-version-defined}</judoTatamiUI2WebVersion>
+                                <judoTatamiUI2TypeScriptMavenPluginVersion>${judo-tatami-ui2typescript-maven-plugin-version-defined}</judoTatamiUI2TypeScriptMavenPluginVersion>
+                                <judoTatamiUIExternalPackagesVersion>${judo-tatami-ui-external-packages-version-defined}</judoTatamiUIExternalPackagesVersion>
+
+                                <appScope>${appScope}</appScope>
+                                <appVersion>${appVersion}</appVersion>
+                                <defaultLanguage>${defaultLanguage}</defaultLanguage>
+                                <tablePageLimit>${tablePageLimit}</tablePageLimit>
                             </templateParameters>
                         </configuration>
                     </execution>

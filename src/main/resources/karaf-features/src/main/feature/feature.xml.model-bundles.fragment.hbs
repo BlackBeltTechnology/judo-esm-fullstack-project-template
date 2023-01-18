@@ -8,7 +8,7 @@
 <bundle>mvn:{{ groupId }}/{{ lower model.name }}{{ projectPostfix }}-app/${project.version}</bundle>
 
 {{# each actorTypes as |actorType| }}
-<bundle>mvn:{{ groupId }}/{{ lower model.name }}{{ projectPostfix }}-frontend-{{ pathName actorType.fQName }}/${project.version}</bundle>
+<bundle>mvn:{{ groupId }}/{{ lower model.name }}{{ projectPostfix }}-frontend-{{ resolveFrontendType frontendType }}-{{ pathName actorType.fQName }}/${project.version}</bundle>
 {{/ each }}
 
 <!-- End of 'karaf-features/src/main/feature/feature.xml.model-bundles.fragment.hbs' -->
