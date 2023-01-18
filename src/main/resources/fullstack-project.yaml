@@ -1,161 +1,200 @@
-- pathExpression: "'.gitignore'"
-  templateName: gitignore
-  copy: true
+templates:
 
-- pathExpression: "'pom.xml'"
-  templateName: pom.xml.hbs
+  - name: gitignore
+    pathExpression: "'.gitignore'"
+    templateName: gitignore
+    copy: true
 
-- pathExpression: "'README.adoc'"
-  templateName: README.adoc.hbs
+  - name: pom.xml
+    pathExpression: "'pom.xml'"
+    templateName: pom.xml.hbs
 
-- pathExpression: "'run-keycloak.sh'"
-  templateName: run-keycloak.sh.hbs
+  - name: README.adoc
+    pathExpression: "'README.adoc'"
+    templateName: README.adoc.hbs
 
-- pathExpression: "'run-offline.sh'"
-  templateName: run-offline.sh.hbs
+  - name: run-keycloak.sh
+    pathExpression: "'run-keycloak.sh'"
+    templateName: run-keycloak.sh.hbs
 
-- pathExpression: "'run-offline-docker.sh'"
-  templateName: run-offline-docker.sh.hbs
+  - name: run-offline.sh
+    pathExpression: "'run-offline.sh'"
+    templateName: run-offline.sh.hbs
 
-- pathExpression: "'run-offline-postgresql.sh'"
-  templateName: run-offline-postgresql.sh.hbs
+  - name: run-offline-docker.sh
+    pathExpression: "'run-offline-docker.sh'"
+    templateName: run-offline-docker.sh.hbs
 
-- pathExpression: "'run-postgresql.sh'"
-  templateName: run-postgresql.sh.hbs
+  - name: run-offline-postgresql.sh
+    pathExpression: "'run-offline-postgresql.sh'"
+    templateName: run-offline-postgresql.sh.hbs
 
-###############################################
-# SDK
-###############################################
+  - name: run-postgresql.sh
+    pathExpression: "'run-postgresql.sh'"
+    templateName: run-postgresql.sh.hbs
 
-- pathExpression: "'sdk/pom.xml'"
-  templateName: sdk/pom.xml.hbs
+  ###############################################
+  # SDK
+  ###############################################
 
-###############################################
-# app
-###############################################
+  - name: sdk/pom.xml
+    pathExpression: "'sdk/pom.xml'"
+    templateName: sdk/pom.xml.hbs
 
-- pathExpression: "'app/src/main/java/gitkeep'"
-  templateName: app/src/main/java/gitkeep
-  copy: true
+  ###############################################
+  # app
+  ###############################################
 
-- pathExpression: "'app/src/main/resources/gitkeep'"
-  templateName: app/src/main/resources/gitkeep
-  copy: true
+  - name: app/src/main/java/gitkeep
+    pathExpression: "'app/src/main/java/gitkeep'"
+    templateName: app/src/main/java/gitkeep
+    copy: true
 
-- pathExpression: "'app/src/test/java/gitkeep'"
-  templateName: app/src/test/java/gitkeep
-  copy: true
+  - name: app/src/main/resources/gitkeep
+    pathExpression: "'app/src/main/resources/gitkeep'"
+    templateName: app/src/main/resources/gitkeep
+    copy: true
 
-- pathExpression: "'app/src/test/resources/gitkeep'"
-  templateName: app/src/test/resources/gitkeep
-  copy: true
+  - name: app/src/test/java/gitkeep
+    pathExpression: "'app/src/test/java/gitkeep'"
+    templateName: app/src/test/java/gitkeep
+    copy: true
 
-- pathExpression: "'app/pom.xml'"
-  templateName: app/pom.xml.hbs
+  - name: app/src/test/resources/gitkeep
+    pathExpression: "'app/src/test/resources/gitkeep'"
+    templateName: app/src/test/resources/gitkeep
+    copy: true
 
-###############################################
-# docker
-###############################################
+  - name:  app/pom.xml
+    pathExpression: "'app/pom.xml'"
+    templateName: app/pom.xml.hbs
 
-- pathExpression: "'docker/pom.xml'"
-  templateName: docker/pom.xml.hbs
+  ###############################################
+  # docker
+  ###############################################
 
-###############################################
-# karaf-features
-###############################################
+  - name: docker/pom.xml
+    pathExpression: "'docker/pom.xml'"
+    templateName: docker/pom.xml.hbs
 
-- pathExpression: "'karaf-features/pom.xml'"
-  templateName: karaf-features/pom.xml.hbs
+  ###############################################
+  # karaf-features
+  ###############################################
 
-- pathExpression: "'karaf-features/src/main/feature/feature.xml'"
-  templateName: karaf-features/src/main/feature/feature.xml.hbs
+  - name: karaf-features/pom.xml
+    pathExpression: "'karaf-features/pom.xml'"
+    templateName: karaf-features/pom.xml.hbs
 
-###############################################
-# karaf-offline
-###############################################
+  - name: karaf-features/src/main/feature/feature.xml
+    pathExpression: "'karaf-features/src/main/feature/feature.xml'"
+    templateName: karaf-features/src/main/feature/feature.xml.hbs
 
-- pathExpression: "'karaf-offline/pom.xml'"
-  templateName: karaf-offline/pom.xml.hbs
+  ###############################################
+  # karaf-offline
+  ###############################################
 
-###############################################
-# model
-###############################################
+  - name: karaf-offline/pom.xml
+    pathExpression: "'karaf-offline/pom.xml'"
+    templateName: karaf-offline/pom.xml.hbs
 
-- pathExpression: "'model/pom.xml'"
-  templateName: model/pom.xml.hbs
+  ###############################################
+  # model
+  ###############################################
 
-###############################################
-# schema
-###############################################
+  - name: model/pom.xml
+    pathExpression: "'model/pom.xml'"
+    templateName: model/pom.xml.hbs
 
-- pathExpression: "'schema/pom.xml'"
-  templateName: schema/pom.xml.hbs
+  ###############################################
+  # schema
+  ###############################################
 
-- pathExpression: "'schema/README.adoc'"
-  templateName: schema/README.adoc.hbs
+  - name: schema/pom.xml
+    pathExpression: "'schema/pom.xml'"
+    templateName: schema/pom.xml.hbs
 
-- pathExpression: "'schema/migration/gitkeep'"
-  templateName: schema/migration/gitkeep
-  copy: true
+  - name: schema/README.adoc
+    pathExpression: "'schema/README.adoc'"
+    templateName: schema/README.adoc.hbs
 
-###############################################
-# frontend - flutter
-###############################################
+  - name: schema/migration/gitkeep
+    pathExpression: "'schema/migration/gitkeep'"
+    templateName: schema/migration/gitkeep
+    copy: true
 
-- pathExpression: "'frontend-flutter/.gitignore'"
-  templateName: frontend-flutter/gitignore
-  copy: true
+  ###############################################
+  # frontend - flutter
+  ###############################################
 
-- pathExpression: "'frontend-flutter/pom.xml'"
-  templateName: frontend-flutter/pom.xml.hbs
+  - name: frontend-flutter/gitignore
+    pathExpression: "'frontend-flutter/.gitignore'"
+    templateName: frontend-flutter/gitignore
+    copy: true
 
-- pathExpression: "'frontend-flutter/README.adoc'"
-  templateName: frontend-flutter/README.adoc.hbs
+  - name: frontend-flutter/pom.xml
+    pathExpression: "'frontend-flutter/pom.xml'"
+    templateName: frontend-flutter/pom.xml.hbs
 
-- pathExpression: "'frontend-flutter/' + #pathName(#actorType.fQName) + '/pom.xml'"
-  templateName: frontend-flutter/actor/pom.xml.hbs
-  actorTypeBased: true
+  - name: frontend-flutter/README.adoc
+    pathExpression: "'frontend-flutter/README.adoc'"
+    templateName: frontend-flutter/README.adoc.hbs
 
-- pathExpression: "'frontend-flutter/model/pom.xml'"
-  templateName: frontend-flutter/model/pom.xml.hbs
+  - name: rontend-flutter/actor/pom.xml
+    pathExpression: "'frontend-flutter/' + #pathName(#actorType.fQName) + '/pom.xml'"
+    templateName: frontend-flutter/actor/pom.xml.hbs
+    actorTypeBased: true
 
-###############################################
-# frontend - react
-###############################################
+  - name: frontend-flutter/model/pom.xml
+    pathExpression: "'frontend-flutter/model/pom.xml'"
+    templateName: frontend-flutter/model/pom.xml.hbs
 
-- pathExpression: "'frontend-react/.gitignore'"
-  templateName: frontend-react/gitignore
-  copy: true
+  ###############################################
+  # frontend - react
+  ###############################################
 
-- pathExpression: "'frontend-react/pom.xml'"
-  templateName: frontend-react/pom.xml.hbs
+  - name: frontend-react/gitignore
+    pathExpression: "'frontend-react/.gitignore'"
+    templateName: frontend-react/gitignore
+    copy: true
 
-- pathExpression: "'frontend-react/' + #pathName(#actorType.fQName) + '/pom.xml'"
-  templateName: frontend-react/actor/pom.xml.hbs
-  actorTypeBased: true
+  - name: frontend-react/pom.xml
+    pathExpression: "'frontend-react/pom.xml'"
+    templateName: frontend-react/pom.xml.hbs
 
-- pathExpression: "'frontend-react/model/pom.xml'"
-  templateName: frontend-react/model/pom.xml.hbs
+  - name: frontend-react/actor/pom.xml
+    pathExpression: "'frontend-react/' + #pathName(#actorType.fQName) + '/pom.xml'"
+    templateName: frontend-react/actor/pom.xml.hbs
+    actorTypeBased: true
 
-- pathExpression: "'frontend-react/README.adoc'"
-  templateName: frontend-react/README.adoc.hbs
+  - name: frontend-react/model/pom.xml
+    pathExpression: "'frontend-react/model/pom.xml'"
+    templateName: frontend-react/model/pom.xml.hbs
 
-###############################################
-# launcher
-###############################################
+  - name: frontend-react/README.adoc
+    pathExpression: "'frontend-react/README.adoc'"
+    templateName: frontend-react/README.adoc.hbs
 
-- pathExpression: "'launcher/Compile ' + #model.name + ' Custom Application.launch'"
-  templateName: launcher/CompileCustomApp.launch.hbs
+  ###############################################
+  # launcher
+  ###############################################
 
-- pathExpression: "'launcher/Build ' + #model.name + ' Application.launch'"
-  templateName: launcher/BuildApplication.launch.hbs
+  - name: launcher/CompileCustomApp.launch
+    pathExpression: "'launcher/Compile ' + #model.name + ' Custom Application.launch'"
+    templateName: launcher/CompileCustomApp.launch.hbs
 
-- pathExpression: "'launcher/Build ' + #model.name + ' Application without frontend.launch'"
-  templateName: launcher/BuildApplicationWithoutFrontend.launch.hbs
+  - name: launcher/BuildApplication.launch
+    pathExpression: "'launcher/Build ' + #model.name + ' Application.launch'"
+    templateName: launcher/BuildApplication.launch.hbs
 
-- pathExpression: "'launcher/Run And Open ' + #model.name + ' ' + #actorType.name + ' Frontend.launch'"
-  templateName: launcher/RunFrontend.launch.hbs
-  actorTypeBased: true
+  - name: launcher/BuildApplicationWithoutFrontend.launch
+    pathExpression: "'launcher/Build ' + #model.name + ' Application without frontend.launch'"
+    templateName: launcher/BuildApplicationWithoutFrontend.launch.hbs
 
-- pathExpression: "'launcher/Run ' + #model.name + ' Application.launch'"
-  templateName: launcher/RunApplication.launch.hbs
+  - name: launcher/RunFrontend.launch
+    pathExpression: "'launcher/Run And Open ' + #model.name + ' ' + #actorType.name + ' Frontend.launch'"
+    templateName: launcher/RunFrontend.launch.hbs
+    actorTypeBased: true
+
+  - name: launcher/RunApplication.launch
+    pathExpression: "'launcher/Run ' + #model.name + ' Application.launch'"
+    templateName: launcher/RunApplication.launch.hbs

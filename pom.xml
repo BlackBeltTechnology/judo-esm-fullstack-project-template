@@ -1,7 +1,7 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
-    <groupId>hu.blackbelt.judo.archetype</groupId>
-    <artifactId>judo-esm-fullstack-project-archetype</artifactId>
+    <groupId>hu.blackbelt.judo.template</groupId>
+    <artifactId>judo-esm-fullstack-project-template</artifactId>
     <version>${revision}</version>
     <packaging>bundle</packaging>
 
@@ -32,8 +32,8 @@
         <revision>1.0.0-SNAPSHOT</revision>
         <maven>3.8.3</maven>
 
-        <project-shortname>judo-esm-fullstack-project-archetype</project-shortname>
-        <project-repositoryId>BlackBeltTechnology/judo-esm-fullstack-project-archetype</project-repositoryId>
+        <project-shortname>judo-esm-fullstack-project-template</project-shortname>
+        <project-repositoryId>BlackBeltTechnology/judo-esm-fullstack-project-template</project-repositoryId>
 
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <timestamp>${maven.build.timestamp}</timestamp>
@@ -49,8 +49,8 @@
         <surefire-version>3.0.0-M5</surefire-version>
 
         <epsilon-runtime-version>1.5.1.20230104_095653_96994f3f_develop</epsilon-runtime-version>
-        <judo-esm-archetype-version>1.0.0.20230104_114325_83e77ef7_develop</judo-esm-archetype-version>
-        <judo-meta-esm-version>1.1.1.20230104_100946_58cce477_develop</judo-meta-esm-version>
+        <judo-meta-esm-version>1.1.1.20230118_184950_6831f0fd_feature_JNG_4383_MoveEsmGeneratorToMetaPhase2</judo-meta-esm-version>
+        <judo-generator-commons-version>1.0.0.20221220_110710_a0ae1c70_develop</judo-generator-commons-version>
         <judo-tatami-version>1.1.0.20230105_224631_aa0f3495_develop</judo-tatami-version>
 
         <flutter-maven-plugin-version>1.0.2.20220326_002737_efc0629e_develop</flutter-maven-plugin-version>
@@ -89,6 +89,18 @@
             <groupId>hu.blackbelt.judo.meta</groupId>
             <artifactId>hu.blackbelt.judo.meta.esm.model</artifactId>
             <version>${judo-meta-esm-version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <dependency>
+            <groupId>hu.blackbelt.judo.generator</groupId>
+            <artifactId>judo-generator-commons</artifactId>
+            <version>${judo-generator-commons-version}</version>
         </dependency>
 
         <dependency>
@@ -424,9 +436,9 @@
             <build>
                 <plugins>
                     <plugin>
-                        <groupId>hu.blackbelt.judo.archetype</groupId>
-                        <artifactId>judo-esm-archetype-maven-plugin</artifactId>
-                        <version>${judo-esm-archetype-version}</version>
+                        <groupId>hu.blackbelt.judo.meta</groupId>
+                        <artifactId>judo-esm-generator-maven-plugin</artifactId>
+                        <version>${judo-meta-esm-version}</version>
                         <executions>
                             <execution>
                                 <id>execute-esm-test-model-from-artifact</id>
@@ -438,9 +450,6 @@
                                     <uris>
                                         <uri>${basedir}/src/main/resources</uri>
                                     </uris>
-                                    <helpers>
-                                        <helper>hu.blackbelt.judo.esm.fullstack.project.archetype.EsmProjectHelper</helper>
-                                    </helpers>
                                     <type>fullstack-project</type>
                                     <esm>
                                         mvn:hu.blackbelt.judo.tatami:judo-tatami-northwind-esm:${judo-tatami-version}!model/northwind-esm.model
