@@ -24,9 +24,7 @@ It can be used as:
         <slf4j-version>1.6.6</slf4j-version>
         <log4j.configuration>log4j.properties</log4j.configuration>
 
-        <judo-mate-esm-version>1.0.0.20221123_203333_b8ff8102_develop</judo-mate-esm-version>
-
-        <judo-meta-esm-version>1.1.1.20221123_202758_74311053_develop</judo-meta-esm-version>
+        <judo-meta-esm-version>1.0.0.20221123_203333_b8ff8102_develop</judo-meta-esm-version>
         <judo-tatami-version>1.1.0.20221130_232047_4e092061_develop</judo-tatami-version>
 
         <structured-map-proxy-version>1.2.0</structured-map-proxy-version>
@@ -69,7 +67,7 @@ It can be used as:
             <plugin>
                 <groupId>hu.blackbelt.judo.meta</groupId>
                 <artifactId>judo-esm-generator-maven-plugin</artifactId>
-                <version>${judo-mate-esm-version}</version>
+                <version>${judo-meta-esm-version}</version>
                 <executions>
                     <execution>
                         <id>execute-esm-test-model-from-artifact</id>
