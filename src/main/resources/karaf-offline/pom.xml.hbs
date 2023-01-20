@@ -3,12 +3,12 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <artifactId>{{ lower model.name }}{{ projectPostfix }}</artifactId>
+        <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}</artifactId>
         <groupId>{{ groupId }}</groupId>
         <version>{{ version }}</version>
     </parent>
 
-    <artifactId>{{ lower model.name }}{{ projectPostfix }}-karaf-offline</artifactId>
+    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-karaf-offline</artifactId>
     <name>{{ model.name }} karaf offline assembly</name>
     <description>{{ model.name }} karaf offline assembly</description>
 
@@ -44,7 +44,7 @@
                 <configuration>
                     <startupFeatures>
                         <feature>eventadmin</feature>
-                        <feature>{{ lower model.name }}{{ projectPostfix }}-judo-platform-prototype</feature>
+                        <feature>{{ lowerCase model.name }}{{ projectPostfix }}-judo-platform-prototype</feature>
                     </startupFeatures>
                     <bootFeatures>
                         <feature>minimal</feature>
@@ -63,7 +63,7 @@
 
         <dependency>
             <groupId>{{ groupId }}</groupId>
-            <artifactId>{{ lower model.name }}{{ projectPostfix }}-karaf-features</artifactId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-karaf-features</artifactId>
             <classifier>features</classifier>
             <type>xml</type>
             <scope>runtime</scope>

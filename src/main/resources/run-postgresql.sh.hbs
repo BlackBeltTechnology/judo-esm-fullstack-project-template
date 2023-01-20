@@ -1,4 +1,4 @@
-INSTANCE_NAME=postgres-{{ lower model.name }}
+INSTANCE_NAME=postgres-{{ lowerCase model.name }}
 
 # Test running instance is presented or doesn't
 INSTANCE_RUNNING=$(docker ps | grep $INSTANCE_NAME | sed -e 's/^[[:space:]]*//')
@@ -30,8 +30,8 @@ docker run -d \
      -v `pwd`/.data/postgres/data:/var/lib/postgresql/pgdata \
      --name $INSTANCE_NAME \
      -e PGDATA=/var/lib/postgresql/pgdata \
-     -e POSTGRES_USER={{ lower model.name }} \
-     -e POSTGRES_PASSWORD={{ lower model.name }} \
+     -e POSTGRES_USER={{ lowerCase model.name }} \
+     -e POSTGRES_PASSWORD={{ lowerCase model.name }} \
      -p 5432:5432 \
      postgres:13.3 \
      -c max_connections=40 \

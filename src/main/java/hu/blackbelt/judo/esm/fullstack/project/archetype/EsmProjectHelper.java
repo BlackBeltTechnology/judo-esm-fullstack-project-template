@@ -1,6 +1,8 @@
 package hu.blackbelt.judo.esm.fullstack.project.archetype;
 
 import com.github.jknack.handlebars.internal.lang3.StringUtils;
+import hu.blackbelt.judo.generator.commons.StaticMethodValueResolver;
+import hu.blackbelt.judo.generator.commons.annotations.TemplateHelper;
 import lombok.SneakyThrows;
 import lombok.extern.java.Log;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
@@ -11,31 +13,13 @@ import java.util.stream.Collectors;
 import static java.util.Arrays.stream;
 
 @Log
-public class EsmProjectHelper {
-
-    @SneakyThrows
-    public static void registerSpEL(StandardEvaluationContext context) {
-        // context.registerFunction("getMessages", ProjectHelper.class.getDeclaredMethod("getMessages", new Class[]{Application.class}));
-        context.registerFunction("plainName", EsmProjectHelper.class.getDeclaredMethod("plainName", new Class[]{String.class}));
-        context.registerFunction("cleanup", EsmProjectHelper.class.getDeclaredMethod("cleanup", new Class[]{String.class}));
-        context.registerFunction("pathName", EsmProjectHelper.class.getDeclaredMethod("pathName", new Class[]{String.class}));
-        context.registerFunction("fqClass", EsmProjectHelper.class.getDeclaredMethod("fqClass", new Class[]{String.class}));
-        context.registerFunction("fqClassWithoutModel", EsmProjectHelper.class.getDeclaredMethod("fqClassWithoutModel", new Class[]{String.class}));
-        context.registerFunction("path", EsmProjectHelper.class.getDeclaredMethod("path", new Class[]{String.class}));
-        context.registerFunction("packageName", EsmProjectHelper.class.getDeclaredMethod("packageName", new Class[]{String.class}));
-        context.registerFunction("modelName", EsmProjectHelper.class.getDeclaredMethod("modelName", new Class[]{String.class}));
-        context.registerFunction("capitalize", EsmProjectHelper.class.getDeclaredMethod("capitalizeEL", new Class[]{String.class}));
-        //        context.registerFunction("groupId", ProjectHelper.class.getDeclaredMethod("groupId", new Class[]{String.class}));
-    }
+@TemplateHelper
+public class EsmProjectHelper extends StaticMethodValueResolver {
 
     public static String plainName(String input) {
         return input
 //                .replaceAll("[^\\\\u(\\p{XDigit}{4})]", "_")
                 .replaceAll("[^\\.A-Za-z0-9_]", "_").toLowerCase();
-    }
-
-    public static String cleanup(String string) {
-        return string.replaceAll("[\\n\\t ]", "");
     }
 
     public static String pathName(String fqName) {
