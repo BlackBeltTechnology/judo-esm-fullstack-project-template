@@ -2,12 +2,12 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <artifactId>{{ lower model.name }}{{ projectPostfix }}</artifactId>
+        <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}</artifactId>
         <groupId>{{ groupId }}</groupId>
         <version>{{ version }}</version>
     </parent>
 
-    <artifactId>{{ lower model.name }}{{ projectPostfix }}-docker</artifactId>
+    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-docker</artifactId>
     <packaging>jar</packaging>
 
     <name>{{  model.name }} docker</name>
@@ -42,7 +42,7 @@
                                     <artifactItems>
                                         <artifactItem>
                                             <groupId>{{ groupId }}</groupId>
-                                            <artifactId>{{ lower model.name }}{{ projectPostfix }}-karaf-offline</artifactId>
+                                            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-karaf-offline</artifactId>
                                             <type>zip</type>
                                             <version>${project.version}</version>
                                             <outputDirectory>target/assembly</outputDirectory>
@@ -128,7 +128,7 @@
                                     <excludeDefaultDirectories>true</excludeDefaultDirectories>
                                     <filesets>
                                         <fileset>
-                                            <directory>${project.basedir}/target/assembly/{{ lower model.name }}{{ projectPostfix }}</directory>
+                                            <directory>${project.basedir}/target/assembly/{{ lowerCase model.name }}{{ projectPostfix }}</directory>
                                             <followSymlinks>false</followSymlinks>
                                         </fileset>
                                     </filesets>
@@ -152,8 +152,8 @@
                                     <goal>rename</goal>
                                 </goals>
                                 <configuration>
-                                    <sourceFile>${project.basedir}/target/assembly/{{ lower model.name }}{{ projectPostfix }}-karaf-offline-${project.version}</sourceFile>
-                                    <destinationFile>${project.basedir}/target/assembly/{{ lower model.name }}{{ projectPostfix }}</destinationFile>
+                                    <sourceFile>${project.basedir}/target/assembly/{{ lowerCase model.name }}{{ projectPostfix }}-karaf-offline-${project.version}</sourceFile>
+                                    <destinationFile>${project.basedir}/target/assembly/{{ lowerCase model.name }}{{ projectPostfix }}</destinationFile>
                                 </configuration>
 
                             </execution>
@@ -205,7 +205,7 @@
                                     </to>
                                     <container>
                                         <creationTime>USE_CURRENT_TIMESTAMP</creationTime>
-                                        <entrypoint>/{{ lower model.name }}{{ projectPostfix }}/bin/karaf,run,clean</entrypoint>
+                                        <entrypoint>/{{ lowerCase model.name }}{{ projectPostfix }}/bin/karaf,run,clean</entrypoint>
                                         <ports>
                                             <port>8181</port>
                                             <port>8081</port>
@@ -217,8 +217,8 @@
                                         </ports>
                                         <format>Docker</format>
                                         <volumes>
-                                            <volume>/{{ lower model.name }}{{ projectPostfix }}/deploy</volume>
-                                            <volume>/{{ lower model.name }}{{ projectPostfix }}/data</volume>
+                                            <volume>/{{ lowerCase model.name }}{{ projectPostfix }}/deploy</volume>
+                                            <volume>/{{ lowerCase model.name }}{{ projectPostfix }}/data</volume>
                                         </volumes>
                                     </container>
                                     <outputPaths>
@@ -230,11 +230,11 @@
                                         </paths>
                                         <permissions>
                                             <permission>
-                                                <file>/{{ lower model.name }}{{ projectPostfix }}/bin/karaf</file>
+                                                <file>/{{ lowerCase model.name }}{{ projectPostfix }}/bin/karaf</file>
                                                 <mode>755</mode> <!-- Read/write/execute for owner, read/execute for group/other -->
                                             </permission>
                                             <permission>
-                                                <file>/{{ lower model.name }}{{ projectPostfix }}/bin/setenv</file>
+                                                <file>/{{ lowerCase model.name }}{{ projectPostfix }}/bin/setenv</file>
                                                 <mode>755</mode> <!-- Read/write/execute for owner, read/execute for group/other -->
                                             </permission>
                                         </permissions>
@@ -272,7 +272,7 @@
             <dependencies>
                 <dependency>
                     <groupId>{{ groupId }}</groupId>
-                    <artifactId>{{ lower model.name }}{{ projectPostfix }}-karaf-offline</artifactId>
+                    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-karaf-offline</artifactId>
                     <type>zip</type>
                     <version>${project.version}</version>
                 </dependency>

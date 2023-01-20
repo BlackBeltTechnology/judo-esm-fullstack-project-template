@@ -3,8 +3,8 @@ The steps to follow are the following:
 
 == Create the migration scripts
 
-. find out the versions of {{ lower model.name}} model to migrate from and to
-* note that this is *not* the {{ lower model.name}}{{ projectPostfix }}-model artifact
+. find out the versions of {{ lowerCase model.name}} model to migrate from and to
+* note that this is *not* the {{ lowerCase model.name}}{{ projectPostfix }}-model artifact
 . generate the migration scripts using the maven artifacts
 . create the SQL files, where manual migration is needed
 
@@ -46,6 +46,6 @@ Execute migration using the docker image:
 
 [source,bash]
 ----
-docker run --rm {{ lower model.name}}{{ projectPostfix }}-schema execute --baseModelVersion=1.1.0.20210929_004050_9602796_develop --updateModelVersion=1.2.0.20211021_085156_21efaed_develop --modelName={{ lower model.name}} --incrementalDirectory=/ --jdbcUrl=jdbc:postgresql://host.docker.internal/judo --dbType=postgresql --dbUser=judo --dbPassword=judo
+docker run --rm {{ lowerCase model.name}}{{ projectPostfix }}-schema execute --baseModelVersion=1.1.0.20210929_004050_9602796_develop --updateModelVersion=1.2.0.20211021_085156_21efaed_develop --modelName={{ lowerCase model.name}} --incrementalDirectory=/ --jdbcUrl=jdbc:postgresql://host.docker.internal/judo --dbType=postgresql --dbUser=judo --dbPassword=judo
 ----
 

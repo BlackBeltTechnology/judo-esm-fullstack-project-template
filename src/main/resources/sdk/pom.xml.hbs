@@ -4,12 +4,12 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <artifactId>{{ lower model.name }}{{ projectPostfix }}</artifactId>
+        <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}</artifactId>
         <groupId>{{ groupId }}</groupId>
         <version>{{ version }}</version>
     </parent>
 
-    <artifactId>{{ lower model.name }}{{ projectPostfix }}-sdk</artifactId>
+    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-sdk</artifactId>
     <name>{{ model.name }} SDK Wrapper</name>
     <description>{{ model.name }} - SDK Wrapper to be able to use within IDE. It is not deployed, it is for development dependency only</description>
 
@@ -37,7 +37,7 @@
                                 <!--
                                 <artifactItem>
                                     <groupId>{{ groupId }}</groupId>
-                                    <artifactId>{{ lower model.name }}{{ projectPostfix }}-model</artifactId>
+                                    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-model</artifactId>
                                     <version>${project.version}</version>
                                     <classifier>sdk-internal</classifier>
                                     <type>jar</type>
@@ -45,7 +45,7 @@
                                 -->
                                 <artifactItem>
                                     <groupId>{{ groupId }}</groupId>
-                                    <artifactId>{{ lower model.name }}{{ projectPostfix }}-model</artifactId>
+                                    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-model</artifactId>
                                     <version>${project.version}</version>
                                     <classifier>sdk</classifier>
                                     <type>jar</type>
@@ -99,7 +99,7 @@
         <!--
         <dependency>
             <groupId>{{ groupId }}</groupId>
-            <artifactId>{{ lower model.name }}{{ projectPostfix }}-model</artifactId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-model</artifactId>
             <version>${project.version}</version>
             <classifier>sdk-internal</classifier>
             <type>jar</type>
@@ -107,7 +107,7 @@
         -->
         <dependency>
             <groupId>{{ groupId }}</groupId>
-            <artifactId>{{ lower model.name }}{{ projectPostfix }}-model</artifactId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-model</artifactId>
             <version>${project.version}</version>
             <classifier>sdk</classifier>
             <type>jar</type>
