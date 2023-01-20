@@ -1,10 +1,10 @@
 <!-- To redefine create 'frontend-flutter/pom.xml.project-definition.fragment.hbs' file -->
 <parent>
-    <artifactId>{{ lower model.name }}{{ projectPostfix }}</artifactId>
+    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}</artifactId>
     <groupId>{{ groupId }}</groupId>
     <version>{{ version }}</version>
 </parent>
-<artifactId>{{ lower model.name }}{{ projectPostfix }}-frontend-flutter</artifactId>
+<artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-frontend-flutter</artifactId>
 <version>{{ version }}</version>
 
 <name>{{  model.name }} frontend flutter reactor</name>

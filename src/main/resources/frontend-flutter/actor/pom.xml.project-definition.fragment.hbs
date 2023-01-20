@@ -1,10 +1,10 @@
 <!-- To define project definition create 'frontend-flutter/actor/pom.xml.project-definition.fragment.override.hbs' file -->
 <parent>
     <groupId>{{ groupId }}</groupId>
-    <artifactId>{{ lower model.name }}{{ projectPostfix }}-frontend-flutter</artifactId>
+    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-frontend-flutter</artifactId>
     <version>{{ version }}</version>
 </parent>
-<artifactId>{{ lower model.name }}{{ projectPostfix }}-frontend-flutter-{{ pathName actorType.fQName }}</artifactId>
+<artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-frontend-flutter-{{ pathName actorType.fQName }}</artifactId>
 <name>{{  model.name }} - {{ actorType.name }} frontend flutter</name>
 <description>{{ model.name}} - {{ actorType.name }} flutter frontend</description>
 <!-- End of 'frontend-flutter/actor/pom.xml.project-definition.fragment.override.hbs' -->

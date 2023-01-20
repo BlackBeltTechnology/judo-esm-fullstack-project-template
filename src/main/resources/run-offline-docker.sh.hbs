@@ -3,7 +3,7 @@
 
 PROJECT_VERSION=$(mvn org.apache.maven.plugins:maven-help-plugin:3.2.0:evaluate -Dexpression=project.version -q -DforceStdout)
 
-INSTANCE_NAME={{ lower model.name }}{{ projectPostfix }}
+INSTANCE_NAME={{ lowerCase model.name }}{{ projectPostfix }}
 
 # Test running instance is presented or doesn't
 INSTANCE_RUNNING=$(docker ps | grep $INSTANCE_NAME | sed -e 's/^[[:space:]]*//')
@@ -23,8 +23,8 @@ fi
 
 
 mvn clean install -f ./docker/pom.xml
-docker load --input ./docker/target/{{ lower model.name }}{{ projectPostfix }}-${PROJECT_VERSION}_docker_image.tar
+docker load --input ./docker/target/{{ lowerCase model.name }}{{ projectPostfix }}-${PROJECT_VERSION}_docker_image.tar
 
-docker run -d --name {{ lower model.name }}{{ projectPostfix }} -p 8181:8181 {{ lower model.name }}{{ projectPostfix }}
-docker logs -f {{ lower model.name }}{{ projectPostfix }}
-docker stop {{ lower model.name }}{{ projectPostfix }}
+docker run -d --name {{ lowerCase model.name }}{{ projectPostfix }} -p 8181:8181 {{ lowerCase model.name }}{{ projectPostfix }}
+docker logs -f {{ lowerCase model.name }}{{ projectPostfix }}
+docker stop {{ lowerCase model.name }}{{ projectPostfix }}

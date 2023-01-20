@@ -2,7 +2,7 @@
 
 The {{ model.name }} backend is a multi module project to create karaf backend service.
 It uses PSM (Platform Specific Model) to extract information and create intermediate models which is used by backend runtime.
-The PSM model are created in the `{{ lower model.name }}-model` project.
+The PSM model are created in the `{{ lowerCase model.name }}-model` project.
 
 The following intermediate models are used:
 
@@ -64,7 +64,7 @@ To work with the model have to setup the distribution repository in your `~/.m2/
 [source,]
 ----
 <server>
-    <id>{{ lower model.name }}-distribution</id>
+    <id>{{ lowerCase model.name }}-distribution</id>
     <username>YOURUSER</username>
     <password>YOURPASS</password>
 </server>
@@ -211,7 +211,7 @@ The backend is accessible in port 8181, so in browser:
 
 Example:
 
-`http://localhost:8181/{{ lower model.name }}/{{ lower model.name }}\__actor`
+`http://localhost:8181/{{ lowerCase model.name }}/{{ lowerCase model.name }}\__actor`
 
 ## Settings
 

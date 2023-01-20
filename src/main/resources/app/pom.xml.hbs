@@ -19,14 +19,14 @@
                 <plugin>
                     <groupId>org.apache.felix</groupId>
                     <artifactId>maven-bundle-plugin</artifactId>
-                    <version>5.1.2</version>
+                    <version>5.1.8</version>
                     <extensions>true</extensions>
                     <configuration>
                         <instructions>
                             <Bundle-SymbolicName>${project.groupId}.${project.artifactId}</Bundle-SymbolicName>
                             <Import-Package>!lombok, *</Import-Package>
-                            <DynamicImport-Package>sdk.{{ lower model.name }}.*</DynamicImport-Package>
-                            <!-- <Export-Package>{{ groupId }}.{{ lower model.name }}.operations.*</Export-Package> -->
+                            <DynamicImport-Package>sdk.{{ lowerCase model.name }}.*</DynamicImport-Package>
+                            <!-- <Export-Package>{{ groupId }}.{{ lowerCase model.name }}.operations.*</Export-Package> -->
                         </instructions>
                     </configuration>
                     <executions>
@@ -156,7 +156,7 @@
 
         <dependency>
             <groupId>{{ groupId }}</groupId>
-            <artifactId>{{ lower model.name }}{{ projectPostfix }}-sdk</artifactId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-sdk</artifactId>
             <version>${project.version}</version>
         </dependency>
 

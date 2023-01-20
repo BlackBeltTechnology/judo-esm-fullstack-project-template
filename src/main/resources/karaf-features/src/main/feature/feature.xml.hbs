@@ -8,7 +8,7 @@
     <repository>mvn:hu.blackbelt.judo.platform/judo-platform-karaf-features/${judo-platform-version}/xml/features-sdk</repository>
     {{> karaf-features/src/main/feature/feature.xml.extra-repositories.fragment.hbs }}
 
-    <feature name="{{ lower model.name }}{{ projectPostfix }}-judo-platform-prototype" version="${project.version}" description="JUDO Platform - {{ lower model.name }}{{ projectPostfix }}" install="false">
+    <feature name="{{ lowerCase model.name }}{{ projectPostfix }}-judo-platform-prototype" version="${project.version}" description="JUDO Platform - {{ lowerCase model.name }}{{ projectPostfix }}" install="false">
         <feature dependency="true" prerequisite="true">wrap</feature>
 
         <feature>war</feature>
