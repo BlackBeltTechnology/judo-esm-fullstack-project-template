@@ -5,8 +5,8 @@
     <version>${revision}</version>
     <packaging>bundle</packaging>
 
-    <name>JUDO ESM Fullstack Project Archetype</name>
-    <description>JUDO ESM Fullstack Project Archetype. Archetypoe helps create project skeletons.</description>
+    <name>JUDO ESM Fullstack Project Template</name>
+    <description>JUDO ESM Fullstack Project Template. Helps create project skeletons.</description>
 
     <developers>
         <developer>
@@ -48,7 +48,6 @@
         <log4j.configuration>log4j.properties</log4j.configuration>
         <surefire-version>3.0.0-M5</surefire-version>
 
-        <epsilon-runtime-version>1.5.1.20230104_095653_96994f3f_develop</epsilon-runtime-version>
         <judo-meta-esm-version>1.1.1.20230120_214113_268edad1_develop</judo-meta-esm-version>
         <judo-generator-commons-version>1.0.0.20230120_203628_b0fbaa8e_develop</judo-generator-commons-version>
         <judo-tatami-version>1.1.0.20230120_223028_f3c2576d_develop</judo-tatami-version>
@@ -455,6 +454,7 @@
                                         <judoServicesVersion>${judo-services-version}</judoServicesVersion>
                                         <judoRdbmsSchemaVersion>${judo-rdbms-schema-version}</judoRdbmsSchemaVersion>
                                         <judoTatamiClientVersion>${judo-tatami-client-version}</judoTatamiClientVersion>
+
 
                                     </templateParameters>
                                 </configuration>
