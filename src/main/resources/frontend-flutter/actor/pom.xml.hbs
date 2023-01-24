@@ -197,6 +197,39 @@
                     </plugin>
 
                     <plugin>
+                        <groupId>hu.blackbelt.judo.meta</groupId>
+                        <artifactId>judo-ui-generator-maven-plugin</artifactId>
+                        <version>${judo-meta-ui-version}</version>
+                        <executions>
+                            <execution>
+                                <id>execute-ui-test</id>
+                                <phase>compile</phase>
+                                <goals>
+                                    <goal>generate</goal>
+                                </goals>
+                                <configuration>
+                                    <uris>
+                                        <uri>mvn:hu.blackbelt.judo.template:judo-ui-flutter-template:${judo-ui-flutter-template-version}</uri>
+                                        <uri>${override-dir}</uri>
+                                    </uris>
+                                    <type>flutter</type>
+                                    <ui>${project.parent.basedir}/model/${model-name}-ui.model</ui>
+                                    <destination>${basedir}</destination>
+                                    <applications>${actor-fqname}</applications>
+                                </configuration>
+                            </execution>
+                        </executions>
+                        <dependencies>
+                            <dependency>
+                                <groupId>hu.blackbelt.judo.template</groupId>
+                                <artifactId>judo-ui-flutter-template</artifactId>
+                                <version>${judo-ui-flutter-template-version}</version>
+                            </dependency>
+                        </dependencies>
+                    </plugin>
+
+                    <!--
+                    <plugin>
                         <groupId>hu.blackbelt.judo.tatami</groupId>
                         <artifactId>judo-tatami-client-workflow-maven-plugin</artifactId>
                         <version>${judo-tatami-client-version}</version>
@@ -208,7 +241,6 @@
                                     <goal>default-workflow</goal>
                                 </goals>
                                 <configuration>
-                                    <!--<esm>mvn:${project.groupId}:${model-artifactId}:${model-version}!model/${model-name}.model</esm> -->
                                     <ui>${project.parent.basedir}/model/${model-name}-ui.model</ui>
                                     <modelName>${model-name}</modelName>
                                     <ignoreEsm2Ui>true</ignoreEsm2Ui>
@@ -227,6 +259,7 @@
                             </execution>
                         </executions>
                     </plugin>
+                    -->
 
                     <plugin>
                         <groupId>hu.blackbelt</groupId>
