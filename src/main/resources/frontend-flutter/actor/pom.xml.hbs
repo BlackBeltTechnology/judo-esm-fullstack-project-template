@@ -227,40 +227,7 @@
                             </dependency>
                         </dependencies>
                     </plugin>
-
-                    <!--
-                    <plugin>
-                        <groupId>hu.blackbelt.judo.tatami</groupId>
-                        <artifactId>judo-tatami-client-workflow-maven-plugin</artifactId>
-                        <version>${judo-tatami-client-version}</version>
-                        <executions>
-                            <execution>
-                                <id>execute-ui-transformation</id>
-                                <phase>compile</phase>
-                                <goals>
-                                    <goal>default-workflow</goal>
-                                </goals>
-                                <configuration>
-                                    <ui>${project.parent.basedir}/model/${model-name}-ui.model</ui>
-                                    <modelName>${model-name}</modelName>
-                                    <ignoreEsm2Ui>true</ignoreEsm2Ui>
-                                    <destination>${basedir}</destination>
-                                    <actors>
-                                        <actor>
-                                            <flutterClient>${actor}</flutterClient>
-                                        </actor>
-                                    </actors>
-                                    <saveModels>false</saveModels>
-                                    <runInParallel>true</runInParallel>
-                                    <overrides>
-                                        <override>${override-dir}</override>
-                                    </overrides>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-                    -->
-
+                    
                     <plugin>
                         <groupId>hu.blackbelt</groupId>
                         <artifactId>flutter-maven-plugin</artifactId>
