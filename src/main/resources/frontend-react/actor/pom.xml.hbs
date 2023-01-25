@@ -19,7 +19,7 @@
                 <extensions>true</extensions>
                 <configuration>
                     <instructions>
-                        <Web-ContextPath>${model-name}/${actor}</Web-ContextPath>
+                        <Web-ContextPath>${model-name}/${actor}{{ frontendTypePostfix frontendType '/react' }}</Web-ContextPath>
                         <Include-Resource>
                             /=${project.basedir}/dist
                         </Include-Resource>
@@ -53,7 +53,7 @@
                                 <configuration>
                                     <ui>${project.parent.basedir}/model/${model-name}-ui.model</ui>
                                     <uris>
-                                        <uri>mvn:hu.blackbelt.judo.tatami:judo-tatami-ui2web:${project.version}</uri>
+                                        <uri>mvn:hu.blackbelt.judo.tatami:judo-tatami-ui2web:${judo-tatami-ui2web-version}</uri>
                                     </uris>
                                     <helpers>
                                         <helper>hu.blackbelt.judo.tatami.ui2web.UiNPMHelper</helper>
@@ -91,6 +91,13 @@
                                 </configuration>
                             </execution>
                         </executions>
+                        <dependencies>
+                            <dependency>
+                                <groupId>hu.blackbelt.judo.tatami</groupId>
+                                <artifactId>judo-tatami-ui2web</artifactId>
+                                <version>${judo-tatami-ui2web-version}</version>
+                            </dependency>
+                        </dependencies>
                     </plugin>
                 </plugins>
             </build>
@@ -282,7 +289,7 @@
                                     <replacements>
                                         <replacement>
                                             <token><![CDATA[<base href="/">]]></token>
-                                            <value><![CDATA[<base href="/${model-name}/${actor}/">]]></value>
+                                            <value><![CDATA[<base href="/${model-name}/${actor}{{ frontendTypePostfix frontendType '/react' }}">]]></value>
                                         </replacement>
                                     </replacements>
                                     <regex>false</regex>
