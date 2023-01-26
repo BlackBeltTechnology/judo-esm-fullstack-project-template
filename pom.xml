@@ -61,8 +61,8 @@
         <mapper-version>1.0.3</mapper-version>
 
         <judo-tatami-version>1.1.0.20221209_154415_ed00327f_feature_JNG_3961_boolean_representation</judo-tatami-version>
-        <judo-platform-version>2.0.1.20230125_043115_8d77b867_develop</judo-platform-version>
-        <judo-services-version>1.1.0.20230125_042521_b581060e_develop</judo-services-version>
+        <judo-platform-version>2.0.1.20230126_042328_53b62877_develop</judo-platform-version>
+        <judo-services-version>1.1.0.20230126_041558_e28efc7c_develop</judo-services-version>
         <judo-rdbms-schema-version>1.0.0.20230120_222802_81932359_develop</judo-rdbms-schema-version>
         <judo-tatami-client-version>1.1.0.20230125_042515_d762f6b8_develop</judo-tatami-client-version>
 
