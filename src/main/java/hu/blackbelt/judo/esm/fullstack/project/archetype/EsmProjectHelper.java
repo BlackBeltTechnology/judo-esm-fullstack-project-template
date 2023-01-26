@@ -122,7 +122,7 @@ public class EsmProjectHelper extends StaticMethodValueResolver {
     }
 
     public static Boolean isMultipleFrontend(String frontend) {
-        return resolveFrontendType(frontend).size() > 0;
+        return resolveFrontendType(frontend).size() > 1;
     }
 
     public static String frontendTypePostfix(String frontend, String whenMultiple) {
