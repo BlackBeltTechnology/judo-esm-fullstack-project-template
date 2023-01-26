@@ -43,17 +43,21 @@
 
                 <configuration>
                     <startupFeatures>
+                        <feature>minimal</feature>
                         <feature>eventadmin</feature>
-                        <feature>{{ lowerCase model.name }}{{ projectPostfix }}-judo-platform-prototype</feature>
+                        <feature>wrap</feature>
+                        <feature>war</feature>
                     </startupFeatures>
                     <bootFeatures>
-                        <feature>minimal</feature>
+                        <feature>{{ lowerCase model.name }}{{ projectPostfix }}-judo-platform-prototype</feature>
                     </bootFeatures>
                     <javase>11</javase>
+                    <!--
                     <libraries>
                         <library>mvn:org.apache.servicemix.bundles/org.apache.servicemix.bundles.xerces/2.12.1_1;type:=endorsed</library>
                         <library>mvn:org.apache.servicemix.bundles/org.apache.servicemix.bundles.xmlresolver/1.2_5;type:=endorsed</library>
                     </libraries>
+                    -->
                 </configuration>
             </plugin>
         </plugins>
