@@ -7,6 +7,8 @@ import lombok.SneakyThrows;
 import lombok.extern.java.Log;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
 
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -103,15 +105,32 @@ public class EsmProjectHelper extends StaticMethodValueResolver {
         return retStr;
     }
 
-    public static String resolveFrontendType(String frontend) {
-        return frontend != null ? frontend : "flutter";
+    public static Collection<String> resolveFrontendType(String frontend) {
+        Collection<String> ret = Arrays.asList("flutter");
+        if (frontend != null) {
+            ret = stream(frontend.split(",")).map(s -> s.trim()).collect(Collectors.toList());
+        }
+        return ret;
     }
 
     public static Boolean isFlutter(String frontend) {
-        return frontend == null || frontend.equals("flutter");
+        return resolveFrontendType(frontend).contains("flutter");
     }
 
     public static Boolean isReact(String frontend) {
-        return !isFlutter(frontend);
+        return resolveFrontendType(frontend).contains("react");
     }
+
+    public static Boolean isMultipleFrontend(String frontend) {
+        return resolveFrontendType(frontend).size() > 1;
+    }
+
+    public static String frontendTypePostfix(String frontend, String whenMultiple) {
+        if (isMultipleFrontend(frontend)) {
+            return whenMultiple;
+        } else {
+            return "";
+        }
+    }
+
 }
