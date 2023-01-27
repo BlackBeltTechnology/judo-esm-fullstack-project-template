@@ -40,20 +40,17 @@
                 <groupId>org.apache.karaf.tooling</groupId>
                 <artifactId>karaf-maven-plugin</artifactId>
                 <extensions>true</extensions>
-
                 <configuration>
                     <startupFeatures>
                         <feature>eventadmin</feature>
-                        <feature>{{ lowerCase model.name }}{{ projectPostfix }}-judo-platform-prototype</feature>
                     </startupFeatures>
                     <bootFeatures>
                         <feature>minimal</feature>
+                        <feature>wrap</feature>
+                        <feature>war</feature>
+                        <feature>{{ lowerCase model.name }}{{ projectPostfix }}-judo-platform-prototype</feature>
                     </bootFeatures>
                     <javase>11</javase>
-                    <libraries>
-                        <library>mvn:org.apache.servicemix.bundles/org.apache.servicemix.bundles.xerces/2.12.1_1;type:=endorsed</library>
-                        <library>mvn:org.apache.servicemix.bundles/org.apache.servicemix.bundles.xmlresolver/1.2_5;type:=endorsed</library>
-                    </libraries>
                 </configuration>
             </plugin>
         </plugins>
@@ -79,6 +76,13 @@
         <dependency>
             <groupId>org.apache.karaf.features</groupId>
             <artifactId>standard</artifactId>
+            <classifier>features</classifier>
+            <type>xml</type>
+            <version>${karaf-version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.karaf.features</groupId>
+            <artifactId>specs</artifactId>
             <classifier>features</classifier>
             <type>xml</type>
             <version>${karaf-version}</version>
