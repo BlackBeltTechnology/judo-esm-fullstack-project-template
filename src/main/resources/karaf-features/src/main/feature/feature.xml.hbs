@@ -9,11 +9,6 @@
     {{> karaf-features/src/main/feature/feature.xml.extra-repositories.fragment.hbs }}
 
     <feature name="{{ lowerCase model.name }}{{ projectPostfix }}-judo-platform-prototype" version="${project.version}" description="JUDO Platform - {{ lowerCase model.name }}{{ projectPostfix }}" install="false">
-        <!--
-        <feature dependency="true" prerequisite="true">wrap</feature>
-        <feature dependency="true" prerequisite="true">war</feature>
-        -->
-
         <feature>pax-cdi-weld</feature>
         <feature>judo-platform-default-sdk</feature>
 
