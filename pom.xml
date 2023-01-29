@@ -226,9 +226,6 @@
                 <configuration>
                     <obrRepository>NONE</obrRepository>
                     <instructions>
-                        <Include-Resource>
-                            target/classes
-                        </Include-Resource>
                         <Export-Package>hu.blackbelt.judo.esm.fullstack.project.archetype</Export-Package>
                     </instructions>
                 </configuration>

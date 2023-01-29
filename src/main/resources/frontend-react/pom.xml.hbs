@@ -20,8 +20,8 @@
 
         <model-name>{{ model.name }}</model-name>
         <generated-project-directory>${basedir}/{{ model.name }}-ui</generated-project-directory>
-        <node-version>{{ nodeVersion }}</node-version>
-        <pnpm-version>{{ pnpmVersion }}</pnpm-version>
+        <node-version>{{# if nodeVersion }}{{ nodeVersion }}{{ else }}16.15.1{{/ if}}</node-version>
+        <pnpm-version>{{# if pnpmVersion }}{{ pnpmVersion }}{{ else }}7.13.1{{/ if}}</pnpm-version>
         <node-install-dir>${basedir}/.nodejs</node-install-dir>
         {{> frontend-react/pom.xml.properties-definition.fragment.hbs }}
     </properties>
