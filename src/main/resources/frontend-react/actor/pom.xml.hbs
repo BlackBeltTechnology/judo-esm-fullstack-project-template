@@ -85,7 +85,7 @@
                                         <nodeVersion>${node-version}</nodeVersion>
                                         <pnpmVersion>${pnpm-version}</pnpmVersion>
                                         <externalPackagesVersion>${judo-tatami-ui-external-packages-version}</externalPackagesVersion>
-                                        <defaultLanguage>{{# if defaultLanguage }}{{ defaultLanguage }}{{ else }}en{{/ if }}</defaultLanguage>
+                                        {{# if defaultLanguage }}<defaultLanguage>{{ defaultLanguage }}</defaultLanguage>{{/ if }}
                                         <tablePageLimit>{{# if tablePageLimit }}{{ tablePageLimit }}{{ else }}10{{/ if }}</tablePageLimit>
                                     </templateParameters>
                                 </configuration>
