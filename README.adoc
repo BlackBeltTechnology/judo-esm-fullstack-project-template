@@ -130,9 +130,9 @@ It can be used as:
                                 <judoTatamiUI2TypeScriptMavenPluginVersion>${judo-tatami-ui2typescript-maven-plugin-version-defined}</judoTatamiUI2TypeScriptMavenPluginVersion>
                                 <judoTatamiUIExternalPackagesVersion>${judo-tatami-ui-external-packages-version-defined}</judoTatamiUIExternalPackagesVersion>
 
-                                <appScope>${appScope}</appScope>
+                                <appScope>${appScope}</appScope> <!-- optional -->
                                 <appVersion>${appVersion}</appVersion>
-                                <defaultLanguage>${defaultLanguage}</defaultLanguage>
+                                <defaultLanguage>${defaultLanguage}</defaultLanguage> <!-- optional -->
                                 <tablePageLimit>${tablePageLimit}</tablePageLimit>
                             </templateParameters>
                         </configuration>
