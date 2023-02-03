@@ -35,18 +35,3 @@ docker run -d \
      -p $KEYCLOAK_PORT:$KEYCLOAK_PORT \
      -it $keycloak_image \
      start-dev --http-port=$KEYCLOAK_PORT --http-relative-path /auth
-
-until curl -f -v "http://localhost:${KEYCLOAK_PORT}/auth/realms/master" >/dev/null 2>/dev/null
-do
-    KEYCLOAK_TIMEOUT_LIMIT=$(($KEYCLOAK_TIMEOUT_LIMIT - 1))
-    if [ $KEYCLOAK_TIMEOUT_LIMIT -eq 0 ]
-    then
-        echo "Starting keycloak timed out."
-        exit 1
-    fi
-    # wait a bit
-    echo -n "."
-    sleep 1
-done
-
-echo ""
