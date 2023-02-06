@@ -1,6 +1,5 @@
 /**/target/
 /**/target-buildVariable/
-/**/bin/
 /**/.settings/
 /**/.checkstyle
 /**/.idea/
@@ -31,7 +30,6 @@
 /**/*$py.class
 .output
 .metadata
-bin/
 tmp/
 *.tmp
 *.bak

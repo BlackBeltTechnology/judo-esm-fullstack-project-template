@@ -77,6 +77,11 @@ templates:
     pathExpression: "'docker/pom.xml'"
     templateName: docker/pom.xml.hbs
 
+  - name: docker/overrided/bin/setenv
+    pathExpression: "'docker/overrided/bin/setenv'"
+    templateName: docker/overrided/bin/setenv
+    copy: true
+
   ###############################################
   # karaf-features
   ###############################################
