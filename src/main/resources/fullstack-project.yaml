@@ -13,25 +13,9 @@ templates:
     pathExpression: "'README.adoc'"
     templateName: README.adoc.hbs
 
-  - name: run-keycloak.sh
-    pathExpression: "'run-keycloak.sh'"
-    templateName: run-keycloak.sh.hbs
-
-  - name: run-offline.sh
-    pathExpression: "'run-offline.sh'"
-    templateName: run-offline.sh.hbs
-
-  - name: run-offline-docker.sh
-    pathExpression: "'run-offline-docker.sh'"
-    templateName: run-offline-docker.sh.hbs
-
-  - name: run-offline-postgresql.sh
-    pathExpression: "'run-offline-postgresql.sh'"
-    templateName: run-offline-postgresql.sh.hbs
-
-  - name: run-postgresql.sh
-    pathExpression: "'run-postgresql.sh'"
-    templateName: run-postgresql.sh.hbs
+  - name: judo.sh
+    pathExpression: "'judo.sh'"
+    templateName: judo.sh.hbs
 
   ###############################################
   # SDK
@@ -80,6 +64,24 @@ templates:
   - name: docker/overrided/bin/setenv
     pathExpression: "'docker/overrided/bin/setenv'"
     templateName: docker/overrided/bin/setenv
+    copy: true
+
+  - name: docker/compose-develop/docker-compose.yml
+    pathExpression: "'docker/compose-develop/docker-compose.yml'"
+    templateName: docker/compose-develop/docker-compose.yml.hbs
+
+  - name: docker/compose-postgresql-https/docker-compose.yml
+    pathExpression: "'docker/compose-postgresql-https/docker-compose.yml'"
+    templateName: docker/compose-postgresql-https/docker-compose.yml.hbs
+
+  - name: docker/compose-postgresql-https/tls.yml
+    pathExpression: "'docker/compose-postgresql-https/tls.yml'"
+    templateName: docker/compose-postgresql-https/tls.yml
+    copy: true
+
+  - name: docker/compose-postgresql-https/traefik.yml
+    pathExpression: "'docker/compose-postgresql-https/traefik.yml'"
+    templateName: docker/compose-postgresql-https/traefik.yml
     copy: true
 
   ###############################################
