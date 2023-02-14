@@ -63,7 +63,7 @@
         <judo-platform-version>2.0.1.20230213_040810_3164cd87_develop</judo-platform-version>
         <judo-services-version>1.1.0.20230212_223601_56753c77_develop</judo-services-version>
         <judo-rdbms-schema-version>1.0.0.20230208_082051_9d2b3cc9_develop</judo-rdbms-schema-version>
-        <judo-tatami-client-version>1.1.0.20230210_153711_a5c4dc08_develop</judo-tatami-client-version>
+        <judo-tatami-client-version>1.1.0.20230214_040835_02267141_develop</judo-tatami-client-version>
     </properties>
 
     <url>http://github.com/${project-repositoryId}</url>
