@@ -17,6 +17,21 @@ templates:
     pathExpression: "'judo.sh'"
     templateName: judo.sh.hbs
 
+  - name: judo.properties
+    pathExpression: "'judo.properties'"
+    templateName: judo.properties
+    copy: true
+
+  - name: compose-dev.properties
+    pathExpression: "'compose-dev.properties'"
+    templateName: compose-dev.properties
+    copy: true
+
+  - name: compose-full.properties
+    pathExpression: "'compose-full.properties'"
+    templateName: compose-full.properties
+    copy: true
+
   ###############################################
   # SDK
   ###############################################
