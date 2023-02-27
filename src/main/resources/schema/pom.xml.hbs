@@ -14,18 +14,11 @@
     <packaging>bundle</packaging>
 
     <properties>
-        <modelName>{{ model.name }}</modelName>
-        <updateModelVersion>${project.version}</updateModelVersion>
-        <modelArtifact>{{ lowerCase model.name }}</modelArtifact>
-        <schemaDialect>postgresql</schemaDialect>
-        <baseModelArtifactVersion>${baseModelVersion}</baseModelArtifactVersion>
-        <updateModelArtifactVersion>${updateModelVersion}</updateModelArtifactVersion>
-        <baseModel>mvn:${project.groupId}:${modelArtifact}:${baseModelArtifactVersion}!model/${modelName}-rdbms_postgresql.model</baseModel>
-        <updateModel>mvn:${project.groupId}:${modelArtifact}:${updateModelArtifactVersion}!model/${modelName}-rdbms_postgresql.model</updateModel>
-        <dbType>postgresql</dbType>
+        <modelName>{{ lowerCase model.name }}</modelName>
         <incrementalDirectory>${basedir}/migration</incrementalDirectory>
         <outputDirectory>${incrementalDirectory}</outputDirectory>
-
+        <updateModelArtifactVersion>${project.version}</updateModelArtifactVersion>
+        <updateModel>mvn:{{ groupId }}.{{ lowerCase model.name }}:{{ lowerCase model.name }}:${model-version}!model/${modelName}-rdbms_postgresql.model</updateModel>
     </properties>
 
     <profiles>
