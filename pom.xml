@@ -49,21 +49,21 @@
         <log4j.configuration>log4j.properties</log4j.configuration>
         <surefire-version>3.0.0-M5</surefire-version>
 
-        <judo-meta-esm-version>1.2.0.20230224_162035_0a9b2643_feature_JNG_4269_SemiAutomaticSchemaUpgrade</judo-meta-esm-version>
+        <judo-meta-esm-version>1.2.0.20230226_194937_f512576c_feature_JNG_4269_SemiAutomaticSchemaUpgrade</judo-meta-esm-version>
         <judo-generator-commons-version>1.0.0.20230120_203628_b0fbaa8e_develop</judo-generator-commons-version>
 
         <flutter-maven-plugin-version>1.0.2.20220326_002737_efc0629e_develop</flutter-maven-plugin-version>
         <structured-map-proxy-version>1.2.0</structured-map-proxy-version>
         <judo-dao-api-version>1.0.4.20230223_142100_ea2fecf6_develop</judo-dao-api-version>
         <judo-dispatcher-api-version>1.0.2</judo-dispatcher-api-version>
-        <judo-sdk-common-version>1.0.4.20230224_163718_bab24c8f_feature_JNG_4269_SemiAutomaticSchemaUpgrade</judo-sdk-common-version>
+        <judo-sdk-common-version>1.0.4.20230227_073039_60ea316c_feature_JNG_4269_SemiAutomaticSchemaUpgrade</judo-sdk-common-version>
         <mapper-version>1.0.3</mapper-version>
 
-        <judo-tatami-version>1.1.0.20230224_184807_c794bfbf_feature_JNG_4269_SemiAutomaticSchemaUpgrade</judo-tatami-version>
-        <judo-platform-version>2.0.1.20230224_190924_ebe5ef3b_feature_JNG_4269_SemiAutomaticSchemaUpgrade</judo-platform-version>
-        <judo-services-version>1.1.0.20230224_190348_d0609267_feature_JNG_4269_SemiAutomaticSchemaUpgrade</judo-services-version>
-        <judo-rdbms-schema-version>1.0.0.20230224_165414_491d87f3_feature_JNG_4269_SemiAutomaticSchemaUpgrade</judo-rdbms-schema-version>
-        <judo-tatami-client-version>1.1.0.20230224_190657_33572c32_feature_JNG_4269_SemiAutomaticSchemaUpgrade</judo-tatami-client-version>
+        <judo-tatami-version>1.1.0.20230227_074304_46fb24e2_feature_JNG_4269_SemiAutomaticSchemaUpgrade</judo-tatami-version>
+        <judo-platform-version>2.0.1.20230227_075738_4650734f_feature_JNG_4269_SemiAutomaticSchemaUpgrade</judo-platform-version>
+        <judo-services-version>1.1.0.20230227_075217_f9bb09fa_feature_JNG_4269_SemiAutomaticSchemaUpgrade</judo-services-version>
+        <judo-rdbms-schema-version>1.0.0.20230227_073951_daff3e56_feature_JNG_4269_SemiAutomaticSchemaUpgrade</judo-rdbms-schema-version>
+        <judo-tatami-client-version>1.1.0.20230227_075220_e55576b9_feature_JNG_4269_SemiAutomaticSchemaUpgrade</judo-tatami-client-version>
     </properties>
 
     <url>http://github.com/${project-repositoryId}</url>
