@@ -1,10 +1,15 @@
 <!-- To redefine project definition create 'frontend-react/actor/pom.xml.properties-definition.fragment.override.hbs' file -->
+<model-name>{{ model.name }}</model-name>
 <actor>{{ plainName actorType.fQName }}</actor>
 <actor-shortname>{{ pathName actorType.name }}</actor-shortname>
 <actor-name>{{ actorType.name}}</actor-name>
 <actor-fq-name>{{ actorType.fQName}}</actor-fq-name>
 
-<node-install-dir>${project.parent.basedir}/.nodejs</node-install-dir>
 <override-dir>{{# if overrideDirectory }}{{ overrideDirectory }}{{ else }}${project.parent.basedir}/generator-overrides{{/ if }}</override-dir>
-<services-target-folder>${basedir}/src/generated</services-target-folder>
+
+{{# if appScope }}<appScope>{{ appScope }}</appScope>{{/ if }}
+<tablePageLimit>{{# if tablePageLimit }}{{ tablePageLimit }}{{ else }}10{{/ if }}</tablePageLimit>
+<appVersion>{{# if appVersion }}{{ appVersion }}{{ else }}1.0.0{{/ if }}</appVersion>
+
+
 <!-- End of 'frontend-react/actor/pom.xml.properties-definition.fragment.override.hbs' -->
