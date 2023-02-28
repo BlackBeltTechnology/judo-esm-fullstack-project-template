@@ -70,7 +70,7 @@
                                         <appModelName>${model-name}</appModelName>
                                         <appScope>${appScope}</appScope>
                                         <appVersion>${appVersion}</appVersion>
-                                        <defaultLanguage>${defaultLanguage }</defaultLanguage>
+                                        {{# if defaultLanguage }}<defaultLanguage>{{ defaultLanguage }}</defaultLanguage>{{/ if }}
                                         <tablePageLimit>${tablePageLimit}</tablePageLimit>
                                     </templateParameters>
                                 </configuration>
