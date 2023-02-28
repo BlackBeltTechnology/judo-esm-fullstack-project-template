@@ -10,36 +10,34 @@
     <properties>
         <judo-meta-ui-version>{{ judoMetaUIVersion }}</judo-meta-ui-version>
         <frontend-maven-plugin-version>1.12.1</frontend-maven-plugin-version>
-
-        <judo-tatami-ui2web-version>{{ judoTatamiUI2WebVersion }}</judo-tatami-ui2web-version>
-        <judo-tatami-ui2typescript-maven-plugin-version>{{ judoTatamiUI2TypeScriptMavenPluginVersion }}</judo-tatami-ui2typescript-maven-plugin-version>
-        <judo-tatami-ui-external-packages-version>{{ judoTatamiUIExternalPackagesVersion }}</judo-tatami-ui-external-packages-version>
-
         <ui-model>${basedir}/model/{{ model.name }}-ui.model</ui-model>
 
-        <model-name>{{ model.name }}</model-name>
-        <generated-project-directory>${basedir}/{{ model.name }}-ui</generated-project-directory>
+        <judo-ui-react-template-version>{{ judoUiReactTemplateVersion }}</judo-ui-react-template-version>
+        <judo-ui-typescript-rest-template-version>{{ judoUiTypescriptRestTemplateVersion }}</judo-ui-typescript-rest-template-version>
+
         <node-version>{{# if nodeVersion }}{{ nodeVersion }}{{ else }}16.15.1{{/ if}}</node-version>
         <pnpm-version>{{# if pnpmVersion }}{{ pnpmVersion }}{{ else }}7.13.1{{/ if}}</pnpm-version>
-        <node-install-dir>${basedir}/.nodejs</node-install-dir>
+
+        <node-install-dir>${maven.multiModuleProjectDirectory}/.nodejs</node-install-dir>
+
         {{> frontend-react/pom.xml.properties-definition.fragment.hbs }}
     </properties>
 
     <dependencies>
-        <dependency>
-            <groupId>hu.blackbelt.judo.tatami</groupId>
-            <artifactId>judo-tatami-ui2web</artifactId>
-            <version>${judo-tatami-ui2web-version}</version>
-        </dependency>
         <dependency>
             <groupId>hu.blackbelt.judo.meta</groupId>
             <artifactId>judo-ui-generator-maven-plugin</artifactId>
             <version>${judo-meta-ui-version}</version>
         </dependency>
         <dependency>
-            <groupId>hu.blackbelt.judo.tatami</groupId>
-            <artifactId>judo-tatami-ui-external-packages</artifactId>
-            <version>${judo-tatami-ui-external-packages-version}</version>
+            <groupId>hu.blackbelt.judo.generator</groupId>
+            <artifactId>judo-ui-react</artifactId>
+            <version>${judo-ui-react-template-version}</version>
+        </dependency>
+        <dependency>
+            <groupId>hu.blackbelt.judo.generator</groupId>
+            <artifactId>judo-ui-react-external-packages</artifactId>
+            <version>${judo-ui-react-template-version}</version>
         </dependency>
     </dependencies>
 
