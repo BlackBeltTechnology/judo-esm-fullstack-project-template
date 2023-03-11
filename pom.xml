@@ -56,11 +56,11 @@
         <judo-sdk-common-version>1.0.4.20230310_041623_d20e2980_develop</judo-sdk-common-version>
         <mapper-version>1.0.3</mapper-version>
 
-        <judo-tatami-version>1.1.0.20230310_043349_8c8e2a31_develop</judo-tatami-version>
-        <judo-platform-version>2.0.1.20230310_044948_7588d7ba_develop</judo-platform-version>
-        <judo-services-version>1.1.0.20230310_044252_73bc2aa5_develop</judo-services-version>
+        <judo-tatami-version>1.1.0.20230310_143443_1c5b5f1a_develop</judo-tatami-version>
+        <judo-platform-version>2.0.1.20230311_041653_187ef42b_develop</judo-platform-version>
+        <judo-services-version>1.1.0.20230311_040730_4f5be29d_develop</judo-services-version>
         <judo-rdbms-schema-version>1.0.0.20230310_043038_653cdace_develop</judo-rdbms-schema-version>
-        <judo-tatami-client-version>1.1.0.20230310_044255_aeeb6dab_develop</judo-tatami-client-version>
+        <judo-tatami-client-version>1.1.0.20230311_040730_30cca722_develop</judo-tatami-client-version>
 
         <surefire-version>3.0.0-M7</surefire-version>
         <!--suppress UnresolvedMavenProperty -->
