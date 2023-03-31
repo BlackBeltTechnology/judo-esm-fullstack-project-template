@@ -32,6 +32,11 @@ templates:
     templateName: compose-full.properties
     copy: true
 
+  - name: jvm.config
+    pathExpression: "'.mvn/jvm.config'"
+    templateName: mvn/jvm.config
+    copy: true
+
   ###############################################
   # SDK
   ###############################################
