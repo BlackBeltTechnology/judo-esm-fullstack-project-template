@@ -16,7 +16,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./traefik.yml:/etc/traefik/traefik.yml
       - ./tls.yml:/etc/traefik/tls.yml
-      - edemokracia_certs:/etc/ssl/traefik
+      - {{ lowerCase model.name }}_certs:/etc/ssl/traefik
 
   auth:
     image: quay.io/keycloak/keycloak:latest
