@@ -46,8 +46,8 @@
         <slf4j-version>1.7.36</slf4j-version>
         <log4j.configuration>log4j.properties</log4j.configuration>
 
-        <judo-meta-esm-version>1.2.0.20230412_113355_3b54ada4_develop</judo-meta-esm-version>
-        <judo-generator-commons-version>1.0.0.20230412_113544_496f7518_develop</judo-generator-commons-version>
+        <judo-meta-esm-version>1.2.0.20230412_184303_bb3955dd_feature_JNG_4739_FilePermission</judo-meta-esm-version>
+        <judo-generator-commons-version>1.0.0.20230412_183738_49e039c7_feature_JNG_4739_FilePermission</judo-generator-commons-version>
 
         <flutter-maven-plugin-version>1.0.2.20230313_135924_a9319e3a_develop</flutter-maven-plugin-version>
         <structured-map-proxy-version>2.0.0.20230330_221859_8a965acd_develop</structured-map-proxy-version>
@@ -56,11 +56,11 @@
         <judo-sdk-common-version>1.0.4.20230330_222100_3c176073_develop</judo-sdk-common-version>
         <mapper-version>1.0.4.20230324_115639_e833341e_develop</mapper-version>
 
-        <judo-tatami-version>1.1.0.20230412_113556_f82f9a5d_develop</judo-tatami-version>
-        <judo-platform-version>2.0.1.20230412_173355_5ff64a5a_bugfix_JNG_4696_Multiple_instances_of_entity_on_one_creation</judo-platform-version>
-        <judo-services-version>1.1.0.20230412_172636_7a1b3cb8_bugfix_JNG_4696_Multiple_instances_of_entity_on_one_creation</judo-services-version>
-        <judo-rdbms-schema-version>1.0.0.20230412_113559_9443d459_develop</judo-rdbms-schema-version>
-        <judo-tatami-client-version>1.1.0.20230412_113702_60e77fb2_develop</judo-tatami-client-version>
+        <judo-tatami-version>1.1.0.20230412_185603_5723a6ea_feature_JNG_4739_FilePermission</judo-tatami-version>
+        <judo-platform-version>2.0.1.20230412_191329_0fa827a8_feature_JNG_4739_FilePermission</judo-platform-version>
+        <judo-services-version>1.1.0.20230412_190549_41899e6f_feature_JNG_4739_FilePermission</judo-services-version>
+        <judo-rdbms-schema-version>1.0.0.20230412_185221_4c456ab5_feature_JNG_4739_FilePermission</judo-rdbms-schema-version>
+        <judo-tatami-client-version>1.1.0.20230412_190552_c1bb33a2_feature_JNG_4739_FilePermission</judo-tatami-client-version>
 
         <surefire-version>3.0.0-M7</surefire-version>
         <!--suppress UnresolvedMavenProperty -->
