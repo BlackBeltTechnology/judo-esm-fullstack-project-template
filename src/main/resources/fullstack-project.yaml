@@ -16,6 +16,7 @@ templates:
   - name: judo.sh
     pathExpression: "'judo.sh'"
     templateName: judo.sh.hbs
+    permissions: rwx---------
 
   - name: judo.properties
     pathExpression: "'judo.properties'"
