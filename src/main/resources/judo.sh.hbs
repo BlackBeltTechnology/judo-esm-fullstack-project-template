@@ -713,8 +713,8 @@ elif [ $clean -eq 1 ]; then
 fi
 
 if [ $update -eq 1 ]; then
-    ${APP_DIR}/mvnw clean install -DupdateJudoVersions=true -DskipModels -f ${MODEL_DIR} && \
-    ${APP_DIR}/mvnw clean install -DupdateJudoModuleVersions=true -DskipModels -f ${MODEL_DIR} || exit
+    ${APP_DIR}/mvnw validate -DupdateJudoVersions=true -f ${MODEL_DIR} && \
+    ${APP_DIR}/mvnw validate -DupdateJudoModuleVersions=true -f ${MODEL_DIR} || exit
 fi
 
 if [ $generate -eq 1 ]; then
