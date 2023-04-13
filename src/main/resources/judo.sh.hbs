@@ -204,7 +204,7 @@ upgrade_postgresql_schema () {
 
 install_maven_wrapper () {
     mvn wrapper:wrapper -Dmaven=3.8.6 || exit $?
-    sed $(get_sed_edit_option) 's/https:\/\/nexus\.judo\.technology\/repository\/maven-judong\//https:\/\/repo\.maven\.apache\.org\/maven2/g' ${APP_DIR}/.mvn/wrapper/maven-wrapper.properties
+    sed $(get_sed_edit_option) 's/https:\/\/nexus\.judo\.technology\/repository\/maven-judong\//https:\/\/repo\.maven\.apache\.org\/maven2\//g' ${APP_DIR}/.mvn/wrapper/maven-wrapper.properties
 }
 
 prune_frontend () {
