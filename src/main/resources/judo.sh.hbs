@@ -368,9 +368,6 @@ start_karaf () {
     if [ "$DB_TYPE" = "postgresql" ]; then
         export JUDO_PLATFORM_RDBMS_DB_HOST=localhost
         export JUDO_PLATFORM_RDBMS_DB_PORT=$POSTGRES_PORT
-        export JUDO_PLATFORM_RDBMS_DB_USER=$APP_NAME
-        export JUDO_PLATFORM_RDBMS_DB_PASSWORD=$APP_NAME
-        export JUDO_PLATFORM_RDBMS_DB_DATABASE=$APP_NAME
     fi
 
     export EXTRA_JAVA_OPTS="-Dfile.encoding=UTF-8"
