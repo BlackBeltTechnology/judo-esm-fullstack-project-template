@@ -3,39 +3,47 @@ templates:
   - name: gitignore
     pathExpression: "'.gitignore'"
     templateName: gitignore
+    actorTypeBased: false
     copy: true
 
   - name: pom.xml
     pathExpression: "'pom.xml'"
     templateName: pom.xml.hbs
+    actorTypeBased: false
 
   - name: README.adoc
     pathExpression: "'README.adoc'"
     templateName: README.adoc.hbs
+    actorTypeBased: false
 
   - name: judo.sh
     pathExpression: "'judo.sh'"
     templateName: judo.sh.hbs
     permission: rwxrwx---
+    actorTypeBased: false
 
   - name: judo.properties
     pathExpression: "'judo.properties'"
     templateName: judo.properties
+    actorTypeBased: false
     copy: true
 
   - name: compose-dev.properties
     pathExpression: "'compose-dev.properties'"
     templateName: compose-dev.properties
+    actorTypeBased: false
     copy: true
 
   - name: compose-full.properties
     pathExpression: "'compose-full.properties'"
     templateName: compose-full.properties
+    actorTypeBased: false
     copy: true
 
   - name: jvm.config
     pathExpression: "'.mvn/jvm.config'"
     templateName: mvn/jvm.config
+    actorTypeBased: false
     copy: true
 
   ###############################################
@@ -45,6 +53,7 @@ templates:
   - name: sdk/pom.xml
     pathExpression: "'sdk/pom.xml'"
     templateName: sdk/pom.xml.hbs
+    actorTypeBased: false
 
   ###############################################
   # app
@@ -53,26 +62,31 @@ templates:
   - name: app/src/main/java/gitkeep
     pathExpression: "'app/src/main/java/gitkeep'"
     templateName: app/src/main/java/gitkeep
+    actorTypeBased: false
     copy: true
 
   - name: app/src/main/resources/gitkeep
     pathExpression: "'app/src/main/resources/gitkeep'"
     templateName: app/src/main/resources/gitkeep
+    actorTypeBased: false
     copy: true
 
   - name: app/src/test/java/gitkeep
     pathExpression: "'app/src/test/java/gitkeep'"
     templateName: app/src/test/java/gitkeep
+    actorTypeBased: false
     copy: true
 
   - name: app/src/test/resources/gitkeep
     pathExpression: "'app/src/test/resources/gitkeep'"
     templateName: app/src/test/resources/gitkeep
+    actorTypeBased: false
     copy: true
 
   - name:  app/pom.xml
     pathExpression: "'app/pom.xml'"
     templateName: app/pom.xml.hbs
+    actorTypeBased: false
 
   ###############################################
   # docker
@@ -81,28 +95,34 @@ templates:
   - name: docker/pom.xml
     pathExpression: "'docker/pom.xml'"
     templateName: docker/pom.xml.hbs
+    actorTypeBased: false
 
   - name: docker/overrided/bin/setenv
     pathExpression: "'docker/overrided/bin/setenv'"
     templateName: docker/overrided/bin/setenv
+    actorTypeBased: false
     copy: true
 
   - name: docker/compose-develop/docker-compose.yml
     pathExpression: "'docker/compose-develop/docker-compose.yml'"
     templateName: docker/compose-develop/docker-compose.yml.hbs
+    actorTypeBased: false
 
   - name: docker/compose-postgresql-https/docker-compose.yml
     pathExpression: "'docker/compose-postgresql-https/docker-compose.yml'"
     templateName: docker/compose-postgresql-https/docker-compose.yml.hbs
+    actorTypeBased: false
 
   - name: docker/compose-postgresql-https/tls.yml
     pathExpression: "'docker/compose-postgresql-https/tls.yml'"
     templateName: docker/compose-postgresql-https/tls.yml
+    actorTypeBased: false
     copy: true
 
   - name: docker/compose-postgresql-https/traefik.yml
     pathExpression: "'docker/compose-postgresql-https/traefik.yml'"
     templateName: docker/compose-postgresql-https/traefik.yml
+    actorTypeBased: false
     copy: true
 
   ###############################################
@@ -112,10 +132,12 @@ templates:
   - name: karaf-features/pom.xml
     pathExpression: "'karaf-features/pom.xml'"
     templateName: karaf-features/pom.xml.hbs
+    actorTypeBased: false
 
   - name: karaf-features/src/main/feature/feature.xml
     pathExpression: "'karaf-features/src/main/feature/feature.xml'"
     templateName: karaf-features/src/main/feature/feature.xml.hbs
+    actorTypeBased: false
 
   ###############################################
   # karaf-offline
@@ -124,6 +146,7 @@ templates:
   - name: karaf-offline/pom.xml
     pathExpression: "'karaf-offline/pom.xml'"
     templateName: karaf-offline/pom.xml.hbs
+    actorTypeBased: false
 
   ###############################################
   # model
@@ -132,6 +155,7 @@ templates:
   - name: model/pom.xml
     pathExpression: "'model/pom.xml'"
     templateName: model/pom.xml.hbs
+    actorTypeBased: false
 
   ###############################################
   # schema
@@ -140,14 +164,17 @@ templates:
   - name: schema/pom.xml
     pathExpression: "'schema/pom.xml'"
     templateName: schema/pom.xml.hbs
+    actorTypeBased: false
 
   - name: schema/README.adoc
     pathExpression: "'schema/README.adoc'"
     templateName: schema/README.adoc.hbs
+    actorTypeBased: false
 
   - name: schema/migration/gitkeep
     pathExpression: "'schema/migration/gitkeep'"
     templateName: schema/migration/gitkeep
+    actorTypeBased: false
     copy: true
 
   ###############################################
@@ -157,15 +184,18 @@ templates:
   - name: frontend-flutter/gitignore
     pathExpression: "'frontend-flutter/.gitignore'"
     templateName: frontend-flutter/gitignore
+    actorTypeBased: false
     copy: true
 
   - name: frontend-flutter/pom.xml
     pathExpression: "'frontend-flutter/pom.xml'"
+    actorTypeBased: false
     templateName: frontend-flutter/pom.xml.hbs
 
   - name: frontend-flutter/README.adoc
     pathExpression: "'frontend-flutter/README.adoc'"
     templateName: frontend-flutter/README.adoc.hbs
+    actorTypeBased: false
 
   - name: rontend-flutter/actor/pom.xml
     pathExpression: "'frontend-flutter/' + #pathName(#actorType.fQName) + '/pom.xml'"
@@ -175,6 +205,7 @@ templates:
   - name: frontend-flutter/model/pom.xml
     pathExpression: "'frontend-flutter/model/pom.xml'"
     templateName: frontend-flutter/model/pom.xml.hbs
+    actorTypeBased: false
 
   ###############################################
   # frontend - react
@@ -183,11 +214,13 @@ templates:
   - name: frontend-react/gitignore
     pathExpression: "'frontend-react/.gitignore'"
     templateName: frontend-react/gitignore
+    actorTypeBased: false
     copy: true
 
   - name: frontend-react/pom.xml
     pathExpression: "'frontend-react/pom.xml'"
     templateName: frontend-react/pom.xml.hbs
+    actorTypeBased: false
 
   - name: frontend-react/actor/pom.xml
     pathExpression: "'frontend-react/' + #pathName(#actorType.fQName) + '/pom.xml'"
@@ -197,10 +230,12 @@ templates:
   - name: frontend-react/model/pom.xml
     pathExpression: "'frontend-react/model/pom.xml'"
     templateName: frontend-react/model/pom.xml.hbs
+    actorTypeBased: false
 
   - name: frontend-react/README.adoc
     pathExpression: "'frontend-react/README.adoc'"
     templateName: frontend-react/README.adoc.hbs
+    actorTypeBased: false
 
   ###############################################
   # launcher
@@ -209,14 +244,17 @@ templates:
   - name: launcher/CompileCustomApp.launch
     pathExpression: "'launcher/Compile ' + #model.name + ' Custom Application.launch'"
     templateName: launcher/CompileCustomApp.launch.hbs
+    actorTypeBased: false
 
   - name: launcher/BuildApplication.launch
     pathExpression: "'launcher/Build ' + #model.name + ' Application.launch'"
     templateName: launcher/BuildApplication.launch.hbs
+    actorTypeBased: false
 
   - name: launcher/BuildApplicationWithoutFrontend.launch
     pathExpression: "'launcher/Build ' + #model.name + ' Application without frontend.launch'"
     templateName: launcher/BuildApplicationWithoutFrontend.launch.hbs
+    actorTypeBased: false
 
   - name: launcher/RunFrontend.launch
     pathExpression: "'launcher/Run And Open ' + #model.name + ' ' + #actorType.name + ' Frontend.launch'"
@@ -226,3 +264,4 @@ templates:
   - name: launcher/RunApplication.launch
     pathExpression: "'launcher/Run ' + #model.name + ' Application.launch'"
     templateName: launcher/RunApplication.launch.hbs
+    actorTypeBased: false
