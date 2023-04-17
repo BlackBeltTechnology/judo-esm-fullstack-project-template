@@ -200,7 +200,7 @@ upgrade_postgresql_schema () {
     -DdbType=postgresql \
     -DdbUser=${APP_NAME} \
     -DdbPassword=${APP_NAME} \
-    -f ${APP_DIR}/schema
+    -f ${APP_DIR}/schema || exit
 }
 
 install_maven_wrapper () {
@@ -687,14 +687,6 @@ if [ $import -eq 1 ]; then
     start_postgres postgres-${APP_NAME} ${POSTGRES_PORT:-5432}
 fi
 
-if [ $schemaUpgrade -eq 1 ]; then
-    if [ $postgres -eq 1 ]; then
-        start_postgres postgres-${APP_NAME} $POSTGRES_PORT
-        wait_for_port 127.0.0.1 ${POSTGRES_PORT:-5432} 30
-        upgrade_postgresql_schema
-    fi
-fi
-
 if [ $prune -eq 1 ]; then
     prune_application
 elif [ $clean -eq 1 ]; then
@@ -727,6 +719,13 @@ if [ $build -eq 1 ]; then
   build
 fi
 
+if [ $schemaUpgrade -eq 1 ]; then
+    if [ $postgres -eq 1 ]; then
+        start_postgres postgres-${APP_NAME} $POSTGRES_PORT
+        wait_for_port 127.0.0.1 ${POSTGRES_PORT:-5432} 30
+        upgrade_postgresql_schema
+    fi
+fi
 
 if [ $run -eq 1 ]; then
     if [ $karaf -eq 1 ]; then
@@ -756,4 +755,3 @@ if [ $run -eq 1 ]; then
        start_compose $compose_env
     fi
 fi
-
