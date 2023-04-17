@@ -208,9 +208,9 @@ install_maven_wrapper () {
     sed $(get_sed_edit_option) 's/https:\/\/nexus\.judo\.technology\/repository\/maven-judong\//https:\/\/repo\.maven\.apache\.org\/maven2\//g' ${APP_DIR}/.mvn/wrapper/maven-wrapper.properties
 }
 
-prune_frontend () {
-    if [ $confirmation -eq 1 ]; then
-        [ $frontend -eq 1 ] && location="application/frontend directory" || location="this repository"
+prune_application () {
+    if [ $prune_confirmation -eq 1 ]; then
+        [ $prune_frontend -eq 1 ] && location="frontend-flutter and frontend-react" || location="this repository"
         echo -ne "Prune command deletes all untracked files in $location!\nAre you sure you want to continue? [Y/n]: "
         read canContinue
     else
@@ -218,16 +218,16 @@ prune_frontend () {
     fi
 
     if [ "$canContinue" == "Y" ]; then
-        if [ $frontend -eq 1 ]; then
-            cd ${APP_DIR}/frontend
-            [ -d .flutter ] && rm -rf .flutter
-            git clean -dfx
+        if [ $prune_frontend -eq 1 ]; then
+            cd ${APP_DIR}/frontend-flutter
+            git clean -dffx
+            cd ${APP_DIR}/frontend-react
+            git clean -dffx
             cd $CURR_DIR
         else
             echo "Pruning repository started..."
             ./application/stop-postgres.sh
-            git clean -dfx
-            [ -d ${APP_DIR}/frontend/.flutter ] && rm -rf ${APP_DIR}/frontend/.flutter
+            git clean -dffx
             echo "Pruning repository finished."
         fi
     else
@@ -556,11 +556,12 @@ prune=0
 schemaBuilding=0
 update=0
 update_modules=0
+prune_frontend=0
 generate=0
 karafBuilding=1
 skipModel=0
 skipBackend=0
-confirmation=1
+prune_confirmation=1
 skipFrontend=0
 skipKeycloak=0
 buildAppModule=0
@@ -598,8 +599,8 @@ while [ $# -ne 0 ]; do
         clean)                          clean=1; shift 1;;
 
         prune)                          prune=1; shift 1;;
-        -f)                             frontend=1; shift 1;;
-        -y)                             confirmation=0; shift 1;;
+        -f)                             prune_frontend=1; shift 1;;
+        -y)                             prune_confirmation=0; shift 1;;
 
         update)                         update=1; shift 1;;
         -m)                             update_modules=1; shift 1;;
@@ -695,7 +696,7 @@ if [ $schemaUpgrade -eq 1 ]; then
 fi
 
 if [ $prune -eq 1 ]; then
-    prune_frontend
+    prune_application
 elif [ $clean -eq 1 ]; then
 
     for compose_name in $(get_compose_envs)
