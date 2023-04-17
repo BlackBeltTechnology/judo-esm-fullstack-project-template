@@ -516,12 +516,8 @@ build () {
     [ $skipModel -eq 1 ] || ${APP_DIR}/mvnw clean install -f $MODEL_DIR|| exit
 
     if [ $skipBackend -eq 1 -a $skipFrontend -eq 0 ]; then
-        if [ $skipReact -eq 0 ]; then
-            ${APP_DIR}/mvnw install -f ${APP_DIR}/frontend-react || exit
-        fi
-        if [ $skipFlutter -eq 0 ]; then
-            ${APP_DIR}/mvnw install -f ${APP_DIR}/frontend-flutter || exit
-        fi
+        [ $skipReact -eq 1 ] || ${APP_DIR}/mvnw install -f ${APP_DIR}/frontend-react || exit
+        [ $skipFlutter -eq 1 ] || ${APP_DIR}/mvnw install -f ${APP_DIR}/frontend-flutter || exit
     elif [ $skipBackend -eq 0 -a $buildAppModule -eq 1 ]; then
         ${APP_DIR}/mvnw install -f ${APP_DIR}/app || exit
     elif [ $skipBackend -eq 0 ]; then
@@ -724,9 +720,7 @@ elif [ $clean -eq 1 ]; then
 fi
 
 if [ $update -eq 1 ]; then
-    if [ $update_modules -eq 0 ]; then
-        ${APP_DIR}/mvnw validate -DupdateJudoVersions=true -f ${MODEL_DIR} -U || exit
-    fi
+    [ $update_modules -eq 1 ] || ${APP_DIR}/mvnw validate -DupdateJudoVersions=true -f ${MODEL_DIR} -U || exit
     ${APP_DIR}/mvnw validate -DupdateJudoModuleVersions=true -f ${MODEL_DIR} -U || exit
 fi
 
