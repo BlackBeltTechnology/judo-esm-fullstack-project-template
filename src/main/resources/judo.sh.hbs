@@ -6,62 +6,64 @@ print-help () {
 JUDO runner.
 
 USAGE: judo.sh COMMANDS... [OPTIONS...]
-    env <env>                       Use alternate env (custom properties file). Default judo is used.
-    clean                           Stop postgressql docker container and clear data.
+    env <env>                               Use alternate env (custom properties file). Default judo is used.
+    clean                                   Stop postgressql docker container and clear data.
 
-    prune                           Stop postgressql docker container and delete untracked files in this repository.
-        -f                          Clear only frontend data.
-        -y                          Skip confirmation.
+    prune                                   Stop postgressql docker container and delete untracked files in this repository.
+        -f                                  Clear only frontend data.
+        -y                                  Skip confirmation.
 
-    update                          Update dependency versions in JUDO project.
-        -m                          Update module versions only.
-    generate                        Generate application based on model in JUDO project.
-    dump                            Dump postgresql db data before clearing and starting application.
-    import                          Import postgresql db data
-        -dn --dump-name             Import dump name when it's not deifined loaded the last one
-    schema-upgrade                  It can be used with persitent db (postgresql) only. It uses the current running database to
-                                    generate the difference and after it applied.
-    build                           Build project.
-        -a --build-app-module       Build app module only.
-        -M --skip-model             Skip model building.
-        -B --skip-backend           Skip backend building.
-        -F --skip-frontend          Skip frontend building.
-        -BM --skip-backendmodels    Skip Backend Models building.
-        -KA --skip-karaf            Skip Backend Karaf building.
-        -d --docker                 Build docker image.
-        -s --schema                 Build schema migration image.
+    update                                  Update dependency versions in JUDO project.
+        -m                                  Update module versions only.
+    generate                                Generate application based on model in JUDO project.
+    dump                                    Dump postgresql db data before clearing and starting application.
+    import                                  Import postgresql db data
+        -dn --dump-name                     Import dump name when it's not deifined loaded the last one
+    schema-upgrade                          It can be used with persitent db (postgresql) only. It uses the current running database to
+                                            generate the difference and after it applied.
+    build                                   Build project.
+        -a --build-app-module               Build app module only.
+        -M --skip-model                     Skip model building.
+        -B --skip-backend                   Skip backend building.
+        -F --skip-frontend                  Skip frontend building.
+        -BM --skip-backendmodels            Skip Backend Models building.
+        -KA --skip-karaf                    Skip Backend Karaf building.
+        -d --docker                         Build docker image.
+        -s --schema                         Build schema migration image.
         -v <VERSION> --version <VERSION>    Record given version number frontend root application's version.html during frontend build.
 
-    run                             Run application with postgresql and keycloak.
-        -K --skip-keycloak          Skip starting keycloak.
+    run                                     Run application with postgresql and keycloak.
+        -K --skip-keycloak                  Skip starting keycloak.
         -o \"<name>=<value>,<name2>=<value2>, ...\" --options \"<name>=<value>,<name2>=<value2>, ...\"
-                                    Add options (defaults can be defined in judo.properties)
-                                    Available options:
-                                       runtime = karaf | compose
-                                       dbtype = hsqldb | postgresql
-                                       compose_env = compose-develop | compose-postgresql-https | or any directory defined in ${APP_DIR}/docker
-                                       model_dir = model project directory. Default is the application's parent.
-                                       karaf_port = <port>
-                                       postgres_port = <port>
-                                       keycloak_port = <port>
-                                       compose_access_ip = <alternate ip address to access app>
-                                       karaf_enable_admin_user = 1
+                                            Add options (defaults can be defined in judo.properties)
+                                            Available options:
+                                               runtime = karaf | compose
+                                               dbtype = hsqldb | postgresql
+                                               compose_env = compose-develop | compose-postgresql-https | or any directory defined in ${APP_DIR}/docker
+                                               model_dir = model project directory. Default is the application's parent.
+                                               karaf_port = <port>
+                                               postgres_port = <port>
+                                               keycloak_port = <port>
+                                               compose_access_ip = <alternate ip address to access app>
+                                               karaf_enable_admin_user = 1
 
 
 EXAMPLES:
-    ./judo.sh prune -f                          Clear untracked data in application/frontend if opening modeling project freezes in designer.
+    ./judo.sh prune -f                      Clear untracked data in application/frontend if opening modeling project freezes in designer.
 
-    ./judo.sh build -a                          Build app module only for backend. Useful for updating custom operations for running backend.
-    ./judo.sh build -F -KA                      Build model and backend without frontend. Useful when custom operations need to be implemented.
+    ./judo.sh build -a                      Build app module only for backend. Useful for updating custom operations for running backend.
+    ./judo.sh build -F -KA                  Build model and backend without frontend. Useful when custom operations need to be implemented.
 
-    ./judo.sh prune build run                   Super fresh application build and start.
-    ./judo.sh build clean run                   Stop postgressql docker container then build and run application (including keycloak) with clean db.
-    ./judo.sh build run -K                      Stop postgressql docker container then build and restart application.
-    ./judo.sh build -M -F -BM clean run         Stop postgressql docker container then rebuild app and start application with clean db.
-    ./judo.sh build -M -F -BM run -K            Rebuild app and restart application.
+    ./judo.sh prune build run               Super fresh application build and start.
+    ./judo.sh build clean run               Stop postgressql docker container then build and run application (including keycloak) with clean db.
+    ./judo.sh build run -K                  Stop postgressql docker container then build and restart application.
+    ./judo.sh build -M -F -BM clean run     Stop postgressql docker container then rebuild app and start application with clean db.
+    ./judo.sh build -M -F -BM run -K        Rebuild app and restart application.
+
     ./judo.sh run -o \"runtime=compose,compose_env=compose-postgresql-https'\"
-                                                Run application in docker compose using the copmpose-postgresql-https's docker-compose.yaml
-    ./judo.sh env compose-dev build run         Build and run application with compose-dev env. (have to be descibed in compose-dev.properties)
+                                            Run application in docker compose using the copmpose-postgresql-https's docker-compose.yaml
+
+    ./judo.sh env compose-dev build run     Build and run application with compose-dev env. (have to be descibed in compose-dev.properties)
 
 """
 }
