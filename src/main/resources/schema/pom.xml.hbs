@@ -14,11 +14,11 @@
     <packaging>bundle</packaging>
 
     <properties>
-        <modelName>{{ lowerCase model.name }}</modelName>
+        <modelName>{{ model.name }}</modelName>
         <incrementalDirectory>${basedir}/migration</incrementalDirectory>
         <outputDirectory>${incrementalDirectory}</outputDirectory>
         <updateModelArtifactVersion>${project.version}</updateModelArtifactVersion>
-        <updateModel>mvn:{{ groupId }}.{{ lowerCase model.name }}:{{ lowerCase model.name }}:${model-version}!model/${modelName}-rdbms_postgresql.model</updateModel>
+        <updateModel>mvn:{{ groupId }}:{{ lowerCase model.name }}:${model-version}!model/${modelName}-rdbms_postgresql.model</updateModel>
     </properties>
 
     <profiles>
