@@ -183,7 +183,7 @@ import_postgres () {
       image_name=${dumps[${#dumps[@]} - 1]}
     fi
     echo "Loading dump: $image_name"
-    docker exec -i ${INSTANCE_NAME} pg_restore -Fc --clean -U ${APP_NAME} -d ${APP_NAME} < ${image_name}
+    docker exec -i ${INSTANCE_NAME} pg_restore -Fc --clean -U ${APP_NAME} -d ${APP_NAME} < ${image_name} || exit
 }
 
 # Args:
@@ -208,7 +208,7 @@ upgrade_postgresql_schema () {
 }
 
 install_maven_wrapper () {
-    mvn wrapper:wrapper -Dmaven=3.8.6 || exit $?
+    mvn wrapper:wrapper -Dmaven=3.8.6 || exit
     sed $(get_sed_edit_option) 's/https:\/\/nexus\.judo\.technology\/repository\/maven-judong\//https:\/\/repo\.maven\.apache\.org\/maven2\//g' ${APP_DIR}/.mvn/wrapper/maven-wrapper.properties
 }
 
@@ -251,7 +251,7 @@ stop_docker_instance () {
 
     if [ ! -z "$INSTANCE_RUNNING" ]; then
       echo "Instance $INSTANCE_NAME is running, stopping..."
-      docker stop $INSTANCE_NAME
+      docker stop $INSTANCE_NAME || exit
     fi
 
 }
@@ -266,7 +266,7 @@ remove_docker_instance () {
 
     if [ ! -z "$INSTANCE_EXIST" ]; then
       echo "Instance $INSTANCE_NAME exists, remove..."
-      docker rm $INSTANCE_NAME
+      docker rm $INSTANCE_NAME || exit
     fi
 }
 
@@ -281,7 +281,7 @@ start_docker_instance () {
     if [ ! -z "$INSTANCE_EXIST" ]; then
       if [ -z "$INSTANCE_RUNNING" ]; then
         echo "Instance $INSTANCE_NAME is not running, starting..."
-        docker start $INSTANCE_NAME
+        docker start $INSTANCE_NAME || exit
       fi
     fi
 }
@@ -312,7 +312,7 @@ start_keycloak () {
           -e KEYCLOAK_ADMIN_PASSWORD=judo \
           -p $KEYCLOAK_PORT:$KEYCLOAK_PORT \
           -it $keycloak_image \
-          start-dev --http-port=$KEYCLOAK_PORT --http-relative-path /auth || exit $?
+          start-dev --http-port=$KEYCLOAK_PORT --http-relative-path /auth || exit
     else
         start_docker_instance $INSTANCE_NAME
     fi
@@ -343,8 +343,7 @@ start_postgres () {
             -e POSTGRES_USER=$APP_NAME \
             -e POSTGRES_PASSWORD=$APP_NAME \
             -p $POSTGRES_PORT:5432 \
-            postgres:latest \
-            || exit $?
+            postgres:latest || exit
     else
         start_docker_instance $INSTANCE_NAME
     fi
@@ -394,7 +393,7 @@ start_karaf () {
     mkdir $KARAF_DIR && \
     cd $KARAF_DIR && \
     tar xvvzf $APP_DIR/karaf-offline/target/$APP_NAME-application-karaf-offline-${VERSION_NUMBER}.tar.gz && \
-    mv $KARAF_DIR/$APP_NAME-application-karaf-offline-${VERSION_NUMBER}/* $KARAF_DIR/ || exit $?
+    mv $KARAF_DIR/$APP_NAME-application-karaf-offline-${VERSION_NUMBER}/* $KARAF_DIR/ || exit
 
     export EXTRA_JAVA_OPTS="-Xms1024m -Xmx1024m -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8"
 
@@ -417,7 +416,7 @@ create_docker_volume () {
     local VOLUME_EXIST=$(docker volume ls | grep $VOLUME_NAME | sed -e 's/^[[:space:]]*//')
     if [ -z "$VOLUME_EXIST" ]; then
         echo "Create $VOLUME_NAME volume"
-        docker volume create $VOLUME_NAME
+        docker volume create $VOLUME_NAME || exit
     fi
 }
 
@@ -428,7 +427,7 @@ remove_docker_volume () {
     local VOLUME_EXIST=$(docker volume ls | grep $VOLUME_NAME | sed -e 's/^[[:space:]]*//')
     if [ ! -z "$VOLUME_EXIST" ]; then
         echo "Remove $VOLUME_NAME volume"
-        docker volume remove $VOLUME_NAME
+        docker volume remove $VOLUME_NAME || exit
     fi
 }
 
@@ -439,7 +438,7 @@ create_docker_network () {
     local NETWORK_EXIST=$(docker network ls | grep $NETWORK_NAME | sed -e 's/^[[:space:]]*//')
     if [ -z "$NETWORK_EXIST" ]; then
         echo "Create $NETWORK_NAME network"
-        docker network create $NETWORK_NAME
+        docker network create $NETWORK_NAME || exit
     fi
 }
 
@@ -450,7 +449,7 @@ remove_docker_network () {
     NETWORK_EXIST=$(docker network ls | grep $NETWORK_NAME | sed -e 's/^[[:space:]]*//')
     if [ ! -z "$NETWORK_EXIST" ]; then
         echo "Remove $NETWORK_NAME network"
-        docker network remove $NETWORK_NAME
+        docker network remove $NETWORK_NAME || exit
     fi
 }
 
@@ -483,14 +482,14 @@ Access in PROD mode:
     create_docker_volume ${APP_NAME}_db
     create_docker_volume ${APP_NAME}_filestore
     load_application_image
-    docker compose -f ${APP_DIR}/docker/${compose_env}/docker-compose.yml up
+    docker compose -f ${APP_DIR}/docker/${compose_env}/docker-compose.yml up || exit
 }
 
 # Args:
 # 1 - compsose env
 stop_compose () {
     local compose_env=$1
-    docker compose -f ${APP_DIR}/docker/${compose_env}/docker-compose.yml down --volumes
+    docker compose -f ${APP_DIR}/docker/${compose_env}/docker-compose.yml down --volumes || exit
 }
 
 # Args:
@@ -508,7 +507,7 @@ load_application_image () {
     local arch=$(get_arch)
 
     local PROJECT_VERSION=$(${APP_DIR}/mvnw org.apache.maven.plugins:maven-help-plugin:3.2.0:evaluate -Dexpression=project.version -q -DforceStdout -f ${APP_DIR})
-    docker load --input ${APP_DIR}/docker/target/${APP_NAME}-application-${PROJECT_VERSION}_docker_image_${arch}.tar || exit $?
+    docker load --input ${APP_DIR}/docker/target/${APP_NAME}-application-${PROJECT_VERSION}_docker_image_${arch}.tar || exit
 }
 
 build () {
