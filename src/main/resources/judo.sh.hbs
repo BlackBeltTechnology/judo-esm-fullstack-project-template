@@ -14,6 +14,7 @@ USAGE: judo.sh COMMANDS... [OPTIONS...]
         -y                          Skip confirmation.
 
     update                          Update dependency versions in JUDO project.
+        -m                          Update module versions only.
     generate                        Generate application based on model in JUDO project.
     dump                            Dump postgresql db data before clearing and starting application.
     import                          Import postgresql db data
@@ -554,7 +555,7 @@ clean=0
 prune=0
 schemaBuilding=0
 update=0
-frontend=0
+update_modules=0
 generate=0
 karafBuilding=1
 skipModel=0
@@ -601,6 +602,7 @@ while [ $# -ne 0 ]; do
         -y)                             confirmation=0; shift 1;;
 
         update)                         update=1; shift 1;;
+        -m)                             update_modules=1; shift 1;;
         generate)                       generate=1; shift 1;;
         dump)                           dump=1; shift 1;;
         import)                         import=1; shift 1;;
@@ -710,8 +712,10 @@ elif [ $clean -eq 1 ]; then
 fi
 
 if [ $update -eq 1 ]; then
-    ${APP_DIR}/mvnw validate -DupdateJudoVersions=true -f ${MODEL_DIR} && \
-    ${APP_DIR}/mvnw validate -DupdateJudoModuleVersions=true -f ${MODEL_DIR} || exit
+    if [ $update_modules -eq 0 ]; then
+        ${APP_DIR}/mvnw validate -DupdateJudoVersions=true -f ${MODEL_DIR} -U || exit
+    fi
+    ${APP_DIR}/mvnw validate -DupdateJudoModuleVersions=true -f ${MODEL_DIR} -U || exit
 fi
 
 if [ $generate -eq 1 ]; then
