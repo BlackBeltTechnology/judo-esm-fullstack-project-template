@@ -31,7 +31,7 @@ USAGE: judo.sh COMMANDS... [OPTIONS...]
         -BM --skip-backendmodels            Skip Backend Models building.
         -KA --skip-karaf                    Skip Backend Karaf building.
         -d --docker                         Build docker image.
-        -s --schema                         Build schema migration image.
+        -S --skip-schema                    Build schema migration image.
         -v <VERSION> --version <VERSION>    Record given version number frontend root application's version.html during frontend build.
 
     run                                     Run application with postgresql and keycloak.
@@ -568,7 +568,7 @@ dump=0
 build=0
 clean=0
 prune=0
-schemaBuilding=0
+schemaBuilding=1
 update=0
 update_modules=0
 prune_frontend=0
@@ -636,7 +636,7 @@ while [ $# -ne 0 ]; do
         -BM | --skip-backendmodels)     skipBackendModels=1; shift 1;;
         -KA | --skip-karaf)             karafBuilding=0; shift 1;;
         -d | --docker)                  dockerBuilding=1; shift 1;;
-        -s | --schema)                  schemaBuilding=1; shift 1;;
+        -S | --skip-schema)             schemaBuilding=0; shift 1;;
 
         -v | --version)                 shift 1; export FULL_VERSION_NUMBER=$1; shift 1;;
 
