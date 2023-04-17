@@ -610,7 +610,16 @@ while [ $# -ne 0 ]; do
         env)                            shift 2;;
         clean)                          clean=1; shift 1;;
 
-        prune)                          prune=1; shift 1;;
+        prune)
+            prune_available=$( git rev-parse --is-inside-work-tree )     
+            if [ $? -eq 0 -a "$prune_available" == "true" ] ; then
+                prune=1
+            else
+                echo "Prune only supported in git repositories"
+                exit 22
+            fi                
+            shift 1
+        ;;
         -f)                             prune_frontend=1; shift 1;;
         -y)                             prune_confirmation=0; shift 1;;
 
