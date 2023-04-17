@@ -230,7 +230,7 @@ prune_application () {
             cd $CURR_DIR
         else
             echo "Pruning repository started..."
-            ./application/stop-postgres.sh
+            ${APP_DIR}/stop-postgres.sh
             git clean -dffx
             echo "Pruning repository finished."
         fi
