@@ -26,6 +26,8 @@ USAGE: judo.sh COMMANDS... [OPTIONS...]
         -M --skip-model                     Skip model building.
         -B --skip-backend                   Skip backend building.
         -F --skip-frontend                  Skip frontend building.
+        -FR --skip-react                    Skip react frontend building.
+        -FF --skip-flutter                  Skip flutter frontend building.
         -BM --skip-backendmodels            Skip Backend Models building.
         -KA --skip-karaf                    Skip Backend Karaf building.
         -d --docker                         Build docker image.
@@ -514,14 +516,25 @@ build () {
     [ $skipModel -eq 1 ] || ${APP_DIR}/mvnw clean install -f $MODEL_DIR|| exit
 
     if [ $skipBackend -eq 1 -a $skipFrontend -eq 0 ]; then
-        ${APP_DIR}/mvnw install -f ${APP_DIR}/frontend-react || exit
-        ${APP_DIR}/mvnw install -f ${APP_DIR}/frontend-flutter || exit
+        if [ $skipReact -eq 0 ]; then
+            ${APP_DIR}/mvnw install -f ${APP_DIR}/frontend-react || exit
+        fi
+        if [ $skipFlutter -eq 0 ]; then
+            ${APP_DIR}/mvnw install -f ${APP_DIR}/frontend-flutter || exit
+        fi
     elif [ $skipBackend -eq 0 -a $buildAppModule -eq 1 ]; then
         ${APP_DIR}/mvnw install -f ${APP_DIR}/app || exit
     elif [ $skipBackend -eq 0 ]; then
         if [ $skipFrontend -eq 1 ]; then
             args="-DskipFrontendReact -DskipFrontendFlutter"
         fi
+        if [ $skipReact -eq 1 ]; then
+            args="$args -DskipFrontendReact"
+        fi
+        if [ $skipFlutter -eq 1 ]; then
+            args="$args -DskipFrontendFlutter"
+        fi
+
         if [ $skipBackendModels -eq 1 ]; then
             args="$args -DskipBackendModels"
         fi
@@ -565,6 +578,8 @@ skipModel=0
 skipBackend=0
 prune_confirmation=1
 skipFrontend=0
+skipFlutter=0
+skipReact=0
 skipKeycloak=0
 buildAppModule=0
 skipBackendModels=0
@@ -616,6 +631,8 @@ while [ $# -ne 0 ]; do
         -M | --skip-model)              skipModel=1; shift 1;;
         -B | --skip-backend)            skipBackend=1; shift 1;;
         -F | --skip-frontend)           skipFrontend=1; shift 1;;
+        -FR | --skip-react)             skipReact=1; shift 1;;
+        -FF | --skip-flutter)           skipFlutter=1; shift 1;;
         -BM | --skip-backendmodels)     skipBackendModels=1; shift 1;;
         -KA | --skip-karaf)             karafBuilding=0; shift 1;;
         -d | --docker)                  dockerBuilding=1; shift 1;;
