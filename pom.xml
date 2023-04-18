@@ -563,15 +563,14 @@
                                     </esm>
                                     <destination>${basedir}/target/test-classes/esm/artifact</destination>
                                     <templateParameters>
-                                        <groupId>${project.groupId}</groupId>
-                                        <projectPostfix>-application</projectPostfix>
+                                        <artifactId>${project.artifactId}</artifactId>
                                         <version>${project.version}</version>
 
-                                        <modelGroupId>${project.groupId}</modelGroupId>
-                                        <modelArtifactId>${project.artifactId}</modelArtifactId>
-                                        <modelVersion>${project.version}</modelVersion>
+                                        <modelGroupId>hu.blackbelt.judo.tatami</modelGroupId>
+                                        <modelArtifactId>judo-tatami-northwind-esm</modelArtifactId>
+                                        <modelVersion>${judo-tatami-version}</modelVersion>
 
-                                        <sqlDialects>${sqlDialects}</sqlDialects>
+                                        <sqlDialects>hsqldb</sqlDialects>
                                         <ignoreOpenAPI>true</ignoreOpenAPI>
                                         <validateModels>false</validateModels>
 
