@@ -46,9 +46,9 @@
         <slf4j-version>1.7.36</slf4j-version>
         <log4j.configuration>log4j.properties</log4j.configuration>
 
-        <judo-generator-commons-version>1.0.0.20230418_091911_cff862f1_feature_JNG_4762_AddChecksumRegeneration</judo-generator-commons-version>
-        <judo-meta-esm-version>1.2.0.20230418_101342_d449c036_feature_JNG_4762_AddChecksumRegeneration</judo-meta-esm-version>
-        <judo-tatami-version>1.1.0.20230418_135853_47061e18_feature_JNG_4762_AddChecksumRegeneration</judo-tatami-version>
+        <judo-generator-commons-version>1.0.0.20230419_111501_9011509b_develop</judo-generator-commons-version>
+        <judo-meta-esm-version>1.2.0.20230420_040821_3e975c74_develop</judo-meta-esm-version>
+        <judo-tatami-version>1.1.0.20230420_043107_6bd87586_develop</judo-tatami-version>
 
         <surefire-version>3.0.0-M7</surefire-version>
         <!--suppress UnresolvedMavenProperty -->
