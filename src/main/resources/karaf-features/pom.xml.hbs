@@ -161,21 +161,15 @@
             <version>${project.version}</version>
         </dependency>
 
-        {{# if (isReact frontendType) }}
+{{# each actorTypes as |actorType| }}
+    {{# each (resolveFrontendType frontendType) as |frontendName| }}
         <dependency>
             <groupId>{{ groupId }}</groupId>
-            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-frontend-react-{{ pathName actorType.fQName }}</artifactId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-frontend-{{ frontendName }}-{{ pathName actorType.fQName }}</artifactId>
             <version>${project.version}</version>
         </dependency>
-        {{/ if }}
-
-        {{# if (isFlutter frontendType) }}
-        <dependency>
-            <groupId>{{ groupId }}</groupId>
-            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-frontend-flutter-{{ pathName actorType.fQName }}</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        {{/ if }}
+    {{/ each }}
+{{/ each }}
 
     </dependencies>
 </project>
