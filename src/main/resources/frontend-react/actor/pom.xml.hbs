@@ -235,6 +235,16 @@
                         <version>${frontend-maven-plugin-version}</version>
                         <executions>
                             <execution>
+                                <id>format code</id>
+                                <goals>
+                                    <goal>pnpm</goal>
+                                </goals>
+                                <phase>compile</phase>
+                                <configuration>
+                                    <arguments>run format</arguments>
+                                </configuration>
+                            </execution>
+                            <execution>
                                 <id>build</id>
                                 <goals>
                                     <goal>pnpm</goal>
