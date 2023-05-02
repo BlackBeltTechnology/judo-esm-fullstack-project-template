@@ -513,10 +513,14 @@ load_application_image () {
 
 build () {
     echo "Building version ${FULL_VERSION_NUMBER}"
-    local goal='install'
-    [ $skipModel -eq 1 ] || ${APP_DIR}/mvnw install -f $MODEL_DIR|| exit
+    local goal="install"
+    local modelargs=""
     if [ $reckless -eq 1 ]; then
-        args="-Dprofile -Dmaven.test.skip=true -Dquick -DdialectList=$dbtype -DvalidateModels=false -DvalidateChecksum=false -DskipKarafFeature=true -T 1C"
+        modelargs="-DvalidateModels=false -DuseCache=true"
+    fi
+    [ $skipModel -eq 1 ] || ${APP_DIR}/mvnw install -f $MODEL_DIR $modelargs || exit
+    if [ $reckless -eq 1 ]; then
+        args="-Dprofile -Dmaven.test.skip=true -Dquick -DdialectList=$dbtype -DvalidateModels=false -DvalidateChecksum=false -DuseCache=true -DskipKarafFeature=true -T 1C"
     fi
     if [ $skipBackend -eq 1 -a $skipFrontend -eq 0 ]; then
         [ $skipReact -eq 1 ] || ${APP_DIR}/mvnw install -f ${APP_DIR}/frontend-react || exit
