@@ -47,7 +47,9 @@
         <profile>
             <id>verify-feature</id>
             <activation>
-                <activeByDefault>true</activeByDefault>
+                <property>
+                    <name>!skipKarafFeature</name>
+                </property>
             </activation>
             <build>
                 <plugins>
@@ -114,5 +116,60 @@
             <scope>runtime</scope>
             <version>${judo-platform-version}</version>
         </dependency>
+
+        <dependency>
+            <groupId>{{ groupId }}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-model</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>{{ groupId }}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-model</artifactId>
+            <version>${project.version}</version>
+            <classifier>sdk</classifier>
+            <type>jar</type>
+        </dependency>
+
+        <dependency>
+            <groupId>{{ groupId }}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-model</artifactId>
+            <version>${project.version}</version>
+            <classifier>sdk-internal</classifier>
+            <type>jar</type>
+        </dependency>
+
+        <dependency>
+            <groupId>{{ groupId }}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-model</artifactId>
+            <version>${project.version}</version>
+            <classifier>script2operation</classifier>
+            <type>jar</type>
+        </dependency>
+
+        <dependency>
+            <groupId>{{ groupId }}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-model</artifactId>
+            <version>${project.version}</version>
+            <classifier>jaxrsapi</classifier>
+            <type>jar</type>
+        </dependency>
+
+        <dependency>
+            <groupId>{{ groupId }}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-app</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+{{# each actorTypes as |actorType| }}
+    {{# each (resolveFrontendType frontendType) as |frontendName| }}
+        <dependency>
+            <groupId>{{ groupId }}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-frontend-{{ frontendName }}-{{ pathName actorType.fQName }}</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+    {{/ each }}
+{{/ each }}
+
     </dependencies>
 </project>
