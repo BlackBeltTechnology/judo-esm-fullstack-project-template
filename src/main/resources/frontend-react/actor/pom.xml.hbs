@@ -11,6 +11,15 @@
         <ui-model>${project.parent.basedir}/model/${model-name}-ui.model</ui-model>
     </properties>
 
+    <dependencies>
+        <dependency>
+            <groupId>{{ groupId }}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-frontend-react-model</artifactId>
+            <version>{{ version }}</version>
+            <type>pom</type>
+        </dependency>
+    </dependencies>
+
     <build>
         <plugins>
             <plugin>
@@ -74,6 +83,7 @@
                                         {{# if defaultLanguage }}<defaultLanguage>{{ defaultLanguage }}</defaultLanguage>{{/ if }}
                                         <tablePageLimit>${tablePageLimit}</tablePageLimit>
                                     </templateParameters>
+                                    <validateChecksum>${validateChecksum}</validateChecksum>
                                 </configuration>
                             </execution>
                         </executions>
@@ -122,6 +132,7 @@
                                     </applications>
                                     <ui>${ui-model}</ui>
                                     <destination>${basedir}/src/generated</destination>
+                                    <validateChecksum>${validateChecksum}</validateChecksum>
                                 </configuration>
                             </execution>
 
@@ -205,42 +216,6 @@
                             <workingDirectory>${basedir}</workingDirectory>
                         </configuration>
                     </plugin>
-
-                    <plugin>
-                        <groupId>hu.blackbelt.judo.meta</groupId>
-                        <artifactId>judo-ui-generator-maven-plugin</artifactId>
-                        <version>${judo-meta-ui-version}</version>
-                        <configuration>
-                            <applications>
-                                ${actor-fq-name}
-                            </applications>
-                            <ui>${ui-model}</ui>
-                            <destination>${basedir}/src/generated</destination>
-                        </configuration>
-                        <executions>
-                            <execution>
-                                <id>execute-ui-service-checksum</id>
-                                <phase>compile</phase>
-                                <goals>
-                                    <goal>checksum</goal>
-                                </goals>
-                                <configuration>
-                                    <destination>${basedir}/src/generated</destination>
-                                </configuration>
-                            </execution>
-
-                            <execution>
-                                <id>execute-ui-react-checksum</id>
-                                <phase>compile</phase>
-                                <goals>
-                                    <goal>checksum</goal>
-                                </goals>
-                                <configuration>
-                                    <destination>${basedir}</destination>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
                 </plugins>
             </build>
         </profile>
@@ -260,6 +235,16 @@
                         <version>${frontend-maven-plugin-version}</version>
                         <executions>
                             <execution>
+                                <id>format code</id>
+                                <goals>
+                                    <goal>pnpm</goal>
+                                </goals>
+                                <phase>compile</phase>
+                                <configuration>
+                                    <arguments>run format</arguments>
+                                </configuration>
+                            </execution>
+                            <execution>
                                 <id>build</id>
                                 <goals>
                                     <goal>pnpm</goal>
@@ -273,6 +258,54 @@
                         <configuration>
                             <installDirectory>${node-install-dir}</installDirectory>
                         </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <profile>
+            <id>generate-build-checksum</id>
+            <activation>
+                <property>
+                    <name>!skipChecksumGeneration</name>
+                </property>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>hu.blackbelt.judo.meta</groupId>
+                        <artifactId>judo-ui-generator-maven-plugin</artifactId>
+                        <version>${judo-meta-ui-version}</version>
+                        <configuration>
+                            <applications>
+                                ${actor-fq-name}
+                            </applications>
+                            <ui>${ui-model}</ui>
+                            <destination>${basedir}/src/generated</destination>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>execute-ui-service-checksum</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>checksum</goal>
+                                </goals>
+                                <configuration>
+                                    <destination>${basedir}/src/generated</destination>
+                                </configuration>
+                            </execution>
+
+                            <execution>
+                                <id>execute-ui-react-checksum</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>checksum</goal>
+                                </goals>
+                                <configuration>
+                                    <destination>${basedir}</destination>
+                                </configuration>
+                            </execution>
+                        </executions>
                     </plugin>
                 </plugins>
             </build>
@@ -319,3 +352,4 @@
         </profile>
     </profiles>
 </project>
+
