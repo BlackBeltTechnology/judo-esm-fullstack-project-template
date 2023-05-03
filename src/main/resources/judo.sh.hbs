@@ -36,6 +36,7 @@ USAGE: judo.sh COMMANDS... [OPTIONS...]
         -v <VERSION> --version <VERSION>    Record given version number frontend root application's version.html during frontend build.
 
     run                                     Run application with postgresql and keycloak.
+        -w --watch-bundles                  Watch bundle changes
         -K --skip-keycloak                  Skip starting keycloak.
         -o \"<name>=<value>,<name2>=<value2>, ...\" --options \"<name>=<value>,<name2>=<value2>, ...\"
                                             Add options (defaults can be defined in judo.properties)
@@ -385,7 +386,9 @@ start_karaf () {
     export JUDO_PLATFORM_RDBMS_DB_PASSWORD=$APP_NAME
     export JUDO_PLATFORM_FILESTORE=rdbms
     export JUDO_PLATFORM_KEYCLOAK_AUTH_SERVER_URL=http://localhost:${KEYCLOAK_PORT}/auth
-
+    if [ $watchBundles -eq 0 ]; then
+        export JUDO_PLATFORM_BUNDLE_WATCHER=false
+    fi
     local VERSION_NUMBER=$(${APP_DIR}/mvnw org.apache.maven.plugins:maven-help-plugin:3.2.0:evaluate -Dexpression=project.version -q -DforceStdout)
 
     local KARAF_DIR=${APP_DIR}/.karaf
@@ -409,6 +412,12 @@ start_karaf () {
     $KARAF_DIR/bin/karaf debug run clean || exit
 }
 
+copy_bundles_to_karaf() {
+    find ${APP_DIR}/frontend-flutter -name \*.jar -exec cp "{}" ${KARAF_DIR}/deploy \;
+    find ${APP_DIR}/frontend-react -name \*.jar -exec cp "{}" ${KARAF_DIR}/deploy \;
+    find ${APP_DIR}/model -name \*.jar -exec cp "{}" ${KARAF_DIR}/deploy \;
+    find ${APP_DIR}/app -name \*.jar -exec cp "{}" ${KARAF_DIR}/deploy \;
+}
 
 # Args:
 # 1 - volume name
@@ -511,6 +520,14 @@ load_application_image () {
     docker load --input ${APP_DIR}/docker/target/${APP_NAME}-application-${PROJECT_VERSION}_docker_image_${arch}.tar || exit
 }
 
+schema_upgrade () {
+    if [ $postgres -eq 1 ]; then
+        start_postgres postgres-${APP_NAME} $POSTGRES_PORT
+        wait_for_port 127.0.0.1 ${POSTGRES_PORT:-5432} 30
+        upgrade_postgresql_schema
+    fi
+}
+
 build () {
     echo "Building version ${FULL_VERSION_NUMBER}"
     local goal="install"
@@ -520,7 +537,7 @@ build () {
     fi
     [ $skipModel -eq 1 ] || ${APP_DIR}/mvnw install -f $MODEL_DIR $modelargs || exit
     if [ $reckless -eq 1 ]; then
-        args="-Dprofile -Dmaven.test.skip=true -Dquick -DdialectList=$dbtype -DvalidateModels=false -DvalidateChecksum=false -DuseCache=true -DskipKarafFeature=true -T 1C"
+        args="-Dprofile -Dmaven.test.skip=true -Dquick -DdialectList=$dbtype -DvalidateModels=false -DvalidateChecksum=false -DskipSchemaDocker -DskipSchemaCli -DuseCache=true -DskipKarafFeature=true -T 1C"
     fi
     if [ $skipBackend -eq 1 -a $skipFrontend -eq 0 ]; then
         [ $skipReact -eq 1 ] || ${APP_DIR}/mvnw install -f ${APP_DIR}/frontend-react || exit
@@ -551,6 +568,10 @@ build () {
             args="$args -DskipSchema"
         fi
         ${APP_DIR}/mvnw $goal -f $APP_DIR $args || exit
+    fi
+    if [ $reckless -eq 1 ]; then
+        schema_upgrade
+        copy_bundles_to_karaf
     fi
 }
 
@@ -590,6 +611,7 @@ skipBackendModels=0
 import=0
 dumpName=''
 schemaUpgrade=0
+watchBundles=0
 
 FULL_VERSION_NUMBER="SNAPSHOT"
 original_args=( "$@" )
@@ -640,7 +662,7 @@ while [ $# -ne 0 ]; do
         -dn | --dump-name)              shift 1; export dumpName=$1; shift 1;;
         schema-upgrade)                 schemaUpgrade=1; shift 1;;
         build)                          build=1; shift 1;;
-        -r | --reckless)                reckless=1; schemaBuilding=0; shift 1;;
+        -r | --reckless)                reckless=1; shift 1;;
         -a | --build-app-module)        buildAppModule=1; skipModel=1; shift 1;;
         -M | --skip-model)              skipModel=1; shift 1;;
         -B | --skip-backend)            skipBackend=1; shift 1;;
@@ -655,6 +677,7 @@ while [ $# -ne 0 ]; do
         -v | --version)                 shift 1; export FULL_VERSION_NUMBER=$1; shift 1;;
 
         run)                            run=1; shift 1;;
+        -w  | --watch-bundles)          watchBundles=1; shift 1;;
         -K  | --skip-keycloak)          skipKeycloak=1; shift 1;;
 
         -o | --options)                 shift 1; while read -d, -r pair; do IFS='=' read -r key val <<<"$pair"; eval "$key"="$val"; done <<<"$1,"; shift 1;;
@@ -751,11 +774,7 @@ if [ $build -eq 1 ]; then
 fi
 
 if [ $schemaUpgrade -eq 1 ]; then
-    if [ $postgres -eq 1 ]; then
-        start_postgres postgres-${APP_NAME} $POSTGRES_PORT
-        wait_for_port 127.0.0.1 ${POSTGRES_PORT:-5432} 30
-        upgrade_postgresql_schema
-    fi
+    schema_upgrade
 fi
 
 if [ $run -eq 1 ]; then
