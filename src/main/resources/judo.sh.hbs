@@ -206,6 +206,7 @@ upgrade_postgresql_schema () {
     -DdbType=postgresql \
     -DdbUser=${APP_NAME} \
     -DdbPassword=${APP_NAME} \
+    -DupdateModel=${APP_DIR}/model/models/${APP_NAME}-rdbms_postgresql.model \
     -f ${APP_DIR}/schema || exit
 }
 
@@ -413,6 +414,7 @@ start_karaf () {
 }
 
 copy_bundles_to_karaf() {
+    local KARAF_DIR=${APP_DIR}/.karaf
     find ${APP_DIR}/frontend-flutter -name \*.jar -exec cp "{}" ${KARAF_DIR}/deploy \;
     find ${APP_DIR}/frontend-react -name \*.jar -exec cp "{}" ${KARAF_DIR}/deploy \;
     find ${APP_DIR}/model -name \*.jar -exec cp "{}" ${KARAF_DIR}/deploy \;
