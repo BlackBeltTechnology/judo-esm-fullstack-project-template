@@ -35,7 +35,7 @@ USAGE: judo.sh COMMANDS... [OPTIONS...]
         -v <VERSION> --version <VERSION>    Record given version number frontend root application's version.html during frontend build.
     reckless                                Build and run project in reckless mode. It is skipping validations, docker builds and rus as fast as possible.
     start                                   Run application with postgresql and keycloak.
-        -w --watch-bundles                  Watch bundle changes
+        -w --skip-watch-bundles             Disable watching of bundle changes
         -K --skip-keycloak                  Skip starting keycloak.
         -o \"<name>=<value>,<name2>=<value2>, ...\" --options \"<name>=<value>,<name2>=<value2>, ...\"
                                             Add options (defaults can be defined in judo.properties)
