@@ -231,7 +231,9 @@ prune_application () {
             stop_docker_instance postgres-${APP_NAME}
         fi
         stop_docker_instance keycloak-${APP_NAME}
-        stop_karaf $KARAF_DIR
+        if [ $karaf -eq 1 ]; then
+            stop_karaf $KARAF_PORT $KARAF_DIR
+        fi
 
         if [ $prune_frontend -eq 1 ]; then
             cd ${APP_DIR}/frontend-flutter
@@ -400,12 +402,19 @@ karaf_running () {
 }
 
 # Args:
-# 1 - karaf dir
+# 1 - karaf port
+# 2 - karaf dir
 stop_karaf () {
-    local KARAF_DIR=$1
-
-    if [ -d "${KARAF_DIR}" ]; then
-        ${KARAF_DIR}/bin/stop
+    local KARAF_PORT=$1
+    local KARAF_DIR=$2
+    karaf_running $KARAF_PORT $KARAF_DIR
+    if [ $? -eq 1 ]; then
+        echo "Stopping karaf"
+        if [ -d "${KARAF_DIR}" ]; then
+            ${KARAF_DIR}/bin/stop
+        fi
+    else
+      echo "Karaf is not running"
     fi
 }
 
@@ -875,8 +884,10 @@ elif [ $clean -eq 1 ]; then
     remove_docker_volume ${APP_NAME}_certs
     remove_docker_volume ${APP_NAME}_db
     remove_docker_volume ${APP_NAME}_filestore
-    stop_karaf $KARAF_DIR
-    rm -rf $KARAF_DIR
+    if [ $karaf -eq 1 ]; then
+        stop_karaf $KARAF_PORT $KARAF_DIR
+        rm -rf $KARAF_DIR
+    fi
 fi
 
 if [ $update -eq 1 ]; then
@@ -898,7 +909,7 @@ fi
 
 if [ $status -eq 1 ]; then
     if [ $karaf -eq 1 ]; then
-        karaf_running $KARAF_DIR
+        karaf_running $KARAF_PORT $KARAF_DIR
         if [ $? -eq 1 ]; then
             echo "Karaf is running"
         else
@@ -942,7 +953,7 @@ fi
 
 if [ $stop -eq 1 ]; then
     if [ $karaf -eq 1 ]; then
-        stop_karaf $KARAF_DIR
+        stop_karaf $KARAF_PORT $KARAF_DIR
         if [ $postgres -eq 1 ]; then
             stop_docker_instance postgres-${APP_NAME}
         fi
