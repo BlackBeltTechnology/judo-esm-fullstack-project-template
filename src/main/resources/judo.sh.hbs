@@ -626,6 +626,7 @@ build () {
     echo "Building version ${FULL_VERSION_NUMBER}"
     local goal="install"
     local modelargs=""
+    local args=""
     if [ $reckless -eq 1 ]; then
         modelargs="-DvalidateModels=false -DuseCache=true"
     fi
