@@ -60,6 +60,46 @@
                     </instructions>
                 </configuration>
             </plugin>
+
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>3.2.0</version>
+                <executions>
+                    <execution>
+                        <id>attach-artifacts</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>attach-artifact</goal>
+                        </goals>
+                        <configuration>
+                            <artifacts>
+                                <artifact>
+                                    <file>${project.basedir}/models/${model-name}-asm2sdk.jar</file>
+                                    <type>jar</type>
+                                    <classifier>sdk</classifier>
+                                </artifact>
+                                <artifact>
+                                    <file>${project.basedir}/models/${model-name}-asm2sdk-internal.jar</file>
+                                    <type>jar</type>
+                                    <classifier>sdk-internal</classifier>
+                                </artifact>
+                                <artifact>
+                                    <file>${project.basedir}/models/${model-name}-asm2jaxrsapi.jar</file>
+                                    <type>jar</type>
+                                    <classifier>jaxrsapi</classifier>
+                                </artifact>
+                                <artifact>
+                                    <file>${project.basedir}/models/${model-name}-script2operation.jar</file>
+                                    <type>jar</type>
+                                    <classifier>script2operation</classifier>
+                                </artifact>
+                            </artifacts>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
         </plugins>
     </build>
     <profiles>
@@ -98,46 +138,6 @@
                             </execution>
                         </executions>
                     </plugin>
-
-                    <plugin>
-                        <groupId>org.codehaus.mojo</groupId>
-                        <artifactId>build-helper-maven-plugin</artifactId>
-                        <version>3.2.0</version>
-                        <executions>
-                            <execution>
-                                <id>attach-artifacts</id>
-                                <phase>package</phase>
-                                <goals>
-                                    <goal>attach-artifact</goal>
-                                </goals>
-                                <configuration>
-                                    <artifacts>
-                                        <artifact>
-                                            <file>${project.basedir}/models/${model-name}-asm2sdk.jar</file>
-                                            <type>jar</type>
-                                            <classifier>sdk</classifier>
-                                        </artifact>
-                                        <artifact>
-                                            <file>${project.basedir}/models/${model-name}-asm2sdk-internal.jar</file>
-                                            <type>jar</type>
-                                            <classifier>sdk-internal</classifier>
-                                        </artifact>
-                                        <artifact>
-                                            <file>${project.basedir}/models/${model-name}-asm2jaxrsapi.jar</file>
-                                            <type>jar</type>
-                                            <classifier>jaxrsapi</classifier>
-                                        </artifact>
-                                        <artifact>
-                                            <file>${project.basedir}/models/${model-name}-script2operation.jar</file>
-                                            <type>jar</type>
-                                            <classifier>script2operation</classifier>
-                                        </artifact>
-                                    </artifacts>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-
                 </plugins>
             </build>
         </profile>
