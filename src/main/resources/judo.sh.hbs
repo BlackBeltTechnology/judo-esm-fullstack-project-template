@@ -28,7 +28,6 @@ USAGE: judo.sh COMMANDS... [OPTIONS...]
         -B --skip-backend                   Skip backend building.
         -F --skip-frontend                  Skip frontend building.
         -FR --skip-react                    Skip react frontend building.
-        -FF --skip-flutter                  Skip flutter frontend building.
         -BM --skip-backendmodels            Skip Backend Models building.
         -KA --skip-karaf                    Skip Backend Karaf building.
         -d --docker                         Build docker image.
@@ -219,7 +218,7 @@ install_maven_wrapper () {
 
 prune_application () {
     if [ $prune_confirmation -eq 1 ]; then
-        [ $prune_frontend -eq 1 ] && location="frontend-flutter and frontend-react" || location="this repository"
+        [ $prune_frontend -eq 1 ] && location="frontend-react" || location="this repository"
         echo -ne "Prune command deletes all untracked files in $location!\nAre you sure you want to continue? [Y/n]: "
         read canContinue
     else
@@ -236,8 +235,6 @@ prune_application () {
         fi
 
         if [ $prune_frontend -eq 1 ]; then
-            cd ${APP_DIR}/frontend-flutter
-            git clean -dffx
             cd ${APP_DIR}/frontend-react
             git clean -dffx
             cd $CURR_DIR
@@ -489,7 +486,6 @@ install_bundles () {
     ${APP_DIR}/mvnw build-helper:attach-artifact@attach-artifacts bundle:bundle install:install -f ${APP_DIR}/model
     ${APP_DIR}/mvnw install -f ${APP_DIR}/app
     find ./frontend-react/${APP_NAME}* -type f -name pom.xml -exec ${APP_DIR}/mvnw bundle:bundle install:install -f "{}" \;
-    find ./frontend-flutter/${APP_NAME}* -type f -name pom.xml -exec ${APP_DIR}/mvnw bundle:bundle install:install -f "{}" \;
 }
 
 # Args:
@@ -644,7 +640,6 @@ build () {
     fi
     if [ $skipBackend -eq 1 -a $skipFrontend -eq 0 ]; then
         [ $skipReact -eq 1 ] || ${APP_DIR}/mvnw install -f ${APP_DIR}/frontend-react || exit
-        [ $skipFlutter -eq 1 ] || ${APP_DIR}/mvnw install -f ${APP_DIR}/frontend-flutter || exit
     elif [ $skipBackend -eq 0 -a $buildAppModule -eq 1 ]; then
         ${APP_DIR}/mvnw install -f ${APP_DIR}/app || exit
     elif [ $skipBackend -eq 0 ]; then
@@ -652,13 +647,10 @@ build () {
             args="$args -T 1C";
         fi
         if [ $skipFrontend -eq 1 ]; then
-            args="$args -DskipFrontendReact -DskipFrontendFlutter"
+            args="$args -DskipFrontendReact"
         fi
         if [ $skipReact -eq 1 ]; then
             args="$args -DskipFrontendReact"
-        fi
-        if [ $skipFlutter -eq 1 ]; then
-            args="$args -DskipFrontendFlutter"
         fi
 
         if [ $skipBackendModels -eq 1 ]; then
@@ -732,7 +724,6 @@ skipModel=0
 skipBackend=0
 prune_confirmation=1
 skipFrontend=0
-skipFlutter=0
 skipReact=0
 skipKeycloak=0
 buildAppModule=0
@@ -798,7 +789,6 @@ while [ $# -ne 0 ]; do
         -B | --skip-backend)            skipBackend=1; shift 1;;
         -F | --skip-frontend)           skipFrontend=1; shift 1;;
         -FR | --skip-react)             skipReact=1; shift 1;;
-        -FF | --skip-flutter)           skipFlutter=1; shift 1;;
         -BM | --skip-backendmodels)     skipBackendModels=1; shift 1;;
         -KA | --skip-karaf)             karafBuilding=0; shift 1;;
         -d | --docker)                  dockerBuilding=1; shift 1;;
