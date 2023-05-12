@@ -126,23 +126,6 @@
         </profile>
 
         <profile>
-            <id>build-frontend-flutter</id>
-            <activation>
-                <property>
-                    {{# if (isFlutter frontendType) }}
-                        <name>!skipFrontendFlutter</name>
-                    {{ else }}
-                        <name>buildFrontendFlutter</name>
-                    {{/ if }}
-                </property>
-            </activation>
-
-            <modules>
-                <module>frontend-flutter</module>
-            </modules>
-        </profile>
-
-        <profile>
             <id>build-frontend-react</id>
             <activation>
                 <property>
