@@ -178,36 +178,6 @@ templates:
     copy: true
 
   ###############################################
-  # frontend - flutter
-  ###############################################
-
-  - name: frontend-flutter/gitignore
-    pathExpression: "'frontend-flutter/.gitignore'"
-    templateName: frontend-flutter/gitignore
-    actorTypeBased: false
-    copy: true
-
-  - name: frontend-flutter/pom.xml
-    pathExpression: "'frontend-flutter/pom.xml'"
-    actorTypeBased: false
-    templateName: frontend-flutter/pom.xml.hbs
-
-  - name: frontend-flutter/README.adoc
-    pathExpression: "'frontend-flutter/README.adoc'"
-    templateName: frontend-flutter/README.adoc.hbs
-    actorTypeBased: false
-
-  - name: rontend-flutter/actor/pom.xml
-    pathExpression: "'frontend-flutter/' + #pathName(#actorType.fQName) + '/pom.xml'"
-    templateName: frontend-flutter/actor/pom.xml.hbs
-    actorTypeBased: true
-
-  - name: frontend-flutter/model/pom.xml
-    pathExpression: "'frontend-flutter/model/pom.xml'"
-    templateName: frontend-flutter/model/pom.xml.hbs
-    actorTypeBased: false
-
-  ###############################################
   # frontend - react
   ###############################################
 
