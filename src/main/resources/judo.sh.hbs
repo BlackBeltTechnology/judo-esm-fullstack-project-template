@@ -202,7 +202,7 @@ dump_postgresql () {
 }
 
 upgrade_postgresql_schema () {
-    ${APP_DIR}/mvnw judo-rdbms-schema:apply \
+    mvnd judo-rdbms-schema:apply \
     -DjdbcUrl=jdbc:postgresql://127.0.0.1:5432/${APP_NAME} \
     -DdbType=postgresql \
     -DdbUser=${APP_NAME} \
@@ -214,6 +214,13 @@ upgrade_postgresql_schema () {
 install_maven_wrapper () {
     mvn wrapper:wrapper -Dmaven=3.8.6 || exit
     sed $(get_sed_edit_option) 's/https:\/\/nexus\.judo\.technology\/repository\/maven-judong\//https:\/\/repo\.maven\.apache\.org\/maven2\//; s/https\:\/\//####/; s/\/\//\//; s/####/https\:\/\//' ${APP_DIR}/.mvn/wrapper/maven-wrapper.properties
+}
+
+install_sdkman () {
+    curl -s "https://get.sdkman.io" | bash
+    source "$HOME/.sdkman/bin/sdkman-init.sh"
+    sdk env
+    sdk env install
 }
 
 prune_application () {
@@ -461,7 +468,7 @@ start_karaf () {
     if [ $watchBundles -eq 0 ]; then
         export JUDO_PLATFORM_BUNDLE_WATCHER=false
     fi
-    local VERSION_NUMBER=$(${APP_DIR}/mvnw org.apache.maven.plugins:maven-help-plugin:3.2.0:evaluate -Dexpression=project.version -q -DforceStdout)
+    local VERSION_NUMBER=$(mvn org.apache.maven.plugins:maven-help-plugin:3.2.0:evaluate -Dexpression=project.version -q -DforceStdout)
 
     rm -rf $KARAF_DIR && \
     mkdir $KARAF_DIR && \
@@ -483,9 +490,10 @@ start_karaf () {
 }
 
 install_bundles () {
-    ${APP_DIR}/mvnw build-helper:attach-artifact@attach-artifacts bundle:bundle install:install -f ${APP_DIR}/model
-    ${APP_DIR}/mvnw install -f ${APP_DIR}/app
-    find ./frontend-react/${APP_NAME}* -type f -name pom.xml -exec ${APP_DIR}/mvnw bundle:bundle install:install -f "{}" \;
+    local modulenames=$(find ${APP_DIR}/frontend-react/${APP_NAME}* -type f -name pom.xml | xargs -0 -I % dirname "%" | cut -d'/' -f2- | tr '\n' ',')
+    modulenames="${modulenames}model,sdk,internal,app"
+    echo "Module names: $modulenames"
+    mvnd build-helper:attach-artifact@attach-artifacts bundle:bundle install:install -f ${APP_DIR} -DskipModels=true -pl ${modulenames}
 }
 
 # Args:
@@ -607,7 +615,7 @@ get_compose_envs () {
 load_application_image () {
     local arch=$(get_arch)
 
-    local PROJECT_VERSION=$(${APP_DIR}/mvnw org.apache.maven.plugins:maven-help-plugin:3.2.0:evaluate -Dexpression=project.version -q -DforceStdout -f ${APP_DIR})
+    local PROJECT_VERSION=$(mvn org.apache.maven.plugins:maven-help-plugin:3.2.0:evaluate -Dexpression=project.version -q -DforceStdout -f ${APP_DIR})
     docker load --input ${APP_DIR}/docker/target/${APP_NAME}-application-${PROJECT_VERSION}_docker_image_${arch}.tar || exit
 }
 
@@ -622,12 +630,12 @@ schema_upgrade () {
 build () {
     echo "Building version ${FULL_VERSION_NUMBER}"
     local goal="install"
-    local modelargs=""
-    local args=""
+    local modelargs="-Dsmartbuilder.profiling=true"
+    local args="-Dsmartbuilder.profiling=true"
     if [ $reckless -eq 1 ]; then
-        modelargs="-DvalidateModels=false -DuseCache=true"
+        modelargs="$modelargs -DvalidateModels=false -DuseCache=true"
     fi
-    [ $skipModel -eq 1 ] || ${APP_DIR}/mvnw install -f $MODEL_DIR $modelargs || exit
+    [ $skipModel -eq 1 ] || mvn install -f $MODEL_DIR $modelargs || exit
     if [ $reckless -eq 1 ]; then
         if [ $karaf -eq 0 ]; then
            echo "Reckless mode can be used with local karaf only"
@@ -636,16 +644,16 @@ build () {
            start_local_env
         fi
         goal="package"
-        args="-Dprofile -Dmaven.test.skip=true -Dquick -DdialectList=$dbtype -DvalidateModels=false -DvalidateChecksum=false -DskipSchemaDocker -DskipSchemaCli -DuseCache=true -DskipKarafFeature=true -T 1C"
+        args="$args -Dprofile -Dmaven.test.skip=true -Dquick -DdialectList=$dbtype -DvalidateModels=false -DvalidateChecksum=false -DskipSchemaDocker -DskipSchemaCli -DuseCache=true -DskipKarafFeature=true"
     fi
     if [ $skipBackend -eq 1 -a $skipFrontend -eq 0 ]; then
-        [ $skipReact -eq 1 ] || ${APP_DIR}/mvnw install -f ${APP_DIR}/frontend-react || exit
+        [ $skipReact -eq 1 ] || mvnd install -f ${APP_DIR}/frontend-react || exit
     elif [ $skipBackend -eq 0 -a $buildAppModule -eq 1 ]; then
-        ${APP_DIR}/mvnw install -f ${APP_DIR}/app || exit
+        mvnd install -f ${APP_DIR}/app || exit
     elif [ $skipBackend -eq 0 ]; then
-        if [ $buildParallel -eq 1 ]; then
-            args="$args -T 1C";
-        fi
+#        if [ $buildParallel -eq 1 ]; then
+#            args="$args -T 1C";
+#        fi
         if [ $skipFrontend -eq 1 ]; then
             args="$args -DskipFrontendReact"
         fi
@@ -660,12 +668,12 @@ build () {
             args="$args -DskipKaraf"
         fi
         if [ $dockerBuilding -eq 0 ]; then
-            args="$args -DskipDocker"
+            args="$args -DskipDocker -DkarafOfflineZip=false"
         fi
         if [ $schemaBuilding -eq 0 ]; then
             args="$args -DskipSchema"
         fi
-        ${APP_DIR}/mvnw $goal -f $APP_DIR $args || exit
+        mvnd $goal -f $APP_DIR $args || exit
     fi
     if [ $reckless -eq 1 ]; then
         schema_upgrade
@@ -847,6 +855,12 @@ if [ ! -f "${APP_DIR}/mvnw" ]; then
     install_maven_wrapper
 fi
 
+if [ ! -f "$HOME/.sdkman/bin/sdkman-init.sh" ]; then
+    install_sdkman
+fi
+source "$HOME/.sdkman/bin/sdkman-init.sh"
+sdk env
+
 if [ $dump -eq 1 ]; then
     start_postgres postgres-${APP_NAME} ${POSTGRES_PORT:-5432}
     wait_for_port 127.0.0.1 ${POSTGRES_PORT:-5432} 30
@@ -886,12 +900,15 @@ elif [ $clean -eq 1 ]; then
 fi
 
 if [ $update -eq 1 ]; then
-    [ $update_modules -eq 1 ] || ${APP_DIR}/mvnw validate -DupdateJudoVersions=true -f ${MODEL_DIR} -U || exit
-    ${APP_DIR}/mvnw validate -DupdateJudoModuleVersions=true -f ${MODEL_DIR} -U || exit
+    [ $update_modules -eq 1 ] || mvnd validate -DupdateJudoVersions=true -f ${MODEL_DIR} -U || exit
+    sdk selfupdate
+    sdk env install
+    sdk env
+    mvnd validate -DupdateJudoModuleVersions=true -f ${MODEL_DIR} -U || exit
 fi
 
 if [ $generate -eq 1 ]; then
-    ${APP_DIR}/mvnw clean install -DgenerateProject -DskipModels -f ${MODEL_DIR} || exit
+    mvnd clean install -DgenerateProject -DskipModels -f ${MODEL_DIR} || exit
 fi
 
 if [ $build -eq 1 ]; then

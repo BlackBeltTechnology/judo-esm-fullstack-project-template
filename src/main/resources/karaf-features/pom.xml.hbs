@@ -110,9 +110,9 @@
 
         <dependency>
             <groupId>hu.blackbelt.judo.platform</groupId>
-            <artifactId>judo-platform-karaf-features</artifactId>
+            <artifactId>judo-platform-sdk-karaf-features</artifactId>
             <type>xml</type>
-            <classifier>features-sdk</classifier>
+            <classifier>features</classifier>
             <scope>runtime</scope>
             <version>${judo-platform-version}</version>
         </dependency>
@@ -125,18 +125,14 @@
 
         <dependency>
             <groupId>{{ groupId }}</groupId>
-            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-model</artifactId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-sdk</artifactId>
             <version>${project.version}</version>
-            <classifier>sdk</classifier>
-            <type>jar</type>
         </dependency>
 
         <dependency>
             <groupId>{{ groupId }}</groupId>
-            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-model</artifactId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-internal</artifactId>
             <version>${project.version}</version>
-            <classifier>sdk-internal</classifier>
-            <type>jar</type>
         </dependency>
 
         <dependency>
