@@ -22,7 +22,10 @@
                         <configuration>
                             <esm>mvn:${model-groupId}:${model-artifactId}:${model-version}!model/${model-name}-esm.model</esm>
                             <destination>${basedir}</destination>
+                            <ignoreUi2FlutterClient>true</ignoreUi2FlutterClient>
+                            <validateModels>false</validateModels>
                             <saveModels>true</saveModels>
+                            <useCache>${useCache}</useCache>
                             <layoutDefinitions>
                                 <layoutDefinition>
                                     <name>desktop</name>

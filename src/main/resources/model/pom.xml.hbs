@@ -16,6 +16,7 @@
 
     <build>
         <plugins>
+            <!--
             <plugin>
                 <artifactId>maven-resources-plugin</artifactId>
                 <version>3.2.0</version>
@@ -44,15 +45,14 @@
                     </execution>
                 </executions>
             </plugin>
+            -->
 
             <plugin>
                 <groupId>org.apache.felix</groupId>
                 <artifactId>maven-bundle-plugin</artifactId>
-                <version>5.1.8</version>
-                <extensions>true</extensions>
                 <configuration>
                     <instructions>
-                        <Judo-Models>name=northwind;version=${project.version}</Judo-Models>
+                        <Judo-Models>name=${model-name};version=${model-version}</Judo-Models>
                         <Include-Resource>
                             {maven-resources},
                             /model=${basedir}/target/generated-resources/model
@@ -60,6 +60,35 @@
                     </instructions>
                 </configuration>
             </plugin>
+
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>attach-artifacts</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>attach-artifact</goal>
+                        </goals>
+                        <configuration>
+                            <artifacts>
+                                <artifact>
+                                    <file>${project.basedir}/target/generated-resources/model/${model-name}-asm2jaxrsapi.jar</file>
+                                    <type>jar</type>
+                                    <classifier>jaxrsapi</classifier>
+                                </artifact>
+                                <artifact>
+                                    <file>${project.basedir}/target/generated-resources/model/${model-name}-script2operation.jar</file>
+                                    <type>jar</type>
+                                    <classifier>script2operation</classifier>
+                                </artifact>
+                            </artifacts>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
         </plugins>
     </build>
     <profiles>
@@ -79,48 +108,20 @@
                         <version>${judo-tatami-version}</version>
                         <executions>
                             <execution>
-                                <id>transform-esm-file</id>
+                                <id>transform-psm-file</id>
                                 <phase>generate-resources</phase>
                                 <goals>
                                     <goal>default-workflow</goal>
                                 </goals>
                                 <configuration>
-                                    <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
+                                    <psm>mvn:${model-groupId}:${model-artifactId}:${model-version}!model/${model-name}-psm.model</psm>
+                                    <modelVersion>${model-version}</modelVersion>
                                     <destination>${project.basedir}/target/generated-resources/model</destination>
                                     <dialectList>${dialectList}</dialectList>
                                     <validateModels>${validateModels}</validateModels>
+                                    <ignoreEsm2Psm>${ignoreOpenapi}</ignoreEsm2Psm>
                                     <ignoreAsm2Openapi>${ignoreOpenapi}</ignoreAsm2Openapi>
-                                    <ignoreAsm2Rdbms>false</ignoreAsm2Rdbms>
-                                    <ignoreAsm2sdk>true</ignoreAsm2sdk>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-
-                    <plugin>
-                        <groupId>org.codehaus.mojo</groupId>
-                        <artifactId>build-helper-maven-plugin</artifactId>
-                        <version>3.2.0</version>
-                        <executions>
-                            <execution>
-                                <id>attach-artifacts</id>
-                                <phase>package</phase>
-                                <goals>
-                                    <goal>attach-artifact</goal>
-                                </goals>
-                                <configuration>
-                                    <artifacts>
-                                        <artifact>
-                                            <file>${project.basedir}/target/generated-resources/model/northwind-asm2jaxrsapi.jar</file>
-                                            <type>jar</type>
-                                            <classifier>jaxrsapi</classifier>
-                                        </artifact>
-                                        <artifact>
-                                            <file>${project.basedir}/target/generated-resources/model/northwind-script2operation.jar</file>
-                                            <type>jar</type>
-                                            <classifier>script2operation</classifier>
-                                        </artifact>
-                                    </artifacts>
+                                    <useCache>${useCache}</useCache>
                                 </configuration>
                             </execution>
                         </executions>
