@@ -46,9 +46,9 @@
         <slf4j-version>1.7.36</slf4j-version>
         <log4j.configuration>log4j.properties</log4j.configuration>
 
-        <judo-generator-commons-version>1.0.0.20230516_090341_cd4dbd1a_develop</judo-generator-commons-version>
-        <judo-meta-esm-version>1.2.0.20230516_100400_5445a921_develop</judo-meta-esm-version>
-        <judo-tatami-version>1.1.0.20230516_101725_b75e1837_develop</judo-tatami-version>
+        <judo-generator-commons-version>1.0.0.20230516_010005_b471138d_feature_JNG_4840_FixPayloadValidator</judo-generator-commons-version>
+        <judo-meta-esm-version>1.2.0.20230516_011758_b7d8707f_feature_JNG_4840_FixPayloadValidator</judo-meta-esm-version>
+        <judo-tatami-version>1.1.0.20230516_192424_77bdc278_feature_JNG_4775_UsePsm2SdkGeneratorVol2</judo-tatami-version>
 
         <surefire-version>3.0.0-M7</surefire-version>
         <!--suppress UnresolvedMavenProperty -->
@@ -240,7 +240,7 @@
                 <groupId>org.apache.felix</groupId>
                 <artifactId>maven-bundle-plugin</artifactId>
                 <extensions>true</extensions>
-                <version>5.1.2</version>
+                <version>5.1.8</version>
                 <configuration>
                     <obrRepository>NONE</obrRepository>
                     <instructions>
@@ -555,9 +555,7 @@
                                         <uri>${basedir}/src/main/resources</uri>
                                     </uris>
                                     <type>fullstack-project</type>
-                                    <esm>
-                                        mvn:hu.blackbelt.judo.tatami:judo-tatami-northwind-esm:${judo-tatami-version}!model/northwind-esm.model
-                                    </esm>
+                                    <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
                                     <destination>${basedir}/target/test-classes/esm/artifact</destination>
                                     <templateParameters>
                                         <artifactId>${project.artifactId}</artifactId>
@@ -571,7 +569,6 @@
                                         <ignoreOpenAPI>true</ignoreOpenAPI>
                                         <validateModels>false</validateModels>
 
-                                        <flutterMavenPluginVersion>${flutter-maven-plugin-version}</flutterMavenPluginVersion>
                                         <structuredMapProxyVersion>${structured-map-proxy-version}</structuredMapProxyVersion>
                                         <judoDaoApiVersion>${judo-dao-api-version}</judoDaoApiVersion>
                                         <judoDispatcherApiVersion>${judo-dispatcher-api-version}</judoDispatcherApiVersion>
@@ -585,7 +582,6 @@
                                         <judoTatamiClientVersion>${judo-tatami-client-version}</judoTatamiClientVersion>
 
                                         <judoMetaUIVersion>${judo-meta-ui-version}</judoMetaUIVersion>
-                                        <judoUiFlutterTemplateVersion>${judo-ui-flutter-template-version}</judoUiFlutterTemplateVersion>
                                         <judoUiTypescriptRestTemplateVersion>${judo-ui-typescript-rest-template-version}</judoUiTypescriptRestTemplateVersion>
                                         <judoUiReactTemplateVersion>${judo-ui-react-template-version}</judoUiReactTemplateVersion>
 
