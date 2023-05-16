@@ -48,7 +48,7 @@
 
         <judo-generator-commons-version>1.0.0.20230516_010005_b471138d_feature_JNG_4840_FixPayloadValidator</judo-generator-commons-version>
         <judo-meta-esm-version>1.2.0.20230516_011758_b7d8707f_feature_JNG_4840_FixPayloadValidator</judo-meta-esm-version>
-        <judo-tatami-version>1.1.0.20230516_013032_0ab4e57d_feature_JNG_4840_FixPayloadValidator</judo-tatami-version>
+        <judo-tatami-version>1.1.0.20230516_065904_f4080f60_feature_JNG_4840_FixPayloadValidator</judo-tatami-version>
 
         <surefire-version>3.0.0-M7</surefire-version>
         <!--suppress UnresolvedMavenProperty -->
