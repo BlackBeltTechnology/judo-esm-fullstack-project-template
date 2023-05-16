@@ -555,9 +555,7 @@
                                         <uri>${basedir}/src/main/resources</uri>
                                     </uris>
                                     <type>fullstack-project</type>
-                                    <esm>
-                                        mvn:hu.blackbelt.judo.tatami:judo-tatami-northwind-esm:${judo-tatami-version}!model/northwind-esm.model
-                                    </esm>
+                                    <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
                                     <destination>${basedir}/target/test-classes/esm/artifact</destination>
                                     <templateParameters>
                                         <artifactId>${project.artifactId}</artifactId>
