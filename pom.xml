@@ -243,7 +243,7 @@
                 <groupId>org.apache.felix</groupId>
                 <artifactId>maven-bundle-plugin</artifactId>
                 <extensions>true</extensions>
-                <version>5.1.2</version>
+                <version>5.1.8</version>
                 <configuration>
                     <obrRepository>NONE</obrRepository>
                     <instructions>
@@ -574,7 +574,6 @@
                                         <ignoreOpenAPI>true</ignoreOpenAPI>
                                         <validateModels>false</validateModels>
 
-                                        <flutterMavenPluginVersion>${flutter-maven-plugin-version}</flutterMavenPluginVersion>
                                         <structuredMapProxyVersion>${structured-map-proxy-version}</structuredMapProxyVersion>
                                         <judoDaoApiVersion>${judo-dao-api-version}</judoDaoApiVersion>
                                         <judoDispatcherApiVersion>${judo-dispatcher-api-version}</judoDispatcherApiVersion>
@@ -588,7 +587,6 @@
                                         <judoTatamiClientVersion>${judo-tatami-client-version}</judoTatamiClientVersion>
 
                                         <judoMetaUIVersion>${judo-meta-ui-version}</judoMetaUIVersion>
-                                        <judoUiFlutterTemplateVersion>${judo-ui-flutter-template-version}</judoUiFlutterTemplateVersion>
                                         <judoUiTypescriptRestTemplateVersion>${judo-ui-typescript-rest-template-version}</judoUiTypescriptRestTemplateVersion>
                                         <judoUiReactTemplateVersion>${judo-ui-react-template-version}</judoUiReactTemplateVersion>
 
