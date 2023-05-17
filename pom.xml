@@ -48,7 +48,7 @@
 
         <judo-generator-commons-version>1.0.0.20230516_090341_cd4dbd1a_develop</judo-generator-commons-version>
         <judo-meta-esm-version>1.2.0.20230516_100400_5445a921_develop</judo-meta-esm-version>
-        <judo-tatami-version>1.1.0.20230516_225959_7b8595f8_feature_JNG_4775_UsePsm2SdkGeneratorVol2</judo-tatami-version>
+        <judo-tatami-version>1.1.0.20230517_123644_ca43990a_feature_JNG_4775_UsePsm2SdkGeneratorVol2</judo-tatami-version>
 
         <surefire-version>3.0.0-M7</surefire-version>
         <!--suppress UnresolvedMavenProperty -->
