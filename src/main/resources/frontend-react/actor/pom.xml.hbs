@@ -65,6 +65,11 @@
                                         <uri>${override-dir}/ui-react</uri>
                                     </uris>
                                     <type>ui-react</type>
+                                    <scanPackages>
+                                        hu.blackbelt.judo.generator.commons,
+                                        hu.blackbelt.judo.ui.generator.react,
+                                        hu.blackbelt.judo.ui.generator.typescript.rest.commons
+                                    </scanPackages>
                                     <applications>
                                         ${actor-fq-name}
                                     </applications>
@@ -126,6 +131,10 @@
                                         <uri>${override-dir}/ui-typescript</uri>
                                     </uris>
                                     <type>ui-typescript-rest</type>
+                                    <scanPackages>
+                                        hu.blackbelt.judo.generator.commons,
+                                        hu.blackbelt.judo.ui.generator.typescript.rest
+                                    </scanPackages>
                                     <applications>
                                         ${actor-fq-name}
                                     </applications>

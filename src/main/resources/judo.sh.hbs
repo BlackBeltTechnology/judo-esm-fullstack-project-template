@@ -490,8 +490,8 @@ start_karaf () {
 }
 
 install_bundles () {
-    local modulenames=$(find ${APP_DIR}/frontend-react/${APP_NAME}* -type f -name pom.xml | xargs -0 -I % dirname "%" | xargs -0 -I % realpath --relative-to=${APP_DIR} "%" | tr '\n' ',')
-    modulenames="${modulenames}model,sdk,internal,app"
+    local modulenames=$(find ${APP_DIR}/frontend-react/${APP_NAME}* -type f -name pom.xml | xargs -0 -I % dirname "%" | xargs -0 -I % realpath --relative-to=${APP_DIR} "%" | sed 's/\n/,/g')
+    modulenames="${modulenames},model,sdk,internal,app"
     echo "Module names: $modulenames"
     mvnd build-helper:attach-artifact@attach-artifacts bundle:bundle install:install -f ${APP_DIR} -DskipModels=true -pl ${modulenames}
 }
