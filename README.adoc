@@ -42,11 +42,6 @@ It can be used as:
 
         <frontend-type>react</frontend-type>
 
-        <!-- Flutter -->
-
-        <flutter-maven-plugin-version-defined>1.0.2.20220326_002737_efc0629e_develop</flutter-maven-plugin-version-defined>
-        <judo-tatami-client-version-defined>1.1.0.20221130_232930_6f7e22f4_develop</judo-tatami-client-version-defined>
-
         <!-- React -->
         <node-version-defined>16.15.1</node-version-defined>
         <pnpm-version-defined>7.13.1</pnpm-version-defined>
@@ -114,11 +109,6 @@ It can be used as:
                                 <!-- Frontend -->
 
                                 <frontendType>${frontend-type}</frontendType>
-
-                                <!-- Flutter -->
-
-                                <flutterMavenPluginVersion>${flutter-maven-plugin-version-defined}</flutterMavenPluginVersion>
-                                <judoTatamiClientVersion>${judo-tatami-client-version-defined}</judoTatamiClientVersion>
 
                                 <!-- React -->
 
