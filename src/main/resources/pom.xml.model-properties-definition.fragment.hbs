@@ -4,7 +4,7 @@
 <model-name>{{ model.name }}</model-name>
 <model-version>{{ modelVersion}}</model-version>
 
-<dialectList>{{{# if sqlDialects }}{{ sqlDialects }}{{ else }}hsqldb{{/ if}}</dialectList>
+<dialectList>{{# if sqlDialects }}{{ sqlDialects }}{{ else }}hsqldb{{/ if}}</dialectList>
 <ignoreOpenapi>{{# if ignoreOpenAPI }}{{ ignoreOpenAPI }}{{ else }}true{{/ if}}</ignoreOpenAPI>
 <validateModels>{{# if validateModels }}{{ validateModels }}{{ else }}false{{/ if}}</validateModels>
 <useCache>false</useCache>
