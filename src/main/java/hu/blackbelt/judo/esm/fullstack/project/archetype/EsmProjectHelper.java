@@ -126,15 +126,11 @@ public class EsmProjectHelper extends StaticMethodValueResolver {
     }
 
     public static Collection<String> resolveFrontendType(String frontend) {
-        Collection<String> ret = Arrays.asList("flutter");
+        Collection<String> ret = Arrays.asList("react");
         if (frontend != null) {
             ret = stream(frontend.split(",")).map(s -> s.trim()).collect(Collectors.toList());
         }
         return ret;
-    }
-
-    public static Boolean isFlutter(String frontend) {
-        return resolveFrontendType(frontend).contains("flutter");
     }
 
     public static Boolean isReact(String frontend) {
