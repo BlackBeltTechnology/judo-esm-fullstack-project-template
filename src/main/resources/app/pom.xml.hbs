@@ -58,7 +58,7 @@
                 <version>${judo-meta-psm-version}</version>
                 <configuration>
                     <psm>mvn:${project.groupId}:{{ lowerCase model.name }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
-                    <destination>${basedir}/target/generated-sources</destination>
+                    <destination>${basedir}/src/main/java</destination>
                     <uris>
                         <uri>mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-common:${judo-psm-generator-sdk-core-version}</uri>
                         <uri>mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-empty-custom-operation-osgi:${judo-psm-generator-sdk-core-version}</uri>
