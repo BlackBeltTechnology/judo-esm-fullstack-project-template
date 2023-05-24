@@ -122,8 +122,9 @@ It can be used as:
 
                                 <appScope>${appScope}</appScope> <!-- optional -->
                                 <appVersion>${appVersion}</appVersion>
-                                <defaultLanguage>${defaultLanguage}</defaultLanguage> <!-- optional -->
-                                <tablePageLimit>${tablePageLimit}</tablePageLimit>
+                                <defaultLanguage>${defaultLanguage}</defaultLanguage> <!-- optional, default: en-US -->
+                                <muiLicensePlan>${muiLicensePlan}</muiLicensePlan> <!-- optional, default: community -->
+                                <tablePageLimit>${tablePageLimit}</tablePageLimit> <!-- optional, default: 10 -->
                             </templateParameters>
                         </configuration>
                     </execution>

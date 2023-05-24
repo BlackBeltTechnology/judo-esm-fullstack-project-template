@@ -83,8 +83,11 @@
                                         <appScope>${appScope}</appScope>
                                         <appVersion>${appVersion}</appVersion>
                                         <nodeVersion>${node-version}</nodeVersion>
-                                        {{# if defaultLanguage }}<defaultLanguage>{{ defaultLanguage }}</defaultLanguage>{{/ if }}
+
+                                        <defaultLanguage>${defaultLanguage}</defaultLanguage>
                                         <tablePageLimit>${tablePageLimit}</tablePageLimit>
+
+                                        <muiLicensePlan>${muiLicensePlan}</muiLicensePlan>
                                     </templateParameters>
                                     <validateChecksum>${validateChecksum}</validateChecksum>
                                     <contextAccessor>hu.blackbelt.judo.ui.generator.react.StoredVariableHelper</contextAccessor>
