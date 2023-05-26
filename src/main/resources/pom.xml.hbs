@@ -141,13 +141,6 @@
         </plugins>
     </build>
 
-    <modules>
-        <module>sdk</module>
-        <module>internal</module>
-        <module>app</module>
-        {{> pom.xml.extra-modules.fragment.hbs }}
-    </modules>
-
     <profiles>
         <profile>
             <id>build-model</id>
@@ -172,6 +165,22 @@
 
             <modules>
                 <module>schema</module>
+            </modules>
+        </profile>
+
+        <profile>
+            <id>build-sdk</id>
+            <activation>
+                <property>
+                    <name>!skipSDK</name>
+                </property>
+            </activation>
+
+            <modules>
+                <module>sdk</module>
+                <module>internal</module>
+                <module>app</module>
+                {{> pom.xml.extra-modules.fragment.hbs }}
             </modules>
         </profile>
 
