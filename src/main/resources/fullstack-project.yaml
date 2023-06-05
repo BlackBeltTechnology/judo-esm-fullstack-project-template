@@ -199,6 +199,35 @@ templates:
     copy: true
 
   ###############################################
+  # e2e
+  ###############################################
+
+  - name: e2e/gitignore
+    pathExpression: "'e2e/.gitignore'"
+    templateName: e2e/gitignore
+    actorTypeBased: false
+    copy: true
+    conditionExpression: #generateE2EModule()
+
+  - name: e2e/pom.xml
+    pathExpression: "'e2e/pom.xml'"
+    templateName: e2e/pom.xml.hbs
+    actorTypeBased: false
+    conditionExpression: #generateE2EModule()
+
+  - name: e2e/actor/pom.xml
+    pathExpression: "'e2e/' + #pathName(#actorType.fQName) + '/pom.xml'"
+    templateName: e2e/actor/pom.xml.hbs
+    actorTypeBased: true
+    conditionExpression: #generateE2EModule()
+
+  - name: e2e/model/pom.xml
+    pathExpression: "'e2e/model/pom.xml'"
+    templateName: e2e/model/pom.xml.hbs
+    actorTypeBased: false
+    conditionExpression: #generateE2EModule()
+
+  ###############################################
   # frontend - react
   ###############################################
 
