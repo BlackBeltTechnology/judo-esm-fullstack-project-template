@@ -23,9 +23,7 @@ package hu.blackbelt.judo.esm.fullstack.project.archetype;
 import com.github.jknack.handlebars.internal.lang3.StringUtils;
 import hu.blackbelt.judo.generator.commons.StaticMethodValueResolver;
 import hu.blackbelt.judo.generator.commons.annotations.TemplateHelper;
-import lombok.SneakyThrows;
 import lombok.extern.java.Log;
-import org.springframework.expression.spel.support.StandardEvaluationContext;
 
 import java.util.Arrays;
 import java.util.Collection;

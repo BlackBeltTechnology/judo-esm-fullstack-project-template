@@ -557,6 +557,7 @@
                                     <type>fullstack-project</type>
                                     <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
                                     <destination>${basedir}/target/test-classes/esm/artifact</destination>
+                                    <contextAccessor>hu.blackbelt.judo.esm.fullstack.project.archetype.StoredVariableHelper</contextAccessor>
                                     <templateParameters>
                                         <artifactId>${project.artifactId}</artifactId>
                                         <version>${project.version}</version>
