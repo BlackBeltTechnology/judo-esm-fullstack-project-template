@@ -43,8 +43,8 @@ It can be used as:
         <frontend-type>react</frontend-type>
 
         <!-- React -->
-        <node-version-defined>16.15.1</node-version-defined>
-        <pnpm-version-defined>7.13.1</pnpm-version-defined>
+        <node-version-defined>18.16.0</node-version-defined>
+        <pnpm-version-defined>8.6.1</pnpm-version-defined>
         <judo-meta-ui-version-defined>1.0.0.20220618_232754_311274d9_develop</judo-meta-ui-version-defined>
         <judo-ui-archetype-version-defined>1.0.0.20221003_142712_453def5b_develop</judo-ui-archetype-version-defined>
         <judo-tatami-ui2web-version-defined>1.0.0.20230117_190258_43070f4d_develop</judo-tatami-ui2web-version-defined>
