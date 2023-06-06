@@ -13,10 +13,12 @@
         <judo-meta-ui-version>{{ judoMetaUIVersion }}</judo-meta-ui-version>
         <frontend-maven-plugin-version>1.12.1</frontend-maven-plugin-version>
 
+        <judo-ui-react-template-version>{{ judoUiReactTemplateVersion }}</judo-ui-react-template-version>
+        <judo-ui-typescript-rest-template-version>{{ judoUiTypescriptRestTemplateVersion }}</judo-ui-typescript-rest-template-version>
         <judo-ui-page-object-template-version>{{ judoUiPageObjectTemplateVersion }}</judo-ui-page-object-template-version>
 
-        <node-version>{{# if nodeVersion }}{{ nodeVersion }}{{ else }}16.15.1{{/ if}}</node-version>
-        <pnpm-version>{{# if pnpmVersion }}{{ pnpmVersion }}{{ else }}7.13.1{{/ if}}</pnpm-version>
+        <node-version>{{# if nodeVersion }}{{ nodeVersion }}{{ else }}18.16.0{{/ if}}</node-version>
+        <pnpm-version>{{# if pnpmVersion }}{{ pnpmVersion }}{{ else }}8.6.1{{/ if}}</pnpm-version>
 
         <node-install-dir>${maven.multiModuleProjectDirectory}/.nodejs</node-install-dir>
 

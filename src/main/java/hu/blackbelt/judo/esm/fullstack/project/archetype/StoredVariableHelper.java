@@ -5,6 +5,8 @@ import hu.blackbelt.judo.generator.commons.ThreadLocalContextHolder;
 import hu.blackbelt.judo.generator.commons.annotations.ContextAccessor;
 import hu.blackbelt.judo.generator.commons.annotations.TemplateHelper;
 
+import java.util.Map;
+
 /**
  * The handlebars context inaccessible in helpers / value resolvers
  * because there is no state for them. The ThreadLocal is used
@@ -13,7 +15,11 @@ import hu.blackbelt.judo.generator.commons.annotations.TemplateHelper;
 @TemplateHelper
 @ContextAccessor
 public class StoredVariableHelper extends StaticMethodValueResolver {
-    public static synchronized Boolean generateE2EModule() {
+    public static void bindContext(Map<String, ?> context) {
+        ThreadLocalContextHolder.bindContext(context);
+    }
+
+    public static synchronized Boolean shouldGenerateE2EModule() {
         return Boolean.parseBoolean((String) ThreadLocalContextHolder.getVariable("generateE2EModule"));
     }
 }
