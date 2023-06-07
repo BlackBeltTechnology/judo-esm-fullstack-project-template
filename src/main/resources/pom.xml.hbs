@@ -201,6 +201,21 @@
             </modules>
         </profile>
 
+        {{# if shouldGenerateE2EModule }}
+        <profile>
+            <id>build-e2e</id>
+            <activation>
+                <property>
+                    <name>!skipE2E</name>
+                </property>
+            </activation>
+
+            <modules>
+                <module>e2e</module>
+            </modules>
+        </profile>
+        {{/ if }}
+
         <profile>
             <id>build-docker</id>
             <activation>
