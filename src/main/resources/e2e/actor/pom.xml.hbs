@@ -17,6 +17,15 @@
         {{> e2e/actor/pom.xml.properties-definition.fragment.hbs }}
     </properties>
 
+    <dependencies>
+        <dependency>
+            <groupId>{{ groupId }}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-e2e-model</artifactId>
+            <version>${project.version}</version>
+            <type>pom</type>
+        </dependency>
+    </dependencies>
+
     <profiles>
         <profile>
             <id>generate-e2e</id>
@@ -34,7 +43,7 @@
                         <executions>
                             <execution>
                                 <id>execute-ui-page-object-generation</id>
-                                <phase>generate-sources</phase>
+                                <phase>compile</phase>
                                 <goals>
                                     <goal>generate</goal>
                                 </goals>
