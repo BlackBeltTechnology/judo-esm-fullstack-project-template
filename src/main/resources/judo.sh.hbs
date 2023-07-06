@@ -9,6 +9,7 @@ JUDO runner.
 USAGE: judo.sh COMMANDS... [OPTIONS...]
     env <env>                               Use alternate env (custom properties file). Default judo is used.
     clean                                   Stop postgresql docker container and clear data.
+    reset-checksum                          Reset checksum. When the build fails with checksum error it can be reset with this command.
 
     prune                                   Stop postgresql docker container and delete untracked files in this repository.
         -f                                  Clear only frontend data.
@@ -222,6 +223,10 @@ install_sdkman () {
     source "$HOME/.sdkman/bin/sdkman-init.sh"
     sdk env
     sdk env install
+}
+
+reset_checksum () {
+    find ${APP_DIR} -name '.generated-file*' -type f | xargs rm -rf
 }
 
 prune_application () {
@@ -742,6 +747,7 @@ dumpName=''
 schemaUpgrade=0
 watchBundles=1
 buildParallel=0
+resetChecksum=0
 
 FULL_VERSION_NUMBER="SNAPSHOT"
 original_args=( "$@" )
@@ -770,6 +776,7 @@ while [ $# -ne 0 ]; do
     case "$1" in
         env)                            shift 2;;
         clean)                          clean=1; shift 1;;
+        reset-checksum)                 resetChecksum=1; shift 1;;
 
         prune)
             git_available=$( git rev-parse --is-inside-work-tree )
@@ -879,10 +886,13 @@ if [ $import -eq 1 ]; then
     start_postgres postgres-${APP_NAME} ${POSTGRES_PORT:-5432}
 fi
 
+if [ $resetChecksum -eq 1 ]; then
+    reset_checksum
+fi
+
 if [ $prune -eq 1 ]; then
     prune_application
 elif [ $clean -eq 1 ]; then
-
     for compose_name in $(get_compose_envs)
     do
         stop_compose $compose_name
