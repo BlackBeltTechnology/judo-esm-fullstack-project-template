@@ -209,7 +209,7 @@ upgrade_postgresql_schema () {
     -DdbType=postgresql \
     -DdbUser=${APP_NAME} \
     -DdbPassword=${APP_NAME} \
-    -DupdateModel=${APP_DIR}/model/models/${APP_NAME}-rdbms_postgresql.model \
+    -DupdateModel=${APP_DIR}/model/target/generated-resources/model/${APP_NAME}-rdbms_postgresql.model \
     -f ${APP_DIR}/schema || exit
 }
 
