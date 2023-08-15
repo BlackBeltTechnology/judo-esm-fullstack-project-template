@@ -1,0 +1,50 @@
+name: 20 App / Deploy
+on:
+  workflow_dispatch:
+    inputs:
+{{> github/workflows/20-app-deploy.yml.inputs.fragment.hbs }}
+
+jobs:
+  deploy-app:
+    runs-on: {{ githubJobRunsOn }}
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v2
+        with:
+          fetch-depth: 2
+
+      - id: 'auth'
+        uses: 'google-github-actions/auth@v1'
+        with:
+          credentials_json: '${{ secrets.GCP_CREDENTIALS }}'
+
+      - name: Set up Cloud SDK
+        uses: 'google-github-actions/setup-gcloud@v1'
+
+      - run: |
+          echo "Version to deploy: ${{ github.event.inputs.version }}"
+
+      - name: Copy scripts
+        run: 'gcloud compute scp --zone=${{ inputs.gcp_zone }} --recurse ${{ github.workspace }}/.github/workflows/scripts/* ${{ inputs.gcp_app_name }}-vm:/opt/judo'
+
+      - name: Add execute permission to scripts
+        run: |
+          gcloud compute ssh ${{ inputs.gcp_app_name }}-vm --zone=${{ inputs.gcp_zone }} --command="sudo chmod ugo+rx /opt/judo/update-image.sh"
+          gcloud compute ssh ${{ inputs.gcp_app_name }}-vm --zone=${{ inputs.gcp_zone }} --command="sudo chmod ugo+rx /opt/judo/start-keycloak.sh"
+          gcloud compute ssh ${{ inputs.gcp_app_name }}-vm --zone=${{ inputs.gcp_zone }} --command="sudo chmod ugo+rx /opt/judo/cleanup-image.sh"
+
+      - name: Clean up .tar images
+        run: 'gcloud compute ssh ${{ inputs.gcp_app_name }}-vm --zone=${{ inputs.gcp_zone }} --command="sudo rm -rf /tmp/app-images/*"'
+
+      - name: Clean up docker contents
+        run: 'gcloud compute ssh ${{ inputs.gcp_app_name }}-vm --zone=${{ inputs.gcp_zone }} --command="sudo /opt/judo/cleanup-image.sh"'
+
+      - name: Start / Restart Keycloak
+        run: |
+          gcloud compute ssh ${{ inputs.gcp_app_name }}-vm \
+            --zone=${{ inputs.gcp_zone }} \
+            --command="sudo /opt/judo/start-keycloak.sh ${{ inputs.gcp_app_name }} ${{ inputs.gcp_app_domain }}"
+
+      - name: Deploy application
+        run: 'gcloud compute ssh ${{ inputs.gcp_app_name }}-vm --zone=${{ inputs.gcp_zone }} --command="sudo /opt/judo/update-image.sh ${{ github.event.inputs.version }} ${{ secrets.IMAGE_REPOSITORY_USER }} ${{ secrets.IMAGE_REPOSITORY_PASSWORD }} ${{ inputs.gcp_app_image_repository_url }} ${{ inputs.gcp_app_image_name }} ${{ secrets.APP_SIGNER_SECRET }} ${{ inputs.gcp_app_name }} ${{ inputs.gcp_app_domain }}"'

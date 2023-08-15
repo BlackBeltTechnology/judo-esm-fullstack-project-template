@@ -1,0 +1,100 @@
+# terraform
+
+This project contains terraform scripts for environment management. Please read through the docs below
+to understand what steps are required, and how the scripts operate!
+
+## Prerequisites
+
+For local development and potentially on our CI/CD agents, we will need the following:
+
+- [gcloud CLI](https://cloud.google.com/sdk/docs/install)
+- [Terraform](https://developer.hashicorp.com/terraform/downloads)
+
+## Setup
+
+## First-time setup
+
+### Google Cloud Service Account creation
+
+**IMPORTANT:**
+
+This step is only required if you do not have a service account under your project to manage gcp resources!
+
+```bash
+gcloud auth login
+
+gcloud iam service-accounts create judo-terraform-test --display-name "JUDO Terraform Test" --project "judo-ng"
+
+gcloud projects add-iam-policy-binding judo-ng \
+  --member="serviceAccount:judo-terraform-test@judo-ng.iam.gserviceaccount.com" \
+  --role="roles/editor"
+
+gcloud iam service-accounts keys create judo-terraform-test-key.json \
+  --iam-account=judo-terraform-test@judo-ng.iam.gserviceaccount.com
+```
+
+The contents of the created `.json` file should be added to the github repository's secrets under the `GCP_CREDENTIALS`
+key.
+
+**DO NOT** share this key publicly with anyone, and do not track it in your VCS!
+
+If you have an existing key, which you would like to re-use, then this step can be skipped.
+
+
+### Terraform tfstate bucket
+
+**IMPORTANT:**
+
+This step is only required if you don't have a bucket for tfstate storage already!
+
+Run the following command to create the bucket:
+
+```bash
+gcloud storage buckets create gs://judo-terraform --project=judo-ng --default-storage-class=standard --location=europe-west3
+```
+
+The bucket it self may be re-used in any number of application. Application specific states will be stored under their
+respective prefixes.
+
+**Why is this important:**
+
+- As per recommendation, tfstate should not be tracked in VCS.
+- The state of every env is preserved centrally, therefore any machine running terraform commands against them
+  will always have the up-to-date state.
+- This can prevent collisions between concurrent runs via locking.
+
+### Testing Terraform cli locally with local credential file (optional)
+
+Given we would like to use the `$(pwd)/judo-terraform-test-key.json` file to authenticate, we should run the following
+command:
+
+```bash
+export GOOGLE_APPLICATION_CREDENTIALS=$(pwd)/judo-terraform-test-key.json
+```
+
+Once the variable has been exported, you can run any terraform command via it's CLI.
+
+Examples are shown below.
+
+## Github Action Secrets
+
+We need to ensure that every secret below has been added to our github **repository**:
+
+- `OSS_PAT`: github action token
+- `GCP_CREDENTIALS`: credentials json file contents
+- `IMAGE_REPOSITORY_USER`: Docker image repository user
+- `IMAGE_REPOSITORY_PASSWORD`: Docker image repository password
+- `APP_SIGNER_SECRET`: Signer secret for the JUDO application
+
+> Add them to an organization-level secret is possible, but is highly discouraged!
+
+## Common Terraform commands
+
+- `terraform init`: only necessary to run the first time, after repository checkout
+- `terraform plan`: Displays a diff between deployed state and local state
+- `terraform apply`: triggers a prompt and applies changes
+- `terraform output`: displays output info
+
+## Sources
+
+- https://gaunacode.com/deploying-terraform-at-scale-with-github-actions

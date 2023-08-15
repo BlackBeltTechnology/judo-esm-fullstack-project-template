@@ -587,6 +587,21 @@
                                         <judoUiReactTemplateVersion>${judo-ui-react-template-version}</judoUiReactTemplateVersion>
 
                                         <frontendType>${frontendType}</frontendType>
+
+                                        <githubJobRunsOn>${github-job-runs-on}</githubJobRunsOn>
+
+                                        <terraformImageRepositoryMirrorURL>${terraform-image-repository-mirror-url}</terraformImageRepositoryMirrorURL>
+                                        <terraformImageRepositorySnapshotURL>${terraform-image-repository-snapshot-url}</terraformImageRepositorySnapshotURL>
+
+                                        <terraformGCloudProjectID>${terraform-gcloud-project-id}</terraformGCloudProjectID>
+                                        <terraformGCloudRegion>${terraform-gcloud-region}</terraformGCloudRegion>
+                                        <terraformGCloudZone>${terraform-gcloud-zone}</terraformGCloudZone>
+                                        <terraformGCloudMachineType>${terraform-gcloud-machine-type}</terraformGCloudMachineType>
+                                        <terraformGCloudMachineDiskSize>${terraform-gcloud-machine-disk-size}</terraformGCloudMachineDiskSize>
+                                        <terraformGCloudMachineImage>${terraform-gcloud-machine-image}</terraformGCloudMachineImage>
+                                        <terraformGCloudDomain>${terraform-gcloud-domain}</terraformGCloudDomain>
+                                        <terraformGCloudDNSZone>${terraform-gcloud-dns-zone}</terraformGCloudDNSZone>
+                                        <terraformTFStateBucketName>${terraform-tfstate-bucket-name}</terraformTFStateBucketName>
                                     </templateParameters>
                                 </configuration>
                             </execution>

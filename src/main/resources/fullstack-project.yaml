@@ -62,6 +62,31 @@ templates:
     actorTypeBased: false
 
   ###############################################
+  # Terraform
+  ###############################################
+
+  - name: terraform/gitignore
+    pathExpression: "'terraform/.gitignore'"
+    templateName: terraform/gitignore
+    actorTypeBased: false
+    copy: true
+
+  - name: terraform/main.tf
+    pathExpression: "'terraform/main.tf'"
+    templateName: terraform/main.tf.hbs
+    actorTypeBased: false
+
+  - name: terraform/README.md
+    pathExpression: "'terraform/README.md'"
+    templateName: terraform/README.md.hbs
+    actorTypeBased: false
+
+  - name: terraform/variables.tf
+    pathExpression: "'terraform/variables.tf'"
+    templateName: terraform/variables.tf.hbs
+    actorTypeBased: false
+
+  ###############################################
   # Internal
   ###############################################
 
@@ -255,6 +280,53 @@ templates:
   - name: frontend-react/README.adoc
     pathExpression: "'frontend-react/README.adoc'"
     templateName: frontend-react/README.adoc.hbs
+    actorTypeBased: false
+
+  ###############################################
+  # .github
+  ###############################################
+
+  - name: github/workflows/scripts/cleanup-image.sh
+    pathExpression: "'.github/workflows/scripts/cleanup-image.sh'"
+    templateName: github/workflows/scripts/cleanup-image.sh
+    actorTypeBased: false
+    copy: true
+
+  - name: github/workflows/scripts/start-keycloak.sh
+    pathExpression: "'.github/workflows/scripts/start-keycloak.sh'"
+    templateName: github/workflows/scripts/start-keycloak.sh
+    actorTypeBased: false
+    copy: true
+
+  - name: github/workflows/scripts/update-image.sh
+    pathExpression: "'.github/workflows/scripts/update-image.sh'"
+    templateName: github/workflows/scripts/update-image.sh
+    actorTypeBased: false
+    copy: true
+
+  - name: github/workflows/00-build-project.yml
+    pathExpression: "'.github/workflows/00-build-project.yml'"
+    templateName: github/workflows/00-build-project.yml.hbs
+    actorTypeBased: false
+
+  - name: github/workflows/10-env-create.yml
+    pathExpression: "'.github/workflows/10-env-create.yml'"
+    templateName: github/workflows/10-env-create.yml.hbs
+    actorTypeBased: false
+
+  - name: github/workflows/11-env-destroy.yml
+    pathExpression: "'.github/workflows/11-env-destroy.yml'"
+    templateName: github/workflows/11-env-destroy.yml.hbs
+    actorTypeBased: false
+
+  - name: github/workflows/20-app-deploy.yml
+    pathExpression: "'.github/workflows/20-app-deploy.yml'"
+    templateName: github/workflows/20-app-deploy.yml.hbs
+    actorTypeBased: false
+
+  - name: github/workflows/21-app-restart.yml
+    pathExpression: "'.github/workflows/21-app-restart.yml'"
+    templateName: github/workflows/21-app-restart.yml.hbs
     actorTypeBased: false
 
   ###############################################

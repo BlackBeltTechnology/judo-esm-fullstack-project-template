@@ -1,0 +1,40 @@
+      gcp_project:
+        description: 'Google Cloud project ID'
+        default: '{{ terraformGCloudProjectID }}'
+        required: true
+      gcp_region:
+        description: 'Google Cloud region'
+        default: '{{ terraformGCloudRegion }}'
+        required: true
+      gcp_zone:
+        description: 'Google Cloud zone'
+        default: '{{ terraformGCloudZone }}'
+        required: true
+      gcp_compute_instance_machine_type:
+        description: 'Machine type for the Google Compute Engine instance'
+        default: '{{ terraformGCloudMachineType }}'
+        required: true
+      gcp_compute_instance_disk_size:
+        description: 'Disk size for the Google Compute Engine instance'
+        default: {{ terraformGCloudMachineDiskSize }}
+        required: true
+      gcp_compute_instance_image:
+        description: 'Image for the Google Compute Engine instance'
+        default: '{{ terraformGCloudMachineImage }}'
+        required: true
+      gcp_instance_group_target_size:
+        description: 'Target size for the instance group'
+        default: 1
+        required: true
+      gcp_app_name:
+        description: 'Name of the application'
+        default: '{{ lowerCase model.name }}'
+        required: true
+      gcp_app_domain:
+        description: 'Domain for the application'
+        default: '{{ terraformGCloudDomain }}'
+        required: true
+      gcp_dns_zone:
+        description: 'DNS zone for the application'
+        default: '{{ terraformGCloudDNSZone }}'
+        required: true

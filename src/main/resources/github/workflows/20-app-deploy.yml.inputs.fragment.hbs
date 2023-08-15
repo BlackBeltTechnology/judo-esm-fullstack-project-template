@@ -1,0 +1,23 @@
+      version:
+        description: 'Version to deploy'
+        required: true
+      gcp_app_name:
+        description: 'Name of the application'
+        default: '{{ lowerCase model.name }}'
+        required: true
+      gcp_app_image_name:
+        description: 'Name of the docker image (without the -docker suffix)'
+        default: '{{ lowerCase model.name }}{{ projectPostfix }}'
+        required: true
+      gcp_app_image_repository_url:
+        description: 'URL of the docker image repository'
+        default: '{{ terraformImageRepositorySnapshotURL }}'
+        required: true
+      gcp_app_domain:
+        description: 'Domain for the application'
+        default: '{{ terraformGCloudDomain }}'
+        required: true
+      gcp_zone:
+        description: 'Google Cloud zone'
+        default: '{{ terraformGCloudZone }}'
+        required: true

@@ -1,0 +1,20 @@
+# Ignore Terraform files and directories
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.backup
+
+# Ignore any sensitive or environment-specific files
+*.auto.tfvars
+*.tfvars
+
+# Ignore any local files or directories that you don't want to include
+# in version control
+local/
+
+# Ignore any logs or output files
+*.log
+*.out
+
+# service account keys
+*-key.json

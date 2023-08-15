@@ -1,0 +1,12 @@
+      gcp_app_name:
+        description: 'Name of the application'
+        default: '{{ lowerCase model.name }}'
+        required: true
+      gcp_app_image_name:
+        description: 'Name of the docker image (without the -docker suffix)'
+        default: '{{ lowerCase model.name }}{{ projectPostfix }}'
+        required: true
+      gcp_zone:
+        description: 'Google Cloud zone'
+        default: '{{ terraformGCloudZone }}'
+        required: true

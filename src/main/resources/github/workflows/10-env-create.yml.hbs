@@ -1,0 +1,50 @@
+name: 10 ENV / Create
+on:
+  workflow_dispatch:
+    inputs:
+{{> github/workflows/10-env-create.yml.inputs.fragment.hbs }}
+
+jobs:
+  create-env:
+    runs-on: {{ githubJobRunsOn }}
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v2
+        with:
+          fetch-depth: 2
+
+      - id: 'auth'
+        uses: 'google-github-actions/auth@v1'
+        with:
+          credentials_json: '$\{{ secrets.GCP_CREDENTIALS }}'
+
+      - name: Set up Cloud SDK
+        uses: 'google-github-actions/setup-gcloud@v1'
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: 1.5.4
+          terraform_wrapper: false
+
+      - name: Initialize Terraform
+        working-directory: ./terraform
+        run: terraform init
+
+      - name: Apply
+        working-directory: ./terraform
+        run: |
+          terraform plan -no-color \
+            -var="gcp_project=$\{{ inputs.gcp_project }}" \
+            -var="gcp_region=$\{{ inputs.gcp_region }}" \
+            -var="gcp_zone=$\{{ inputs.gcp_zone }}" \
+            -var="gcp_compute_instance_machine_type=$\{{ inputs.gcp_compute_instance_machine_type }}" \
+            -var="gcp_compute_instance_disk_size=$\{{ inputs.gcp_compute_instance_disk_size }}" \
+            -var="gcp_compute_instance_image=$\{{ inputs.gcp_compute_instance_image }}" \
+            -var="gcp_instance_group_target_size=$\{{ inputs.gcp_instance_group_target_size }}" \
+            -var="gcp_app_name=$\{{ inputs.gcp_app_name }}" \
+            -var="gcp_app_domain=$\{{ inputs.gcp_app_domain }}" \
+            -var="gcp_dns_zone=$\{{ inputs.gcp_dns_zone }}" \
+            -out=tfplan
+          terraform apply tfplan

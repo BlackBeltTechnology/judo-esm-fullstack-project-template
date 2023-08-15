@@ -1,0 +1,47 @@
+variable "gcp_project" {
+  default = "{{ terraformGCloudProjectID }}"
+}
+
+variable "gcp_region" {
+  default = "{{ terraformGCloudRegion }}"
+}
+
+variable "gcp_zone" {
+  default = "{{ terraformGCloudZone }}"
+}
+
+variable "gcp_compute_instance_machine_type" {
+  default = "{{ terraformGCloudMachineType }}"
+}
+
+variable "gcp_compute_instance_disk_size" {
+  default = {{ terraformGCloudMachineDiskSize }}
+}
+
+variable "gcp_compute_instance_image" {
+  default = "{{ terraformGCloudMachineImage }}"
+}
+
+variable "gcp_instance_group_target_size" {
+  default = 1
+}
+
+variable "gcp_app_name" {
+  default = "{{ lowerCase model.name }}"
+}
+
+variable "gcp_app_domain" {
+  default = "{{ terraformGCloudDomain }}"
+}
+
+variable "gcp_dns_zone" {
+  default = "{{ terraformGCloudDNSZone }}"
+}
+
+variable "karaf_port" {
+  default = 8181
+}
+
+variable "keycloak_port" {
+  default = 8080
+}

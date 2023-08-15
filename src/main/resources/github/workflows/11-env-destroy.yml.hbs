@@ -1,0 +1,46 @@
+name: 11 ENV / Destroy
+on:
+  workflow_dispatch:
+    inputs:
+      ack:
+        description: 'Please write "yes" to approve job'
+        required: true
+
+jobs:
+  destroy-env:
+    runs-on: {{ githubJobRunsOn }}
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v2
+        with:
+          fetch-depth: 2
+
+      - id: 'auth'
+        uses: 'google-github-actions/auth@v1'
+        with:
+          credentials_json: '$\{{ secrets.GCP_CREDENTIALS }}'
+
+      - name: Set up Cloud SDK
+        uses: 'google-github-actions/setup-gcloud@v1'
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: 1.5.4
+          terraform_wrapper: false
+
+      - name: Initialize Terraform
+        working-directory: ./terraform
+        run: terraform init
+
+      - name: Plan destruction
+        id: plan
+        if: $\{{ github.event.inputs.ack == 'yes' }}
+        working-directory: ./terraform
+        run: terraform plan -no-color -destroy -out=tfplan
+
+      - name: Apply destruction
+        if: $\{{ always() && job.status == 'success' && github.event.inputs.ack == 'yes' }}
+        working-directory: ./terraform
+        run: terraform apply tfplan
