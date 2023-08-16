@@ -2,7 +2,7 @@
 <model-groupId>{{ modelGroupId }}</model-groupId>
 <model-artifactId>{{ modelArtifactId }}</model-artifactId>
 <model-name>{{ model.name }}</model-name>
-<model-version>{{ modelVersion}}</model-version>
+<model-version>${revision}</model-version>
 
 <dialectList>{{# if sqlDialects }}{{ sqlDialects }}{{ else }}hsqldb{{/ if}}</dialectList>
 <ignoreOpenapi>{{# if ignoreOpenAPI }}{{ ignoreOpenAPI }}{{ else }}true{{/ if}}</ignoreOpenapi>
