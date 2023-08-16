@@ -30,7 +30,7 @@
 
     <properties>
         <revision>1.0.0-SNAPSHOT</revision>
-        <maven>3.8.3</maven>
+        <maven>3.9.4</maven>
 
         <project-shortname>judo-esm-fullstack-project-template</project-shortname>
         <project-repositoryId>BlackBeltTechnology/judo-esm-fullstack-project-template</project-repositoryId>

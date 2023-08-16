@@ -19,7 +19,7 @@ It can be used as:
 
     <properties>
         <revision>1.0.0-SNAPSHOT</revision>
-        <maven>3.8.3</maven>
+        <maven>3.9.4</maven>
 
         <slf4j-version>1.6.6</slf4j-version>
         <log4j.configuration>log4j.properties</log4j.configuration>
