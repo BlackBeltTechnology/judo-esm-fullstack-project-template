@@ -218,13 +218,6 @@ install_maven_wrapper () {
     sed $(get_sed_edit_option) 's/https:\/\/nexus\.judo\.technology\/repository\/maven-judong\//https:\/\/repo\.maven\.apache\.org\/maven2\//; s/https\:\/\//####/; s/\/\//\//; s/####/https\:\/\//' ${APP_DIR}/.mvn/wrapper/maven-wrapper.properties
 }
 
-install_sdkman () {
-    curl -s "https://get.sdkman.io" | bash
-    source "$HOME/.sdkman/bin/sdkman-init.sh"
-    sdk env
-    sdk env install
-}
-
 reset_checksum () {
     find ${APP_DIR} -name '.generated-file*' -type f | xargs rm -rf
 }
@@ -706,6 +699,16 @@ start_local_env () {
     fi
 }
 
+setup_sdkman () {
+    source "$HOME/.sdkman/bin/sdkman-init.sh" &> /dev/null;
+    if ! type sdk &> /dev/null; then
+        curl -s "https://get.sdkman.io" | bash
+        source "$HOME/.sdkman/bin/sdkman-init.sh" &> /dev/null;
+        sdk env install
+    fi
+    sdk env
+}
+
 ## #####################################
 ## Processing arguments
 ## #####################################
@@ -714,7 +717,7 @@ APP_DIR=$CURR_DIR
 MODEL_DIR="$(cd -P -- "$(dirname -- "${APP_DIR}")" && pwd)"
 KARAF_DIR="${APP_DIR}/.karaf"
 
-
+setup_sdkman
 echo "Java home: $(get_java_home)"
 export JAVA_HOME=$(get_java_home)
 
@@ -857,17 +860,6 @@ case $dbtype in
 	hsqldb=1
     ;;
 esac
-
-if [ ! -f "${APP_DIR}/mvnw" ]; then
-    echo "Installing maven wrappper"
-    install_maven_wrapper
-fi
-
-if [ ! -f "$HOME/.sdkman/bin/sdkman-init.sh" ]; then
-    install_sdkman
-fi
-source "$HOME/.sdkman/bin/sdkman-init.sh"
-sdk env
 
 if [ $dump -eq 1 ]; then
     start_postgres postgres-${APP_NAME} ${POSTGRES_PORT:-5432}
