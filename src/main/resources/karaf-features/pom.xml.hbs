@@ -11,6 +11,12 @@
     </properties>
 
     <build>
+        <pluginManagement>
+            <plugins>
+                {{> karaf-features/pom.xml.extra-plugin-management.fragment.hbs }}
+            </plugins>
+        </pluginManagement>
+
         <resources>
             <resource>
                 <directory>${project.basedir}/src/main/feature</directory>
@@ -41,6 +47,9 @@
                     <aggregateFeatures>true</aggregateFeatures>
                 </configuration>
             </plugin>
+
+            {{> karaf-features/pom.xml.extra-plugins.fragment.hbs }}
+
         </plugins>
     </build>
     <profiles>
@@ -167,6 +176,8 @@
         </dependency>
     {{/ each }}
 {{/ each }}
+
+        {{> karaf-features/pom.xml.extra-dependencies.fragment.hbs }}
 
     </dependencies>
 </project>
