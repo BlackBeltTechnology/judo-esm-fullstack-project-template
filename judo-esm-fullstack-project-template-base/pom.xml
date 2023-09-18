@@ -1,0 +1,24 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+	<parent>
+    	<groupId>hu.blackbelt.judo.template</groupId>
+	    <artifactId>judo-esm-fullstack-project-template-parent</artifactId>
+    	<version>${revision}</version>
+	</parent>
+    <artifactId>judo-esm-fullstack-project-template-base</artifactId>
+    <packaging>bundle</packaging>
+
+    <name>JUDO ESM Fullstack Project Template Base</name>
+    <description>JUDO ESM Fullstack Project Template Baee. Helps create project skeletons.</description>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.felix</groupId>
+                <artifactId>maven-bundle-plugin</artifactId>
+                <extensions>true</extensions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>
