@@ -11,17 +11,12 @@
     <name>JUDO ESM Fullstack Project Template Test</name>
     <description>JUDO ESM Fullstack Project Template Test. Helps create project skeletons.</description>
 
-    <properties>
-        <judo-channel>develop</judo-channel>
-        <judo-version>?</judo-version>
-    </properties>
-
     <build>
         <plugins>
             <plugin>
                 <groupId>hu.blackbelt.judo</groupId>
                 <artifactId>judo-version-updater-maven-plugin</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
+                <version>${judo-version-updater-maven-plugin-version}</version>
                 <executions>
                     <execution>
                         <id>update-judo-versions</id>
@@ -30,7 +25,7 @@
                             <goal>update-judo-versions</goal>
                         </goals>
                         <configuration>
-                            <updateChannel>develop</updateChannel>
+                            <updateChannel>${judo-channel}</updateChannel>
                         </configuration>
                     </execution>
                 </executions>
@@ -257,6 +252,7 @@
                         </executions>
                     </plugin>
                     -->
+                    <!--
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-invoker-plugin</artifactId>
@@ -291,7 +287,7 @@
                             </dependency>
                         </dependencies>
                     </plugin>
-
+                    -->
                 </plugins>
             </build>
         </profile>
