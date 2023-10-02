@@ -5,11 +5,11 @@
 	    <artifactId>judo-esm-fullstack-project-template-parent</artifactId>
     	<version>${revision}</version>
 	</parent>
-    <artifactId>judo-esm-fullstack-project-template-base</artifactId>
+    <artifactId>judo-esm-fullstack-project-template-application</artifactId>
     <packaging>bundle</packaging>
 
-    <name>JUDO ESM Fullstack Project Template Base</name>
-    <description>JUDO ESM Fullstack Project Template Baee. Helps create project skeletons.</description>
+    <name>JUDO ESM Fullstack Project Template Application</name>
+    <description>JUDO ESM Fullstack Project Template Application. Helps create project skeletons.</description>
 
     <build>
         <plugins>

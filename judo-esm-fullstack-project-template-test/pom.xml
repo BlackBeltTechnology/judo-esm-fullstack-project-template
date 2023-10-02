@@ -11,6 +11,10 @@
     <name>JUDO ESM Fullstack Project Template Test</name>
     <description>JUDO ESM Fullstack Project Template Test. Helps create project skeletons.</description>
 
+    <properties>
+
+    </properties>
+
     <build>
         <plugins>
             <plugin>
@@ -24,9 +28,6 @@
                         <goals>
                             <goal>update-judo-versions</goal>
                         </goals>
-                        <configuration>
-                            <updateChannel>${judo-channel}</updateChannel>
-                        </configuration>
                     </execution>
                 </executions>
             </plugin>
@@ -78,7 +79,6 @@
                                 <judoMetaUIVersion>${judo-meta-ui-version}</judoMetaUIVersion>
                                 <judoUiTypescriptRestTemplateVersion>${judo-ui-typescript-rest-template-version}</judoUiTypescriptRestTemplateVersion>
                                 <judoUiReactTemplateVersion>${judo-ui-react-template-version}</judoUiReactTemplateVersion>
-
                                 <frontendType>${frontendType}</frontendType>
                             </templateParameters>
                         </configuration>
@@ -119,8 +119,14 @@
     <dependencies>
         <dependency>
             <groupId>hu.blackbelt.judo.template</groupId>
-            <artifactId>judo-esm-fullstack-project-template-base</artifactId>
+            <artifactId>judo-esm-fullstack-project-template-common</artifactId>
         </dependency>
+
+        <dependency>
+            <groupId>hu.blackbelt.judo.template</groupId>
+            <artifactId>judo-esm-fullstack-project-template-application</artifactId>
+        </dependency>
+
     </dependencies>
 
 

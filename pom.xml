@@ -139,7 +139,17 @@
         <dependencies>
             <dependency>
                 <groupId>hu.blackbelt.judo.template</groupId>
-                <artifactId>judo-esm-fullstack-project-template-base</artifactId>
+                <artifactId>judo-esm-fullstack-project-template-common</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>hu.blackbelt.judo.template</groupId>
+                <artifactId>judo-esm-fullstack-project-template-root</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>hu.blackbelt.judo.template</groupId>
+                <artifactId>judo-esm-fullstack-project-template-application</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>
@@ -395,9 +405,9 @@
                 </property>
             </activation>
             <modules>
+                <module>judo-esm-fullstack-project-template-common</module>
                 <module>judo-esm-fullstack-project-template-root</module>
-                <module>judo-esm-fullstack-project-template-base</module>
-                <module>judo-esm-fullstack-project-template-base</module>
+                <module>judo-esm-fullstack-project-template-application</module>
                 <module>judo-esm-fullstack-project-template-test</module>
             </modules>
         </profile>
