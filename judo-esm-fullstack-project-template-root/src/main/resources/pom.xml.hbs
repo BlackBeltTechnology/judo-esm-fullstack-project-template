@@ -131,6 +131,29 @@
         </profile>
 
         <profile>
+            <id>update-version</id>
+            <activation>
+                <property>
+                    <name>updateVersions</name>
+                </property>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>hu.blackbelt.judo</groupId>
+                        <artifactId>judo-version-updater-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <goals>
+                                    <goal>update-judo-versions</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
             <id>generate-root</id>
             <activation>
                 <property>
@@ -177,11 +200,12 @@
                                     </uris>
                                     <type>fullstack-project</type>
                                     <esm>
-                                        ${basedir}/model/${project.artifactId}.model
+                                        ${basedir}/model/{{ createdModelName }}.model
                                     </esm>
                                     <parameterDirectory>${basedir}</parameterDirectory>
                                     <destination>${basedir}</destination>
                                     <templateParameters>
+                                        <createdModelName>{{ createdModelName }}</createdModelName>
                                         <groupId>${project.groupId}</groupId>
                                         <projectPostfix>-application</projectPostfix>
                                         <version>${project.version}</version>
@@ -247,11 +271,12 @@
                                     </uris>
                                     <type>fullstack-project</type>
                                     <esm>
-                                        ${basedir}/model/${project.artifactId}.model
+                                        ${basedir}/model/{{ createdModelName }}.model
                                     </esm>
                                     <parameterDirectory>${basedir}</parameterDirectory>
                                     <destination>${basedir}/application</destination>
                                     <templateParameters>
+                                        <createdModelName>{{ createdModelName }}</createdModelName>
                                         <groupId>${project.groupId}</groupId>
                                         <projectPostfix>-application</projectPostfix>
                                         <version>${project.version}</version>
