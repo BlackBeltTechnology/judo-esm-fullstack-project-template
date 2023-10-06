@@ -62,3 +62,7 @@ templates:
     actorTypeBased: false
     copy: true
 
+  - name: .project
+    pathExpression: "'.project'"
+    templateName: project.hbs
+    actorTypeBased: false
