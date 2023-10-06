@@ -28,6 +28,9 @@
                         <goals>
                             <goal>update-judo-versions</goal>
                         </goals>
+                        <configuration>
+                        	<versionsProperties>${basedir}/target/test-classes/esm/artifact/judo-version.properties</versionsProperties>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>

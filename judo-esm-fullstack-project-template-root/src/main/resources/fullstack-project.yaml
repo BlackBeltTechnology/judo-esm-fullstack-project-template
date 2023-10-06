@@ -39,6 +39,11 @@ templates:
     templateName: judo.properties.hbs
     actorTypeBased: false
 
+  - name: generator-parameter.properties
+    pathExpression: "'generator-parameter.properties'"
+    templateName: generator-parameter.properties.hbs
+    actorTypeBased: false
+
   - name: compose-dev.properties
     pathExpression: "'compose-dev.properties'"
     templateName: compose-dev.properties
