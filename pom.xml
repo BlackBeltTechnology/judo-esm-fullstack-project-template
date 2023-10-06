@@ -1,12 +1,12 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <groupId>hu.blackbelt.judo.template</groupId>
-    <artifactId>judo-esm-fullstack-project-template</artifactId>
+    <artifactId>judo-esm-fullstack-project-template-parent</artifactId>
     <version>${revision}</version>
-    <packaging>bundle</packaging>
+    <packaging>pom</packaging>
 
-    <name>JUDO ESM Fullstack Project Template</name>
-    <description>JUDO ESM Fullstack Project Template. Helps create project skeletons.</description>
+    <name>JUDO ESM Fullstack Project Template Parent</name>
+    <description>JUDO ESM Fullstack Project Template Parent.</description>
 
     <developers>
         <developer>
@@ -46,9 +46,10 @@
         <slf4j-version>2.0.7</slf4j-version>
         <log4j.configuration>log4j.properties</log4j.configuration>
 
-        <judo-generator-commons-version>1.0.0.20230826_230139_c0dd2610_develop</judo-generator-commons-version>
-        <judo-meta-esm-version>1.2.0.20231003_193257_805cf7fe_develop</judo-meta-esm-version>
+        <judo-generator-commons-version>1.0.0.20231006_124628_4ef61100_feature_JNG_5106_EsmModelProjectGenerator</judo-generator-commons-version>
+        <judo-meta-esm-version>1.2.0.20231006_125748_4625dea3_feature_JNG_5106_EsmModelProjectGenerator</judo-meta-esm-version>
         <judo-tatami-version>1.1.0.20231004_041609_d6b03768_develop</judo-tatami-version>
+		    <judo-version-updater-maven-plugin-version>1.0.0.20231006_124610_e0f38380_feature_JNG_5106_EsmModelProjectGenerator</judo-version-updater-maven-plugin-version>
 
         <surefire-version>3.0.0-M7</surefire-version>
         <!--suppress UnresolvedMavenProperty -->
@@ -90,7 +91,6 @@
     </scm>
 
     <dependencies>
-
         <dependency>
             <groupId>hu.blackbelt.judo.meta</groupId>
             <artifactId>hu.blackbelt.judo.meta.esm.model</artifactId>
@@ -118,7 +118,7 @@
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
-            <version>1.18.22</version>
+            <version>1.18.28</version>
             <scope>provided</scope>
         </dependency>
 
@@ -134,6 +134,26 @@
             <version>1.2.11</version>
         </dependency>
     </dependencies>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>hu.blackbelt.judo.template</groupId>
+                <artifactId>judo-esm-fullstack-project-template-common</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>hu.blackbelt.judo.template</groupId>
+                <artifactId>judo-esm-fullstack-project-template-root</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>hu.blackbelt.judo.template</groupId>
+                <artifactId>judo-esm-fullstack-project-template-application</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <build>
         <pluginManagement>
@@ -233,6 +253,18 @@
                         </lifecycleMappingMetadata>
                     </configuration>
                 </plugin>
+                <plugin>
+                    <groupId>org.apache.felix</groupId>
+                    <artifactId>maven-bundle-plugin</artifactId>
+                        <extensions>true</extensions>
+                        <version>5.1.9</version>
+                        <configuration>
+                            <obrRepository>NONE</obrRepository>
+                            <instructions>
+                                <Export-Package>hu.blackbelt.judo.esm.fullstack.project.archetype</Export-Package>
+                            </instructions>
+                        </configuration>
+                </plugin>
             </plugins>
         </pluginManagement>
         <plugins>
@@ -240,19 +272,12 @@
                 <groupId>org.apache.felix</groupId>
                 <artifactId>maven-bundle-plugin</artifactId>
                 <extensions>true</extensions>
-                <version>5.1.8</version>
-                <configuration>
-                    <obrRepository>NONE</obrRepository>
-                    <instructions>
-                        <Export-Package>hu.blackbelt.judo.esm.fullstack.project.archetype</Export-Package>
-                    </instructions>
-                </configuration>
             </plugin>
 
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>flatten-maven-plugin</artifactId>
-                <version>1.1.0</version>
+                <version>1.5.0</version>
                 <configuration>
                     <updatePomFile>true</updatePomFile>
                     <flattenMode>resolveCiFriendliesOnly</flattenMode>
@@ -318,7 +343,7 @@
                     <dependency>
                         <groupId>org.projectlombok</groupId>
                         <artifactId>lombok</artifactId>
-                        <version>1.18.24</version>
+                        <version>1.18.28</version>
                     </dependency>
                 </dependencies>
             </plugin>
@@ -371,7 +396,23 @@
 
     <profiles>
 
+        <profile>
+            <id>modules</id>
+            <activation>
+                <property>
+                    <name>skipModules</name>
+                    <value>!true</value>
+                </property>
+            </activation>
+            <modules>
+                <module>judo-esm-fullstack-project-template-common</module>
+                <module>judo-esm-fullstack-project-template-root</module>
+                <module>judo-esm-fullstack-project-template-application</module>
+                <module>judo-esm-fullstack-project-template-test</module>
+            </modules>
+        </profile>
 
+        <!--
         <profile>
             <id>generate-checksum</id>
             <activation>
@@ -433,6 +474,7 @@
                 </plugins>
             </build>
         </profile>
+        -->
 
         <profile>
             <id>sign-artifacts</id>
@@ -526,102 +568,6 @@
                     <url>https://oss.sonatype.org/service/local/staging/deploy/maven2/</url>
                 </repository>
             </distributionManagement>
-        </profile>
-
-        <profile>
-            <id>run-template-generator-test</id>
-            <activation>
-                <property>
-                    <name>ignore_checksum</name>
-                    <value>!true</value>
-                </property>
-            </activation>
-
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>hu.blackbelt.judo.meta</groupId>
-                        <artifactId>judo-esm-generator-maven-plugin</artifactId>
-                        <version>${judo-meta-esm-version}</version>
-                        <executions>
-                            <execution>
-                                <id>execute-esm-test-model-from-artifact</id>
-                                <phase>test</phase>
-                                <goals>
-                                    <goal>generate</goal>
-                                </goals>
-                                <configuration>
-                                    <uris>
-                                        <uri>${basedir}/src/main/resources</uri>
-                                    </uris>
-                                    <type>fullstack-project</type>
-                                    <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
-                                    <destination>${basedir}/target/test-classes/esm/artifact</destination>
-                                    <contextAccessor>hu.blackbelt.judo.esm.fullstack.project.archetype.StoredVariableHelper</contextAccessor>
-                                    <templateParameters>
-                                        <artifactId>${project.artifactId}</artifactId>
-                                        <version>${project.version}</version>
-
-                                        <modelGroupId>hu.blackbelt.judo.tatami</modelGroupId>
-                                        <modelArtifactId>judo-tatami-northwind-esm</modelArtifactId>
-                                        <modelVersion>${judo-tatami-version}</modelVersion>
-
-                                        <sqlDialects>hsqldb</sqlDialects>
-                                        <ignoreOpenAPI>true</ignoreOpenAPI>
-                                        <validateModels>false</validateModels>
-
-                                        <structuredMapProxyVersion>${structured-map-proxy-version}</structuredMapProxyVersion>
-                                        <judoDaoApiVersion>${judo-dao-api-version}</judoDaoApiVersion>
-                                        <judoDispatcherApiVersion>${judo-dispatcher-api-version}</judoDispatcherApiVersion>
-                                        <judoSdkCommonVersion>${judo-sdk-common-version}</judoSdkCommonVersion>
-                                        <mapperVersion>${mapper-version}</mapperVersion>
-
-                                        <judoTatamiVersion>${judo-tatami-version}</judoTatamiVersion>
-                                        <judoPlatformVersion>${judo-platform-version}</judoPlatformVersion>
-                                        <judoServicesVersion>${judo-services-version}</judoServicesVersion>
-                                        <judoRdbmsSchemaVersion>${judo-rdbms-schema-version}</judoRdbmsSchemaVersion>
-                                        <judoTatamiClientVersion>${judo-tatami-client-version}</judoTatamiClientVersion>
-
-                                        <judoMetaUIVersion>${judo-meta-ui-version}</judoMetaUIVersion>
-                                        <judoUiTypescriptRestTemplateVersion>${judo-ui-typescript-rest-template-version}</judoUiTypescriptRestTemplateVersion>
-                                        <judoUiReactTemplateVersion>${judo-ui-react-template-version}</judoUiReactTemplateVersion>
-
-                                        <frontendType>${frontendType}</frontendType>
-                                    </templateParameters>
-                                </configuration>
-                            </execution>
-                        </executions>
-
-                        <dependencies>
-                            <dependency>
-                                <groupId>hu.blackbelt.judo.meta</groupId>
-                                <artifactId>hu.blackbelt.judo.meta.esm.model.northwind</artifactId>
-                                <version>${judo-meta-esm-version}</version>
-                            </dependency>
-                        </dependencies>
-                    </plugin>
-
-<!--
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-verifier-plugin</artifactId>
-                        <version>1.1</version>
-                        <configuration>
-                            <verificationFile>src/test/verifier/verification.xml</verificationFile>
-                        </configuration>
-                        <executions>
-                            <execution>
-                                <id>verify-files</id>
-                                <phase>test</phase>
-                                <goals>
-                                    <goal>verify</goal>
-                                </goals>
-                            </execution>
-                        </executions>
-                    </plugin>
--->
-                </plugins>
-            </build>
         </profile>
 
         <profile>
@@ -760,9 +706,9 @@
                                 <phase>process-sources</phase>
                                 <configuration>
                                     <licenseName>epl_v2</licenseName>
-									<excludes>
-										<exclude>**/*.json</exclude>
-									</excludes>
+                                    <excludes>
+                                        <exclude>**/*.json</exclude>
+                                    </excludes>
                                 </configuration>
                             </execution>
                             <execution>
