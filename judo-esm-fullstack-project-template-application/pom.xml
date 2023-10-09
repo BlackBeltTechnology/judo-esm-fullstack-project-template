@@ -8,8 +8,8 @@
     <artifactId>judo-esm-fullstack-project-template-application</artifactId>
     <packaging>bundle</packaging>
 
-    <name>JUDO ESM Fullstack Project Template Application</name>
-    <description>JUDO ESM Fullstack Project Template Application. Helps create project skeletons.</description>
+    <name>JUDO ESM Fullstack Project Application Template</name>
+    <description>JUDO ESM Fullstack Project Application Template. Helps create project skeletons.</description>
 
     <build>
         <plugins>

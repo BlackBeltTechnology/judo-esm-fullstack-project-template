@@ -8,8 +8,8 @@
     <artifactId>judo-esm-fullstack-project-template-root</artifactId>
     <packaging>bundle</packaging>
 
-    <name>JUDO ESM Fullstack Project Template Root</name>
-    <description>JUDO ESM Fullstack Project Template Root. Helps create project skeletons.</description>
+    <name>JUDO ESM Fullstack Project Root Template</name>
+    <description>JUDO ESM Fullstack Project Root Template. Helps create project skeletons.</description>
 
     <build>
         <plugins>
