@@ -6,12 +6,6 @@ templates:
     actorTypeBased: false
     copy: true
 
-  - name: sdkmanrc
-    pathExpression: "'.sdkmanrc'"
-    templateName: sdkmanrc
-    actorTypeBased: false
-    copy: true
-
   - name: pom.xml
     pathExpression: "'pom.xml'"
     templateName: pom.xml.hbs
@@ -21,36 +15,6 @@ templates:
     pathExpression: "'README.adoc'"
     templateName: README.adoc.hbs
     actorTypeBased: false
-
-  - name: judo.sh
-    pathExpression: "'judo.sh'"
-    templateName: judo.sh.hbs
-    permission: rwxrwx---
-    actorTypeBased: false
-
-  - name: judo.properties
-    pathExpression: "'judo.properties'"
-    templateName: judo.properties
-    actorTypeBased: false
-    copy: true
-
-  - name: compose-dev.properties
-    pathExpression: "'compose-dev.properties'"
-    templateName: compose-dev.properties
-    actorTypeBased: false
-    copy: true
-
-  - name: compose-full.properties
-    pathExpression: "'compose-full.properties'"
-    templateName: compose-full.properties
-    actorTypeBased: false
-    copy: true
-
-  - name: jvm.config
-    pathExpression: "'.mvn/jvm.config'"
-    templateName: mvn/jvm.config
-    actorTypeBased: false
-    copy: true
 
   ###############################################
   # SDK

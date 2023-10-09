@@ -1,7 +1,4 @@
 #!/bin/bash
-APP_NAME={{ lowerCase model.name }}
-PATH_NAME={{ pathName model.name }}
-
 print-help () {
     echo """
 JUDO runner.
@@ -16,7 +13,6 @@ USAGE: judo.sh COMMANDS... [OPTIONS...]
         -y                                  Skip confirmation.
 
     update                                  Update dependency versions in JUDO project.
-        -m                                  Update module versions only.
     generate                                Generate application based on model in JUDO project.
     dump                                    Dump postgresql db data before clearing and starting application.
     import                                  Import postgresql db data
@@ -44,7 +40,7 @@ USAGE: judo.sh COMMANDS... [OPTIONS...]
                                             Available options:
                                                runtime = karaf | compose
                                                dbtype = hsqldb | postgresql
-                                               compose_env = compose-develop | compose-postgresql-https | or any directory defined in ${APP_DIR}/docker
+                                               compose_env = compose-develop | compose-postgresql-https | or any directory defined in ${MODEL_DIR}/docker
                                                model_dir = model project directory. Default is the application's parent.
                                                karaf_port = <port>
                                                postgres_port = <port>
@@ -183,12 +179,12 @@ import_postgres () {
     local INSTANCE_NAME=$1
     local image_name=$2
     if [ -z $image_name ]; then
-      local dumps=($(ls ${APP_DIR}/${APP_NAME}_dump_*.tar.gz))
+      local dumps=($(ls ${APP_DIR}/${app_name}_dump_*.tar.gz))
       dumps=$dumps | xargs -n1 | sort | xargs
       image_name=${dumps[${#dumps[@]} - 1]}
     fi
     echo "Loading dump: $image_name"
-    docker exec -i ${INSTANCE_NAME} pg_restore -Fc --clean -U ${APP_NAME} -d ${APP_NAME} < ${image_name} || exit
+    docker exec -i ${INSTANCE_NAME} pg_restore -Fc --clean -U ${app_name} -d ${app_name} < ${image_name} || exit
 }
 
 # Args:
@@ -198,28 +194,28 @@ dump_postgresql () {
     local TIMESTAMP=$( date +%Y%m%d_%H%M%S )
 
     echo "Dumping database..."
-    local DUMP_FILE=${APP_NAME}_dump_$TIMESTAMP.tar.gz
-    docker exec -i ${INSTANCE_NAME} /bin/bash -c "PGPASSWORD=${APP_NAME} pg_dump --username=${APP_NAME} -F c ${APP_NAME}" > $DUMP_FILE || exit
+    local DUMP_FILE=${app_name}_dump_$TIMESTAMP.tar.gz
+    docker exec -i ${INSTANCE_NAME} /bin/bash -c "PGPASSWORD=${app_name} pg_dump --username=${app_name} -F c ${app_name}" > $DUMP_FILE || exit
     echo "Database dumped to $DUMP_FILE"
 }
 
 upgrade_postgresql_schema () {
     mvnd judo-rdbms-schema:apply \
-    -DjdbcUrl=jdbc:postgresql://127.0.0.1:5432/${APP_NAME} \
+    -DjdbcUrl=jdbc:postgresql://127.0.0.1:5432/${app_name} \
     -DdbType=postgresql \
-    -DdbUser=${APP_NAME} \
-    -DdbPassword=${APP_NAME} \
-    -DupdateModel=${APP_DIR}/model/target/generated-resources/model/${APP_NAME}-rdbms_postgresql.model \
+    -DdbUser=${app_name} \
+    -DdbPassword=${app_name} \
+    -DupdateModel=${APP_DIR}/model/target/generated-resources/model/${app_name}-rdbms_postgresql.model \
     -f ${APP_DIR}/schema || exit
 }
 
 install_maven_wrapper () {
     mvn wrapper:wrapper -Dmaven=3.8.6 || exit
-    sed $(get_sed_edit_option) 's/https:\/\/nexus\.judo\.technology\/repository\/maven-judong\//https:\/\/repo\.maven\.apache\.org\/maven2\//; s/https\:\/\//####/; s/\/\//\//; s/####/https\:\/\//' ${APP_DIR}/.mvn/wrapper/maven-wrapper.properties
+    sed $(get_sed_edit_option) 's/https:\/\/nexus\.judo\.technology\/repository\/maven-judong\//https:\/\/repo\.maven\.apache\.org\/maven2\//; s/https\:\/\//####/; s/\/\//\//; s/####/https\:\/\//' ${MODEL_DIR}/.mvn/wrapper/maven-wrapper.properties
 }
 
 reset_checksum () {
-    find ${APP_DIR} -name '.generated-file*' -type f | xargs rm -rf
+    find ${MODEL_DIR} -name '.generated-file*' -type f | xargs rm -rf
 }
 
 prune_application () {
@@ -233,9 +229,9 @@ prune_application () {
 
     if [ "$canContinue" == "Y" ]; then
         if [ $postgres -eq 1 ]; then
-            stop_docker_instance postgres-${APP_NAME}
+            stop_docker_instance postgres-${app_name}
         fi
-        stop_docker_instance keycloak-${APP_NAME}
+        stop_docker_instance keycloak-${app_name}
         if [ $karaf -eq 1 ]; then
             stop_karaf $KARAF_PORT $KARAF_DIR
         fi
@@ -339,10 +335,10 @@ start_keycloak () {
           exit 1
       fi
 
-      create_docker_network $APP_NAME
+      create_docker_network ${app_name}
       docker run -d \
           --name ${INSTANCE_NAME} \
-          --network=$APP_NAME \
+          --network=${app_name} \
           -e KEYCLOAK_ADMIN=admin \
           -e KEYCLOAK_ADMIN_PASSWORD=judo \
           -p $KEYCLOAK_PORT:$KEYCLOAK_PORT \
@@ -370,14 +366,14 @@ start_postgres () {
             exit 1
         fi
 
-        create_docker_network $APP_NAME
+        create_docker_network ${app_name}
         docker run -d \
-            -v ${APP_NAME}_db:/var/lib/postgresql/pgdata \
-            --network=$APP_NAME \
+            -v ${app_name}_db:/var/lib/postgresql/pgdata \
+            --network=${app_name} \
             --name $INSTANCE_NAME \
             -e PGDATA=/var/lib/postgresql/pgdata \
-            -e POSTGRES_USER=$APP_NAME \
-            -e POSTGRES_PASSWORD=$APP_NAME \
+            -e POSTGRES_USER=${app_name} \
+            -e POSTGRES_PASSWORD=${app_name} \
             -p $POSTGRES_PORT:5432 \
             postgres:latest || exit
     else
@@ -459,9 +455,9 @@ start_karaf () {
     export JUDO_PLATFORM_IDENTIFIER_SIGNER_SECRET=tJ0lt0h9X2WvVydp4SoDIahBdBcctMxlTn6UJ1xTbQYltBF//qPLmyZPU6X02ETnsP/X7G3IDhGttNXISwyi1uJk5haBj3MI88baDxckmOKpAd6Fy93KSZJgPoGuICD0bPYKeXMSSqEKypt4NkY0NiNL2aLVwL3UDCWHsWQsCfk=
     export JUDO_PLATFORM_KEYCLOAK_DEFAULT_PASSWORD_POLICY=SAME_EMAIL
     export JUDO_PLATFORM_LOG_SMTP_SERVER=true
-    export JUDO_PLATFORM_RDBMS_DB_DATABASE=$APP_NAME
-    export JUDO_PLATFORM_RDBMS_DB_USER=$APP_NAME
-    export JUDO_PLATFORM_RDBMS_DB_PASSWORD=$APP_NAME
+    export JUDO_PLATFORM_RDBMS_DB_DATABASE=${app_name}
+    export JUDO_PLATFORM_RDBMS_DB_USER=${app_name}
+    export JUDO_PLATFORM_RDBMS_DB_PASSWORD=${app_name}
     export JUDO_PLATFORM_FILESTORE=rdbms
     export JUDO_PLATFORM_KEYCLOAK_AUTH_SERVER_URL=http://localhost:${KEYCLOAK_PORT}/auth
     if [ $watchBundles -eq 0 ]; then
@@ -472,8 +468,8 @@ start_karaf () {
     rm -rf $KARAF_DIR && \
     mkdir $KARAF_DIR && \
     cd $KARAF_DIR && \
-    tar xvvzf $APP_DIR/karaf-offline/target/$APP_NAME-application-karaf-offline-${VERSION_NUMBER}.tar.gz && \
-    mv $KARAF_DIR/$APP_NAME-application-karaf-offline-${VERSION_NUMBER}/* $KARAF_DIR/ || exit
+    tar xvvzf $APP_DIR/karaf-offline/target/${app_name}-application-karaf-offline-${VERSION_NUMBER}.tar.gz && \
+    mv $KARAF_DIR/${app_name}-application-karaf-offline-${VERSION_NUMBER}/* $KARAF_DIR/ || exit
 
     export EXTRA_JAVA_OPTS="-Xms1024m -Xmx1024m -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8"
 
@@ -489,7 +485,7 @@ start_karaf () {
 }
 
 install_bundles () {
-    local modulenames=$(find ${APP_DIR}/frontend-react/${PATH_NAME}* -type f -name pom.xml | xargs -0 -I % dirname "%" | xargs -0 -I % realpath --relative-to=${APP_DIR} "%" | sed 's/\n/,/g')
+    local modulenames=$(find ${APP_DIR}/frontend-react/${path_name}* -type f -name pom.xml | xargs -0 -I % dirname "%" | xargs -0 -I % realpath --relative-to=${APP_DIR} "%" | sed 's/\n/,/g')
     modulenames="${modulenames},model,sdk,internal,app"
     echo "Module names: $modulenames"
     mvnd build-helper:attach-artifact@attach-artifacts bundle:bundle install:install -f ${APP_DIR} -DskipModels=true -pl ${modulenames}
@@ -585,10 +581,10 @@ Access in PROD mode:
 """
     fi
 
-    create_docker_network ${APP_NAME}
-    create_docker_volume ${APP_NAME}_certs
-    create_docker_volume ${APP_NAME}_db
-    create_docker_volume ${APP_NAME}_filestore
+    create_docker_network ${app_name}
+    create_docker_volume ${app_name}_certs
+    create_docker_volume ${app_name}_db
+    create_docker_volume ${app_name}_filestore
     load_application_image
     docker compose -f ${APP_DIR}/docker/${compose_env}/docker-compose.yml up || exit
 }
@@ -614,13 +610,13 @@ get_compose_envs () {
 load_application_image () {
     local arch=$(get_arch)
 
-    local PROJECT_VERSION=$(mvn org.apache.maven.plugins:maven-help-plugin:3.2.0:evaluate -Dexpression=project.version -q -DforceStdout -f ${APP_DIR})
-    docker load --input ${APP_DIR}/docker/target/${APP_NAME}-application-${PROJECT_VERSION}_docker_image_${arch}.tar || exit
+    local PROJECT_VERSION=$(mvn org.apache.maven.plugins:maven-help-plugin:3.2.0:evaluate -Dexpression=project.version -q -DforceStdout -f ${MODEL_DIR})
+    docker load --input ${APP_DIR}/docker/target/${app_name}-application-${PROJECT_VERSION}_docker_image_${arch}.tar || exit
 }
 
 schema_upgrade () {
     if [ $postgres -eq 1 ]; then
-        start_postgres postgres-${APP_NAME} $POSTGRES_PORT
+        start_postgres postgres-${app_name} $POSTGRES_PORT
         wait_for_port 127.0.0.1 ${POSTGRES_PORT:-5432} 30
         upgrade_postgresql_schema
     fi
@@ -629,12 +625,7 @@ schema_upgrade () {
 build () {
     echo "Building version ${FULL_VERSION_NUMBER}"
     local goal="install"
-    local modelargs="-Dsmartbuilder.profiling=true"
     local args="-Dsmartbuilder.profiling=true"
-    if [ $reckless -eq 1 ]; then
-        modelargs="$modelargs -DvalidateModels=false -DuseCache=true"
-    fi
-    [ $skipModel -eq 1 ] || mvn install -f $MODEL_DIR $modelargs || exit
     if [ $reckless -eq 1 ]; then
         if [ $karaf -eq 0 ]; then
            echo "Reckless mode can be used with local karaf only"
@@ -672,7 +663,7 @@ build () {
         if [ $schemaBuilding -eq 0 ]; then
             args="$args -DskipSchema"
         fi
-        mvnd $goal -f $APP_DIR $args || exit
+        mvnd $goal -f $MODEL_DIR $args || exit
     fi
     if [ $reckless -eq 1 ]; then
         schema_upgrade
@@ -683,11 +674,11 @@ build () {
 
 start_local_env () {
     if [ $postgres -eq 1 ]; then
-        start_postgres postgres-${APP_NAME} $POSTGRES_PORT
+        start_postgres postgres-${app_name} $POSTGRES_PORT
     fi
 
     if [ $skipKeycloak -eq 0 ]; then
-        start_keycloak keycloak-${APP_NAME} $KEYCLOAK_PORT
+        start_keycloak keycloak-${app_name} $KEYCLOAK_PORT
     fi
 
     if [ $hsqldb -eq 1 ]; then
@@ -713,8 +704,10 @@ setup_sdkman () {
 ## Processing arguments
 ## #####################################
 CURR_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-APP_DIR=$CURR_DIR
-MODEL_DIR="$(cd -P -- "$(dirname -- "${APP_DIR}")" && pwd)"
+
+APP_DIR=$CURR_DIR/application
+MODEL_DIR=$CURR_DIR
+
 KARAF_DIR="${APP_DIR}/.karaf"
 
 setup_sdkman
@@ -733,7 +726,6 @@ clean=0
 prune=0
 schemaBuilding=1
 update=0
-update_modules=0
 prune_frontend=0
 generate=0
 karafBuilding=1
@@ -764,14 +756,16 @@ while [ $# -ne 0 ]; do
 done
 
 if [ ! -z $profile ]; then
-  if [ ! -f "${APP_DIR}/${profile}.properties" ]; then
+  if [ ! -f "${MODEL_DIR}/${profile}.properties" ]; then
         echo "$profile properties missing"
         exit 1
   fi
-  source ${APP_DIR}/${profile}.properties
-elif [ -f "${APP_DIR}/judo.properties" ]; then
-	source ${APP_DIR}/judo.properties
+  source ${MODEL_DIR}/${profile}.properties
+elif [ -f "${MODEL_DIR}/judo.properties" ]; then
+	source ${MODEL_DIR}/judo.properties
 fi
+APP_NAME=${model-name}
+
 MODEL_DIR=$(cd "$(dirname "${model_dir:-$MODEL_DIR}")"; pwd)/$(basename "${model_dir:-$MODEL_DIR}")
 
 set -- "${original_args[@]}"
@@ -795,7 +789,6 @@ while [ $# -ne 0 ]; do
         -y)                             prune_confirmation=0; shift 1;;
 
         update)                         update=1; shift 1;;
-        -m)                             update_modules=1; shift 1;;
         generate)                       generate=1; shift 1;;
         dump)                           dump=1; shift 1;;
         import)                         import=1; shift 1;;
@@ -862,20 +855,20 @@ case $dbtype in
 esac
 
 if [ $dump -eq 1 ]; then
-    start_postgres postgres-${APP_NAME} ${POSTGRES_PORT:-5432}
+    start_postgres postgres-${app_name} ${POSTGRES_PORT:-5432}
     wait_for_port 127.0.0.1 ${POSTGRES_PORT:-5432} 30
-    dump_postgresql postgres-${APP_NAME}
-    stop_docker_instance postgres-${APP_NAME}
+    dump_postgresql postgres-${app_name}
+    stop_docker_instance postgres-${app_name}
 fi
 
 if [ $import -eq 1 ]; then
-    remove_docker_instance postgres-${APP_NAME}
-    remove_docker_volume ${APP_NAME}_db
-    start_postgres postgres-${APP_NAME} ${POSTGRES_PORT:-5432}
+    remove_docker_instance postgres-${app_name}
+    remove_docker_volume ${app_name}_db
+    start_postgres postgres-${app_name} ${POSTGRES_PORT:-5432}
     wait_for_port 127.0.0.1 ${POSTGRES_PORT:-5432} 30
-    import_postgres postgres-${APP_NAME}
-    stop_docker_instance postgres-${APP_NAME}
-    start_postgres postgres-${APP_NAME} ${POSTGRES_PORT:-5432}
+    import_postgres postgres-${app_name}
+    stop_docker_instance postgres-${app_name}
+    start_postgres postgres-${app_name} ${POSTGRES_PORT:-5432}
 fi
 
 if [ $resetChecksum -eq 1 ]; then
@@ -890,12 +883,12 @@ elif [ $clean -eq 1 ]; then
         stop_compose $compose_name
     done
 
-    remove_docker_instance postgres-${APP_NAME}
-    remove_docker_instance keycloak-${APP_NAME}
-    remove_docker_network ${APP_NAME}
-    remove_docker_volume ${APP_NAME}_certs
-    remove_docker_volume ${APP_NAME}_db
-    remove_docker_volume ${APP_NAME}_filestore
+    remove_docker_instance postgres-${app_name}
+    remove_docker_instance keycloak-${app_name}
+    remove_docker_network ${app_name}
+    remove_docker_volume ${app_name}_certs
+    remove_docker_volume ${app_name}_db
+    remove_docker_volume ${app_name}_filestore
     if [ $karaf -eq 1 ]; then
         stop_karaf $KARAF_PORT $KARAF_DIR
         rm -rf $KARAF_DIR
@@ -903,15 +896,14 @@ elif [ $clean -eq 1 ]; then
 fi
 
 if [ $update -eq 1 ]; then
-    [ $update_modules -eq 1 ] || mvnd validate -DupdateJudoVersions=true -f ${MODEL_DIR} -U || exit
     sdk selfupdate
     sdk env install
     sdk env
-    mvnd validate -DupdateJudoModuleVersions=true -f ${MODEL_DIR} -U || exit
+    mvnd clean install -DgenerateRoot -DskipApplicationBuild -DupdateJudoVersions=true -f ${MODEL_DIR} -U || exit
 fi
 
 if [ $generate -eq 1 ]; then
-    mvnd clean install -DgenerateProject -DskipModels -f ${MODEL_DIR} || exit
+    mvnd clean install -DgenerateApplication -DskipApplicationBuild -f ${MODEL_DIR} || exit
 fi
 
 if [ $build -eq 1 ]; then
@@ -931,18 +923,18 @@ if [ $status -eq 1 ]; then
             echo "Karaf is not running"
         fi
         if [ $postgres -eq 1 ]; then
-            docker_instance_running postgres-${APP_NAME}
+            docker_instance_running postgres-${app_name}
             if [ $? -eq 1 ]; then
                 echo "Postgressql is running"
             else
                 echo "Postgressql is not running"
-                docker_instance_exists postgres-${APP_NAME}
+                docker_instance_exists postgres-${app_name}
                 if [ $? -eq 1 ]; then
                     echo "Postgressql image exists"
                 else
                     echo "Postgressql image does not exists"
 
-                    docker_volume_exists ${APP_NAME}_db
+                    docker_volume_exists ${app_name}_db
                     if [ $? -eq 1 ]; then
                         echo "Postgressql volume exists"
                     else
@@ -951,12 +943,12 @@ if [ $status -eq 1 ]; then
                 fi
             fi
         fi
-        docker_instance_running keycloak-${APP_NAME}
+        docker_instance_running keycloak-${app_name}
         if [ $? -eq 1 ]; then
             echo "Keycloak is running"
         else
             echo "Keycloak is not running"
-            docker_instance_exists keycloak-${APP_NAME}
+            docker_instance_exists keycloak-${app_name}
             if [ $? -eq 1 ]; then
                 echo "Keycloak image exists"
             else
@@ -970,9 +962,9 @@ if [ $stop -eq 1 ]; then
     if [ $karaf -eq 1 ]; then
         stop_karaf $KARAF_PORT $KARAF_DIR
         if [ $postgres -eq 1 ]; then
-            stop_docker_instance postgres-${APP_NAME}
+            stop_docker_instance postgres-${app_name}
         fi
-        stop_docker_instance keycloak-${APP_NAME}
+        stop_docker_instance keycloak-${app_name}
     fi
 fi
 if [ $start -eq 1 ]; then
