@@ -114,7 +114,7 @@
                                     <goal>default-workflow</goal>
                                 </goals>
                                 <configuration>
-                                    <esm>${maven.multiModuleProjectDirectory}/model/${model-name}.model</esm>
+                                    <esm>{{# if esmModel }}{{ esmModel }}{{ else }}${maven.multiModuleProjectDirectory}/model/${model-name}.model<{{/ if}}</esm>
                                     <modelVersion>${model-version}</modelVersion>
                                     <destination>${project.basedir}/target/generated-resources/model</destination>
                                     <dialectList>${dialectList}</dialectList>
