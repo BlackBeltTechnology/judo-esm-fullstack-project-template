@@ -20,7 +20,7 @@
                             <goal>default-workflow</goal>
                         </goals>
                         <configuration>
-                            <esm>{{# if esmModel }}{{ esmModel }}{{ else }}${maven.multiModuleProjectDirectory}/model/${model-name}.model<{{/ if}}</esm>
+                            <esm>{{# if esmModel }}{{ esmModel }}{{ else }}${maven.multiModuleProjectDirectory}/model/${model-name}.model{{/ if}}</esm>
                             <destination>${basedir}</destination>
                             <validateModels>${validateModels}</validateModels>
                             <saveModels>true</saveModels>
