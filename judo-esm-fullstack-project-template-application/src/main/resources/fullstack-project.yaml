@@ -26,6 +26,15 @@ templates:
     actorTypeBased: false
 
   ###############################################
+  # REST
+  ###############################################
+
+  - name: rest/pom.xml
+    pathExpression: "'rest/pom.xml'"
+    templateName: rest/pom.xml.hbs
+    actorTypeBased: false
+
+  ###############################################
   # Internal
   ###############################################
 
