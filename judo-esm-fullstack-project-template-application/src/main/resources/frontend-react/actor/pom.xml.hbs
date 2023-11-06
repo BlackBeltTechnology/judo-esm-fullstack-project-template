@@ -67,8 +67,8 @@
                                     <type>ui-react</type>
                                     <scanPackages>
                                         hu.blackbelt.judo.generator.commons,
-                                        hu.blackbelt.judo.ui.generator.react,
-                                        hu.blackbelt.judo.ui.generator.typescript.rest.commons
+                                        hu.blackbelt.judo.ui.generator.typescript.rest.commons,
+                                        hu.blackbelt.judo.ui.generator.react
                                     </scanPackages>
                                     <applications>
                                         ${actor-fq-name}
@@ -92,6 +92,11 @@
                             </execution>
                         </executions>
                         <dependencies>
+                            <dependency>
+                                <groupId>hu.blackbelt.judo.generator</groupId>
+                                <artifactId>judo-ui-typescript-rest-commons</artifactId>
+                                <version>${judo-ui-typescript-rest-template-version}</version>
+                            </dependency>
                             <dependency>
                                 <groupId>hu.blackbelt.judo.generator</groupId>
                                 <artifactId>judo-ui-react</artifactId>
