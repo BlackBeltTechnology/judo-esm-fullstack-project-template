@@ -84,6 +84,8 @@
                                 <judoUiTypescriptRestTemplateVersion>${judo-ui-typescript-rest-template-version}</judoUiTypescriptRestTemplateVersion>
                                 <judoUiReactTemplateVersion>${judo-ui-react-template-version}</judoUiReactTemplateVersion>
                                 <frontendType>${frontendType}</frontendType>
+
+                                <generateE2EModule>true</generateE2EModule>
                             </templateParameters>
                         </configuration>
                     </execution>
