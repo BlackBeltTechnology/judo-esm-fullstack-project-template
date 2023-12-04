@@ -1,9 +1,6 @@
 <!-- To redefine project definition create 'frontend-react/actor/pom.xml.properties-definition.fragment.override.hbs' file -->
 <model-name>{{ model.name }}</model-name>
-<actor>{{ plainName actorType.fQName }}</actor>
-<actor-shortname>{{ pathName actorType.name }}</actor-shortname>
-<actor-name>{{ actorType.name}}</actor-name>
-<actor-fq-name>{{ actorType.fQName}}</actor-fq-name>
+<actor-name>{{ actorType.name }}</actor-name>
 
 <override-dir>{{# if overrideDirectory }}{{ overrideDirectory }}{{ else }}${project.parent.basedir}/generator-overrides{{/ if }}</override-dir>
 
