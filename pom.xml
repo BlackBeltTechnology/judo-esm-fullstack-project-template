@@ -48,8 +48,8 @@
 
         <judo-generator-commons-version>1.0.0.20231009_184136_321053b3_develop</judo-generator-commons-version>
         <judo-meta-esm-version>1.2.0.20231123_220051_56b34e43_develop</judo-meta-esm-version>
-        <judo-tatami-version>1.1.0.20231124_041502_b14be4f9_develop</judo-tatami-version>
-        <judo-version-updater-maven-plugin-version>1.0.0.20231027_121339_45b7ebd2_develop</judo-version-updater-maven-plugin-version>
+        <judo-tatami-version>1.1.0.20231202_040607_6d570c2f_develop</judo-tatami-version>
+		    <judo-version-updater-maven-plugin-version>1.0.0.20231027_121339_45b7ebd2_develop</judo-version-updater-maven-plugin-version>
 
         <surefire-version>3.0.0-M7</surefire-version>
         <!--suppress UnresolvedMavenProperty -->
