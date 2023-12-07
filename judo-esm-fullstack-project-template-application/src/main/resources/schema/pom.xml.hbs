@@ -131,13 +131,13 @@
                 </property>
             </activation>
             <dependencies>
-        		<!-- Too keep the order of build order. Model have to be packed before this module -->
-        		<dependency>
-            		<groupId>${project.groupId}</groupId>
-            		<artifactId>edemokracia-application-model</artifactId>
-            		<version>${project.version}</version>
-			    </dependency>
-             </dependencies>
+                <!-- Too keep the order of build order. Model have to be packed before this module -->
+                <dependency>
+                    <groupId>${project.groupId}</groupId>
+                    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-model</artifactId>
+                    <version>${project.version}</version>
+                </dependency>
+            </dependencies>
 	    </profile>
     </profiles>
 
