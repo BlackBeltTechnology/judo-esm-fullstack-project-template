@@ -16,6 +16,12 @@ templates:
     templateName: README.adoc.hbs
     actorTypeBased: false
 
+  - name: generator-overrides/gitignore
+    pathExpression: "'generator-overrides/.gitignore'"
+    templateName: generator-overrides/gitignore
+    actorTypeBased: false
+    copy: true
+
   ###############################################
   # SDK
   ###############################################
