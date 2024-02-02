@@ -42,21 +42,21 @@
                         <version>${judo-meta-ui-version}</version>
                         <executions>
                             <execution>
-                                <id>execute-ui-page-object-generation</id>
+                                <id>execute-ui-e2e-template-generation</id>
                                 <phase>generate-sources</phase>
                                 <goals>
                                     <goal>generate</goal>
                                 </goals>
                                 <configuration>
                                     <uris>
-                                        <uri>mvn:hu.blackbelt.judo.generator:judo-ui-cypress-page-object:${judo-ui-page-object-template-version}</uri>
+                                        <uri>mvn:hu.blackbelt.judo.generator:judo-ui-playwright-e2e-template:${judo-ui-e2e-template-version}</uri>
                                     </uris>
-                                    <type>ui-react</type>
+                                    <type>playwright-e2e</type>
                                     <scanPackages>
                                         hu.blackbelt.judo.generator.commons,
                                         hu.blackbelt.judo.ui.generator.react,
                                         hu.blackbelt.judo.ui.generator.typescript.rest.commons,
-                                        hu.blackbelt.judo.ui.generator.cypress
+                                        hu.blackbelt.judo.ui.generator.playwright
                                     </scanPackages>
                                     <applications>
                                         ${actor-name}
@@ -85,8 +85,8 @@
                             </dependency>
                             <dependency>
                                 <groupId>hu.blackbelt.judo.generator</groupId>
-                                <artifactId>judo-ui-cypress-page-object</artifactId>
-                                <version>${judo-ui-page-object-template-version}</version>
+                                <artifactId>judo-ui-playwright-e2e-template</artifactId>
+                                <version>${judo-ui-e2e-template-version}</version>
                             </dependency>
                         </dependencies>
                     </plugin>
@@ -157,7 +157,7 @@
                         </executions>
                         <configuration>
                             <installDirectory>${node-install-dir}</installDirectory>
-                            <workingDirectory>${basedir}</workingDirectory>
+                            <workingDirectory>${basedir}/playwright</workingDirectory>
                         </configuration>
                     </plugin>
                 </plugins>
