@@ -50,7 +50,7 @@
                                     </artifactItems>
                                 </configuration>
                             </execution>
-
+                            {{# if dockerPrometheusJmxExporterAgentVersion }}
                             <execution>
                                 <id>add-jmx-exporter-agent</id>
                                 <phase>prepare-package</phase>
@@ -62,13 +62,15 @@
                                         <artifactItem>
                                             <groupId>io.prometheus.jmx</groupId>
                                             <artifactId>jmx_prometheus_javaagent</artifactId>
-                                            <version>0.15.0</version>
+                                            <version>{{ dockerPrometheusJmxExporterAgentVersion }}</version>
                                             <outputDirectory>target/assembly</outputDirectory>
                                         </artifactItem>
                                     </artifactItems>
                                 </configuration>
                             </execution>
+                            {{/ if }}
 
+                            {{# if dockerElasticApmAgentVersion }}
                             <execution>
                                 <id>add-apm-agent</id>
                                 <phase>prepare-package</phase>
@@ -80,12 +82,34 @@
                                         <artifactItem>
                                             <groupId>co.elastic.apm</groupId>
                                             <artifactId>elastic-apm-agent</artifactId>
-                                            <version>1.23.0</version>
+                                            <version>{{ dockerElasticApmAgentVersion }}</version>
                                             <outputDirectory>target/assembly</outputDirectory>
                                         </artifactItem>
                                     </artifactItems>
                                 </configuration>
                             </execution>
+                            {{/ if }}
+
+                            {{# if dockerNewrelicAgentVersion }}
+                            <execution>
+                                <id>add-newrelic-agent</id>
+                                <phase>prepare-package</phase>
+                                <goals>
+                                    <goal>copy</goal>
+                                </goals>
+                                <configuration>
+                                    <artifactItems>
+                                        <artifactItem>
+                                            <groupId>com.newrelic.agent.java</groupId>
+                                            <artifactId>newrelic-agent</artifactId>
+                                            <version>{{ dockerNewrelicAgentVersion }}</version>
+                                            <outputDirectory>target/assembly</outputDirectory>
+                                        </artifactItem>
+                                    </artifactItems>
+                                </configuration>
+                            </execution>
+                            {{/ if }}
+
                         </executions>
                     </plugin>
 
@@ -94,6 +118,7 @@
                         <artifactId>maven-resources-plugin</artifactId>
                         <version>3.0.2</version>
                         <executions>
+                            {{# if dockerPrometheusJmxExporterAgentVersion }}
                             <execution>
                                 <id>copy-jmx-config</id>
                                 <phase>prepare-package</phase>
@@ -110,6 +135,7 @@
                                     </resources>
                                 </configuration>
                             </execution>
+                            {{/ if }}
 
                             <execution>
                                 <id>copy-overrided-files</id>
