@@ -20,7 +20,7 @@
                             <goal>default-workflow</goal>
                         </goals>
                         <configuration>
-                            <esm>{{# if esmModel }}{{ esmModel }}{{ else }}mvn:${model-groupId}:${model-artifactId}:${model-version}!model/${model-name}-esm.mode<{{/ if}}</esm>
+                            <esm>{{# if esmModel }}{{ esmModel }}{{ else }}mvn:${model-groupId}:${model-artifactId}:${model-version}!model/${model-name}-esm.model<{{/ if}}</esm>
                             <destination>${basedir}</destination>
                             <validateModels>false</validateModels>
                             <saveModels>true</saveModels>
