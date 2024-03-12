@@ -204,7 +204,7 @@ dump_postgresql () {
 upgrade_postgresql_schema () {
     mvnd judo-rdbms-schema:apply \
     ${mavenVersionArg} \
-    -DjdbcUrl=jdbc:postgresql://127.0.0.1:5432/${app_name} \
+    -DjdbcUrl=jdbc:postgresql://127.0.0.1:${POSTGRES_PORT:-5432}/${app_name} \
     -DdbType=postgresql \
     -DdbUser=${app_name} \
     -DdbPassword=${app_name} \
