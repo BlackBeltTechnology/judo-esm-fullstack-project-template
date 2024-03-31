@@ -74,6 +74,7 @@
                         <frontendType>${frontendType}</frontendType>
                         <javaCompiler>ecj</javaCompiler>
 
+                        <generateInterceptorModule>true</generateInterceptorModule>
                         <generateE2EModule>true</generateE2EModule>
                     </templateParameters>
 
@@ -142,7 +143,9 @@
                                 <frontendType>${frontendType}</frontendType>
                                 <javaCompiler>ecj</javaCompiler>
 
+                                <generateInterceptorModule>true</generateInterceptorModule>
                                 <generateE2EModule>true</generateE2EModule>
+
                             </templateParameters>
                         </configuration>
                     </execution>
