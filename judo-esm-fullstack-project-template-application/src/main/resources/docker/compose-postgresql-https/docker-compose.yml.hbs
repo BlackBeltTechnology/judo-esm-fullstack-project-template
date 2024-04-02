@@ -2,7 +2,7 @@
 services:
   proxy:
     restart: unless-stopped
-    image: traefik:{{# if dockerTraefikTag }}{{ dockerTraefikTag }}{{ else }}v2.9.7{{/ if }}
+    image: {{# if dockerTraefikImage }}{{ dockerTraefikImage }}{{ else }}traefik{{/ if }}:{{# if dockerTraefikTag }}{{ dockerTraefikTag }}{{ else }}v2.9.7{{/ if }}
     command: --providers.docker=true
     ports:
       - "80:80"
@@ -19,7 +19,7 @@ services:
       - {{ lowerCase model.name }}_certs:/etc/ssl/traefik
 
   auth:
-    image: quay.io/keycloak/keycloak:{{# if dockerKeycloakTag }}{{ dockerKeycloakTag }}{{ else }}latest{{/ if }}
+    image: {{# if dockerKeycloakImage }}{{ dockerKeycloakImage }}{{ else }}quay.io/keycloak/keycloak{{/ if }}:{{# if dockerKeycloakTag }}{{ dockerKeycloakTag }}{{ else }}latest{{/ if }}
     labels:
       - "traefik.http.routers.auth.rule=Host(`auth.traefik.me`)"
       - "traefik.http.services.auth.loadbalancer.server.port=8080"
@@ -67,7 +67,7 @@ services:
       - JUDO_PLATFORM_RDBMS_DB_HOST=postgres
 
   postgres:
-    image: postgres:{{# if dockerPostgresTag }}{{ dockerPostgresTag }}{{ else }}latest{{/ if }}
+    image: {{# if dockerPostgresImage }}{{ dockerPostgresImage }}{{ else }}postgres{{/ if }}:{{# if dockerPostgresTag }}{{ dockerPostgresTag }}{{ else }}latest{{/ if }}
     restart: always
     environment:
       - POSTGRES_USER={{ lowerCase model.name }}

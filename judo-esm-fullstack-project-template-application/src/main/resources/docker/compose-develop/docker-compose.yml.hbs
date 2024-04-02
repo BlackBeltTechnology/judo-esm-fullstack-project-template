@@ -2,7 +2,7 @@
 services:
   proxy:
     restart: unless-stopped
-    image: traefik:{{# if dockerTraefikTag }}{{ dockerTraefikTag }}{{ else }}v2.9.7{{/ if }}
+    image: {{# if dockerTraefikImage }}{{ dockerTraefikImage }}{{ else }}traefik{{/ if }}:{{# if dockerTraefikTag }}{{ dockerTraefikTag }}{{ else }}v2.9.7{{/ if }}
     command: --providers.docker=true
     ports:
       - "80:80"
@@ -13,7 +13,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
 
   auth:
-    image: quay.io/keycloak/keycloak:{{# if dockerKeycloakTag }}{{ dockerKeycloakTag }}{{ else }}latest{{/ if }}
+    image: {{# if dockerKeycloakImage }}{{ dockerKeycloakImage }}{{ else }}quay.io/keycloak/keycloak{{/ if }}:{{# if dockerKeycloakTag }}{{ dockerKeycloakTag }}{{ else }}latest{{/ if }}
     labels:
       - "traefik.http.routers.auth.rule=Host(`auth.traefik.me`)"
       - "traefik.http.services.auth.loadbalancer.server.port=8080"
