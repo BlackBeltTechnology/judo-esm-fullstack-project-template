@@ -232,6 +232,7 @@
             </modules>
         </profile>
 
+        {{# if shouldGenerateSchemaModule }}
         <profile>
             <id>build-schema</id>
             <activation>
@@ -244,6 +245,7 @@
                 <module>schema</module>
             </modules>
         </profile>
+        {{/ if }}
 
         <profile>
             <id>build-sdk</id>
@@ -257,6 +259,9 @@
                 <module>sdk</module>
                 <module>internal</module>
                 <module>app</module>
+                {{# if shouldGenerateInterceptorModule }}
+                <module>interceptors</module>
+                {{/ if }}
                 <module>rest</module>
                 {{> pom.xml.extra-modules.fragment.hbs }}
             </modules>
@@ -294,6 +299,7 @@
         </profile>
         {{/ if }}
 
+        {{# if shouldGenerateDockerModule }}
         <profile>
             <id>build-docker</id>
             <activation>
@@ -306,7 +312,9 @@
                 <module>docker</module>
             </modules>
         </profile>
+        {{/ if }}
 
+        {{# if shouldGenerateKarafModule }}
         <profile>
             <id>build-karaf</id>
             <activation>
@@ -320,6 +328,7 @@
                 <module>karaf-offline</module>
             </modules>
         </profile>
+        {{/ if }}
 
         <profile>
             <id>sign-artifacts</id>

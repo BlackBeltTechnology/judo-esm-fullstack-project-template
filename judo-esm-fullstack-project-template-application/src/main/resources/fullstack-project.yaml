@@ -83,6 +83,44 @@ templates:
     actorTypeBased: false
 
   ###############################################
+  # interceptor
+  ###############################################
+
+  - name: interceptors/src/main/java/gitkeep
+    pathExpression: "'interceptors/src/main/java/gitkeep'"
+    templateName: interceptors/src/main/java/gitkeep
+    actorTypeBased: false
+    copy: true
+    conditionExpression: "#shouldGenerateInterceptorModule()"
+
+  - name: interceptors/src/main/resources/gitkeep
+    pathExpression: "'interceptors/src/main/resources/gitkeep'"
+    templateName: interceptors/src/main/resources/gitkeep
+    actorTypeBased: false
+    copy: true
+    conditionExpression: "#shouldGenerateInterceptorModule()"
+
+  - name: interceptors/src/test/java/gitkeep
+    pathExpression: "'interceptors/src/test/java/gitkeep'"
+    templateName: interceptors/src/test/java/gitkeep
+    actorTypeBased: false
+    copy: true
+    conditionExpression: "#shouldGenerateInterceptorModule()"
+
+  - name: interceptors/src/test/resources/gitkeep
+    pathExpression: "'interceptors/src/test/resources/gitkeep'"
+    templateName: interceptors/src/test/resources/gitkeep
+    actorTypeBased: false
+    copy: true
+    conditionExpression: "#shouldGenerateInterceptorModule()"
+
+  - name:  interceptors/pom.xml
+    pathExpression: "'interceptors/pom.xml'"
+    templateName: interceptors/pom.xml.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateInterceptorModule()"
+
+  ###############################################
   # docker
   ###############################################
 
@@ -90,40 +128,47 @@ templates:
     pathExpression: "'docker/pom.xml'"
     templateName: docker/pom.xml.hbs
     actorTypeBased: false
+    conditionExpression: "#shouldGenerateDockerModule()"
 
   - name: docker/src/main/resources/gitkeep
     pathExpression: "'docker/src/main/resources/gitkeep'"
     templateName: docker/src/main/resources/gitkeep
     actorTypeBased: false
     copy: true
+    conditionExpression: "#shouldGenerateDockerModule()"
 
   - name: docker/overrided/bin/setenv
     pathExpression: "'docker/overrided/bin/setenv'"
     templateName: docker/overrided/bin/setenv
     actorTypeBased: false
     copy: true
+    conditionExpression: "#shouldGenerateDockerModule()"
 
   - name: docker/compose-develop/docker-compose.yml
     pathExpression: "'docker/compose-develop/docker-compose.yml'"
     templateName: docker/compose-develop/docker-compose.yml.hbs
     actorTypeBased: false
+    conditionExpression: "#shouldGenerateDockerModule()"
 
   - name: docker/compose-postgresql-https/docker-compose.yml
     pathExpression: "'docker/compose-postgresql-https/docker-compose.yml'"
     templateName: docker/compose-postgresql-https/docker-compose.yml.hbs
     actorTypeBased: false
+    conditionExpression: "#shouldGenerateDockerModule()"
 
   - name: docker/compose-postgresql-https/tls.yml
     pathExpression: "'docker/compose-postgresql-https/tls.yml'"
     templateName: docker/compose-postgresql-https/tls.yml
     actorTypeBased: false
     copy: true
+    conditionExpression: "#shouldGenerateDockerModule()"
 
   - name: docker/compose-postgresql-https/traefik.yml
     pathExpression: "'docker/compose-postgresql-https/traefik.yml'"
     templateName: docker/compose-postgresql-https/traefik.yml
     actorTypeBased: false
     copy: true
+    conditionExpression: "#shouldGenerateDockerModule()"
 
   ###############################################
   # karaf-features
@@ -133,11 +178,13 @@ templates:
     pathExpression: "'karaf-features/pom.xml'"
     templateName: karaf-features/pom.xml.hbs
     actorTypeBased: false
+    conditionExpression: "#shouldGenerateKarafModule()"
 
   - name: karaf-features/src/main/feature/feature.xml
     pathExpression: "'karaf-features/src/main/feature/feature.xml'"
     templateName: karaf-features/src/main/feature/feature.xml.hbs
     actorTypeBased: false
+    conditionExpression: "#shouldGenerateKarafModule()"
 
   ###############################################
   # karaf-offline
@@ -147,6 +194,7 @@ templates:
     pathExpression: "'karaf-offline/pom.xml'"
     templateName: karaf-offline/pom.xml.hbs
     actorTypeBased: false
+    conditionExpression: "#shouldGenerateKarafModule()"
 
   ###############################################
   # model
@@ -165,17 +213,20 @@ templates:
     pathExpression: "'schema/pom.xml'"
     templateName: schema/pom.xml.hbs
     actorTypeBased: false
+    conditionExpression: "#shouldGenerateSchemaModule()"
 
   - name: schema/README.adoc
     pathExpression: "'schema/README.adoc'"
     templateName: schema/README.adoc.hbs
     actorTypeBased: false
+    conditionExpression: "#shouldGenerateSchemaModule()"
 
   - name: schema/migration/gitkeep
     pathExpression: "'schema/migration/gitkeep'"
     templateName: schema/migration/gitkeep
     actorTypeBased: false
     copy: true
+    conditionExpression: "#shouldGenerateSchemaModule()"
 
   ###############################################
   # e2e
@@ -244,23 +295,28 @@ templates:
     pathExpression: "'launcher/Compile ' + #model.name + ' Custom Application.launch'"
     templateName: launcher/CompileCustomApp.launch.hbs
     actorTypeBased: false
+    conditionExpression: '#shouldGenerateLauncherModule()'
 
   - name: launcher/BuildApplication.launch
     pathExpression: "'launcher/Build ' + #model.name + ' Application.launch'"
     templateName: launcher/BuildApplication.launch.hbs
     actorTypeBased: false
+    conditionExpression: '#shouldGenerateLauncherModule()'
 
   - name: launcher/BuildApplicationWithoutFrontend.launch
     pathExpression: "'launcher/Build ' + #model.name + ' Application without frontend.launch'"
     templateName: launcher/BuildApplicationWithoutFrontend.launch.hbs
     actorTypeBased: false
+    conditionExpression: '#shouldGenerateLauncherModule()'
 
   - name: launcher/RunFrontend.launch
     pathExpression: "'launcher/Run And Open ' + #model.name + ' ' + #actorType.name + ' Frontend.launch'"
     templateName: launcher/RunFrontend.launch.hbs
     actorTypeBased: true
+    conditionExpression: '#shouldGenerateLauncherModule()'
 
   - name: launcher/RunApplication.launch
     pathExpression: "'launcher/Run ' + #model.name + ' Application.launch'"
     templateName: launcher/RunApplication.launch.hbs
     actorTypeBased: false
+    conditionExpression: '#shouldGenerateLauncherModule()'
