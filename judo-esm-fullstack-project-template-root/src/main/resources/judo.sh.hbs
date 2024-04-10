@@ -114,6 +114,7 @@ parse_command_args () {
             build)                          currentcommand="build"; build=1; shift 1;;
             reckless)                       currentcommand="reckless"; build=1; reckless=1; buildKaraf=0; quickMode=1; shift 1;;
             start)                          currentcommand="start"; start=1; shift 1;;
+            schema-upgrade)                 currentcommand="schema-upgrade"; schemaUpgrade=1; shift 1;;
             stop)                           currentcommand="stop"; stop=1; shift 1;;
             status)                         currentcommand="status"; status=1; shift 1;;
             *)
@@ -126,7 +127,7 @@ parse_command_args () {
         esac
 
         if [ $# -eq 0 ]; then :
-        elif [[ $1 =~ ^(env|clean|reset-checksum|prune|update|generate|dump|import|build|reckless|start|stop|status)$ ]]; then :
+        elif [[ $1 =~ ^(env|clean|reset-checksum|prune|update|generate|dump|import|build|reckless|start|stop|status|schema-upgrade)$ ]]; then :
         elif [ "${currentcommand}" == "prune" ]; then
             case "$1" in
                 -f)                             pruneFrontend=1; shift 1;;
@@ -736,9 +737,9 @@ Access in PROD mode:
 
     create_docker_network ${app_name}
     create_docker_volume ${app_name}_certs
-    create_docker_volume ${app_name}_postgresql_db
-    create_docker_volume ${app_name}_postgresql_data
-    create_docker_volume ${app_name}_filestore
+    create_docker_volume ${schema_name}_postgresql_db
+    create_docker_volume ${schema_name}_postgresql_data
+    create_docker_volume ${schema_name}_filestore
     load_application_image
     docker compose -f ${APP_DIR}/docker/${compose_env}/docker-compose.yml up || exit
 }
@@ -989,6 +990,16 @@ case $dbtype in
     ;;
 esac
 
+if [ $stop -eq 1 ]; then
+    if [ $karaf -eq 1 ]; then
+        stop_karaf $KARAF_PORT $KARAF_DIR
+        if [ $postgres -eq 1 ]; then
+            stop_docker_instance postgres-${schema_name}
+        fi
+        stop_docker_instance keycloak-${keycloak_name}
+    fi
+fi
+
 if [ $dump -eq 1 ]; then
     start_postgres postgres-${schema_name} ${POSTGRES_PORT:-5432}
     wait_for_port 127.0.0.1 ${POSTGRES_PORT:-5432} 30
@@ -1002,7 +1013,11 @@ if [ $import -eq 1 ]; then
     remove_docker_volume ${schema_name}_postgresql_data
     start_postgres postgres-${schema_name} ${POSTGRES_PORT:-5432}
     wait_for_port 127.0.0.1 ${POSTGRES_PORT:-5432} 30
-    import_postgres postgres-${schema_name}
+    if [ -z dumpName ]; then
+        import_postgres postgres-${schema_name}
+    else
+        import_postgres postgres-${schema_name} $dumpName
+    fi
     stop_docker_instance postgres-${schema_name}
     start_postgres postgres-${schema_name} ${POSTGRES_PORT:-5432}
 fi
@@ -1013,7 +1028,9 @@ fi
 
 if [ $prune -eq 1 ]; then
     prune_application
-elif [ $clean -eq 1 ]; then
+fi
+
+if [ $clean -eq 1 ]; then
     for compose_name in $(get_compose_envs)
     do
         stop_compose $compose_name
@@ -1025,7 +1042,7 @@ elif [ $clean -eq 1 ]; then
     remove_docker_volume ${app_name}_certs
     remove_docker_volume ${schema_name}_postgresql_db
     remove_docker_volume ${schema_name}_postgresql_data
-    remove_docker_volume ${app_name}_filestore
+    remove_docker_volume ${schema_name}_filestore
     if [ $karaf -eq 1 ]; then
         stop_karaf $KARAF_PORT $KARAF_DIR
         rm -rf $KARAF_DIR
@@ -1037,6 +1054,28 @@ if [ $update -eq 1 ]; then
     sdk env install
     sdk env
     mvnd clean compile -DgenerateRoot -DskipApplicationBuild -DupdateJudoVersions=true -f ${MODEL_DIR} -U || exit
+    
+    # sort content of judo-version.properties
+    judo_version_properties=$MODEL_DIR/judo-version.properties
+    tmp_judo_version_properties=/tmp/judo-version.properties
+
+    cat $judo_version_properties | sort > $tmp_judo_version_properties
+    cat $tmp_judo_version_properties > $judo_version_properties
+
+    # update additional versions templates
+    overridden_properties_definition="$APP_DIR/generator-overrides/pom.xml.properties-definition.fragment.hbs"
+    if [ -f $overridden_properties_definition ]; then
+        additional_version_tags_to_update=$(cat $overridden_properties_definition | egrep -o '^<.*?-version>' | tr -d "<>")
+
+        for additional_version_tag in $additional_version_tags_to_update; do
+            additional_version=$(cat $judo_version_properties | egrep "^$additional_version_tag=" | cut -d "=" -f 2)
+
+            sed -i ".backup" "s/<$additional_version_tag>.*<\\/$additional_version_tag>/\\<$additional_version_tag\\>$additional_version\\<\\/$additional_version_tag\\>/g" $overridden_properties_definition
+            if [ $? -eq 0 ]; then 
+                rm ${overridden_properties_definition}.backup
+            fi
+        done
+    fi
 fi
 
 if [ $generate -eq 1 ]; then
@@ -1071,14 +1110,14 @@ if [ $status -eq 1 ]; then
                 else
                     echo "Postgressql image does not exists"
 
-                    docker_volume_exists ${app_name}_postgresql_db
+                    docker_volume_exists ${schema_name}_postgresql_db
                     if [ $? -eq 1 ]; then
                         echo "Postgressql db volume exists"
                     else
                         echo "Postgressql db volume does not exists"
                     fi
 
-                    docker_volume_exists ${app_name}_postgresql_data
+                    docker_volume_exists ${schema_name}_postgresql_data
                     if [ $? -eq 1 ]; then
                         echo "Postgressql data volume exists"
                     else
@@ -1103,19 +1142,10 @@ if [ $status -eq 1 ]; then
     fi
 fi
 
-if [ $stop -eq 1 ]; then
-    if [ $karaf -eq 1 ]; then
-        stop_karaf $KARAF_PORT $KARAF_DIR
-        if [ $postgres -eq 1 ]; then
-            stop_docker_instance postgres-${schema_name}
-        fi
-        stop_docker_instance keycloak-${keycloak_name}
-    fi
-fi
 if [ $start -eq 1 ]; then
     if [ $karaf -eq 1 ]; then
         start_local_env
-        (tail -n 20 -f ${KARAF_DIR}/console.out ; echo "Karaf and other services still running\n")
+        (tail -n 200 -f ${KARAF_DIR}/console.out ; echo "Karaf and other services still running\n")
     elif [ $compose -eq 1 ]; then
         dashed_domain=$(get_dashed_ip)
         start_compose $compose_env
