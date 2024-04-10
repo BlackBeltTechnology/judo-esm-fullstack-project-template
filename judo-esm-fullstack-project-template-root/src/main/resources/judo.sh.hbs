@@ -127,7 +127,7 @@ parse_command_args () {
         esac
 
         if [ $# -eq 0 ]; then :
-        elif [[ $1 =~ ^(env|clean|reset-checksum|prune|update|generate|dump|import|build|reckless|start|stop|status)$ ]]; then :
+        elif [[ $1 =~ ^(env|clean|reset-checksum|prune|update|generate|dump|import|build|reckless|start|stop|status|schema-upgrade)$ ]]; then :
         elif [ "${currentcommand}" == "prune" ]; then
             case "$1" in
                 -f)                             pruneFrontend=1; shift 1;;
