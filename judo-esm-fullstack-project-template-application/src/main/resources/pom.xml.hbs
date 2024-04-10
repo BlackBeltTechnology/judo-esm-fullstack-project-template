@@ -219,6 +219,7 @@
     </build>
 
     <profiles>
+        {{# if shouldGenerateModelModule }}
         <profile>
             <id>build-model</id>
             <activation>
@@ -231,6 +232,7 @@
                 <module>model</module>
             </modules>
         </profile>
+        {{/ if }}
 
         {{# if shouldGenerateSchemaModule }}
         <profile>
@@ -247,6 +249,7 @@
         </profile>
         {{/ if }}
 
+        {{# or shouldGenerateSdkModule shouldGenerateInternalModule shouldGenerateApplicationModule shouldGenerateInterceptorModule shouldGenerateRestModule }}
         <profile>
             <id>build-sdk</id>
             <activation>
@@ -256,17 +259,27 @@
             </activation>
 
             <modules>
+                {{# if shouldGenerateSdkModule }}
                 <module>sdk</module>
+                {{/ if }}
+                {{# if shouldGenerateInternalModule }}
                 <module>internal</module>
+                {{/ if }}
+                {{# if shouldGenerateApplicationModule }}
                 <module>app</module>
+                {{/ if }}
                 {{# if shouldGenerateInterceptorModule }}
                 <module>interceptors</module>
                 {{/ if }}
+                {{# if shouldGenerateRestModule }}
                 <module>rest</module>
+                {{/ if }}
                 {{> pom.xml.extra-modules.fragment.hbs }}
             </modules>
         </profile>
+        {{/ or }}
 
+        {{# if shouldGenerateFrontendModule }}
         <profile>
             <id>build-frontend-react</id>
             <activation>
@@ -283,6 +296,7 @@
                 <module>frontend-react</module>
             </modules>
         </profile>
+        {{/ if }}
 
         {{# if shouldGenerateE2EModule }}
         <profile>
