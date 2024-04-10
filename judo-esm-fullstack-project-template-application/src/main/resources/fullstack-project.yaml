@@ -30,6 +30,7 @@ templates:
     pathExpression: "'sdk/pom.xml'"
     templateName: sdk/pom.xml.hbs
     actorTypeBased: false
+    conditionExpression: '#shouldGenerateSdkModule()'
 
   ###############################################
   # REST
@@ -39,6 +40,7 @@ templates:
     pathExpression: "'rest/pom.xml'"
     templateName: rest/pom.xml.hbs
     actorTypeBased: false
+    conditionExpression: '#shouldGenerateRestModule()'
 
   ###############################################
   # Internal
@@ -48,6 +50,7 @@ templates:
     pathExpression: "'internal/pom.xml'"
     templateName: internal/pom.xml.hbs
     actorTypeBased: false
+    conditionExpression: '#shouldGenerateInternalModule()'
 
   ###############################################
   # app
@@ -58,29 +61,34 @@ templates:
     templateName: app/src/main/java/gitkeep
     actorTypeBased: false
     copy: true
+    conditionExpression: '#shouldGenerateApplicationModule()'
 
   - name: app/src/main/resources/gitkeep
     pathExpression: "'app/src/main/resources/gitkeep'"
     templateName: app/src/main/resources/gitkeep
     actorTypeBased: false
     copy: true
+    conditionExpression: '#shouldGenerateApplicationModule()'
 
   - name: app/src/test/java/gitkeep
     pathExpression: "'app/src/test/java/gitkeep'"
     templateName: app/src/test/java/gitkeep
     actorTypeBased: false
     copy: true
+    conditionExpression: '#shouldGenerateApplicationModule()'
 
   - name: app/src/test/resources/gitkeep
     pathExpression: "'app/src/test/resources/gitkeep'"
     templateName: app/src/test/resources/gitkeep
     actorTypeBased: false
     copy: true
+    conditionExpression: '#shouldGenerateApplicationModule()'
 
   - name:  app/pom.xml
     pathExpression: "'app/pom.xml'"
     templateName: app/pom.xml.hbs
     actorTypeBased: false
+    conditionExpression: '#shouldGenerateApplicationModule()'
 
   ###############################################
   # interceptor
@@ -204,6 +212,7 @@ templates:
     pathExpression: "'model/pom.xml'"
     templateName: model/pom.xml.hbs
     actorTypeBased: false
+    conditionExpression: '#shouldGenerateModelModule()'
 
   ###############################################
   # schema
@@ -266,26 +275,31 @@ templates:
     templateName: frontend-react/gitignore
     actorTypeBased: false
     copy: true
+    conditionExpression: '#shouldGenerateFrontendModule()'
 
   - name: frontend-react/pom.xml
     pathExpression: "'frontend-react/pom.xml'"
     templateName: frontend-react/pom.xml.hbs
     actorTypeBased: false
+    conditionExpression: '#shouldGenerateFrontendModule()'
 
   - name: frontend-react/actor/pom.xml
     pathExpression: "'frontend-react/' + #pathName(#actorType.fQName) + '/pom.xml'"
     templateName: frontend-react/actor/pom.xml.hbs
     actorTypeBased: true
+    conditionExpression: '#shouldGenerateFrontendModule()'
 
   - name: frontend-react/model/pom.xml
     pathExpression: "'frontend-react/model/pom.xml'"
     templateName: frontend-react/model/pom.xml.hbs
     actorTypeBased: false
+    conditionExpression: '#shouldGenerateFrontendModule()'
 
   - name: frontend-react/README.adoc
     pathExpression: "'frontend-react/README.adoc'"
     templateName: frontend-react/README.adoc.hbs
     actorTypeBased: false
+    conditionExpression: '#shouldGenerateFrontendModule()'
 
   ###############################################
   # launcher
