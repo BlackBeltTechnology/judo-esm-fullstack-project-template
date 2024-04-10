@@ -18,15 +18,13 @@
 # #L%
 ###
 app_name={{ lowerCase model.name }}
-dbtype=hsqldb
-karaf_enable_admin_user=1
-karaf_port=8181
-keycloak_name={{ lowerCase model.name }}
-keycloak_port=8080
-keycloak_version=23.0
-path_name={{ pathName model.name }}
-postgres_port=5432
-postgres_version=16.2
-projectPostfix=-application
-runtime=karaf
 schema_name={{ lowerCase model.name }}
+keycloak_name={{ lowerCase model.name }}
+path_name={{ pathName model.name }}
+projectPostfix=-application
+dbtype=hsqldb
+runtime=karaf
+postgres_port=5432
+karaf_port=8181
+keycloak_port=8080
+karaf_enable_admin_user=1
