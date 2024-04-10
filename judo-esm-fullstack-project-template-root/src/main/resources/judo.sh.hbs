@@ -737,9 +737,9 @@ Access in PROD mode:
 
     create_docker_network ${app_name}
     create_docker_volume ${app_name}_certs
-    create_docker_volume ${schema_name}_postgresql_db
-    create_docker_volume ${schema_name}_postgresql_data
-    create_docker_volume ${schema_name}_filestore
+    create_docker_volume ${app_name}_postgresql_db
+    create_docker_volume ${app_name}_postgresql_data
+    create_docker_volume ${app_name}_filestore
     load_application_image
     docker compose -f ${APP_DIR}/docker/${compose_env}/docker-compose.yml up || exit
 }
@@ -1042,7 +1042,7 @@ if [ $clean -eq 1 ]; then
     remove_docker_volume ${app_name}_certs
     remove_docker_volume ${schema_name}_postgresql_db
     remove_docker_volume ${schema_name}_postgresql_data
-    remove_docker_volume ${schema_name}_filestore
+    remove_docker_volume ${app_name}_filestore
     if [ $karaf -eq 1 ]; then
         stop_karaf $KARAF_PORT $KARAF_DIR
         rm -rf $KARAF_DIR
@@ -1054,28 +1054,6 @@ if [ $update -eq 1 ]; then
     sdk env install
     sdk env
     mvnd clean compile -DgenerateRoot -DskipApplicationBuild -DupdateJudoVersions=true -f ${MODEL_DIR} -U || exit
-    
-    # sort content of judo-version.properties
-    judo_version_properties=$MODEL_DIR/judo-version.properties
-    tmp_judo_version_properties=/tmp/judo-version.properties
-
-    cat $judo_version_properties | sort > $tmp_judo_version_properties
-    cat $tmp_judo_version_properties > $judo_version_properties
-
-    # update additional versions templates
-    overridden_properties_definition="$APP_DIR/generator-overrides/pom.xml.properties-definition.fragment.hbs"
-    if [ -f $overridden_properties_definition ]; then
-        additional_version_tags_to_update=$(cat $overridden_properties_definition | egrep -o '^<.*?-version>' | tr -d "<>")
-
-        for additional_version_tag in $additional_version_tags_to_update; do
-            additional_version=$(cat $judo_version_properties | egrep "^$additional_version_tag=" | cut -d "=" -f 2)
-
-            sed -i ".backup" "s/<$additional_version_tag>.*<\\/$additional_version_tag>/\\<$additional_version_tag\\>$additional_version\\<\\/$additional_version_tag\\>/g" $overridden_properties_definition
-            if [ $? -eq 0 ]; then 
-                rm ${overridden_properties_definition}.backup
-            fi
-        done
-    fi
 fi
 
 if [ $generate -eq 1 ]; then
