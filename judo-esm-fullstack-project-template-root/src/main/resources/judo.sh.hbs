@@ -1088,14 +1088,14 @@ if [ $status -eq 1 ]; then
                 else
                     echo "Postgressql image does not exists"
 
-                    docker_volume_exists ${schema_name}_postgresql_db
+                    docker_volume_exists ${app_name}_postgresql_db
                     if [ $? -eq 1 ]; then
                         echo "Postgressql db volume exists"
                     else
                         echo "Postgressql db volume does not exists"
                     fi
 
-                    docker_volume_exists ${schema_name}_postgresql_data
+                    docker_volume_exists ${app_name}_postgresql_data
                     if [ $? -eq 1 ]; then
                         echo "Postgressql data volume exists"
                     else
