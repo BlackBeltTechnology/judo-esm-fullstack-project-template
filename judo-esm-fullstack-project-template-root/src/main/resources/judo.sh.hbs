@@ -1013,7 +1013,7 @@ if [ $import -eq 1 ]; then
     remove_docker_volume ${schema_name}_postgresql_data
     start_postgres postgres-${schema_name} ${POSTGRES_PORT:-5432}
     wait_for_port 127.0.0.1 ${POSTGRES_PORT:-5432} 30
-    if [ -z dumpName ]; then
+    if [ -z $dumpName ]; then
         import_postgres postgres-${schema_name}
     else
         import_postgres postgres-${schema_name} $dumpName
