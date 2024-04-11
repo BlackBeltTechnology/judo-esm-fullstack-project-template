@@ -805,7 +805,7 @@ build () {
         fi
     fi
     if [ $quickMode -eq 1 ]; then
-        args="$args -Dquick=true \
+        args="$args -Dfrontend-build-type=quick \
         	-DvalidateModels=false \
         	-DuseCache=true \
         	-DskipPrepareNodeJS"
