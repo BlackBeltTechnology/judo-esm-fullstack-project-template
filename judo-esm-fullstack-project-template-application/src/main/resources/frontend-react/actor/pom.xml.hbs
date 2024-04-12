@@ -9,9 +9,6 @@
     <properties>
         {{> frontend-react/actor/pom.xml.properties-definition.fragment.hbs }}
         <ui-model>${project.parent.basedir}/model/${model-name}-ui.model</ui-model>
-        
-        <!--> supported values: full, quick, CI <-->
-        <frontend-build-type>full</frontend-build-type>
     </properties>
 
     <dependencies>
@@ -183,8 +180,7 @@
             <id>build-frontend-full</id>
             <activation>
                 <property>
-                    <name>frontend-build-type</name>
-                    <value>full</value>
+                    <name>!frontend-build-type</name>
                 </property>
             </activation>
             <build>
