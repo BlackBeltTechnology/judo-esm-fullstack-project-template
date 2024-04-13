@@ -64,7 +64,6 @@
 
                         <judoTatamiVersion>${judo-tatami-version}</judoTatamiVersion>
                         <judoPlatformVersion>${judo-platform-version}</judoPlatformVersion>
-                        <judoServicesVersion>${judo-services-version}</judoServicesVersion>
                         <judoRdbmsSchemaVersion>${judo-rdbms-schema-version}</judoRdbmsSchemaVersion>
                         <judoTatamiClientVersion>${judo-tatami-client-version}</judoTatamiClientVersion>
 
@@ -133,7 +132,6 @@
 
                                 <judoTatamiVersion>${judo-tatami-version}</judoTatamiVersion>
                                 <judoPlatformVersion>${judo-platform-version}</judoPlatformVersion>
-                                <judoServicesVersion>${judo-services-version}</judoServicesVersion>
                                 <judoRdbmsSchemaVersion>${judo-rdbms-schema-version}</judoRdbmsSchemaVersion>
                                 <judoTatamiClientVersion>${judo-tatami-client-version}</judoTatamiClientVersion>
 
