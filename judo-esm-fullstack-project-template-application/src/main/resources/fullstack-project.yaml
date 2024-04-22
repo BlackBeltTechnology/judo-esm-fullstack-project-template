@@ -295,7 +295,7 @@ templates:
     actorTypeBased: false
     conditionExpression: '#shouldGenerateFrontendModule()'
 
-  - name: frontend-react/gitignore
+  - name: frontend-react/model/gitignore
     pathExpression: "'frontend-react/model/.gitignore'"
     templateName: frontend-react/model/gitignore
     actorTypeBased: false
