@@ -295,6 +295,13 @@ templates:
     actorTypeBased: false
     conditionExpression: '#shouldGenerateFrontendModule()'
 
+  - name: frontend-react/model/gitignore
+    pathExpression: "'frontend-react/model/.gitignore'"
+    templateName: frontend-react/model/gitignore
+    actorTypeBased: false
+    copy: true
+    conditionExpression: '#shouldGenerateFrontendModule()'
+
   - name: frontend-react/README.adoc
     pathExpression: "'frontend-react/README.adoc'"
     templateName: frontend-react/README.adoc.hbs
