@@ -46,8 +46,8 @@
         <slf4j-version>2.0.7</slf4j-version>
         <log4j.configuration>log4j.properties</log4j.configuration>
 
-        <judo-generator-commons-version>1.0.0.20240621_215702_cc6f5a66_develop</judo-generator-commons-version>
-        <judo-meta-esm-version>1.2.0.20240710_103046_df9d8534_develop</judo-meta-esm-version>
+        <judo-generator-commons-version>1.0.0.20240711_160343_3e282bb9_feature_JNG_5835_ImproveGenerator</judo-generator-commons-version>
+        <judo-meta-esm-version>1.2.0.20240711_232206_ae49f058_feature_JNG_5835_ImproveGenerator</judo-meta-esm-version>
         <judo-tatami-version>1.1.0.20240711_094017_ec50b9eb_develop</judo-tatami-version>
 		<judo-version-updater-maven-plugin-version>1.0.0.20240422_090346_6f211573_develop</judo-version-updater-maven-plugin-version>
 
