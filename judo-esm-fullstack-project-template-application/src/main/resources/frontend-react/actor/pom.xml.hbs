@@ -54,7 +54,7 @@
                         <version>${judo-meta-ui-version}</version>
                         <executions>
                             <execution>
-                                <id>execute-ui-generation</id>
+                                <id>execute-ui-react-generation</id>
                                 <phase>generate-sources</phase>
                                 <goals>
                                     <goal>generate</goal>
@@ -87,6 +87,36 @@
                                         <muiLicensePlan>${muiLicensePlan}</muiLicensePlan>
                                     </templateParameters>
                                     <validateChecksum>${validateChecksum}</validateChecksum>
+                                </configuration>
+                            </execution>
+
+                            <execution>
+                                <id>synchronize-ui-react-gitignore</id>
+                                <phase>process-sources</phase>
+                                <goals>
+                                    <goal>synchronizeGitignore</goal>
+                                </goals>
+                                <configuration>
+                                    <applications>
+                                        ${actor-name}
+                                    </applications>
+                                    <ui>${ui-model}</ui>
+                                    <destination>${basedir}</destination>
+                                </configuration>
+                            </execution>
+
+                            <execution>
+                                <id>reset-ui-react-checksums</id>
+                                <phase>process-sources</phase>
+                                <goals>
+                                    <goal>resetChecksum</goal>
+                                </goals>
+                                <configuration>
+                                    <applications>
+                                        ${actor-name}
+                                    </applications>
+                                    <ui>${ui-model}</ui>
+                                    <destination>${basedir}</destination>
                                 </configuration>
                             </execution>
                         </executions>
@@ -145,6 +175,35 @@
                                     <ui>${ui-model}</ui>
                                     <destination>${basedir}/src/services</destination>
                                     <validateChecksum>${validateChecksum}</validateChecksum>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>synchronize-service-gitignore</id>
+                                <phase>process-sources</phase>
+                                <goals>
+                                    <goal>synchronizeGitignore</goal>
+                                </goals>
+                                <configuration>
+                                    <applications>
+                                        ${actor-name}
+                                    </applications>
+                                    <ui>${ui-model}</ui>
+                                    <destination>${basedir}/src/services</destination>
+                                </configuration>
+                            </execution>
+
+                            <execution>
+                                <id>reset-service-checksums</id>
+                                <phase>process-sources</phase>
+                                <goals>
+                                    <goal>resetChecksum</goal>
+                                </goals>
+                                <configuration>
+                                    <applications>
+                                        ${actor-name}
+                                    </applications>
+                                    <ui>${ui-model}</ui>
+                                    <destination>${basedir}/src/services</destination>
                                 </configuration>
                             </execution>
 
