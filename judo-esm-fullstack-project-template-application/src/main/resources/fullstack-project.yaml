@@ -283,6 +283,13 @@ templates:
     actorTypeBased: false
     conditionExpression: '#shouldGenerateFrontendModule()'
 
+  - name: frontend-react/actor/.generator-ignore
+    pathExpression: "'frontend-react/' + #pathName(#actorType.fQName) + '/.generator-ignore'"
+    templateName: frontend-react/actor/generator-ignore
+    actorTypeBased: true
+    copy: true
+    conditionExpression: '#shouldGenerateFrontendModule()'
+
   - name: frontend-react/actor/pom.xml
     pathExpression: "'frontend-react/' + #pathName(#actorType.fQName) + '/pom.xml'"
     templateName: frontend-react/actor/pom.xml.hbs
