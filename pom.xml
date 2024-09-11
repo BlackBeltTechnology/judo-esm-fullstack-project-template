@@ -48,7 +48,7 @@
 
         <judo-generator-commons-version>1.0.0.20240906_141521_f70c98b5_develop</judo-generator-commons-version>
         <judo-meta-esm-version>1.2.0.20240909_144123_295f57a7_develop</judo-meta-esm-version>
-        <judo-tatami-version>1.1.0.20240910_191159_363f428b_feature_JNG_5920_TwoWay_Relation_default_expression_does_not_work</judo-tatami-version>
+        <judo-tatami-version>1.1.0.20240910_210231_029f4665_develop</judo-tatami-version>
 		<judo-version-updater-maven-plugin-version>1.0.0.20240904_153753_942f0b2d_develop</judo-version-updater-maven-plugin-version>
 
         <surefire-version>3.0.0-M7</surefire-version>
