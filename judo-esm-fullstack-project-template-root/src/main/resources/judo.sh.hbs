@@ -11,11 +11,11 @@ USAGE: judo.sh COMMANDS... [OPTIONS...]
         -y                                  Skip confirmation.
 
     update                                  Update dependency versions in JUDO project.
-        -i --ignore-checksum                Ignore checksum. When generated files modified checksum error thrown. It will ignore checksum
-                                            and regenerates file.
+        -i --ignore-checksum                Ignores checksum errors and updates checksums according to new sources.
+
     generate                                Generate application based on model in JUDO project.
-        -i --ignore-checksum                Ignore checksum. When generated files modified checksum error thrown. It will ignore checksum
-                                            and regenerates file.
+        -i --ignore-checksum                Ignores checksum errors and updates checksums according to new sources.
+
     dump                                    Dump postgresql db data before clearing and starting application.
     import                                  Import postgresql db data
         -dn --dump-name                     Import dump name when it's not defined loaded the last one
@@ -35,8 +35,8 @@ USAGE: judo.sh COMMANDS... [OPTIONS...]
         -S --skip-schema                    Skip building schema migration image.
         -ma --maven-argument                Add extra maven argument.
         -q --quick                          Quick mode which uses cache and ignores validations.
-        -i --ignore-checksum                Ignore checksum. When generated files modified checksum error thrown. It will ignore checksum
-                                            and regenerates file.
+        -i --ignore-checksum                Ignores checksum errors and updates checksums according to new sources.
+
     reckless                                Build and run project in reckless mode. It is skipping validations, docker builds and run as fast as possible.
     start                                   Run application with postgresql and keycloak.
         -W --skip-watch-bundles             Disable watching of bundle changes
