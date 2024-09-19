@@ -174,6 +174,30 @@
                         <groupId>hu.blackbelt.judo.meta</groupId>
                         <artifactId>judo-esm-generator-maven-plugin</artifactId>
                         <version>${judo-meta-esm-version}</version>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${judo-esm-fullstack-project-template-version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-root:${judo-esm-fullstack-project-template-version}</uri>
+                                <uri>${maven.multiModuleProjectDirectory}/generator-overrides</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>
+                                ${basedir}/model/{{ createdModelName }}.model
+                            </esm>
+                            <parameterDirectory>${basedir}</parameterDirectory>
+                            <destination>${basedir}</destination>
+                            <templateParameters>
+                                <createdModelName>{{ createdModelName }}</createdModelName>
+                                <groupId>${project.groupId}</groupId>
+                                <projectPostfix>-application</projectPostfix>
+                                <version>${project.version}</version>
+
+                                <modelGroupId>${project.groupId}</modelGroupId>
+                                <modelArtifactId>${project.artifactId}</modelArtifactId>
+                                <modelVersion>${project.version}</modelVersion>
+                            </templateParameters>
+                            <validateChecksum>${validateChecksum}</validateChecksum>
+                        </configuration>
                         <executions>
                             <execution>
                                 <id>generate-root</id>
@@ -181,30 +205,32 @@
                                 <goals>
                                     <goal>generate</goal>
                                 </goals>
-                                <configuration>
-                                    <uris>
-                                        <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${judo-esm-fullstack-project-template-version}</uri>
-                                        <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-root:${judo-esm-fullstack-project-template-version}</uri>
-                                        <uri>${maven.multiModuleProjectDirectory}/generator-overrides</uri>
-                                    </uris>
-                                    <type>fullstack-project</type>
-                                    <esm>
-                                        ${basedir}/model/{{ createdModelName }}.model
-                                    </esm>
-                                    <parameterDirectory>${basedir}</parameterDirectory>
-                                    <destination>${basedir}</destination>
-                                    <templateParameters>
-                                        <createdModelName>{{ createdModelName }}</createdModelName>
-                                        <groupId>${project.groupId}</groupId>
-                                        <projectPostfix>-application</projectPostfix>
-                                        <version>${project.version}</version>
-
-                                        <modelGroupId>${project.groupId}</modelGroupId>
-                                        <modelArtifactId>${project.artifactId}</modelArtifactId>
-                                        <modelVersion>${project.version}</modelVersion>
-                                    </templateParameters>
-                                </configuration>
                             </execution>
+
+                            <execution>
+                                <id>synchronize-root-gitignore</id>
+                                <phase>process-sources</phase>
+                                <goals>
+                                    <goal>synchronizeGitignore</goal>
+                                </goals>
+                            </execution>
+
+                            <execution>
+                                <id>reset-root-checksums</id>
+                                <phase>process-sources</phase>
+                                <goals>
+                                    <goal>resetChecksum</goal>
+                                </goals>
+                            </execution>
+
+                            <execution>
+                                <id>generate-root-checksum</id>
+                                <phase>compile</phase>
+                                <goals>
+                                    <goal>checksum</goal>
+                                </goals>
+                            </execution>
+
                         </executions>
                     </plugin>
                 </plugins>
@@ -245,6 +271,30 @@
                         <groupId>hu.blackbelt.judo.meta</groupId>
                         <artifactId>judo-esm-generator-maven-plugin</artifactId>
                         <version>${judo-meta-esm-version}</version>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${judo-esm-fullstack-project-template-version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${judo-esm-fullstack-project-template-version}</uri>
+                                <uri>${maven.multiModuleProjectDirectory}/application/generator-overrides</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>
+                                ${basedir}/model/{{ createdModelName }}.model
+                            </esm>
+                            <parameterDirectory>${basedir}</parameterDirectory>
+                            <destination>${basedir}/application</destination>
+                            <templateParameters>
+                                <createdModelName>{{ createdModelName }}</createdModelName>
+                                <groupId>${project.groupId}</groupId>
+                                <projectPostfix>-application</projectPostfix>
+                                <version>${project.version}</version>
+
+                                <modelGroupId>${project.groupId}</modelGroupId>
+                                <modelArtifactId>${project.artifactId}</modelArtifactId>
+                                <modelVersion>${project.version}</modelVersion>
+                            </templateParameters>
+                            <validateChecksum>${validateChecksum}</validateChecksum>
+                        </configuration>
                         <executions>
                             <execution>
                                 <id>generate-application</id>
@@ -252,35 +302,37 @@
                                 <goals>
                                     <goal>generate</goal>
                                 </goals>
-                                <configuration>
-                                    <uris>
-                                        <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${judo-esm-fullstack-project-template-version}</uri>
-                                        <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${judo-esm-fullstack-project-template-version}</uri>
-                                        <uri>${maven.multiModuleProjectDirectory}/application/generator-overrides</uri>
-                                    </uris>
-                                    <type>fullstack-project</type>
-                                    <esm>
-                                        ${basedir}/model/{{ createdModelName }}.model
-                                    </esm>
-                                    <parameterDirectory>${basedir}</parameterDirectory>
-                                    <destination>${basedir}/application</destination>
-                                    <templateParameters>
-                                        <createdModelName>{{ createdModelName }}</createdModelName>
-                                        <groupId>${project.groupId}</groupId>
-                                        <projectPostfix>-application</projectPostfix>
-                                        <version>${project.version}</version>
+                            </execution>
 
-                                        <modelGroupId>${project.groupId}</modelGroupId>
-                                        <modelArtifactId>${project.artifactId}</modelArtifactId>
-                                        <modelVersion>${project.version}</modelVersion>
-                                    </templateParameters>
-                                </configuration>
+                            <execution>
+                                <id>synchronize-application-gitignore</id>
+                                <phase>process-sources</phase>
+                                <goals>
+                                    <goal>synchronizeGitignore</goal>
+                                </goals>
+                            </execution>
+
+                            <execution>
+                                <id>reset-application-checksums</id>
+                                <phase>process-sources</phase>
+                                <goals>
+                                    <goal>resetChecksum</goal>
+                                </goals>
+                            </execution>
+
+                            <execution>
+                                <id>generate-application-checksum</id>
+                                <phase>compile</phase>
+                                <goals>
+                                    <goal>checksum</goal>
+                                </goals>
                             </execution>
                         </executions>
                     </plugin>
                 </plugins>
             </build>
         </profile>
+
         {{> pom.xml.extra-profiles.fragment.hbs }}
     </profiles>
     {{> pom.xml.repository-definition.fragment.hbs }}
