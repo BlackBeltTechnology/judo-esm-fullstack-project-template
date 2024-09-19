@@ -1075,7 +1075,7 @@ if [ $update -eq 1 ]; then
     sdk selfupdate
     sdk env install
     sdk env
-    local mvnargs="-DgenerateRoot -DskipApplicationBuild -DupdateJudoVersions=true"
+    mvnargs="-DgenerateRoot -DskipApplicationBuild -DupdateJudoVersions=true"
     if [ $ignoreUpdateChecksum -eq 1 ]; then
         mvnargs="$mvnargs -DvalidateChecksum=false"
     fi

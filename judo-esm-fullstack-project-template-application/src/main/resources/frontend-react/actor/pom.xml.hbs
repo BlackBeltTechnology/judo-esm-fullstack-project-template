@@ -82,7 +82,7 @@
 
                         <executions>
                             <execution>
-                                <id>execute-ui-react-generation</id>
+                                <id>execute-ui-react-template-generation</id>
                                 <phase>generate-sources</phase>
                                 <goals>
                                     <goal>generate</goal>
@@ -93,12 +93,29 @@
                             </execution>
 
                             <execution>
-                                <id>synchronize-ui-react-gitignore</id>
+                                <id>synchronize-ui-react-template-gitignore</id>
                                 <phase>process-sources</phase>
                                 <goals>
                                     <goal>synchronizeGitignore</goal>
                                 </goals>
                             </execution>
+
+                            <execution>
+                                <id>reset-ui-react-template-checksums</id>
+                                <phase>process-sources</phase>
+                                <goals>
+                                    <goal>resetChecksum</goal>
+                                </goals>
+                            </execution>
+
+                            <execution>
+                                <id>generate-ui-react-template-checksum</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>checksum</goal>
+                                </goals>
+                            </execution>
+
                         </executions>
                         <dependencies>
                             <dependency>
