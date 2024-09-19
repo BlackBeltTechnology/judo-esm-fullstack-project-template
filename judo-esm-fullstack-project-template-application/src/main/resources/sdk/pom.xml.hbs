@@ -43,12 +43,37 @@
                 </configuration>
                 <executions>
                     <execution>
+                        <id>reset-psm-sdk-checksums</id>
+                        <phase>process-sources</phase>
+                        <goals>
+                            <goal>resetChecksum</goal>
+                        </goals>
+                    </execution>
+
+                    <execution>
                         <id>execute-psm-sdk-generation</id>
                         <phase>generate-sources</phase>
                         <goals>
                             <goal>generate</goal>
                         </goals>
                     </execution>
+
+                    <execution>
+                        <id>synchronize-psm-sdk-gitignore</id>
+                        <phase>process-sources</phase>
+                        <goals>
+                            <goal>synchronizeGitignore</goal>
+                        </goals>
+                    </execution>
+
+                    <execution>
+                        <id>generate-psm-sdk-checksum</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>checksum</goal>
+                        </goals>
+                    </execution>
+
                 </executions>
             </plugin>
 
