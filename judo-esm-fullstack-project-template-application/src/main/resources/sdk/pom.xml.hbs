@@ -34,6 +34,7 @@
                         </goals>
                         <configuration>
                             <psm>mvn:${project.groupId}:{{ lowerCase model.name }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
+                            <destination>${basedir}/target/generated-sources</destination>
                             <uris>
                                 <uri>mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-common:${judo-psm-generator-sdk-core-version}</uri>
                                 <uri>mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-api:${judo-psm-generator-sdk-core-version}</uri>
@@ -47,10 +48,6 @@
                                 <generatePayloadValidator>true</generatePayloadValidator>
                             </templateParameters>
                             <validateChecksum>${validateChecksum}</validateChecksum>
-                        </configuration>
-
-                        <configuration>
-                            <destination>${basedir}/target/generated-sources</destination>
                         </configuration>
                     </execution>
 
