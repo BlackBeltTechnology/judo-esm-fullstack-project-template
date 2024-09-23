@@ -204,7 +204,7 @@
                                     <goal>synchronizeGitignore</goal>
                                 </goals>
                                 <configuration>
-                                    <psm>mvn:${project.groupId}:{{ lowerCase model.name }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
+                                    <ui>${ui-model}</ui>
                                     <destination>${basedir}/src/services</destination>
                                 </configuration>
                             </execution>
@@ -216,7 +216,7 @@
                                     <goal>checksum</goal>
                                 </goals>
                                 <configuration>
-                                    <psm>mvn:${project.groupId}:{{ lowerCase model.name }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
+                                    <ui>${ui-model}</ui>
                                     <destination>${basedir}/src/services</destination>
                                 </configuration>
                             </execution>
