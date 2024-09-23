@@ -40,23 +40,6 @@
                         <groupId>hu.blackbelt.judo.meta</groupId>
                         <artifactId>judo-ui-generator-maven-plugin</artifactId>
                         <version>${judo-meta-ui-version}</version>
-                        <configuration>
-                            <uris>
-                                <uri>mvn:hu.blackbelt.judo.generator:judo-ui-playwright-e2e-template:${judo-ui-e2e-template-version}</uri>
-                            </uris>
-                            <type>playwright-e2e</type>
-                            <scanPackages>
-                                hu.blackbelt.judo.generator.commons,
-                                hu.blackbelt.judo.ui.generator.react,
-                                hu.blackbelt.judo.ui.generator.typescript.rest.commons,
-                                hu.blackbelt.judo.ui.generator.playwright
-                            </scanPackages>
-                            <applications>
-                                ${actor-name}
-                            </applications>
-                            <ui>${ui-model}</ui>
-                            <destination>${generation-target}</destination>
-                        </configuration>
                         <executions>
                             <execution>
                                 <id>execute-ui-e2e-template-generation</id>
@@ -65,6 +48,21 @@
                                     <goal>generate</goal>
                                 </goals>
                                 <configuration>
+                                    <uris>
+                                        <uri>mvn:hu.blackbelt.judo.generator:judo-ui-playwright-e2e-template:${judo-ui-e2e-template-version}</uri>
+                                    </uris>
+                                    <type>playwright-e2e</type>
+                                    <scanPackages>
+                                        hu.blackbelt.judo.generator.commons,
+                                        hu.blackbelt.judo.ui.generator.react,
+                                        hu.blackbelt.judo.ui.generator.typescript.rest.commons,
+                                        hu.blackbelt.judo.ui.generator.playwright
+                                    </scanPackages>
+                                    <applications>
+                                        ${actor-name}
+                                    </applications>
+                                    <ui>${ui-model}</ui>
+                                    <destination>${generation-target}</destination>
                                     <validateChecksum>${validateChecksum}</validateChecksum>
                                 </configuration>
                             </execution>
@@ -75,6 +73,10 @@
                                 <goals>
                                     <goal>synchronizeGitignore</goal>
                                 </goals>
+                                <configuration>
+                                    <ui>${ui-model}</ui>
+                                    <destination>${generation-target}</destination>
+                                </configuration>
                             </execution>
 
                             <execution>
@@ -83,6 +85,10 @@
                                 <goals>
                                     <goal>resetChecksum</goal>
                                 </goals>
+                                <configuration>
+                                    <ui>${ui-model}</ui>
+                                    <destination>${generation-target}</destination>
+                                </configuration>
                             </execution>
 
                             <execution>
@@ -91,6 +97,10 @@
                                 <goals>
                                     <goal>checksum</goal>
                                 </goals>
+                                <configuration>
+                                    <ui>${ui-model}</ui>
+                                    <destination>${generation-target}</destination>
+                                </configuration>
                             </execution>
 
                         </executions>
