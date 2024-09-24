@@ -47,8 +47,8 @@
         <log4j.configuration>log4j.properties</log4j.configuration>
 
         <judo-generator-commons-version>1.0.0.20240923_095240_119ac3cd_develop</judo-generator-commons-version>
-        <judo-meta-esm-version>1.2.0.20240923_101409_c9d3a99d_develop</judo-meta-esm-version>
-        <judo-tatami-version>1.1.0.20240923_103008_ac555dce_develop</judo-tatami-version>
+        <judo-meta-esm-version>1.2.0.20240924_130839_dd3afb41_develop</judo-meta-esm-version>
+        <judo-tatami-version>1.1.0.20240924_143157_739628ef_develop</judo-tatami-version>
 		<judo-version-updater-maven-plugin-version>1.0.0.20240904_153753_942f0b2d_develop</judo-version-updater-maven-plugin-version>
 
         <surefire-version>3.0.0-M7</surefire-version>
