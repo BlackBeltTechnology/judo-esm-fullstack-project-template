@@ -25,6 +25,7 @@ import hu.blackbelt.judo.generator.commons.StaticMethodValueResolver;
 import hu.blackbelt.judo.generator.commons.annotations.TemplateHelper;
 import lombok.extern.java.Log;
 
+import java.io.File;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -49,6 +50,16 @@ public class EsmProjectHelper extends StaticMethodValueResolver {
                 .replaceAll("#", "__")
                 .replaceAll("/", "__")
                 .replaceAll("([a-z])([A-Z]+)", "$1_$2")
+                .toLowerCase();
+    }
+
+    public static String filePathName(String fqName) {
+        return fqName
+                .replaceAll("\\.", File.separator)
+                .replaceAll("::", File.separator)
+                .replaceAll("#", File.separator)
+                .replaceAll("/", File.separator)
+                .replaceAll("([a-z])([A-Z]+)", "$1" + File.separator + "$2")
                 .toLowerCase();
     }
 
