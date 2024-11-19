@@ -94,11 +94,16 @@ templates:
   # interceptor
   ###############################################
 
-  - name: interceptors/src/main/java/gitkeep
-    pathExpression: "'interceptors/src/main/java/gitkeep'"
-    templateName: interceptors/src/main/java/gitkeep
+  - name: interceptors/src/main/java/LogAuthenticationInterceptor
+    pathExpression: "'interceptors/src/main/java/'+ #filePathName(#groupId) + '/interceptors/LogAuthenticationInterceptor.java.default'"
+    templateName: interceptors/src/main/java/LogAuthenticationInterceptor.java.default.hbs
     actorTypeBased: false
-    copy: true
+    conditionExpression: "#shouldGenerateInterceptorModule()"
+
+  - name: interceptors/src/main/java/LogOperationCallInterceptor
+    pathExpression: "'interceptors/src/main/java/'+ #filePathName(#groupId) + '/interceptors/LogOperationCallInterceptor.java.default'"
+    templateName: interceptors/src/main/java/LogOperationCallInterceptor.java.default.hbs
+    actorTypeBased: false
     conditionExpression: "#shouldGenerateInterceptorModule()"
 
   - name: interceptors/src/main/resources/gitkeep
