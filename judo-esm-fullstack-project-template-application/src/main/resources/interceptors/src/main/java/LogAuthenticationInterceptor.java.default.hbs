@@ -21,7 +21,7 @@ private static final Logger log = LoggerFactory.getLogger(AuthenticationIntercep
         return this.getClass().getSimpleName();
     }
 
-    boolean isSuitableForOperation(EOperation operation,
+    public boolean isSuitableForOperation(EOperation operation,
                                     final String claim,
                                     final String realm,
                                     final String client,
@@ -29,7 +29,7 @@ private static final Logger log = LoggerFactory.getLogger(AuthenticationIntercep
         return true;
     }
 
-    void success(final EOperation operation,
+    public void success(final EOperation operation,
                     final SignedIdentifier signedIdentifier,
                     final Map<String, Object> exchange,
                     final String claim,

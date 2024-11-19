@@ -1,4 +1,4 @@
-package hu.blackbelt.finance.interceptors;
+package {{ groupId }}.interceptors;
 
 import java.util.List;
 import hu.blackbelt.judo.meta.asm.runtime.AsmUtils;
@@ -11,7 +11,7 @@ import org.slf4j.LoggerFactory;
 @Component(property = { "judo.model.name={{ model.name }}" })
 public class LogOperationCallInterceptor implements OperationCallInterceptor {
 
-private static final Logger log = LoggerFactory.getLogger(TemplateInterceptor.class);
+    private static final Logger log = LoggerFactory.getLogger(LogOperationCallInterceptor.class);
 
     @Override
     public String getName() {
