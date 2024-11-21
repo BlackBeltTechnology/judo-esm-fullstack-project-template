@@ -29,6 +29,21 @@ private static final Logger log = LoggerFactory.getLogger(AuthenticationIntercep
         return true;
     }
 
+    public void authenticate(final String operationFQName,
+                    final Map<String, Object> exchange,
+                    final String claim,
+                    final String realm,
+                    final String client,
+                    final Map<String, Object> attributes) {
+            log.info("*** ⬇️ INTERCEPTED AUTHENTICATION OPERATION ⬇️ ***");
+            log.info("OPERATION:" + operationFQName + " Claim: " + claim + " Realm: " + realm + " Client: " + client +
+                    " Attributes: \n\t" +
+                    attributes.entrySet().stream()
+                            .map(e -> e.getKey() + " = " + (e.getValue() == null ? "" : e.getValue().toString()))
+                            .collect(Collectors.joining("\n\t")));
+            log.info("*** ⬆️ INTERCEPTED AUTHENTICATION OPERATION ⬆️ ***");
+    }
+
     public void success(final EOperation operation,
                     final SignedIdentifier signedIdentifier,
                     final Map<String, Object> exchange,
@@ -37,12 +52,12 @@ private static final Logger log = LoggerFactory.getLogger(AuthenticationIntercep
                     final String client,
                     final Map<String, Object> attributes) {
             String operationFQName = AsmUtils.getOperationFQName(operation);
-            log.info("*** ⬇️ INTERCEPTED AUTHENTICATION OPERATION ⬇️ ***");
+            log.info("*** ⬇️ INTERCEPTED AUTHORIZATION OPERATION ⬇️ ***");
             log.info("OPERATION:" + operationFQName + " Claim: " + claim + " Realm: " + realm + " Client: " + client +
                     " Attributes: \n\t" +
                     attributes.entrySet().stream()
                             .map(e -> e.getKey() + " = " + (e.getValue() == null ? "" : e.getValue().toString()))
                             .collect(Collectors.joining("\n\t")));
-            log.info("*** ⬆️ INTERCEPTED AUTHENTICATION OPERATION ⬆️ ***");
+            log.info("*** ⬆️ INTERCEPTED AUTHORIZATION OPERATION ⬆️ ***");
     }
 }
