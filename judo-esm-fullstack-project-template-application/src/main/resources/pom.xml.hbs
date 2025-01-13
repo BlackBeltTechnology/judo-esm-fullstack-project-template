@@ -274,6 +274,9 @@
                 {{# if shouldGenerateRestModule }}
                 <module>rest</module>
                 {{/ if }}
+                {{# if shouldGenerateWebrootModule }}
+                <module>web-root</module>
+                {{/ if }}
                 {{> pom.xml.extra-modules.fragment.hbs }}
             </modules>
         </profile>
