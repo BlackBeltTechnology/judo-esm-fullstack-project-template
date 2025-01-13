@@ -120,7 +120,7 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
     }
 
     public static synchronized Boolean shouldGenerateSingleActorApplication() {
-        if (ThreadLocalContextHolder.getVariable(GENERATE_WEBROOT_MODULE) != null &&
+            if (ThreadLocalContextHolder.getVariable(GENERATE_WEBROOT_MODULE) != null &&
                 Boolean.parseBoolean((String) ThreadLocalContextHolder.getVariable(GENERATE_DEFAULT_WEBROOT_CONTENT))) {
             throw new IllegalArgumentException("Do not use 'generateSingleActorApplication' with 'generateWebrootModule'");
         }
