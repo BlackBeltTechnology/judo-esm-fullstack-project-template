@@ -27,7 +27,15 @@
                 <artifactId>maven-bundle-plugin</artifactId>
                 <configuration>
                     <instructions>
+                        {{# if shouldGenerateSingleActorApplication }}
+                        {{# if singleApplicationPath }}
+                        <Web-ContextPath>{{ singleApplicationPath }}</Web-ContextPath>
+                        {{ else }}
+                        <Web-ContextPath>/</Web-ContextPath>
+                        {{/ if }}
+                        {{ else }}
                         <Web-ContextPath>/${model-name}{{ frontendTypePostfix frontendType '_react' }}/${actor-name}</Web-ContextPath>
+                        {{/ if }}
                         <Include-Resource>
                             /=${project.basedir}/dist
                         </Include-Resource>
@@ -417,6 +425,7 @@
             </build>
         </profile>
 
+        {{# unless shouldGenerateSingleActorApplication }}
         <profile>
             <id>replace-base-href</id>
             <activation>
@@ -456,6 +465,7 @@
                 </plugins>
             </build>
         </profile>
+        {{/ unless }}
     </profiles>
 </project>
 
