@@ -97,7 +97,7 @@
                     </execution>
 
                     <execution>
-                        <id>execute-esm-test-model-aplication</id>
+                        <id>execute-esm-test-model-application</id>
                         <phase>generate-sources</phase>
                         <goals>
                             <goal>generate</goal>
@@ -144,6 +144,7 @@
 
                                 <generateInterceptorModule>true</generateInterceptorModule>
                                 <generateE2eModule>true</generateE2eModule>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
 
                             </templateParameters>
                         </configuration>

@@ -23,6 +23,7 @@ package hu.blackbelt.judo.esm.fullstack.project.archetype;
 import com.github.jknack.handlebars.internal.lang3.StringUtils;
 import hu.blackbelt.judo.generator.commons.StaticMethodValueResolver;
 import hu.blackbelt.judo.generator.commons.annotations.TemplateHelper;
+import hu.blackbelt.judo.meta.esm.namespace.Model;
 import lombok.extern.java.Log;
 
 import java.io.File;
@@ -156,6 +157,10 @@ public class EsmProjectHelper extends StaticMethodValueResolver {
         } else {
             return "";
         }
+    }
+
+    public static String keycloakThemeFolder(Model model, String projectPostfix) {
+        return model.getName().toLowerCase() + (projectPostfix != null ? projectPostfix : "") + "-theme";
     }
 
 }
