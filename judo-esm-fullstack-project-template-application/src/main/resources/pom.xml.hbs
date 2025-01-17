@@ -249,6 +249,21 @@
         </profile>
         {{/ if }}
 
+        {{# if shouldGenerateKeycloakTheme }}
+        <profile>
+            <id>build-keycloak-theme</id>
+            <activation>
+                <property>
+                    <name>!skipKeycloakTheme</name>
+                </property>
+            </activation>
+
+            <modules>
+                <module>keycloak-theme</module>
+            </modules>
+        </profile>
+        {{/ if }}
+
         {{# or shouldGenerateSdkModule shouldGenerateInternalModule shouldGenerateApplicationModule shouldGenerateInterceptorModule shouldGenerateRestModule }}
         <profile>
             <id>build-sdk</id>
