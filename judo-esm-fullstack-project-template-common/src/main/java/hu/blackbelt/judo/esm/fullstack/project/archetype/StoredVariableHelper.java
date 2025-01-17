@@ -25,6 +25,7 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
     public static final String GENERATE_DOCKER_MODULE = "generateDockerModule";
     public static final String GENERATE_INTERCEPTOR_MODULE = "generateInterceptorModule";
     public static final String GENERATE_SCHEMA_MODULE = "generateSchemaModule";
+    public static final String GENERATE_KEYCLOAK_THEME = "generateKeycloakTheme";
     public static final String GENERATE_KARAF_MODULE = "generateKarafModule";
     public static final String GENERATE_LAUNCHER_MODULE = "generateLauncherModule";
     public static final String GENERATE_SINGLE_ACTOR_APPLICATION = "generateSingleActorApplication";
@@ -61,6 +62,13 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
             return true;
         }
         return Boolean.parseBoolean((String) ThreadLocalContextHolder.getVariable(GENERATE_SCHEMA_MODULE));
+    }
+
+    public static synchronized Boolean shouldGenerateKeycloakTheme() {
+        if (ThreadLocalContextHolder.getVariable(GENERATE_KEYCLOAK_THEME) == null) {
+            return false;
+        }
+        return Boolean.parseBoolean((String) ThreadLocalContextHolder.getVariable(GENERATE_KEYCLOAK_THEME));
     }
 
     public static synchronized Boolean shouldGenerateKarafModule() {
