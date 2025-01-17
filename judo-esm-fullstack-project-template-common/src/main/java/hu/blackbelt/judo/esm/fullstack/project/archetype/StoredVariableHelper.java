@@ -66,7 +66,7 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
 
     public static synchronized Boolean shouldGenerateKeycloakTheme() {
         if (ThreadLocalContextHolder.getVariable(GENERATE_KEYCLOAK_THEME) == null) {
-            return true;
+            return false;
         }
         return Boolean.parseBoolean((String) ThreadLocalContextHolder.getVariable(GENERATE_KEYCLOAK_THEME));
     }
