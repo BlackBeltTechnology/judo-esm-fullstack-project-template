@@ -177,6 +177,14 @@
         </dependency>
 {{/ if }}
 
+{{# if shouldGenerateWebrootModule }}
+    <dependency>
+        <groupId>{{ groupId }}</groupId>
+        <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-root</artifactId>
+        <version>${project.version}</version>
+    </dependency>
+{{/ if }}
+
 {{# if shouldGenerateFrontendModule }}
 {{# each actorTypes as |actorType| }}
     {{# each (resolveFrontendType frontendType) as |frontendName| }}
