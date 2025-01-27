@@ -31,6 +31,9 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
     public static final String GENERATE_SINGLE_ACTOR_APPLICATION = "generateSingleActorApplication";
     public static final String GENERATE_WEBROOT_MODULE = "generateWebrootModule";
     public static final String GENERATE_DEFAULT_WEBROOT_CONTENT = "generateWebrootContent";
+    public static final String GENERATE_OPEN_API_ANNOTATIONS = "generateOpenApiAnnotations";
+    public static final String BASE_URL = "baseUrl";
+    public static final String AUTHENTICATION_URL = "authenticationUrl";
 
     public static void bindContext(Map<String, ?> context) {
         ThreadLocalContextHolder.bindContext(context);
@@ -157,6 +160,18 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
             return true;
         }
         return Boolean.parseBoolean((String) ThreadLocalContextHolder.getVariable(GENERATE_DEFAULT_WEBROOT_CONTENT));
+    }
+
+    public static synchronized Boolean isGenerateOpenApiAnnotations() {
+        return Boolean.parseBoolean((String) ThreadLocalContextHolder.getVariable(GENERATE_OPEN_API_ANNOTATIONS));
+    }
+
+    public static synchronized String getBaseUrl() {
+        return (String) ThreadLocalContextHolder.getVariable(BASE_URL);
+    }
+
+    public static synchronized String getAuthenticationUrl() {
+        return (String) ThreadLocalContextHolder.getVariable(AUTHENTICATION_URL);
     }
 
 

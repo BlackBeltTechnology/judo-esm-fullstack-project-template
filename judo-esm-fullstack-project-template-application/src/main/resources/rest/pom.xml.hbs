@@ -63,6 +63,11 @@
                                 <apiPrefix>${project.groupId}.{{ lowerCase model.name }}.api</apiPrefix>
                                 <implPrefix>${project.groupId}.{{ lowerCase model.name }}.impl</implPrefix>
                                 <osgiPrefix>${project.groupId}.{{ lowerCase model.name }}.osgi</osgiPrefix>
+                                {{# if isGenerateOpenApiAnnotations }}
+                                <generateOpenApiAnnotations>true</generateOpenApiAnnotations>
+                                <baseUrl>{{ getBaseUrl }}</baseUrl>
+                                <authenticationUrl>{{ getAuthenticationUrl }}</authenticationUrl>
+                                {{/ if }}
                             </templateParameters>
                             <validateChecksum>${validateChecksum}</validateChecksum>
                         </configuration>
@@ -125,6 +130,7 @@
                     </execution>
                 </executions>
             </plugin>
+            {{# if isGenerateOpenApiAnnotations }}
             <plugin>
                 <groupId>io.swagger.core.v3</groupId>
                 <artifactId>swagger-maven-plugin</artifactId>
@@ -147,6 +153,7 @@
                     </execution>
                 </executions>
             </plugin>
+            {{/if}}
         </plugins>
     </build>
 
