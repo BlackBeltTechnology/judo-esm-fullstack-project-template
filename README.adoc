@@ -124,9 +124,9 @@ It can be used as:
                                 <defaultLanguage>${defaultLanguage}</defaultLanguage> <!-- optional, default: en-US -->
                                 <muiLicensePlan>${muiLicensePlan}</muiLicensePlan> <!-- optional, default: community -->
                                 <tablePageLimit>${tablePageLimit}</tablePageLimit> <!-- optional, default: 10 -->
-                                <generateOpenApiAnnotations>${generateOpenApiAnnotations}</generateOpenApiAnnotations> <!-- optional, default: false>
-                                <baseUrl>${baseUrl}</baseUrl> <!-- optional, default: "">
-                                <authenticationUrl>${authenticationUrl}</authenticationUrl> <!-- optional, default: "">
+                                <generateOpenApiAnnotations>${generateOpenApiAnnotations}</generateOpenApiAnnotations> <!-- optional, default: false -->
+                                <baseUrl>${baseUrl}</baseUrl> <!-- optional, default: "" -->
+                                <authenticationUrl>${authenticationUrl}</authenticationUrl> <!-- optional, default: "" -->
                             </templateParameters>
                         </configuration>
                     </execution>
