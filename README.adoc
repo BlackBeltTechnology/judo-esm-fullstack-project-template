@@ -54,8 +54,8 @@ It can be used as:
         <defaultLanguage>en</defaultLanguage>
         <tablePageLimit>10</tablePageLimit>
         <generateOpenApiAnnotations>true</generateOpenApiAnnotations>
-        <baseUrl>https://tatami-tests.judo.technology</baseUrl>
-        <authenticationUrl>https://auth.tatami-tests.judo.technology</authenticationUrl>
+        <baseUrl>http://localhost:8181</baseUrl>
+        <authenticationUrl>http://localhost:8080</authenticationUrl>
     </properties>
 
     <build>

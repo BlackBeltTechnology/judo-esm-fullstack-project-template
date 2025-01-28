@@ -65,12 +65,12 @@
                                 <osgiPrefix>${project.groupId}.{{ lowerCase model.name }}.osgi</osgiPrefix>
                                 {{# if isGenerateOpenApiAnnotations }}
                                 <generateOpenApiAnnotations>true</generateOpenApiAnnotations>
-                                {{# if getBaseUrl }}
+                                    {{# if getBaseUrl }}
                                 <baseUrl>{{ getBaseUrl }}</baseUrl>
-                                {{/if }}
-                                {{# if getAuthenticationUrl }}
+                                    {{/if }}
+                                    {{# if getAuthenticationUrl }}
                                 <authenticationUrl>{{ getAuthenticationUrl }}</authenticationUrl>
-                                {{/ if }}
+                                    {{/ if }}
                                 {{/ if }}
                             </templateParameters>
                             <validateChecksum>${validateChecksum}</validateChecksum>
