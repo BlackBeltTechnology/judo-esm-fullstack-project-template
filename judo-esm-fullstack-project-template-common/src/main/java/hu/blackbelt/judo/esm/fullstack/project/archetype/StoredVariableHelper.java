@@ -34,6 +34,7 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
     public static final String GENERATE_OPEN_API_ANNOTATIONS = "generateOpenApiAnnotations";
     public static final String BASE_URL = "baseUrl";
     public static final String AUTHENTICATION_URL = "authenticationUrl";
+    public static final String SPECIFICATION_VERSION_NUMBER = "specificationVersionNumber";
 
     public static void bindContext(Map<String, ?> context) {
         ThreadLocalContextHolder.bindContext(context);
@@ -174,5 +175,7 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
         return (String) ThreadLocalContextHolder.getVariable(AUTHENTICATION_URL);
     }
 
-
+    public static synchronized String getSpecificationVersionNumber() {
+        return (String) ThreadLocalContextHolder.getVariable(SPECIFICATION_VERSION_NUMBER);
+    }
 }

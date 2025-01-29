@@ -67,9 +67,12 @@
                                 <generateOpenApiAnnotations>true</generateOpenApiAnnotations>
                                     {{# if getBaseUrl }}
                                 <baseUrl>{{ getBaseUrl }}</baseUrl>
-                                    {{/if }}
+                                    {{/ if }}
                                     {{# if getAuthenticationUrl }}
                                 <authenticationUrl>{{ getAuthenticationUrl }}</authenticationUrl>
+                                    {{/ if }}
+                                    {{# if getSpecificationVersionNumber }}
+                                <specificationVersionNumber>{{ getSpecificationVersionNumber }}</specificationVersionNumber>
                                     {{/ if }}
                                 {{/ if }}
                             </templateParameters>
@@ -157,7 +160,7 @@
                     </execution>
                 </executions>
             </plugin>
-            {{/if}}
+            {{/ if }}
         </plugins>
     </build>
 

@@ -56,6 +56,7 @@ It can be used as:
         <generateOpenApiAnnotations>true</generateOpenApiAnnotations>
         <baseUrl>http://localhost:8181</baseUrl>
         <authenticationUrl>http://localhost:8080</authenticationUrl>
+        <specificationVersionNumber>1.0.0</specificationVersionNumber>
     </properties>
 
     <build>
@@ -127,6 +128,7 @@ It can be used as:
                                 <generateOpenApiAnnotations>${generateOpenApiAnnotations}</generateOpenApiAnnotations> <!-- optional, default: false -->
                                 <baseUrl>${baseUrl}</baseUrl> <!-- optional, default: "" -->
                                 <authenticationUrl>${authenticationUrl}</authenticationUrl> <!-- optional, default: "" -->
+                                <specificationVersionNumber>${specificationVersionNumber}</specificationVersionNumber> <!-- optional, default: "" -->
                             </templateParameters>
                         </configuration>
                     </execution>
