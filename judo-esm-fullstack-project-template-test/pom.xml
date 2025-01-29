@@ -75,6 +75,11 @@
 
                         <generateInterceptorModule>true</generateInterceptorModule>
                         <generateE2eModule>true</generateE2eModule>
+
+                        <generateOpenApiAnnotations>true</generateOpenApiAnnotations>
+                        <baseUrl>http://localhost:8181</baseUrl>
+                        <authenticationUrl>http://localhost:8080</authenticationUrl>
+                        <specificationVersionNumber>1.0.0</specificationVersionNumber>
                     </templateParameters>
 
                 </configuration>
