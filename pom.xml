@@ -48,7 +48,7 @@
 
         <judo-generator-commons-version>1.0.0.20241127_150150_30b65e30_develop</judo-generator-commons-version>
         <judo-meta-esm-version>1.2.0.20250222_040632_f239deeb_develop</judo-meta-esm-version>
-        <judo-tatami-version>1.1.0.20250223_172737_ba3a7c3c_feature_JNG_6182_Instance_Transfer_Operations_not_Registed_during_karaf_runtime</judo-tatami-version>
+        <judo-tatami-version>1.1.0.20250225_042649_f59a95b1_develop</judo-tatami-version>
 		<judo-version-updater-maven-plugin-version>1.0.0.20241127_151701_eca331a9_develop</judo-version-updater-maven-plugin-version>
 
         <surefire-version>3.5.1</surefire-version>
