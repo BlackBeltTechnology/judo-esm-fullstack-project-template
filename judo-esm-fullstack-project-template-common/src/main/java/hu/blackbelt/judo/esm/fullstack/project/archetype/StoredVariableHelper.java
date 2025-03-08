@@ -35,6 +35,7 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
     public static final String BASE_URL = "baseUrl";
     public static final String AUTHENTICATION_URL = "authenticationUrl";
     public static final String SPECIFICATION_VERSION_NUMBER = "specificationVersionNumber";
+    public static final String FORMAT_JAVA_CODES = "formatJavaCodes";
 
     public static void bindContext(Map<String, ?> context) {
         ThreadLocalContextHolder.bindContext(context);
@@ -177,5 +178,12 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
 
     public static synchronized String getSpecificationVersionNumber() {
         return (String) ThreadLocalContextHolder.getVariable(SPECIFICATION_VERSION_NUMBER);
+    }
+
+    public static synchronized Boolean shouldFormatJavaCodes() {
+        if (ThreadLocalContextHolder.getVariable(FORMAT_JAVA_CODES) == null) {
+            return true;
+        }
+        return Boolean.parseBoolean((String) ThreadLocalContextHolder.getVariable(FORMAT_JAVA_CODES));
     }
 }
