@@ -1,6 +1,10 @@
 package {{ groupId }}.interceptors;
 
-import java.util.List;
+import java.util.Collection;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+import hu.blackbelt.judo.meta.asm.runtime.AsmModel;
 import hu.blackbelt.judo.meta.asm.runtime.AsmUtils;
 import hu.blackbelt.judo.runtime.core.dispatcher.OperationCallInterceptor;
 import org.eclipse.emf.ecore.EOperation;
@@ -12,6 +16,9 @@ import org.slf4j.LoggerFactory;
 public class LogOperationCallInterceptor implements OperationCallInterceptor {
 
     private static final Logger log = LoggerFactory.getLogger(LogOperationCallInterceptor.class);
+
+    //    private Collection<EOperation> interceptedOperations;
+    //    private AsmUtils asmUtils;
 
     @Override
     public String getName() {
@@ -26,7 +33,7 @@ public class LogOperationCallInterceptor implements OperationCallInterceptor {
     //            }
     //
     //            interceptedOperations = Stream.of(
-    //                    "TODO"
+    //                    "[MODEL].[PACKAGE...].[TRANSFER]#[OPERATION]" // operation FQ name        
     //            ).map(asmUtils::resolveOperation).map(Optional::orElseThrow).toList();
     //        }
     //        return interceptedOperations;
