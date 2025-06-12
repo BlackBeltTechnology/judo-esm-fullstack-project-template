@@ -47,8 +47,8 @@
         <log4j.configuration>log4j.properties</log4j.configuration>
 
         <judo-generator-commons-version>1.0.0.20250605_191430_179b355a_develop</judo-generator-commons-version>
-        <judo-meta-esm-version>1.2.0.20250606_070924_010802cb_develop</judo-meta-esm-version>
-        <judo-tatami-version>1.1.0.20250606_073127_2952fbb5_develop</judo-tatami-version>
+        <judo-meta-esm-version>1.2.0.20250612_141900_d628cfe2_feature_JNG_6306_Add_validation_rule_for_table_operations_in_esm</judo-meta-esm-version>
+        <judo-tatami-version>1.1.0.20250612_144320_5d9d8970_feature_JNG_6306_Add_validation_rule_for_table_operations_in_esm</judo-tatami-version>
 		<judo-version-updater-maven-plugin-version>1.0.0.20250605_192037_ea4d463c_develop</judo-version-updater-maven-plugin-version>
 
         <surefire-version>3.5.1</surefire-version>
