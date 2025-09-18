@@ -19,6 +19,9 @@
         <outputDirectory>${incrementalDirectory}</outputDirectory>
         <updateModelArtifactVersion>${project.version}</updateModelArtifactVersion>
         <updateModel>mvn:{{ groupId }}:{{ lowerCase model.name }}:${model-version}!model/${modelName}-rdbms_postgresql.model</updateModel>
+        <DOCKER_IMAGE_TAGS>dev</DOCKER_IMAGE_TAGS>
+        <jib-maven-plugin-version>3.3.2</jib-maven-plugin-version>
+        <java-base-image>azul/zulu-openjdk-debian:21-latest</java-base-image>
 
         {{> schema/pom.xml.extra-properties-definition.fragment.hbs }}
     </properties>
@@ -54,23 +57,23 @@
         </profile>
 
         <profile>
-            <id>create-schema-image</id>
+            <id>create-schema-image-x86_64</id>
             <activation>
                 <property>
                     <name>!skipSchemaDocker</name>
                 </property>
+                <os><arch>x86_64</arch></os>
             </activation>
 
             <build>
                 <plugins>
-
                     <plugin>
                         <groupId>com.google.cloud.tools</groupId>
                         <artifactId>jib-maven-plugin</artifactId>
-                        <version>2.7.0</version>
+                        <version>${jib-maven-plugin-version}</version>
                         <executions>
                             <execution>
-                                <id>build-schema-migration-docker</id>
+                                <id>build-schema-migration-docker-x86_64</id>
                                 <phase>package</phase>
                                 <goals>
                                     <goal>buildTar</goal>
@@ -78,10 +81,17 @@
 
                                 <configuration>
                                     <from>
-                                        <image>adoptopenjdk/openjdk11:alpine-slim</image>
+                                        <image>${java-base-image}</image>
+                                        <platforms>
+                                            <platform>
+                                                <architecture>amd64</architecture>
+                                                <os>linux</os>
+                                            </platform>
+                                        </platforms>
                                     </from>
                                     <to>
                                         <image>${project.artifactId}</image>
+                                        <tags>${DOCKER_IMAGE_TAGS}</tags>
                                     </to>
                                     <container>
                                         <creationTime>USE_CURRENT_TIMESTAMP</creationTime>
@@ -89,11 +99,12 @@
                                         <format>Docker</format>
                                     </container>
                                     <outputPaths>
-                                        <tar>${basedir}/target/${project.artifactId}-${project.version}_docker_image.tar</tar>
+                                        <tar>${basedir}/target/${project.artifactId}-${project.version}_docker_image_x86_64.tar</tar>
                                     </outputPaths>
                                     <extraDirectories>
                                         <paths>
                                             <path>${project.basedir}/migration</path>
+                                            <path>${project.basedir}/../model/target/generated-resources</path>
                                         </paths>
                                     </extraDirectories>
                                 </configuration>
@@ -105,7 +116,7 @@
                         <artifactId>build-helper-maven-plugin</artifactId>
                         <executions>
                             <execution>
-                                <id>attach-artifacts</id>
+                                <id>attach-artifacts-x86_64</id>
                                 <phase>package</phase>
                                 <goals>
                                     <goal>attach-artifact</goal>
@@ -113,7 +124,8 @@
                                 <configuration>
                                     <artifacts>
                                         <artifact>
-                                            <file>${basedir}/target/${project.artifactId}-${project.version}_docker_image.tar</file>
+                                            <file>${basedir}/target/${project.artifactId}-${project.version}_docker_image_x86_64.tar</file>
+                                            <classifier>x86_64</classifier>
                                             <type>tar</type>
                                         </artifact>
                                     </artifacts>
@@ -126,21 +138,165 @@
         </profile>
 
         <profile>
-            <id>schema-add-model-dependency</id>
+            <id>create-schema-image-amd64</id>
             <activation>
                 <property>
-                    <name>!schemaIgnoreModelDependency</name>
+                    <name>!skipSchemaDocker</name>
                 </property>
+                <os><arch>amd64</arch></os>
             </activation>
-            <dependencies>
-                <!-- Too keep the order of build order. Model have to be packed before this module -->
-                <dependency>
-                    <groupId>${project.groupId}</groupId>
-                    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-model</artifactId>
-                    <version>${project.version}</version>
-                </dependency>
-            </dependencies>
-	    </profile>
+
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>com.google.cloud.tools</groupId>
+                        <artifactId>jib-maven-plugin</artifactId>
+                        <version>${jib-maven-plugin-version}</version>
+                        <executions>
+                            <execution>
+                                <id>build-schema-migration-docker-amd64</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>buildTar</goal>
+                                </goals>
+
+                                <configuration>
+                                    <from>
+                                        <image>${java-base-image}</image>
+                                        <platforms>
+                                            <platform>
+                                                <architecture>amd64</architecture>
+                                                <os>linux</os>
+                                            </platform>
+                                        </platforms>
+                                    </from>
+                                    <to>
+                                        <image>${project.artifactId}</image>
+                                        <tags>${DOCKER_IMAGE_TAGS}</tags>
+                                    </to>
+                                    <container>
+                                        <creationTime>USE_CURRENT_TIMESTAMP</creationTime>
+                                        <mainClass>hu.blackbelt.judo.rdbms.schema.cli.SchemaCli</mainClass>
+                                        <format>Docker</format>
+                                    </container>
+                                    <outputPaths>
+                                        <tar>${basedir}/target/${project.artifactId}-${project.version}_docker_image_amd64.tar</tar>
+                                    </outputPaths>
+                                    <extraDirectories>
+                                        <paths>
+                                            <path>${project.basedir}/migration</path>
+                                            <path>${project.basedir}/../model/target/generated-resources</path>
+                                        </paths>
+                                    </extraDirectories>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>attach-artifacts-amd64</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>attach-artifact</goal>
+                                </goals>
+                                <configuration>
+                                    <artifacts>
+                                        <artifact>
+                                            <file>${basedir}/target/${project.artifactId}-${project.version}_docker_image_amd64.tar</file>
+                                            <classifier>amd64</classifier>
+                                            <type>tar</type>
+                                        </artifact>
+                                    </artifacts>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
+            <id>create-schema-image-arm64</id>
+            <activation>
+                <property>
+                    <name>!skipSchemaDocker</name>
+                </property>
+                <os><arch>aarch64</arch></os>
+            </activation>
+
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>com.google.cloud.tools</groupId>
+                        <artifactId>jib-maven-plugin</artifactId>
+                        <version>${jib-maven-plugin-version}</version>
+                        <executions>
+                            <execution>
+                                <id>build-schema-migration-docker-arm64</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>buildTar</goal>
+                                </goals>
+
+                                <configuration>
+                                    <from>
+                                        <image>${java-base-image}</image>
+                                        <platforms>
+                                            <platform>
+                                                <architecture>arm64</architecture>
+                                                <os>linux</os>
+                                            </platform>
+                                        </platforms>
+                                    </from>
+                                    <to>
+                                        <image>${project.artifactId}</image>
+                                        <tags>${DOCKER_IMAGE_TAGS}</tags>
+                                    </to>
+                                    <container>
+                                        <creationTime>USE_CURRENT_TIMESTAMP</creationTime>
+                                        <mainClass>hu.blackbelt.judo.rdbms.schema.cli.SchemaCli</mainClass>
+                                        <format>Docker</format>
+                                    </container>
+                                    <outputPaths>
+                                        <tar>${basedir}/target/${project.artifactId}-${project.version}_docker_image_arm64.tar</tar>
+                                    </outputPaths>
+                                    <extraDirectories>
+                                        <paths>
+                                            <path>${project.basedir}/migration</path>
+                                            <path>${project.basedir}/../model/target/generated-resources</path>
+                                        </paths>
+                                    </extraDirectories>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>attach-artifacts-arm64</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>attach-artifact</goal>
+                                </goals>
+                                <configuration>
+                                    <artifacts>
+                                        <artifact>
+                                            <file>${basedir}/target/${project.artifactId}-${project.version}_docker_image_arm64.tar</file>
+                                            <classifier>arm64</classifier>
+                                            <type>tar</type>
+                                        </artifact>
+                                    </artifacts>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
 
         {{> schema/pom.xml.extra-profiles.fragment.hbs }}
     </profiles>
@@ -173,6 +329,13 @@
     </build>
 
     <dependencies>
+        <!-- Too keep the order of build order. Model have to be packed before this module -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-model</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
         <dependency>
             <groupId>hu.blackbelt.judo</groupId>
             <artifactId>judo-rdbms-schema-cli</artifactId>
