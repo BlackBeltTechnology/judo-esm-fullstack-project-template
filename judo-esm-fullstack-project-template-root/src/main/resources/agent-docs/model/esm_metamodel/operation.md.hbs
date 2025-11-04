@@ -1,0 +1,43 @@
+# `operation` Package Reference
+
+**[◄ Back to Index](./index.md)**
+
+This package defines the services and methods that encapsulate the application's business logic. It represents the "verbs" of the model, specifying the actions that can be performed on or with the data structures defined in the `structure` package.
+
+---
+
+## Element Reference
+
+### `Operation`
+Represents a single service operation or method. It defines the contract for a piece of business logic, including its inputs, outputs, and potential errors.
+
+| Attribute / Reference | Type | Cardinality | Description |
+| :--- | :--- | :--- | :--- |
+| `name` | String | `[1]` | The name of the operation (e.g., "deactivateCustomer"). |
+| `input` | `Parameter` | `[0..1]` | The input parameter (DTO) for the operation. If absent, the operation takes no input. |
+| `output` | `Parameter` | `[0..1]` | The return value (DTO) of the operation. If absent, the operation returns `void`. |
+| `faults` | `Parameter` | `[0..*]` | A list of possible exceptions or errors the operation can throw, each defined by a `Parameter`. |
+| `operationType`| `OperationType` Enum | `[1]` | Defines the nature of the operation: `INSTANCE` (operates on an object instance), `STATIC` (class-level operation), `INITIALIZER` (constructor), `ABSTRACT`, `MAPPED`. |
+| `stateful` | Boolean | `[1]` | If `true`, the operation can modify the state of the system. If `false`, it is a query with no side effects. |
+| `body` | `Script` | `[0..1]` | The implementation logic for the operation, often in a scripting language. |
+| `customImplementation` | Boolean | `[1]` | If `true`, the body is provided manually. If `false`, the implementation may be generated. |
+
+
+### `Parameter`
+Defines an input, output, or fault for an `Operation`. It is a named, typed reference that specifies the data structure for the message part.
+
+| Attribute / Reference | Type | Cardinality | Description |
+| :--- | :--- | :--- | :--- |
+| `name` | String | `[1]` | The name of the parameter. |
+| `target` | `TransferObjectType` | `[1]` | A reference to the DTO that defines the structure of this parameter. |
+| `lower` / `upper` | Integer | `[1]` | The cardinality, allowing the parameter to be a single object (`1..1`) or a list of objects (`0..*`). |
+
+### Enums
+
+| Enum | Value | Description |
+| :--- | :--- | :--- |
+| **`OperationType`** | `INSTANCE` | An operation that is called on an instance of a `TransferObjectType`. |
+| | `STATIC` | An operation that is called at the class level, without an instance. |
+| | `INITIALIZER` | A special operation that acts as a constructor or factory for a `TransferObjectType`. |
+| | `ABSTRACT` | Declares an operation that must be implemented by subclasses. |
+| | `MAPPED` | An operation on a TO that is directly mapped from an operation on the underlying `EntityType`. |

@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""
+generate_domain_docs.py
+Extracts domain information from JUDO model and generates documentation
+"""
+
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+def extract_entities(esm_file):
+    """Extract entity information from ESM model"""
+    tree = ET.parse(esm_file)
+    root = tree.getroot()
+    
+    entities = []
+    for entity in root.findall('.//EntityType'):
+        entities.append({
+            'name': entity.get('name'),
+            'package': entity.find('Package').get('name') if entity.find('Package') else None,
+            'documentation': entity.get('documentation', ''),
+            'attributes': extract_attributes(entity),
+            'relationships': extract_relationships(entity)
+        })
+    
+    return entities
+
+def extract_attributes(entity_element):
+    """Extract attributes from entity"""
+    attributes = []
+    for attr in entity_element.findall('.//Attribute'):
+        attributes.append({
+            'name': attr.get('name'),
+            'type': attr.get('type'),
+            'required': attr.get('required', 'false') == 'true',
+            'documentation': attr.get('documentation', '')
+        })
+    return attributes
+
+def extract_relationships(entity_element):
+    """Extract relationships from entity"""
+    relationships = []
+    for assoc in entity_element.findall('.//AssociationEnd'):
+        relationships.append({
+            'name': assoc.get('name'),
+            'target': assoc.get('target'),
+            'cardinality': assoc.get('cardinality'),
+            'kind': assoc.get('kind')
+        })
+    return relationships
+
+def extract_database_schema(liquibase_file):
+    """Extract database schema from Liquibase changelog"""
+    tree = ET.parse(liquibase_file)
+    root = tree.getroot()
+    
+    tables = {}
+    for create_table in root.findall('.//{http://www.liquibase.org/xml/ns/dbchangelog}createTable'):
+        table_name = create_table.get('tableName')
+        tables[table_name] = {
+            'columns': [],
+            'foreign_keys': []
+        }
+        
+        # Extract columns
+        for column in create_table.findall('.//{http://www.liquibase.org/xml/ns/dbchangelog}column'):
+            tables[table_name]['columns'].append({
+                'name': column.get('name'),
+                'type': column.get('type')
+            })
+    
+    # Extract foreign keys
+    for fk in root.findall('.//{http://www.liquibase.org/xml/ns/dbchangelog}addForeignKeyConstraint'):
+        base_table = fk.get('baseTableName')
+        if base_table in tables:
+            tables[base_table]['foreign_keys'].append({
+                'column': fk.get('baseColumnNames'),
+                'referenced_table': fk.get('referencedTableName'),
+                'referenced_column': fk.get('referencedColumnNames')
+            })
+    
+    return tables
+
+def generate_entity_reference(entities, output_file):
+    """Generate entity-reference.md from extracted data"""
+    with open(output_file, 'w') as f:
+        f.write("# Complete Entity Reference\n\n")
+        f.write("## Entity Summary\n\n")
+        f.write("| Entity | Context | Description |\n")
+        f.write("|--------|---------|-------------|\n")
+        
+        for entity in entities:
+            context = entity['package'] or 'General'
+            description = entity['documentation'] or 'No description'
+            f.write(f"| {entity['name']} | {context} | {description} |\n")
+        
+        f.write("\n---\n\n")
+        
+        # Write detailed entity sections
+        for entity in entities:
+            f.write(f"## {entity['name']}\n\n")
+            f.write(f"**Package**: `{entity['package'] or 'root'}`  \n")
+            f.write(f"**Database Table**: `T_ENTITY_{entity['name'].upper()}`  \n")
+            f.write(f"**Purpose**: {entity['documentation'] or 'No description'}\n\n")
+            
+            # Attributes
+            if entity['attributes']:
+                f.write("### Attributes\n\n")
+                f.write("| Attribute | Type | Required | Description |\n")
+                f.write("|-----------|------|----------|-------------|\n")
+                for attr in entity['attributes']:
+                    required = "Yes" if attr['required'] else "No"
+                    f.write(f"| {attr['name']} | {attr['type']} | {required} | {attr['documentation']} |\n")
+                f.write("\n")
+            
+            # Relationships
+            if entity['relationships']:
+                f.write("### Relationships\n\n")
+                f.write("| Relationship | Type | Target | Cardinality |\n")
+                f.write("|--------------|------|--------|-------------|\n")
+                for rel in entity['relationships']:
+                    f.write(f"| {rel['name']} | {rel['kind']} | {rel['target']} | {rel['cardinality']} |\n")
+                f.write("\n")
+            
+            f.write("---\n\n")
+
+def generate_er_diagram(tables, output_file):
+    """Generate Mermaid ER diagram from database schema"""
+    OPEN_BRACE = chr(123) + chr(123)  # Double opening brace
+    with open(output_file, 'w') as f:
+        f.write("```mermaid\n")
+        f.write("erDiagram\n")
+
+        # Write relationships
+        for table_name, table_data in tables.items():
+            for fk in table_data['foreign_keys']:
+                ref_table = fk['referenced_table']
+                fk_column = fk['column']
+                f.write(f'    {table_name} }}o--|| {ref_table} : "{fk_column}"\n')
+        
+        f.write("\n")
+        
+        # Write table definitions
+        for table_name, table_data in tables.items():
+            f.write(f"    {table_name} {OPEN_BRACE}\n")
+            for column in table_data['columns'][:5]:  # Limit columns for readability
+                col_name = column['name']
+                col_type = column['type']
+                f.write(f'        {col_type} {col_name}\n')
+            f.write("    }\n")
+        
+        f.write("```\n")
+
+if __name__ == "__main__":
+    # Note: Update the ESM_FILE and LIQUIBASE_FILE paths to your specific model file names
+    ESM_FILE = Path("application/model/src/main/resources/{{ lowerCase model.name }}.model")
+    LIQUIBASE_FILE = Path("application/model/target/generated-resources/model/{{ lowerCase model.name }}-liquibase_postgresql.changelog.xml")
+    OUTPUT_DIR = Path("agent-docs/domain")
+    
+    print("Extracting entities from ESM model...")
+    entities = extract_entities(ESM_FILE)
+    
+    print("Extracting database schema from Liquibase...")
+    tables = extract_database_schema(LIQUIBASE_FILE)
+    
+    print("Generating entity-reference.md...")
+    generate_entity_reference(entities, OUTPUT_DIR / "entity-reference-generated.md")
+    
+    print("Generating ER diagram...")
+    generate_er_diagram(tables, OUTPUT_DIR / "er-diagram-generated.mmd")
+    
+    print("Domain documentation generated successfully!")
