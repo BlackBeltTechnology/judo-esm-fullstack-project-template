@@ -1,0 +1,115 @@
+# Deployment Documentation
+
+## Overview
+
+The {{ lowerCase model.name }} project uses a sophisticated build system orchestrated by `judo.sh` script and Maven. This documentation provides comprehensive guidance for building, deploying, and troubleshooting the application.
+
+**Note**: Throughout this documentation, `{{ lowerCase model.name }}` refers to the application name from `judo.properties` (app_name property). This value is used in artifact names, bundle names, and deployment configurations.
+
+## Quick Reference
+
+### Essential Commands
+
+```bash
+# Build from scratch
+./judo.sh build
+
+# Build and start
+./judo.sh build start
+
+# Stop services
+./judo.sh stop
+
+# Check status
+./judo.sh status
+
+# Fast iteration mode
+./judo.sh reckless
+
+# Clean everything
+./judo.sh clean
+
+# View help
+./judo.sh --help
+```
+
+### Common Workflows
+
+- **First-time setup**: `./judo.sh build start`
+- **Development iteration**: `./judo.sh reckless` (fast builds)
+- **Production build**: `./judo.sh build -DskipDocker=false`
+- **Stop all services**: `./judo.sh stop`
+
+## Deployment Guides
+
+This documentation is organized into context-specific guides:
+
+### [Build Process](./build-process.md)
+Comprehensive guide to the build system:
+- judo.sh command reference
+- Maven profiles and configuration
+- Build workflows (full, incremental, reckless)
+- Build system architecture
+- Performance optimization
+
+### [Local Development](./local-development.md)
+Development environment setup and workflow:
+- Hot deployment explained
+- Development server setup
+- Local deployment workflow
+- Troubleshooting local development
+- Development best practices
+
+### [Production Deployment](./production.md)
+Production deployment guide:
+- Production deployment process
+- Docker deployment
+- Environment configuration
+- Production best practices
+- Monitoring and debugging
+
+### [Application Configuration](../configuration/application-config.md)
+Configuration for different environments:
+- Environment variables
+- `judo-karaf.env` file
+- Security and database settings
+
+## Build System Architecture
+
+### Components
+
+```
+judo.sh (orchestration)
+    ↓
+Maven (build tool)
+    ├→ Model Transformation (application/model/)
+    ├→ Schema Generation (application/schema/)
+    ├→ SDK Generation (application/sdk/)
+    ├→ Backend Compilation (application/app/, interceptors/)
+    ├→ Frontend Generation (application/frontend-react/)
+    ├→ Karaf Assembly (application/karaf-offline/)
+    └→ Docker Image (application/docker/)
+```
+
+## File Locations Reference
+
+- Build script: `/judo.sh`
+- Root POM: `/pom.xml`
+- Application POM: `/application/pom.xml`
+- Karaf distribution: `/application/karaf-offline/target/assembly/`
+- Docker context: `/application/docker/target/docker/`
+- Runtime logs: `/application/.karaf/data/log/karaf.log`
+
+## Access Points
+
+When services are running locally:
+
+- **Application**: http://localhost:8080
+- **Keycloak Admin**: http://localhost:8080/auth/admin
+- **Karaf SSH**: `ssh -p 8101 karaf@localhost` (password: karaf)
+
+## Next Steps
+
+1. **New to the project?** Start with [Local Development](./local-development.md)
+2. **Building for production?** See [Production Deployment](./production.md)
+3. **Understanding the build?** Read [Build Process](./build-process.md)

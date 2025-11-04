@@ -1,0 +1,449 @@
+# Domain Documentation Template
+
+## Purpose
+
+This template provides a standardized structure for documenting JUDO-based domain models. It includes:
+1. **Documentation structure** - What sections to include
+2. **Extraction patterns** - How to extract information from JUDO models
+3. **Generation instructions** - How to auto-generate documentation
+
+## Target Audience
+
+- **New projects** - Use this template to bootstrap domain documentation
+- **Existing projects** - Update documentation when model changes
+- **Documentation automation** - Extract data from model files to generate docs
+
+---
+
+## Template Structure
+
+### 1. Domain Overview (`domain-overview.md`)
+
+```markdown
+# Domain Overview
+
+## Introduction
+
+[PROJECT_NAME] domain model represents [HIGH_LEVEL_PURPOSE].
+
+**Extraction**: Manual - describe business context and goals
+
+## Domain Architecture
+
+### Bounded Contexts
+
+```mermaid
+graph TB
+    subgraph [CONTEXT_1_NAME] [Context 1 Description]
+        [ENTITY_1_1]
+        [ENTITY_1_2]
+    end
+    
+    subgraph [CONTEXT_2_NAME] [Context 2 Description]
+        [ENTITY_2_1]
+        [ENTITY_2_2]
+    end
+```
+
+**Extraction Source**: ESM model file (`*.model`)
+- Path: `model/EntityType[@name]`
+- Group entities by package or logical context
+- **Pattern**: `<packages name="[CONTEXT_NAME]">` → Bounded Context
+
+### Context Descriptions
+
+For each context, describe:
+- **Purpose**: [Manual - business purpose]
+- **Core Entities**: [Extract from model - see section 2]
+- **Key Responsibilities**: [Manual - business rules]
+- **Relationships**: [Extract foreign keys from Liquibase changelog]
+
+---
+
+## 2. Entity Reference (`entity-reference.md`)
+
+```markdown
+# Complete Entity Reference
+
+## Entity Summary
+
+| Entity | Context | Description |
+|--------|---------|-------------|
+| [ENTITY_NAME] | [CONTEXT] | [DESCRIPTION] |
+
+**Extraction Source**: ESM model
+- Path: `model/EntityType[@name]`
+- Context: Package name
+- Description: `@documentation` attribute or manual
+
+## [ENTITY_NAME]
+
+**Package**: `[PACKAGE_PATH]`  
+**Database Table**: `[TABLE]`
+**Context**: [CONTEXT_NAME]  
+**Purpose**: [DESCRIPTION]
+
+**Extraction Sources**:
+- Package: `model/EntityType/Package[@name]`
+- Table: Generated - fully qualified name from Liquibase
+- Description: `EntityType[@documentation]` or manual
+
+### Attributes
+
+| Attribute | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| [ATTR_NAME] | [TYPE] | [YES/NO] | [VALUE] | [DESC] |
+
+**Extraction Source**: ESM model
+- Path: `model/EntityType[@name="[ENTITY]"]/Attribute`
+- Attribute Name: `Attribute[@name]`
+- Type: `Attribute[@type]` → Map to SQL type
+- Required: `Attribute[@required="true"]`
+- Default: `Attribute[@default]`
+- Description: `Attribute[@documentation]`
+
+**Type Mapping** (JUDO → Documentation):
+```
+String → String/VARCHAR
+Integer → Integer/INT
+Boolean → Boolean
+Decimal → Decimal
+Date → Date
+Timestamp → Timestamp
+Text → Text/CLOB
+```
+
+### Derived Attributes
+
+| Attribute | Type | Expression |
+|-----------|------|------------|
+| [DERIVED_ATTR] | [TYPE] | [EXPRESSION] |
+
+**Extraction Source**: ESM model
+- Path: `model/EntityType[@name="[ENTITY]"]/DerivedAttribute`
+- Expression: `DerivedAttribute[@expression]`
+
+### Relationships
+
+| Relationship | Type | Target | Cardinality | Description |
+|--------------|------|--------|-------------|-------------|
+| [REL_NAME] | [ASSOC/COMP] | [TARGET_ENTITY] | [CARD] | [DESC] |
+
+**Extraction Source**: ESM model
+- Path: `model/EntityType[@name="[ENTITY]"]/AssociationEnd`
+- Name: `AssociationEnd[@name]`
+- Target: `AssociationEnd[@target]`
+- Type: `AssociationEnd[@kind]` (association or composition)
+- Cardinality: `AssociationEnd[@cardinality]`
+  - `[0..1]` → N:1 (optional)
+  - `[1..1]` → N:1 (required)
+  - `[0..*]` → 1:N
+  - `[*]` → N:M
+
+### Business Rules
+
+- [RULE_1]
+- [RULE_2]
+
+**Extraction**: Manual - derived from model constraints and business logic
+
+---
+
+## 3. Database Schema Mapping
+
+### Entity-Relationship Diagram
+
+```mermaid
+erDiagram
+    [TABLE_1] ||--o{ [TABLE_2] : "[FK_COLUMN]"
+    [TABLE_1] }o--o{ [TABLE_3] : "[JUNCTION_TABLE]"
+    
+    [TABLE_1] {
+        UUID ID PK
+        TEXT TYPE
+        INTEGER VERSION
+        [TYPE] [COLUMN_NAME] [CONSTRAINT] "[DESCRIPTION]"
+        UUID C_[FK_NAME]_ID FK "References [TARGET_TABLE]"
+        UUID CREATE_USER_ID
+        VARCHAR CREATE_USERNAME
+        TIMESTAMP CREATE_TIMESTAMP
+        UUID UPDATE_USER_ID
+        VARCHAR UPDATE_USERNAME
+        TIMESTAMP UPDATE_TIMESTAMP
+    }
+```
+
+**Extraction Sources**:
+
+1. **Table Names**: Liquibase changelog XML
+   - Path: `changelog/changeSet/createTable[@tableName]`
+   - Pattern: `T_[NAME]`
+   - Source: `application/model/target/generated-resources/model/*-liquibase_*.changelog.xml`
+
+2. **Column Definitions**: Liquibase changelog XML
+   - Path: `changelog/changeSet/createTable/column`
+   - Name: `column[@name]`
+   - Type: `column[@type]`
+   - Constraints: `column[@constraints]`
+
+3. **Foreign Keys**: Liquibase changelog XML
+   - Path: `changelog/changeSet/addForeignKeyConstraint`
+   - Base Table: `addForeignKeyConstraint[@baseTableName]`
+   - Base Column: `addForeignKeyConstraint[@baseColumnNames]`
+   - Referenced Table: `addForeignKeyConstraint[@referencedTableName]`
+   - Referenced Column: `addForeignKeyConstraint[@referencedColumnNames]`
+
+4. **Junction Tables**: Liquibase changelog XML
+   - Pattern: Tables starting with `J_`
+   - Contains two foreign keys pointing to related tables
+
+### Table Naming Convention
+
+Table name from liquibase
+
+
+### Entity to Table Mapping
+
+| Entity | Table Name | Prefix |
+|--------|-----------|--------|
+| [ENTITY_1] | T_ENTITY_[ENTITY_1] | T_ENTITY_ |
+| [ENTITY_2] | T_ENTITY_[ENTITY_2] | T_ENTITY_ |
+
+**Extraction**: Combine entity names from ESM with table prefix pattern
+
+### Standard Table Columns
+
+All entity tables include these audit columns:
+
+| Column | Type | Description |
+|--------|------|-------------|
+| ID | UUID/BIGINT | Primary key |
+| TYPE | TEXT | Entity discriminator (for inheritance) |
+| VERSION | INTEGER | Optimistic locking version |
+| CREATE_USER_ID | UUID/BIGINT | User who created the record |
+| CREATE_USERNAME | VARCHAR | Username of creator |
+| CREATE_TIMESTAMP | TIMESTAMP | Creation timestamp |
+| UPDATE_USER_ID | UUID/BIGINT | User who last updated |
+| UPDATE_USERNAME | VARCHAR | Username of updater |
+| UPDATE_TIMESTAMP | TIMESTAMP | Last update timestamp |
+
+**Extraction**: Standard pattern - always present in all entity tables
+
+---
+
+## 4. Enumerations
+
+```markdown
+## Enumerations
+
+### [ENUM_NAME]
+
+| Value | Description | Usage |
+|-------|-------------|-------|
+| [VALUE_1] | [DESC] | [USAGE] |
+| [VALUE_2] | [DESC] | [USAGE] |
+
+**Database Storage**: VARCHAR/TEXT field in database
+```
+
+**Extraction Source**: ESM model
+- Path: `model/EnumType[@name]`
+- Values: `EnumType/EnumLiteral[@name]`
+- Descriptions: `EnumLiteral[@documentation]`
+
+---
+
+## Extraction Automation Guide
+
+### Step 1: Extract Entity Metadata
+
+**Input**: `application/model/src/main/resources/*.model` (ESM file)
+
+**Extract**:
+```bash
+# Using XPath or model parsing tool
+xpath application/model/src/main/resources/[model].model \
+  "//EntityType/@name"
+
+# Output: List of entity names
+```
+
+**For each entity, extract**:
+- Package: `//EntityType[@name='[entity]']/Package/@name`
+- Attributes: `//EntityType[@name='[entity]']/Attribute`
+- Relationships: `//EntityType[@name='[entity]']/AssociationEnd`
+- Documentation: `//EntityType[@name='[entity]']/@documentation`
+
+### Step 2: Extract Database Schema
+
+**Input**: `application/model/target/generated-resources/model/*-liquibase_postgresql.changelog.xml`
+
+**Extract Tables**:
+```bash
+# Using xmllint or xmlstarlet
+xmlint --xpath "//createTable/@tableName"
+  application/model/target/generated-resources/model/*-liquibase_postgresql.changelog.xml
+```
+
+**Extract Foreign Keys**:
+```bash
+xmlint --xpath "//addForeignKeyConstraint/@*"
+  application/model/target/generated-resources/model/*-liquibase_postgresql.changelog.xml
+```
+
+### Step 3: Generate Mermaid Diagrams
+
+**Algorithm**:
+1. Parse all foreign keys from Liquibase
+2. For each foreign key, create relationship line:
+   ```
+   [BASE_TABLE] }o--|| [REF_TABLE] : "[BASE_COLUMN]"
+   ```
+3. For junction tables (prefix `J_`), create many-to-many:
+   ```
+   [TABLE_1] }o--o{ [TABLE_2] : "[JUNCTION_TABLE]"
+   ```
+
+### Step 4: Map Entity to Table
+
+**Algorithm**:
+1. Get entity name from ESM: `EntityType[@name]`
+2. Table name = fully qualified name from Liquibase
+
+---
+
+## File Structure
+
+Recommended domain documentation structure:
+
+```
+agent-docs/domain/
+├── README.md                          # Navigation hub
+├── domain-documentation-template.md   # This file
+├── domain-overview.md                 # High-level architecture
+├── entity-reference.md                # Complete entity catalog
+├── [context-1]/                       # Optional: per-context docs
+│   ├── entities.md
+│   └── business-rules.md
+└── diagrams/                          # Optional: separate diagrams
+    ├── er-diagram.mmd
+    └── context-map.mmd
+```
+
+---
+
+## Automation Script Template
+
+### Bash Script Example
+
+A template Bash script for automating documentation generation is available at `[generate-domain-docs.sh](./generate-domain-docs.sh)`. This script provides a basic structure for calling extraction and generation tools.
+
+### Python Script Example
+
+A more comprehensive Python script for automating documentation generation is available at `[generate-domain-docs.py](./generate-domain-docs.py)`. This script provides functions for parsing the ESM and Liquibase files and generating Markdown documentation.
+
+---
+
+## Maintenance Workflow
+
+### When to Update Documentation
+
+1. **Model changes** - After modifying ESM model and rebuilding
+2. **New entities** - When adding new entity types
+3. **Relationship changes** - When modifying associations
+4. **Schema migrations** - After running database migrations
+
+### Update Process
+
+```bash
+# 1. Build model to generate Liquibase changelog
+cd application/model
+mvn clean install
+
+# 2. Run extraction script
+cd ../..
+./scripts/generate-domain-docs.sh
+
+# 3. Review generated documentation
+git diff agent-docs/domain/
+
+# 4. Merge with manual content
+# - Keep manual business rule descriptions
+# - Keep manual context descriptions
+# - Update auto-generated entity tables
+# - Update auto-generated ER diagrams
+
+# 5. Commit updated documentation
+git add agent-docs/domain/
+git commit -m "docs: Update domain documentation from model changes"
+```
+
+---
+
+## Validation Checklist
+
+After generating/updating domain documentation:
+
+- [ ] All entities from ESM model are documented
+- [ ] All database tables from Liquibase are included in ER diagram
+- [ ] All foreign keys are represented in diagrams
+- [ ] Table names match actual database
+- [ ] Entity descriptions are meaningful (not just "No description")
+- [ ] Business rules are documented (manual content preserved)
+- [ ] Navigation links between documents work
+- [ ] Mermaid diagrams render correctly
+
+---
+
+## Example Usage
+
+### Generating Documentation for New Project
+
+```bash
+# 1. Copy this template to your project
+cp domain-documentation-template.md agent-docs/domain/
+
+# 2. Create extraction script from Python example
+cp generate_domain_docs.py scripts/
+
+# 3. Customize extraction script for your model name
+vim scripts/generate_domain_docs.py
+# Update ESM_FILE and LIQUIBASE_FILE paths
+
+# 4. Run generation
+python scripts/generate_domain_docs.py
+
+# 5. Review and customize generated content
+# - Add business context to domain-overview.md
+# - Add business rules to entity-reference.md
+# - Organize entities into bounded contexts
+```
+
+### Updating Existing Documentation
+
+```bash
+# 1. Build model after changes
+./judo.sh build-model
+
+# 2. Run extraction script
+python scripts/generate_domain_docs.py
+
+# 3. Use diff tool to merge changes
+# Keep: Business descriptions, context explanations, rules
+# Update: Entity lists, attributes, relationships, ER diagrams
+
+# 4. Validate with checklist
+# Check all entities, tables, and relationships are current
+```
+
+---
+
+## Related Documentation
+
+- **Model Development Guide**: `../model/README.md`
+- **Database Schema Evolution**: `../database/schema-evolution.md`
+- **Backend Development**: `../backend/README.md`
+
+
+
+```
