@@ -41,7 +41,7 @@ This file controls how the project structure is generated from templates.
 sqlDialects=postgresql,hsqldb
 validateModels=true
 useCache=false
-useSimpleNames=true              # Use simple table names in RDBMS
+rdbmsCreateSimpleName=true              # Use simple table names in RDBMS
 
 # Frontend
 frontendType=react
@@ -76,37 +76,37 @@ generateKarafModule=true
 
 3. **Check for conditional blocks** in the template:
    ```handlebars
-   {{#if useSimpleNames}}
-   <useSimpleNames>{{useSimpleNames}}</useSimpleNames>
+   {{#if rdbmsCreateSimpleName}}
+   <rdbmsCreateSimpleName>{{rdbmsCreateSimpleName}}</rdbmsCreateSimpleName>
    {{/if}}
    ```
 
 4. **Add parameter** to `generator-parameter.properties` instead of manually editing
    ```properties
-   useSimpleNames=true
+   rdbmsCreateSimpleName=true
    ```
 
 5. **Regenerate** if needed, or apply manually for existing projects
 
-**Example: Adding useSimpleNames**
+**Example: Adding rdbmsCreateSimpleName**
 
 Instead of manually editing `application/model/pom.xml`:
 ```xml
 <!-- ❌ DON'T: Manual edit -->
-<useSimpleNames>true</useSimpleNames>
+<rdbmsCreateSimpleName>true</rdbmsCreateSimpleName>
 ```
 
 Add to `generator-parameter.properties`:
 ```properties
 # ✅ DO: Configure via parameter
-useSimpleNames=true
+rdbmsCreateSimpleName=true
 ```
 
 ### Common Generator Parameters
 
 | Parameter | Purpose | Values | Default |
 |-----------|---------|--------|---------|
-| `useSimpleNames` | Simple RDBMS table names | `true`/`false` | `false` |
+| `rdbmsCreateSimpleName` | Simple RDBMS table names | `true`/`false` | `false` |
 | `validateModels` | Enable model validation | `true`/`false` | `true` |
 | `useCache` | Cache model transformations | `true`/`false` | `false` |
 | `sqlDialects` | Target database dialects | `postgresql,hsqldb` | - |
