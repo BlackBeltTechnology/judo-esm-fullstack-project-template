@@ -1,0 +1,302 @@
+#!/usr/bin/env python3
+"""
+Example usage demonstrations for the ModelInterrogator class.
+
+This file shows practical examples of how to use the model_interrogator
+to query JUDO model files programmatically.
+
+Usage:
+    # From project root, with real model files:
+    python tests/example_usage.py application/model/target/generated-resources/model
+
+    # Or with test models:
+    python -m unittest tests.test_model_interrogator
+    # Then use the test directory path
+"""
+
+import sys
+import json
+from pathlib import Path
+
+# Add parent directory to path
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from model_interrogator import ModelInterrogator
+
+
+def example_1_basic_query(interrogator):
+    """Example 1: Basic query - Find all EntityTypes."""
+    print("\n" + "=" * 60)
+    print("Example 1: Find all EntityType elements")
+    print("=" * 60)
+
+    results = interrogator.query(
+        model_name="esm",
+        type_name="structure:EntityType",
+        where_clauses={},
+        select_fields=["name"],
+    )
+
+    print(f"Found {len(results)} entities:")
+    for entity in results:
+        print(f"  - {entity['name']}")
+
+    return results
+
+
+def example_2_filtered_query(interrogator):
+    """Example 2: Filtered query - Find specific entity by name."""
+    print("\n" + "=" * 60)
+    print("Example 2: Find User entity with attributes")
+    print("=" * 60)
+
+    results = interrogator.query(
+        model_name="esm",
+        type_name="structure:EntityType",
+        where_clauses={"name": "User"},
+        select_fields=["name", "createable", "updateable"],
+    )
+
+    if results:
+        entity = results[0]
+        print(f"Entity: {entity['name']}")
+        print(f"  Createable: {entity.get('createable', 'N/A')}")
+        print(f"  Updateable: {entity.get('updateable', 'N/A')}")
+    else:
+        print("User entity not found")
+
+    return results
+
+
+def example_3_nested_data(interrogator):
+    """Example 3: Query with nested data access using dot notation."""
+    print("\n" + "=" * 60)
+    print("Example 3: Find attributes with their data types")
+    print("=" * 60)
+
+    results = interrogator.query(
+        model_name="esm",
+        type_name="structure:DataMember",
+        where_clauses={},
+        select_fields=["name", "required", "dataType.name"],
+    )
+
+    print(f"Found {len(results)} attributes:")
+    for attr in results[:5]:  # Show first 5
+        print(f"  - {attr['name']}")
+        print(f"    Required: {attr.get('required', 'N/A')}")
+        print(f"    Type: {attr.get('dataType', {}).get('name', 'N/A')}")
+
+    if len(results) > 5:
+        print(f"  ... and {len(results) - 5} more")
+
+    return results
+
+
+def example_4_multiple_filters(interrogator):
+    """Example 4: Query with multiple WHERE conditions."""
+    print("\n" + "=" * 60)
+    print("Example 4: Find entities that are createable but not updateable")
+    print("=" * 60)
+
+    results = interrogator.query(
+        model_name="esm",
+        type_name="structure:EntityType",
+        where_clauses={"createable": "true", "updateable": "false"},
+        select_fields=["name", "createable", "updateable", "deleteable"],
+    )
+
+    print(f"Found {len(results)} matching entities:")
+    for entity in results:
+        print(f"  - {entity['name']}")
+        print(f"    Createable: {entity.get('createable')}")
+        print(f"    Updateable: {entity.get('updateable')}")
+        print(f"    Deleteable: {entity.get('deleteable', 'N/A')}")
+
+    return results
+
+
+def example_5_rdbms_query(interrogator):
+    """Example 5: Query RDBMS model for database tables."""
+    print("\n" + "=" * 60)
+    print("Example 5: Query database table definitions")
+    print("=" * 60)
+
+    if "rdbms" not in interrogator.models:
+        print("RDBMS model not available")
+        return []
+
+    results = interrogator.query(
+        model_name="rdbms",
+        type_name="rdbms:RdbmsTable",
+        where_clauses={},
+        select_fields=["sqlName"],
+    )
+
+    print(f"Found {len(results)} database tables:")
+    for table in results:
+        print(f"  - {table.get('sqlName', 'N/A')}")
+
+    return results
+
+
+def example_6_relations(interrogator):
+    """Example 6: Query entity relations."""
+    print("\n" + "=" * 60)
+    print("Example 6: Find entity relationships")
+    print("=" * 60)
+
+    results = interrogator.query(
+        model_name="esm",
+        type_name="structure:TwoWayRelationMember",
+        where_clauses={},
+        select_fields=["name", "lower", "upper"],
+    )
+
+    print(f"Found {len(results)} relationships:")
+    for rel in results[:5]:  # Show first 5
+        cardinality = f"{rel.get('lower', '?')}..{rel.get('upper', '?')}"
+        print(f"  - {rel['name']} [{cardinality}]")
+
+    if len(results) > 5:
+        print(f"  ... and {len(results) - 5} more")
+
+    return results
+
+
+def example_7_json_export(interrogator):
+    """Example 7: Export query results as JSON."""
+    print("\n" + "=" * 60)
+    print("Example 7: Export entity list as JSON")
+    print("=" * 60)
+
+    results = interrogator.query(
+        model_name="esm",
+        type_name="structure:EntityType",
+        where_clauses={},
+        select_fields=["name", "createable", "updateable", "deleteable"],
+    )
+
+    json_output = json.dumps(results, indent=2)
+    print("JSON export (first 500 chars):")
+    print(json_output[:500])
+    if len(json_output) > 500:
+        print("...")
+
+    return results
+
+
+def example_8_element_lookup(interrogator):
+    """Example 8: Direct element lookup by ID."""
+    print("\n" + "=" * 60)
+    print("Example 8: Look up element by XMI ID")
+    print("=" * 60)
+
+    # Get some IDs from the model
+    all_ids = list(interrogator.id_map.keys())[:5]
+
+    print(f"Total elements with IDs: {len(interrogator.id_map)}")
+    print(f"\nSample IDs:")
+    for xmi_id in all_ids:
+        element = interrogator.get_element_by_id(xmi_id)
+        name = element.get("name", "unnamed")
+        elem_type = element.tag.split("}")[-1] if "}" in element.tag else element.tag
+        print(f"  {xmi_id} -> {elem_type}: {name}")
+
+
+def example_9_error_handling(interrogator):
+    """Example 9: Error handling and edge cases."""
+    print("\n" + "=" * 60)
+    print("Example 9: Error handling examples")
+    print("=" * 60)
+
+    # Invalid model name
+    result = interrogator.query(
+        model_name="nonexistent",
+        type_name="structure:EntityType",
+        where_clauses={},
+        select_fields=["name"],
+    )
+    print("Query with invalid model:")
+    print(f"  Result: {result}")
+
+    # Query with no matches
+    result = interrogator.query(
+        model_name="esm",
+        type_name="structure:EntityType",
+        where_clauses={"name": "NonExistentEntity"},
+        select_fields=["name"],
+    )
+    print("\nQuery with no matches:")
+    print(f"  Result: {result}")
+    print(f"  Empty list: {len(result) == 0}")
+
+    # Invalid ID lookup
+    element = interrogator.get_element_by_id("_invalid_id_123")
+    print("\nLookup with invalid ID:")
+    print(f"  Result: {element}")
+
+
+def print_summary(interrogator):
+    """Print summary of loaded models."""
+    print("\n" + "=" * 60)
+    print("Model Summary")
+    print("=" * 60)
+    print(f"Model directory: {interrogator.model_dir}")
+    print(f"Loaded models: {len(interrogator.models)}")
+    for model_name in sorted(interrogator.models.keys()):
+        print(f"  - {model_name}")
+    print(f"Total elements with IDs: {len(interrogator.id_map)}")
+
+
+def main():
+    """Run all examples."""
+    if len(sys.argv) < 2:
+        print("Usage: python example_usage.py <model_directory>")
+        print("\nExample:")
+        print(
+            "  python example_usage.py application/model/target/generated-resources/model"
+        )
+        print("\nFor testing with mock data, run the test suite instead:")
+        print("  python -m unittest tests/test_model_interrogator.py")
+        sys.exit(1)
+
+    model_dir = sys.argv[1]
+
+    try:
+        print("Loading models from:", model_dir)
+        interrogator = ModelInterrogator(model_dir)
+
+        print_summary(interrogator)
+
+        # Run examples
+        example_1_basic_query(interrogator)
+        example_2_filtered_query(interrogator)
+        example_3_nested_data(interrogator)
+        example_4_multiple_filters(interrogator)
+        example_5_rdbms_query(interrogator)
+        example_6_relations(interrogator)
+        example_7_json_export(interrogator)
+        example_8_element_lookup(interrogator)
+        example_9_error_handling(interrogator)
+
+        print("\n" + "=" * 60)
+        print("All examples completed successfully!")
+        print("=" * 60)
+
+    except FileNotFoundError as e:
+        print(f"Error: {e}")
+        print("\nMake sure the model directory exists and contains .model files.")
+        print("You may need to build the project first:")
+        print("  ./judo.sh build-model")
+        sys.exit(1)
+    except Exception as e:
+        print(f"Unexpected error: {e}")
+        import traceback
+
+        traceback.print_exc()
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
