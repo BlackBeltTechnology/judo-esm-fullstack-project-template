@@ -8,6 +8,15 @@
 <ignoreOpenapi>{{# if ignoreOpenAPI }}{{ ignoreOpenAPI }}{{ else }}true{{/ if}}</ignoreOpenapi>
 <validateModels>{{# if validateModels }}{{ validateModels }}{{ else }}false{{/ if}}</validateModels>
 <useCache>{{# if useCache }}{{ useCache }}{{ else }}true{{/ if}}</useCache>
+<rdbmsCreateSimpleName>{{# if rdbmsCreateSimpleName }}{{ rdbmsCreateSimpleName }}{{ else }}false{{/ if}}</rdbmsCreateSimpleName>
+<rdbmsNameSize>{{# if rdbmsNameSize }}{{ rdbmsNameSize }}{{ else }}-1{{/ if}}</rdbmsNameSize>
+<rdbmsShortNameSize>{{# if rdbmsShortNameSize }}{{ rdbmsShortNameSize }}{{ else }}-1{{/ if}}</rdbmsShortNameSize>
+<rdbmsTablePrefix>{{# if rdbmsTablePrefix }}{{ rdbmsTablePrefix }}{{ else }}T_{{/ if}}</rdbmsTablePrefix>
+<rdbmsColumnPrefix>{{# if rdbmsColumnPrefix }}{{ rdbmsColumnPrefix }}{{ else }}C_{{/ if}}</rdbmsColumnPrefix>
+<rdbmsForeignKeyPrefix>{{# if rdbmsForeignKeyPrefix }}{{ rdbmsForeignKeyPrefix }}{{ else }}FK_{{/ if}}</rdbmsForeignKeyPrefix>
+<rdbmsInverseForeignKeyPrefix>{{# if rdbmsInverseForeignKeyPrefix }}{{ rdbmsInverseForeignKeyPrefix }}{{ else }}FK_INV_{{/ if}}</rdbmsInverseForeignKeyPrefix>
+<rdbmsJunctionTablePrefix>{{# if rdbmsJunctionTablePrefix }}{{ rdbmsJunctionTablePrefix }}{{ else }}J_{{/ if}}</rdbmsJunctionTablePrefix>
 <validateChecksum>true</validateChecksum>
 <karafOfflineZip>true</karafOfflineZip>
 <!-- End of 'pom.xml.model-properties-definition.fragment.hbs' -->
+`

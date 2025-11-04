@@ -79,13 +79,13 @@ For each context, describe:
 ## [ENTITY_NAME]
 
 **Package**: `[PACKAGE_PATH]`  
-**Database Table**: `T_ENTITY_[ENTITY_NAME_UPPERCASE]`  
+**Database Table**: `[TABLE]`
 **Context**: [CONTEXT_NAME]  
 **Purpose**: [DESCRIPTION]
 
 **Extraction Sources**:
 - Package: `model/EntityType/Package[@name]`
-- Table: Generated - `T_ENTITY_` + entity name (if useSimpleNames=true)
+- Table: Generated - fully qualified name from Liquibase
 - Description: `EntityType[@documentation]` or manual
 
 ### Attributes
@@ -177,7 +177,7 @@ erDiagram
 
 1. **Table Names**: Liquibase changelog XML
    - Path: `changelog/changeSet/createTable[@tableName]`
-   - Pattern: `T_ENTITY_[NAME]` (if useSimpleNames=true)
+   - Pattern: `T_[NAME]`
    - Source: `application/model/target/generated-resources/model/*-liquibase_*.changelog.xml`
 
 2. **Column Definitions**: Liquibase changelog XML
@@ -199,17 +199,8 @@ erDiagram
 
 ### Table Naming Convention
 
-**Configuration**: `generator-parameter.properties`
-```properties
-useSimpleNames=[true/false]
-```
+Table name from liquibase
 
-**When useSimpleNames=true**:
-- Entity tables: `T_ENTITY_[ENTITY_NAME]`
-- Junction tables: `J_[ABBREVIATED_RELATIONSHIP]`
-
-**When useSimpleNames=false**:
-- Fully qualified names based on model FQN
 
 ### Entity to Table Mapping
 
@@ -317,11 +308,7 @@ xmlint --xpath "//addForeignKeyConstraint/@*"
 
 **Algorithm**:
 1. Get entity name from ESM: `EntityType[@name]`
-2. Check `generator-parameter.properties` for `useSimpleNames`
-3. If `useSimpleNames=true`:
-   - Table name = `T_ENTITY_` + UPPERCASE(entityName)
-4. If `useSimpleNames=false`:
-   - Table name = fully qualified name from Liquibase
+2. Table name = fully qualified name from Liquibase
 
 ---
 
@@ -400,7 +387,7 @@ After generating/updating domain documentation:
 - [ ] All entities from ESM model are documented
 - [ ] All database tables from Liquibase are included in ER diagram
 - [ ] All foreign keys are represented in diagrams
-- [ ] Table names match actual database (check useSimpleNames setting)
+- [ ] Table names match actual database
 - [ ] Entity descriptions are meaningful (not just "No description")
 - [ ] Business rules are documented (manual content preserved)
 - [ ] Navigation links between documents work
