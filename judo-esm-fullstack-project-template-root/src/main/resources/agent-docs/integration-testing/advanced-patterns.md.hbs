@@ -11,6 +11,7 @@
 ## Quick Navigation
 
 - [Back to Main Hub](./README.md)
+- [Query Filters](#pattern-query-filters)
 - [Mocking VariableResolver](#pattern-mocking-variableresolver-for-authentication)
 - [Handling Optional Fields](#pattern-handling-optional-fields-that-return-null)
 - [Validating Entity References](#pattern-validating-related-entity-references)
@@ -21,9 +22,223 @@
 
 This guide covers solutions to common challenges encountered when writing JUDO integration tests:
 
-1. **Authentication context** - Testing operations that require authenticated users
-2. **Optional field handling** - Dealing with null Optional values
-3. **Entity reference validation** - Testing foreign key constraints
+1. **Query filters** - Using StringFilter, NumberFilter, BooleanFilter, and LocalDateFilter
+2. **Authentication context** - Testing operations that require authenticated users
+3. **Optional field handling** - Dealing with null Optional values
+4. **Entity reference validation** - Testing foreign key constraints
+
+---
+
+## Pattern: Query Filters
+
+**Problem**: Querying entities with specific criteria requires understanding the JUDO SDK filter types and their correct usage patterns.
+
+### Filter Types and Import
+
+All filter types are in the `hu.blackbelt.judo.sdk.query` package:
+
+```java
+import hu.blackbelt.judo.sdk.query.StringFilter;
+import hu.blackbelt.judo.sdk.query.NumberFilter;
+import hu.blackbelt.judo.sdk.query.BooleanFilter;
+import hu.blackbelt.judo.sdk.query.LocalDateFilter;
+```
+
+### StringFilter
+
+For filtering text/string fields:
+
+```java
+// Exact match
+dao.query().filterByName(StringFilter.equalTo("Budapest")).selectList();
+
+// Pattern matching with wildcards
+dao.query().filterByName(StringFilter.like("Buda%")).selectList();      // Starts with
+dao.query().filterByName(StringFilter.like("%pest")).selectList();      // Ends with
+dao.query().filterByName(StringFilter.like("%uda%")).selectList();      // Contains
+
+// Case-insensitive matching (use database-level LOWER if needed)
+dao.query().filterByEmail(StringFilter.like("%@EXAMPLE.COM")).selectList();
+```
+
+### NumberFilter
+
+For filtering numeric fields (Long, Integer, BigDecimal):
+
+```java
+// Exact match
+dao.query().filterByCode(NumberFilter.equalTo(100L)).selectList();
+
+// Comparison operators
+dao.query().filterByCode(NumberFilter.greaterThan(50L)).selectList();
+dao.query().filterByCode(NumberFilter.lessThan(200L)).selectList();
+dao.query().filterByCode(NumberFilter.greaterThanOrEqualTo(100L)).selectList();
+dao.query().filterByCode(NumberFilter.lessThanOrEqualTo(150L)).selectList();
+```
+
+### BooleanFilter
+
+**IMPORTANT**: BooleanFilter does NOT have an `equalTo(boolean)` method. Use `isTrue()` or `isFalse()` instead.
+
+```java
+// ❌ WRONG - This will NOT compile
+dao.query().filterByIsAdmin(BooleanFilter.equalTo(true)).selectList();
+
+// ✅ CORRECT - Use isTrue() or isFalse()
+dao.query().filterByIsAdmin(BooleanFilter.isTrue()).selectList();
+dao.query().filterByIsAdmin(BooleanFilter.isFalse()).selectList();
+
+// Combining boolean filters
+List<User> adminCoordinators = userDao.query()
+    .filterByIsAdmin(BooleanFilter.isTrue())
+    .filterByIsCoordinator(BooleanFilter.isTrue())
+    .selectList();
+```
+
+### LocalDateFilter
+
+For filtering date fields:
+
+```java
+import java.time.LocalDate;
+
+// Exact date
+dao.query().filterByStartDate(LocalDateFilter.equalTo(LocalDate.of(2024, 1, 1))).selectList();
+
+// Date ranges
+dao.query().filterByStartDate(LocalDateFilter.greaterThanOrEqualTo(startDate)).selectList();
+dao.query().filterByEndDate(LocalDateFilter.lessThanOrEqualTo(endDate)).selectList();
+
+// Combined date range
+dao.query()
+    .filterByStartDate(LocalDateFilter.greaterThanOrEqualTo(rangeStart))
+    .filterByEndDate(LocalDateFilter.lessThanOrEqualTo(rangeEnd))
+    .selectList();
+```
+
+### Combining Multiple Filters
+
+Filters are combined with AND logic:
+
+```java
+// Find active admin users with email containing "@company.com"
+List<User> results = userDao.query()
+    .filterByIsAdmin(BooleanFilter.isTrue())
+    .filterByIsActive(BooleanFilter.isTrue())
+    .filterByEmail(StringFilter.like("%@company.com"))
+    .selectList();
+
+// Find settlements in a code range with name starting with "S"
+List<Settlement> results = settlementDao.query()
+    .filterByCode(NumberFilter.greaterThan(100L))
+    .filterByCode(NumberFilter.lessThan(200L))
+    .filterByName(StringFilter.like("S%"))
+    .selectList();
+```
+
+### Query Results
+
+```java
+// Get all matching entities as a list
+List<Entity> list = dao.query().filterBy...().selectList();
+
+// Get single result (throws if multiple)
+Optional<Entity> one = dao.query().filterBy...().selectOne();
+
+// Count all entities
+long count = dao.countAll();
+```
+
+### Relationship Query Patterns
+
+**Single-valued relationships** return the entity directly:
+
+```java
+// ✅ CORRECT - Returns entity directly, not a query object
+Parent parent = childDao.queryParent(child);
+County county = settlementDao.queryCounty(settlement);
+```
+
+**Multi-valued relationships** return a query customizer:
+
+```java
+// Multi-valued navigation with filtering
+List<Settlement> settlements = countyDao.querySettlements(county)
+    .filterByName(StringFilter.like("Buda%"))
+    .selectList();
+
+// Multi-valued without filtering
+List<Child> allChildren = parentDao.queryChildren(parent).selectList();
+```
+
+**IMPORTANT**: Relation query customizers do NOT support ordering methods like `orderByCode()`. If ordering is needed, sort the results in Java after fetching.
+
+### OR Logic with Custom Filter Expressions
+
+Multiple `filterBy` calls are **always combined with AND logic**. For OR logic, use the `filterBy(String)` method with a custom filter expression:
+
+```java
+// AND logic (default) - all conditions must match
+List<User> users = userDao.query()
+    .filterByIsAdmin(BooleanFilter.isTrue())
+    .filterByIsActive(BooleanFilter.isTrue())  // AND with above
+    .selectList();
+
+// OR logic - use custom filter expression string
+// IMPORTANT: Use == for equality (NOT =)
+List<User> users = userDao.query()
+    .filterBy("this.isAdmin == true or this.isCoordinator == true")
+    .selectList();
+
+// Combining OR with AND in single expression
+List<User> users = userDao.query()
+    .filterBy("(this.isAdmin == true or this.isCoordinator == true) and this.isActive == true")
+    .selectList();
+
+// String equality with OR
+List<User> users = userDao.query()
+    .filterBy("this.userName == 'john.doe' or this.userName == 'jane.doe'")
+    .selectList();
+
+// LIKE pattern matching - uses method call syntax with ! operator
+List<User> users = userDao.query()
+    .filterBy("(this.email)!like('%@admin.com') or (this.email)!like('%@company.com')")
+    .selectList();
+
+// Complex nested logic
+List<User> users = userDao.query()
+    .filterBy("(this.isAdmin == true and this.isActive == true) or (this.isCoordinator == true and this.isCanvasser == true)")
+    .selectList();
+```
+
+**JQL (JUDO Query Language) Expression Syntax:**
+- Field reference: `this.fieldName`
+- Equality: `==` (NOT `=`)
+- Not equal: `!=`
+- Comparisons: `< > <= >=`
+- Pattern: `(this.field)!like('%pattern%')` (method call syntax)
+- Boolean: `== true`, `== false`
+- Logic: `and`, `or`
+- Grouping: `(expr1 or expr2)`
+- String literals: single quotes `'value'`
+
+**IMPORTANT - What Does NOT Work:**
+- Navigation: `this.relation.field` is NOT supported in filterBy
+- Single equals: `this.field = value` - use `==` instead
+- SQL-style LIKE: `this.field like 'pattern'` - use `(this.field)!like('pattern')` instead
+
+### Common Mistakes
+
+| Mistake | Correct Usage |
+|---------|---------------|
+| `BooleanFilter.equalTo(true)` | `BooleanFilter.isTrue()` |
+| `BooleanFilter.equalTo(false)` | `BooleanFilter.isFalse()` |
+| `parentDao.queryParent(child).selectOne()` | `childDao.queryParent(child)` (returns entity directly) |
+| `queryChildren(parent).orderByCode()` | Sort in Java: `results.sort(Comparator.comparing(Entity::getCode))` |
+| Multiple `filterBy` for OR logic | Use `filterBy("expr1 or expr2")` custom expression |
+| `filterBy("this.field = value")` | Use `==`: `filterBy("this.field == value")` |
+| `filterBy("this.field like '%x%'")` | Use method syntax: `filterBy("(this.field)!like('%x%')")` |
+| `filterBy("this.relation.field == ...")` | Navigation NOT supported - use typed filters or fetch relations |
 
 ---
 
@@ -579,6 +794,7 @@ public void customCall(CreateAddressInput input) {
 
 | Challenge | Pattern | When to Use |
 |-----------|---------|-------------|
+| **Querying by criteria** | Query filters (StringFilter, NumberFilter, BooleanFilter, LocalDateFilter) | Filtering entities by field values |
 | **Authentication needed** | VariableResolver mocking | Testing operations that access ACTOR context |
 | **Optional fields** | Null-check before Optional methods | All service input optional fields |
 | **Entity references** | Validate with getById() | Testing foreign key relationships |
@@ -586,10 +802,13 @@ public void customCall(CreateAddressInput input) {
 
 ### Key Takeaways
 
-1. **VariableResolver must be mocked via reflection** - OSGi @Reference doesn't work in tests
-2. **Optional fields can be null** - Always null-check before calling Optional methods
-3. **Entity references need validation** - Check existence before using in DAOs
-4. **Test all edge cases** - Missing fields, deleted references, invalid combinations
+1. **BooleanFilter uses isTrue()/isFalse()** - NOT `equalTo(boolean)` which doesn't exist
+2. **Single-valued relationships return entities directly** - Don't call `.selectOne()` on them
+3. **Relation query customizers don't support ordering** - Sort in Java after fetching
+4. **VariableResolver must be mocked via reflection** - OSGi @Reference doesn't work in tests
+5. **Optional fields can be null** - Always null-check before calling Optional methods
+6. **Entity references need validation** - Check existence before using in DAOs
+7. **Test all edge cases** - Missing fields, deleted references, invalid combinations
 
 ---
 
@@ -604,4 +823,4 @@ public void customCall(CreateAddressInput input) {
 
 ---
 
-**Last Updated**: 2025-11-02
+**Last Updated**: 2025-12-02

@@ -213,21 +213,21 @@ judo-esm-fullstack-project-template-root/src/main/resources/
 
 ### Project Name Substitution (CRITICAL)
 
-When syncing from project to template, **project-specific names must be replaced with Handlebars expressions**. The template uses `{{ lowerCase model.name }}` which gets substituted with the actual project name during generation.
+When syncing from project to template, **project-specific names must be replaced with Handlebars expressions**. The template uses `\{{ lowerCase model.name \}}` which gets substituted with the actual project name during generation.
 
 **Before committing to template, run sed replacement:**
 
 ```bash
 # Replace project name with Handlebars expression
-# Example: {{ lowerCase model.name }} -> {{ lowerCase model.name }}
+# Example: kopogtato -> \{{ lowerCase model.name \}}
 
-PROJECT_NAME="{{ lowerCase model.name }}"  # Current project's model name
+PROJECT_NAME="kopogtato"  # Current project's model name
 TEMPLATE_DIR="$TEMP_DIR/judo-esm-fullstack-project-template-root/src/main/resources"
 
 # Replace in all .hbs files
 find "$TEMPLATE_DIR" -name "*.hbs" -type f -exec sed -i '' \
-  -e "s/${PROJECT_NAME}/{{ lowerCase model.name }}/g" \
-  -e "s/${PROJECT_NAME^}/{{ model.name }}/g" \
+  -e "s/${PROJECT_NAME}/\{{ lowerCase model.name \}}/g" \
+  -e "s/${PROJECT_NAME^}/\{{ model.name \}}/g" \
   {} \;
 ```
 
@@ -235,23 +235,23 @@ find "$TEMPLATE_DIR" -name "*.hbs" -type f -exec sed -i '' \
 
 | Project Value | Template Expression |
 |---------------|---------------------|
-| `{{ lowerCase model.name }}` (lowercase) | `{{ lowerCase model.name }}` |
-| `Kopogtato` (capitalized) | `{{ model.name }}` |
-| `KOPOGTATO` (uppercase) | `{{ upperCase model.name }}` |
-| `{{ lowerCase model.name }}__service__actor` | `{{ lowerCase model.name }}__[actor_fqn]` |
+| `kopogtato` (lowercase) | `\{{ lowerCase model.name \}}` |
+| `Kopogtato` (capitalized) | `\{{ model.name \}}` |
+| `KOPOGTATO` (uppercase) | `\{{ upperCase model.name \}}` |
+| `kopogtato__service__actor` | `\{{ lowerCase model.name \}}__[actor_fqn]` |
 
 **Verify replacements before commit:**
 
 ```bash
 # Check for any remaining project-specific names
-grep -r "{{ lowerCase model.name }}" "$TEMPLATE_DIR" --include="*.hbs"
+grep -r "kopogtato" "$TEMPLATE_DIR" --include="*.hbs"
 ```
 
 ### Apply and Commit
 
 ```bash
 TEMPLATE_DIR="$TEMP_DIR/judo-esm-fullstack-project-template-root/src/main/resources"
-PROJECT_NAME="{{ lowerCase model.name }}"
+PROJECT_NAME="kopogtato"
 
 # Copy agent-related files
 cp -r .claude/agents/* "$TEMPLATE_DIR/.claude/agents/"
@@ -263,7 +263,7 @@ find "$TEMPLATE_DIR/.claude" -name "*.md" -exec mv {} {}.hbs \;
 
 # Replace project name with Handlebars expressions
 find "$TEMPLATE_DIR" -name "*.hbs" -type f -exec sed -i '' \
-  -e "s/${PROJECT_NAME}/{{ lowerCase model.name }}/g" \
+  -e "s/${PROJECT_NAME}/\{{ lowerCase model.name \}}/g" \
   {} \;
 
 # Verify no project-specific names remain
@@ -301,7 +301,7 @@ mvn clean install
 **If build fails:**
 - Check `fullstack-project.yaml` for syntax errors
 - Verify all `templateName` paths point to existing `.hbs` files
-- Check `.hbs` files for Handlebars syntax errors (unmatched `{{`, `}}`)
+- Check `.hbs` files for Handlebars syntax errors (unmatched `\{{`, `\}}`)
 
 ```
 ⚠️ CRITICAL:
@@ -355,23 +355,23 @@ backend/
 Templates may contain Handlebars expressions:
 
 ```handlebars
-# Project: {{projectName}}
+# Project: \{{projectName\}}
 
 ## Build Commands
 
 ```bash
-cd {{projectRoot}}
+cd \{{projectRoot\}}
 ./judo.sh build
 ```
 
-{{#if hasKeycloak}}
+\{{#if hasKeycloak\}}
 ## Authentication
 This project uses Keycloak for authentication.
-{{/if}}
+\{{/if\}}
 ```
 
 When updating templates:
-- Preserve existing `{{...}}` expressions
+- Preserve existing `\{{...\}}` expressions
 - Add new expressions for project-specific values
 - Test template rendering if possible
 

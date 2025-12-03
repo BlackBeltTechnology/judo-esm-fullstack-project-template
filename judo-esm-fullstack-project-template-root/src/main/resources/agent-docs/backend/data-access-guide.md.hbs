@@ -72,16 +72,252 @@ List<ChildEntity> children = parentEntityDao.queryChildEntities(parent)
 long count = entityDao.query().count();
 ```
 
-### Available Filter Types
+### SDK Query Filters Reference
 
-- `StringFilter.equalTo(value)`
-- `StringFilter.notEqualTo(value)`
-- `StringFilter.like(pattern)`
-- `DateFilter.equalTo(date)`
-- `DateFilter.greaterThan(date)`
-- `DateFilter.lessThan(date)`
-- `NumericFilter.equalTo(number)`
-- `NumericFilter.between(min, max)`
+All filter classes are in `hu.blackbelt.judo.sdk.query` package.
+
+#### StringFilter
+
+For filtering string/text fields.
+
+```java
+import hu.blackbelt.judo.sdk.query.StringFilter;
+
+// Exact match
+.filterByName(StringFilter.equalTo("Budapest"))
+
+// Not equal
+.filterByCode(StringFilter.notEqualTo("DELETED"))
+
+// Pattern matching (SQL LIKE)
+.filterByEmail(StringFilter.like("%@company.com"))   // ends with
+.filterByName(StringFilter.like("Budapest%"))        // starts with
+.filterByFullAddress(StringFilter.like("%Kossuth%")) // contains
+
+// Case-insensitive matching
+.filterByName(StringFilter.ilike("BUDAPEST"))
+```
+
+#### NumberFilter
+
+For filtering numeric fields (Integer, Long, BigDecimal).
+
+```java
+import hu.blackbelt.judo.sdk.query.NumberFilter;
+
+// Exact match
+.filterByCode(NumberFilter.equalTo(1L))
+
+// Comparisons
+.filterByAmount(NumberFilter.greaterThan(100L))
+.filterByAmount(NumberFilter.greaterOrEqualThan(100L))
+.filterByAmount(NumberFilter.lessThan(1000L))
+.filterByAmount(NumberFilter.lessOrEqualThan(1000L))
+
+// Not equal
+.filterByCode(NumberFilter.notEqualTo(0L))
+```
+
+#### DateFilter
+
+For filtering `LocalDate` fields.
+
+```java
+import hu.blackbelt.judo.sdk.query.DateFilter;
+
+// Exact match
+.filterByStartDate(DateFilter.equalTo(LocalDate.of(2024, 1, 1)))
+
+// Comparisons
+.filterByStartDate(DateFilter.greaterThan(LocalDate.now()))
+.filterByStartDate(DateFilter.greaterOrEqualThan(LocalDate.of(2024, 1, 1)))
+.filterByEndDate(DateFilter.lessThan(LocalDate.now()))
+.filterByEndDate(DateFilter.lessOrEqualThan(LocalDate.of(2024, 12, 31)))
+
+// Not equal
+.filterByDate(DateFilter.notEqualTo(LocalDate.now()))
+```
+
+#### TimestampFilter
+
+For filtering `LocalDateTime` fields.
+
+```java
+import hu.blackbelt.judo.sdk.query.TimestampFilter;
+
+// Exact match
+.filterByCreatedAt(TimestampFilter.equalTo(LocalDateTime.now()))
+
+// Comparisons
+.filterByModifiedAt(TimestampFilter.greaterThan(LocalDateTime.of(2024, 1, 1, 0, 0)))
+.filterByModifiedAt(TimestampFilter.greaterOrEqualThan(LocalDateTime.now().minusDays(7)))
+.filterByCreatedAt(TimestampFilter.lessThan(LocalDateTime.now()))
+.filterByCreatedAt(TimestampFilter.lessOrEqualThan(LocalDateTime.now().minusHours(1)))
+```
+
+#### BooleanFilter
+
+For filtering boolean fields. **Note**: Uses `isTrue()` / `isFalse()`, not `equalTo(boolean)`.
+
+```java
+import hu.blackbelt.judo.sdk.query.BooleanFilter;
+
+// Filter for true values
+.filterByIsActive(BooleanFilter.isTrue())
+.filterByIsAdmin(BooleanFilter.isTrue())
+
+// Filter for false values
+.filterByIsDeleted(BooleanFilter.isFalse())
+.filterByIsArchived(BooleanFilter.isFalse())
+```
+
+#### EnumerationFilter
+
+For filtering enum fields. The enum must implement `hu.blackbelt.judo.sdk.Enumeration`.
+
+```java
+import hu.blackbelt.judo.sdk.query.EnumerationFilter;
+
+// Exact match
+.filterByCampaignType(EnumerationFilter.equalTo(CampaignType.NATIONAL))
+.filterByStatus(EnumerationFilter.equalTo(Status.ACTIVE))
+
+// Not equal
+.filterByStatus(EnumerationFilter.notEqualTo(Status.DELETED))
+```
+
+### Combining Multiple Filters
+
+Filters are combined with **AND logic** when chained:
+
+```java
+// Find active admin users with company email (all conditions must match)
+List<User> users = userDao.query()
+    .filterByIsActive(BooleanFilter.isTrue())
+    .filterByIsAdmin(BooleanFilter.isTrue())
+    .filterByEmail(StringFilter.like("%@company.com"))
+    .selectList();
+
+// Find campaigns of specific type within date range
+List<Campaign> campaigns = campaignDao.query()
+    .filterByCampaignType(EnumerationFilter.equalTo(CampaignType.NATIONAL))
+    .filterByStartDate(DateFilter.greaterOrEqualThan(LocalDate.of(2024, 1, 1)))
+    .filterByEndDate(DateFilter.lessOrEqualThan(LocalDate.of(2024, 12, 31)))
+    .selectList();
+```
+
+### OR Logic with Custom Filter Expressions
+
+For **OR logic**, use the `filterBy(String)` method with a custom JQL (JUDO Query Language) expression:
+
+```java
+// OR logic with boolean fields - IMPORTANT: Use == for equality (NOT =)
+List<User> users = userDao.query()
+    .filterBy("this.isAdmin == true or this.isCoordinator == true")
+    .selectList();
+
+// String equality with OR
+List<User> users = userDao.query()
+    .filterBy("this.userName == 'john.doe' or this.userName == 'jane.doe'")
+    .selectList();
+
+// Combining OR with AND in single expression
+List<User> users = userDao.query()
+    .filterBy("(this.isAdmin == true or this.isCoordinator == true) and this.isActive == true")
+    .selectList();
+
+// LIKE pattern - uses method call syntax with ! operator
+List<User> users = userDao.query()
+    .filterBy("(this.email)!like('%@admin.com') or (this.email)!like('%@company.com')")
+    .selectList();
+
+// Complex nested logic
+List<User> users = userDao.query()
+    .filterBy("(this.isAdmin == true and this.isActive == true) or (this.isCoordinator == true and this.isCanvasser == true)")
+    .selectList();
+```
+
+**JQL (JUDO Query Language) Expression Syntax:**
+
+| Element | Example | Description |
+|---------|---------|-------------|
+| Field reference | `this.fieldName` | Access entity field |
+| Equality | `==` | Equal comparison (NOT `=`) |
+| Not equal | `!=` | Not equal comparison |
+| Comparison | `< > <= >=` | Comparison operators |
+| Pattern match | `(this.field)!like('%pattern%')` | Method call syntax |
+| Boolean | `== true`, `== false` | Boolean comparison |
+| Logical AND | `expr1 and expr2` | All conditions must match |
+| Logical OR | `expr1 or expr2` | Any condition must match |
+| Grouping | `(expr1 or expr2)` | Parentheses for precedence |
+| String literals | `'value'` | Single quotes for strings |
+
+**IMPORTANT - What Does NOT Work:**
+- Navigation: `this.relation.field` is NOT supported in filterBy
+- Single equals: `this.field = value` - use `==` instead
+- SQL-style LIKE: `this.field like 'pattern'` - use `(this.field)!like('pattern')` instead
+
+### Query Result Methods
+
+```java
+// Get list of all matching entities
+List<Entity> list = dao.query().filterBy...().selectList();
+
+// Get single result (returns Optional)
+Optional<Entity> one = dao.query().filterBy...().selectOne();
+
+// Get count of matching entities
+long count = dao.query().filterBy...().count();
+
+// Check if any matching entity exists
+boolean exists = dao.query().filterBy...().count() > 0;
+```
+
+### Relationship Navigation Queries
+
+For navigating relationships between entities:
+
+```java
+// One-to-Many (multi-valued): Returns query customizer, use selectList()
+List<Settlement> settlements = countyDao.querySettlements(county).selectList();
+
+// Many-to-One (single-valued): Returns entity DIRECTLY, NOT a query object
+County county = settlementDao.queryCounty(settlement);
+// ❌ WRONG: settlementDao.queryCounty(settlement).selectOne() - won't compile!
+
+// With filters on multi-valued relationship queries
+List<Settlement> activeSettlements = countyDao.querySettlements(county)
+    .filterByIsActive(BooleanFilter.isTrue())
+    .selectList();
+
+// With masks on relationship queries
+List<Settlement> settlements = countyDao.querySettlements(county)
+    .maskedBy(SettlementMask.settlementMask().withName().withCode())
+    .selectList();
+```
+
+**Important**: Single-valued (Many-to-One) relationship queries return the entity directly. Multi-valued (One-to-Many) relationship queries return a query customizer that supports filtering, masking, and `selectList()`.
+
+**Note**: Relation query customizers do NOT support ordering methods like `orderByCode()`. If ordering is needed, sort the results in Java after fetching:
+```java
+List<Settlement> settlements = countyDao.querySettlements(county).selectList();
+settlements.sort(Comparator.comparing(Settlement::getCode));
+```
+
+### Common Query Mistakes
+
+| Mistake | Correct Usage |
+|---------|---------------|
+| `BooleanFilter.equalTo(true)` | `BooleanFilter.isTrue()` |
+| `BooleanFilter.equalTo(false)` | `BooleanFilter.isFalse()` |
+| `settlementDao.queryCounty(s).selectOne()` | `settlementDao.queryCounty(s)` (returns entity directly) |
+| `countyDao.querySettlements(c).orderByCode()` | Sort in Java: `results.sort(Comparator.comparing(Settlement::getCode))` |
+| Multiple `filterBy` for OR logic | Use `filterBy("expr1 or expr2")` custom expression |
+| `filterBy("this.field = value")` | Use `==`: `filterBy("this.field == value")` |
+| `filterBy("this.field like '%x%'")` | Use method syntax: `filterBy("(this.field)!like('%x%')")` |
+| `filterBy("this.relation.field == ...")` | Navigation NOT supported - use typed filters or fetch relations |
+
+---
 
 ## CRUD Operations
 

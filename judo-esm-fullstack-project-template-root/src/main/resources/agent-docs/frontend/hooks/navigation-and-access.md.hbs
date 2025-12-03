@@ -4,6 +4,76 @@
 
 Navigation and access control hooks manage routing, redirects, and page-level permissions. These hooks allow you to customize redirect behavior, filter access to pages, add keyboard shortcuts, and intercept navigation.
 
+## Actor Accesses as Menu Items
+
+**Important**: The sidebar menu structure is driven by **Actor accesses** defined in the ESM model. Each access on an Actor becomes a menu item. This is the primary navigation mechanism.
+
+### How Menu Items are Generated
+
+```
+ESM Actor Definition:
+  └── accesses (list)
+        ├── access "Administration" → Menu item "Administration"
+        ├── access "Reports" → Menu item "Reports"
+        └── access "Settings" → Menu item "Settings"
+```
+
+The generated menu is in:
+```
+src/layout/Drawer/DrawerContent/Navigation/menu-items.tsx
+```
+
+### Access Control via Boolean Attributes
+
+Each access, relation, and attribute can have visibility/enablement controlled by three boolean attributes:
+
+| Attribute | Purpose | UI Effect |
+|-----------|---------|-----------|
+| `hiddenBy` | Visibility control | Element not rendered when `true` |
+| `enabledBy` | Interactivity control | Element disabled when `false` |
+| `requiredBy` | Validation control | Field required when `true` |
+
+### Backend Interceptor Control
+
+Interceptors can dynamically set boolean values on transfer objects to control frontend visibility:
+
+```java
+@Override
+public AdministrationInfo preRead(AdministrationInfo input) {
+    // Control what the user can see/access
+    input.setCanManageUsers(userHasRole("ADMIN"));
+    input.setCanViewReports(userHasPermission("reports:view"));
+    return input;
+}
+```
+
+The frontend then uses these values via `hiddenBy`/`enabledBy` expressions:
+
+```xml
+<!-- ESM: Relation hidden when canManageUsers is false -->
+<relations name="users" target="_UserInfo" 
+  hiddenBy="not self.canManageUsers"/>
+```
+
+### Scope of Access Control
+
+Access control applies to:
+
+1. **Menu Items (Actor Accesses)**: Top-level navigation entries
+2. **Relations**: Tabs, tables, and links between transfer objects
+3. **Attributes**: Individual form fields/widgets
+
+```xml
+<!-- Menu access controlled -->
+<accesses name="Administration" hiddenBy="not self.isAdmin"/>
+
+<!-- Relation tab controlled -->
+<relations name="sensitiveData" hiddenBy="not self.hasSecurityClearance"/>
+
+<!-- Field widget controlled -->
+<attributes name="salary" hiddenBy="not self.canViewSalary" enabledBy="self.canEditSalary"/>
+```
+
 ## RedirectServiceHook
 
 ### Purpose

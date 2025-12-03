@@ -104,16 +104,16 @@ When syncing from project to template, **project-specific names must be replaced
 
 | Project Value | Template Expression |
 |---------------|---------------------|
-| `{{ lowerCase model.name }}` (lowercase) | `{{"{{" }} lowerCase model.name }}` |
-| `Kopogtato` (capitalized) | `{{"{{" }} model.name }}` |
-| `KOPOGTATO` (uppercase) | `{{"{{" }} upperCase model.name }}` |
+| `kopogtato` (lowercase) | `\{{ lowerCase model.name }}` |
+| `Kopogtato` (capitalized) | `\{{ model.name }}` |
+| `KOPOGTATO` (uppercase) | `\{{ upperCase model.name }}` |
 
 **Before committing, run sed replacement:**
 
 ```bash
-PROJECT_NAME="{{ lowerCase model.name }}"
+PROJECT_NAME="kopogtato"
 find "$TEMPLATE_DIR" -name "*.hbs" -type f -exec sed -i '' \
-  -e "s/${PROJECT_NAME}/{{"{{" }} lowerCase model.name }}/g" \
+  -e "s/${PROJECT_NAME}/\{{ lowerCase model.name }}/g" \
   {} \;
 
 # Verify no project names remain
