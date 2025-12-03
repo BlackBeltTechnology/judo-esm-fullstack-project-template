@@ -1,0 +1,368 @@
+# ESM Query Cheat Sheet
+
+Quick reference for querying Editor Specific Model (ESM) files with `model_interrogator.py`.
+
+## Quick Start
+
+```bash
+# Basic syntax
+python agent-docs/model/model_interrogator.py <path> query <target> --select <fields> [--where key=value]
+
+# ESM-only mode (no build needed)
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model query esm:structure:EntityType --select name
+python agent-docs/model/model_interrogator.py model --esm-only query esm:structure:EntityType --select name
+```
+
+---
+
+## Common Queries
+
+### Entities
+
+```bash
+# List all entities
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:EntityType --select name
+
+# Get entity details
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:EntityType --where name=Address \
+  --select name,createable,updateable,deleteable
+
+# Find read-only entities
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:EntityType --where createable=false --select name
+```
+
+### Attributes
+
+```bash
+# List all attributes
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:DataMember --select name,required,memberType
+
+# Find required fields
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:DataMember --where required=true --select name
+
+# Find derived/calculated fields
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:DataMember --where memberType=DERIVED \
+  --select name,getterExpression
+
+# Find stored fields
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:DataMember --where memberType=STORED \
+  --select name,required
+```
+
+### Relationships
+
+```bash
+# List all bidirectional relationships
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:TwoWayRelationMember \
+  --select name,lower,upper,relationKind
+
+# Find required relationships (1..1 or 1..*)
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:TwoWayRelationMember --where lower=1 \
+  --select name,upper
+
+# Find collections (one-to-many)
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:TwoWayRelationMember --where upper=-1 \
+  --select name,lower
+
+# Find compositions
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:TwoWayRelationMember --where relationKind=COMPOSITION \
+  --select name,target
+
+# List one-way relationships
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:OneWayRelationMember \
+  --select name,lower,upper
+```
+
+### Types
+
+```bash
+# List string types with constraints
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:type:StringType --select name,maxLength
+
+# List numeric types
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:type:NumericType --select name,precision,scale
+
+# List enumerations
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:type:EnumerationType --select name
+
+# List all primitive types
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:type:DateType --select name
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:type:TimestampType --select name,baseUnit
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:type:BooleanType --select name
+```
+
+### UI Elements
+
+```bash
+# List form fields
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:ui:DataField --select name,label,required
+
+# List table columns
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:ui:DataColumn --select name,label,sortable
+
+# List filters
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:ui:DataFilter --select name,label,multiValue
+
+# Find sortable columns
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:ui:DataColumn --where sortable=true --select name,label
+```
+
+### Transfer Objects
+
+```bash
+# List all DTOs
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:TransferObjectType --select name
+
+# Filter to input DTOs
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:TransferObjectType --select name | grep Input
+```
+
+### Security
+
+```bash
+# List actors
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:accesspoint:ActorType --select name,realm,kind
+```
+
+### Organization
+
+```bash
+# List packages
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:namespace:Package --select name
+```
+
+---
+
+## Query Targets Reference
+
+| What to Query | Target | Key Fields |
+|---------------|--------|------------|
+| **Entities** | `esm:structure:EntityType` | name, createable, updateable, deleteable |
+| **Attributes** | `esm:structure:DataMember` | name, required, memberType, dataType |
+| **2-Way Relations** | `esm:structure:TwoWayRelationMember` | name, lower, upper, target, relationKind |
+| **1-Way Relations** | `esm:structure:OneWayRelationMember` | name, lower, upper, target |
+| **Transfer Objects** | `esm:structure:TransferObjectType` | name, createable, updateable |
+| **String Types** | `esm:type:StringType` | name, maxLength, regExp |
+| **Numeric Types** | `esm:type:NumericType` | name, precision, scale |
+| **Enumerations** | `esm:type:EnumerationType` | name |
+| **Date Types** | `esm:type:DateType` | name |
+| **Timestamp Types** | `esm:type:TimestampType` | name, baseUnit |
+| **Boolean Type** | `esm:type:BooleanType` | name |
+| **Form Fields** | `esm:ui:DataField` | name, label, required, readOnly |
+| **Table Columns** | `esm:ui:DataColumn` | name, label, sortable, filterable |
+| **Filters** | `esm:ui:DataFilter` | name, label, multiValue |
+| **Reference Fields** | `esm:ui:TabularReferenceField` | name, label, checkboxSelection |
+| **UI Groups** | `esm:ui:Group` | name, layout, frame |
+| **Tab Bars** | `esm:ui:TabBar` | name, col, row |
+| **Measures** | `esm:measure:Measure` | name |
+| **Duration Units** | `esm:measure:DurationUnit` | name, symbol, rateDividend |
+| **Actors** | `esm:accesspoint:ActorType` | name, realm, kind |
+| **Packages** | `esm:namespace:Package` | name |
+
+---
+
+## Cardinality Patterns
+
+| lower | upper | Meaning | Example |
+|-------|-------|---------|---------|
+| 0 | 1 | Optional single | `address.pollingStation` (0..1) |
+| 1 | 1 | Required single | `address.settlement` (1..1) |
+| 0 | -1 | Optional collection | `user.campaigns` (0..*) |
+| 1 | -1 | Required collection | `campaign.users` (1..*) |
+
+**Query by cardinality:**
+```bash
+# Required singles (1..1)
+--where lower=1 ... | grep '"upper": "1"'
+
+# Optional collections (0..*)
+--where lower=0 ... | grep '"upper": "-1"'
+```
+
+---
+
+## MemberType Values
+
+| Value | Meaning | Storage |
+|-------|---------|---------|
+| `STORED` | Persisted field | Database column |
+| `DERIVED` | Calculated field | From `getterExpression` |
+
+**Query:**
+```bash
+# Stored fields
+--where memberType=STORED
+
+# Derived fields (has getterExpression)
+--where memberType=DERIVED
+```
+
+---
+
+## RelationKind Values
+
+| Value | Meaning |
+|-------|---------|
+| `ASSOCIATION` | Standard reference |
+| `COMPOSITION` | Owns lifecycle (cascade delete) |
+| `AGGREGATION` | Shared ownership |
+
+**Query:**
+```bash
+--where relationKind=COMPOSITION
+--where relationKind=ASSOCIATION
+```
+
+---
+
+## Shell Integration
+
+### Count Results
+```bash
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:EntityType --select name | jq '. | length'
+```
+
+### Extract Names Only
+```bash
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:EntityType --select name | jq '.[].name' -r
+```
+
+### Search in Results
+```bash
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:DataMember --select name | grep -i date
+```
+
+### Export to File
+```bash
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:EntityType \
+  --select name,createable,updateable > entities.json
+```
+
+### Pretty Print
+```bash
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:EntityType --select name | jq .
+```
+
+---
+
+## Common Patterns
+
+### Documentation Generation
+```bash
+# Entity catalog
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:EntityType \
+  --select name,createable,updateable,deleteable > docs/entities.json
+
+# Attribute catalog
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:DataMember \
+  --select name,required,memberType > docs/attributes.json
+
+# Relationship catalog
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:TwoWayRelationMember \
+  --select name,lower,upper,relationKind > docs/relationships.json
+```
+
+### Validation
+```bash
+# Check CQRS compliance (all entities should be read-only)
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:EntityType --where createable=true --select name
+# Should return empty []
+
+# Find entities with no required fields
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:DataMember --where required=false --select name
+```
+
+### Statistics
+```bash
+# Count entities
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:EntityType --select name | jq '. | length'
+
+# Count attributes
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:DataMember --select name | jq '. | length'
+
+# Count relationships
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:TwoWayRelationMember --select name | jq '. | length'
+```
+
+### Analysis
+```bash
+# Find all derived fields with their expressions
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:DataMember --where memberType=DERIVED \
+  --select name,getterExpression | jq .
+
+# Find all compositions (owned relationships)
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:structure:TwoWayRelationMember --where relationKind=COMPOSITION \
+  --select name,target | jq .
+
+# List all string types with validation
+python agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
+  query esm:type:StringType --select name,maxLength,regExp | jq .
+```
+
+---
+
+## Tips
+
+1. **Start broad, filter narrow**: Query all first, then add `--where`
+2. **Use ESM-only mode**: Faster, no build needed
+3. **Pipe to jq**: Better formatting and filtering
+4. **Export for analysis**: Save results to JSON files
+5. **Combine with grep**: Pattern matching in results
+
+---
+
+## Limitations
+
+- ❌ No ID resolution (references show IDs like `_xxx...`)
+- ❌ No aggregation (count, sum, group)
+- ❌ No wildcards in WHERE (exact match only)
+- ❌ No JOIN across element types
+- ✅ Use shell tools (jq, grep) for advanced filtering
+
+---
+
+## See Also
+
+- **Tool Docs**: `docs/model/model-interrogator-tool.md`
+- **Tests**: `tests/test_model_interrogator.py`

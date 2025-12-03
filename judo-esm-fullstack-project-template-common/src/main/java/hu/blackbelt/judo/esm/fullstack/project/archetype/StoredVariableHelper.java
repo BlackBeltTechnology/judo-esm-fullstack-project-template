@@ -22,6 +22,8 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
     public static final String GENERATE_INTERNAL_MODULE = "generateInternalModule";
     public static final String GENERATE_FRONTEND_MODULE = "generateFrontendModule";
     public static final String GENERATE_E2E_MODULE = "generateE2eModule";
+
+    public static final String GENERATE_INTEGRATION_TEST_MODULE = "generateIntegrationTestModule";
     public static final String GENERATE_DOCKER_MODULE = "generateDockerModule";
     public static final String GENERATE_INTERCEPTOR_MODULE = "generateInterceptorModule";
     public static final String GENERATE_SCHEMA_MODULE = "generateSchemaModule";
@@ -45,6 +47,13 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
             return false;
         }
         return Boolean.parseBoolean((String) ThreadLocalContextHolder.getVariable(GENERATE_E2E_MODULE));
+    }
+
+    public static synchronized Boolean shouldGenerateIntegrationTestModule() {
+        if (ThreadLocalContextHolder.getVariable(GENERATE_INTEGRATION_TEST_MODULE) == null) {
+            return true;
+        }
+        return Boolean.parseBoolean((String) ThreadLocalContextHolder.getVariable(GENERATE_INTEGRATION_TEST_MODULE));
     }
 
     public static synchronized Boolean shouldGenerateDockerModule() {

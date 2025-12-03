@@ -1,0 +1,154 @@
+# Build Project
+
+Build the JUDO project with various options for incremental or full builds.
+
+**Usage:** `/judo-build [options]`
+
+**Examples:**
+- `/build` - Full build of the entire project
+- `/build quick` - Quick build with caching enabled
+- `/build backend` - Build backend only
+- `/build frontend` - Build frontend only
+- `/build clean` - Clean build from scratch
+
+---
+
+## Task
+
+Build the {{ lowerCase model.name }} project using the judo.sh build script.
+
+### Commands
+
+**Full build:**
+```bash
+./judo.sh build
+```
+
+**Quick build (with caching, skip validations):**
+```bash
+./judo.sh build -q
+```
+
+**Backend only:**
+```bash
+./judo.sh build -F
+```
+(Skips frontend, builds model and backend)
+
+**Frontend only:**
+```bash
+# Option 1: Via judo.sh
+./judo.sh build -a -f -q
+
+# Option 2: Direct Maven in actor's project (recommended)
+cd application/frontend-react/{{ lowerCase model.name }}__[actor_fqn]
+mvn clean install
+```
+(Generates code, compiles, creates JAR, auto-deploys to Karaf)
+
+**App module only (for custom operations):**
+```bash
+# Option 1: Via judo.sh
+./judo.sh build -a
+
+# Option 2: Direct Maven (recommended)
+cd application/app
+mvn clean install
+```
+
+**Interceptors only:**
+```bash
+cd application/interceptors
+mvn clean install
+```
+
+**After model changes (rebuild dependent modules in order):**
+```bash
+cd application/model && mvn clean install
+cd application/sdk && mvn clean install
+cd application/internal && mvn clean install
+cd application/rest && mvn clean install
+cd application/app && mvn clean install  # if using new model elements
+```
+
+**Skip model building:**
+```bash
+./judo.sh build -M
+```
+
+**Note:** All `mvn clean install` builds auto-deploy to running Karaf (hot deploy).
+
+**Clean build (stop services and rebuild):**
+```bash
+./judo.sh clean build
+```
+
+### Build Options
+
+Map user requests to appropriate judo.sh options:
+
+| User Request | judo.sh Command | Description |
+|--------------|----------------|-------------|
+| `quick` | `./judo.sh build -q` | Quick mode with caching |
+| `backend` | `./judo.sh build -F` | Backend only (skip frontend) |
+| `frontend` | `./judo.sh build -f -q` | Frontend only (quick) |
+| `app` | `./judo.sh build -a` | App module only |
+| `clean` | `./judo.sh clean build` | Clean and rebuild |
+| `docker` | `./judo.sh build -d` | Build with Docker images |
+| `reckless` | `./judo.sh reckless` | Fast as possible (skip validations) |
+
+### Common Scenarios
+
+**1. After model changes:**
+```bash
+./judo.sh build
+```
+(Full rebuild to regenerate everything)
+
+**2. After custom operation changes:**
+```bash
+./judo.sh build -a
+```
+(Quick rebuild of app module)
+
+**3. After frontend customization:**
+```bash
+./judo.sh build -f -q
+```
+(Quick frontend rebuild)
+
+**4. Fresh start:**
+```bash
+./judo.sh prune build start
+```
+(Clear everything, rebuild, and start)
+
+### Build Output
+
+After building, inform the user:
+1. Whether build succeeded or failed
+2. What was built (model, backend, frontend, etc.)
+3. Build time
+4. Next steps (e.g., "Run `/start` to start the application")
+
+### Prerequisites
+
+- **Java 21** - Required for building
+- **Maven** - Installed automatically by judo.sh via SDKMAN
+- **Docker** - For Docker builds (optional)
+- **Node.js/PNPM** - For frontend builds
+
+### Troubleshooting
+
+If build fails:
+1. Check error messages in output
+2. Try `./judo.sh clean build` for fresh build
+3. Verify model is valid (no checksum errors)
+4. Check that all dependencies are available
+
+**Build too slow?**
+- Use quick mode: `./judo.sh build -q`
+- Use reckless mode: `./judo.sh reckless`
+- Build only what changed (use -a, -f options)
+
+**Documentation:** See `agent-docs/deployment/build-process.md` for detailed build documentation.

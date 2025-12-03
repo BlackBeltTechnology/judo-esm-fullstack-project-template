@@ -1,0 +1,114 @@
+---
+name: judo:model-interrogator
+description: Query JUDO model files (ESM, PSM, RDBMS, UI) using GraphQL-like syntax. Use when analyzing entities, relationships, attributes, or database schema. Supports nested queries, filters, and wildcards.
+---
+
+# Model Interrogator Skill
+
+Query JUDO model files using GraphQL-like syntax for entity analysis, schema inspection, and UI component discovery.
+
+## Tool Location
+
+`agent-docs/model/model_interrogator.py`
+
+## Quick Reference
+
+### Basic Query Pattern
+
+```bash
+python3 agent-docs/model/model_interrogator.py <model_path> \
+  query <target> \
+  --select <fields> \
+  [--where <filter>] \
+  [--recursive] [--depth <n>]
+```
+
+### Most Common Queries
+
+```bash
+# List all entities (no build required)
+python3 agent-docs/model/model_interrogator.py model/kopogtato.model \
+  query esm:structure:EntityType --select name,createable,updateable
+
+# Get specific entity with details
+python3 agent-docs/model/model_interrogator.py model/kopogtato.model \
+  query esm:structure:EntityType --where name=Campaign \
+  --select name,createable,attributes
+
+# Query entity attributes
+python3 agent-docs/model/model_interrogator.py model/kopogtato.model \
+  query esm:structure:DataMember \
+  --select name,required,dataType.name
+
+# Query relationships
+python3 agent-docs/model/model_interrogator.py model/kopogtato.model \
+  query esm:structure:TwoWayRelationMember \
+  --select name,target,lower,upper
+
+# Get element by xmi:id
+python3 agent-docs/model/model_interrogator.py model/kopogtato.model \
+  get-by-id <xmi_id> --select name,createable
+
+# Nested query (entity with relations)
+python3 agent-docs/model/model_interrogator.py model/kopogtato.model \
+  query esm:structure:EntityType --where name=Address \
+  --select "name,relations{name,target}" --recursive --depth 2
+```
+
+## Common Query Targets
+
+| Target | Description | Key Fields |
+|--------|-------------|------------|
+| `esm:structure:EntityType` | Domain entities | name, createable, updateable |
+| `esm:structure:DataMember` | Entity attributes | name, required, dataType |
+| `esm:structure:TwoWayRelationMember` | Bidirectional relationships | name, target, lower, upper |
+| `esm:structure:OneWayRelationMember` | Unidirectional references | name, target, lower, upper |
+| `esm:type:EnumerationType` | Enumerations | name, members |
+| `rdbms:rdbms:RdbmsTable` | Database tables | sqlName, rdbmsFields |
+| `ui:ui:Page` | UI pages | name, dataElement |
+| `ui:ui:Flex` | UI containers | name, components |
+
+## Model Paths
+
+| Path | Build Required | Description |
+|------|----------------|-------------|
+| `model/kopogtato.model` | No | Source ESM (fastest) |
+| `application/model/target/generated-resources/model/` | Yes | All generated models |
+| `application/frontend-react/model/` | Yes | UI model only |
+
+## Wildcards
+
+```bash
+# Type wildcards
+query "esm:*"                    # All ESM types
+query "esm:structure:*"          # All structure types
+
+# Filter wildcards  
+--where "name=*Input"            # Ends with Input
+--where "name=Address*"          # Starts with Address
+--where "name=*Event*"           # Contains Event
+```
+
+## When to Load Full Documentation
+
+Load detailed documentation when you need:
+
+- **Recursive queries** with nested field selections → `interrogator/recursive-queries.md`
+- **Cross-model traversal** following UI → ESM → RDBMS references → `interrogator/cross-model-traversal.md`
+- **Python API** for programmatic usage → `interrogator/python-api.md`
+- **Complete query syntax** with all targets and examples → `interrogator/query-reference.md`
+- **Hub overview** with all links → `model-interrogator-tool.md`
+
+## Output Format
+
+Returns JSON array. Pipe to `jq` for processing:
+
+```bash
+python3 agent-docs/model/model_interrogator.py ... | jq '.[].name'
+```
+
+## Related Commands
+
+- `/judo-query-model` - Wrapper command
+- `/judo-list-entities` - List all entities
+- `/judo-get-element` - Get by xmi:id
