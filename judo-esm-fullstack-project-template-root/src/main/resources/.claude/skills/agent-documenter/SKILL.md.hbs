@@ -53,12 +53,31 @@ cd "$TEMP_DIR" 2>/dev/null || git clone git@github.com:BlackBeltTechnology/judo-
 git checkout "$BRANCH" && git pull origin "$BRANCH"
 
 # Copy files and rename to .hbs
-# Replace project name: sed -i '' "s/{{ lowerCase model.name }}/{{ lowerCase model.name }}/g" file.hbs
+# Replace project name: sed -i '' "s/kopogtato/\{{ lowerCase model.name \}}/g" file.hbs
 
 # Add to fullstack-project.yaml if new file
 # Build: mvn clean install
 # Commit and PUSH (required - repo in /tmp!)
 ```
+
+### Handlebars Escaping (CRITICAL)
+
+The template engine processes ALL double-brace expressions as Handlebars. Documentation files that mention these characters (even in code blocks or backticks) MUST escape them.
+
+**Escape rule:** Prefix opening braces with backslash: `\{{` and `\}}`
+
+```bash
+# Escape ALL double-brace occurrences that are NOT actual template expressions
+# This is critical for documentation about templating
+sed -i '' 's/\{\{/\\{{/g' "$TEMPLATE_FILE"
+sed -i '' 's/\}\}/\\}}/g' "$TEMPLATE_FILE"
+```
+
+**Common cases requiring escaping:**
+- Documentation explaining Handlebars syntax
+- Code examples with object literals `\{{ key: value \}}`
+- JSX props like `sx=\{{ width: 32 \}}`
+- Any mention of `\{{` or `\}}` in text
 
 ### Project Name Substitution
 
@@ -66,17 +85,24 @@ When syncing to template, replace project-specific names:
 
 | Project Value | Template Expression |
 |---------------|---------------------|
-| `{{ lowerCase model.name }}` | `{{ lowerCase model.name }}` |
-| `{{ model.name }}` | `{{ model.name }}` |
+| `kopogtato` | `\{{ lowerCase model.name \}}` |
+| `Kopogtato` | `\{{ model.name \}}` |
+
+**Note:** Do NOT substitute in files that document the substitution process itself - escape those instead.
 
 ### fullstack-project.yaml Entry Format
 
+The `pathExpression` is a **Spring EL expression**, requiring extra single quotes inside the double quotes:
+
 ```yaml
   - name: agent-docs/new-folder/new-file.md
-    pathExpression: "'agent-docs/new-folder/new-file.md'"
+    pathExpression: "'agent-docs/new-folder/new-file.md'"  # Note: "'...'" format required
     templateName: agent-docs/new-folder/new-file.md.hbs
     actorTypeBased: false
 ```
+
+**Wrong:** `pathExpression: 'path'` or `pathExpression: "path"`
+**Correct:** `pathExpression: "'path'"`
 
 ## Detailed Documentation
 

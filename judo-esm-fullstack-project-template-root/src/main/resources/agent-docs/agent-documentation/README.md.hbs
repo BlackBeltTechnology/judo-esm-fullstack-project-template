@@ -98,27 +98,68 @@ Templates use Handlebars (`.hbs`) extension:
 | `.claude/commands/*.md` | `.claude/commands/*.md.hbs` |
 | `fullstack-project.yaml` | `fullstack-project.yaml.hbs` |
 
-### Project Name Substitution (CRITICAL)
+### Handlebars Escaping (CRITICAL)
+
+The template engine processes ALL double-brace expressions as Handlebars - even inside code blocks, backticks, or markdown. Files that mention these characters MUST escape them.
+
+**Escape rule:** Prefix opening braces with backslash: `\{{` and `\}}`
+
+```bash
+# Escape ALL double-brace occurrences that are NOT actual template expressions
+# This is critical for documentation about templating
+sed -i '' 's/\{\{/\\{{/g' "$TEMPLATE_FILE"
+sed -i '' 's/\}\}/\\}}/g' "$TEMPLATE_FILE"
+```
+
+**Common cases requiring escaping:**
+- Documentation explaining Handlebars syntax
+- Code examples with object literals `\{{ key: value \}}`
+- JSX props like `sx=\{{ width: 32 \}}`
+- Any mention of `\{{` or `\}}` in text
+
+**Important:** Files that document the substitution/escaping process itself should have ALL Handlebars escaped, not substituted.
+
+### Project Name Substitution
 
 When syncing from project to template, **project-specific names must be replaced with Handlebars expressions**:
 
 | Project Value | Template Expression |
 |---------------|---------------------|
-| `kopogtato` (lowercase) | `\{{ lowerCase model.name }}` |
-| `Kopogtato` (capitalized) | `\{{ model.name }}` |
-| `KOPOGTATO` (uppercase) | `\{{ upperCase model.name }}` |
+| `kopogtato` (lowercase) | `\{{ lowerCase model.name \}}` |
+| `Kopogtato` (capitalized) | `\{{ model.name \}}` |
+| `KOPOGTATO` (uppercase) | `\{{ upperCase model.name \}}` |
 
 **Before committing, run sed replacement:**
 
 ```bash
 PROJECT_NAME="kopogtato"
 find "$TEMPLATE_DIR" -name "*.hbs" -type f -exec sed -i '' \
-  -e "s/${PROJECT_NAME}/\{{ lowerCase model.name }}/g" \
+  -e "s/${PROJECT_NAME}/\{{ lowerCase model.name \}}/g" \
   {} \;
 
 # Verify no project names remain
 grep -r "$PROJECT_NAME" "$TEMPLATE_DIR" --include="*.hbs"
 ```
+
+**Note:** Do NOT substitute in files that document the substitution process - escape those instead.
+
+### fullstack-project.yaml Entry Format
+
+When adding new files, the `pathExpression` is a **Spring EL expression**, requiring extra single quotes inside the double quotes:
+
+```yaml
+  - name: agent-docs/new-folder/new-file.md
+    pathExpression: "'agent-docs/new-folder/new-file.md'"  # Note: "'...'" format required
+    templateName: agent-docs/new-folder/new-file.md.hbs
+    actorTypeBased: false
+```
+
+**Wrong formats (will cause build failures):**
+- `pathExpression: 'path'` - Missing outer quotes
+- `pathExpression: "path"` - Missing inner single quotes
+
+**Correct format:**
+- `pathExpression: "'path'"` - Spring EL string literal
 
 ### Sync Workflow
 
