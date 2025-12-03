@@ -1,0 +1,203 @@
+---
+description: Load hook system patterns for React frontend customization. Use when implementing table row highlighting, custom columns, action hooks, validation, UI customization, or navigation control. (project)
+---
+
+# Frontend Hooks Skill
+
+Load patterns and examples for implementing Pandino-based hooks in the JUDO React frontend.
+
+## When to Use
+
+- Customizing table row appearance (highlighting, colors)
+- Adding custom columns to tables
+- Implementing action hooks (pre/post operation)
+- Adding validation to forms
+- Customizing UI elements (AppBar, Footer, Menu)
+- Controlling navigation and access
+
+## Hook Registration Pattern
+
+All hooks follow this registration pattern in `application-customizer.tsx`:
+
+```typescript
+import { ApplicationCustomizer, BundleContext } from '~/generated';
+import { useMyHook } from './hooks/useMyHook';
+import { MY_HOOK_INTERFACE_KEY } from '~/generated';
+
+export class DefaultApplicationCustomizer implements ApplicationCustomizer {
+  async customize(context: BundleContext): Promise<void> {
+    context.registerService(
+      MY_HOOK_INTERFACE_KEY,
+      useMyHook(),
+      { component: 'ExactComponentName' }  // Case-sensitive!
+    );
+  }
+}
+```
+
+## Common Hook Types
+
+### Table Row Highlighting
+
+```typescript
+// hooks/useRowHighlighting.tsx
+import { TableRowHighlightingHook } from '~/generated';
+
+export const useRowHighlighting = (): TableRowHighlightingHook<RowData> => {
+  return (data: RowData) => {
+    if (data.status === 'EXPIRED') {
+      return { backgroundColor: '#ffebee', color: '#c62828' };
+    }
+    if (data.isUrgent) {
+      return { fontWeight: 'bold' };
+    }
+    return undefined;
+  };
+};
+```
+
+### Custom Column
+
+```typescript
+// hooks/useCustomColumn.tsx
+import { ColumnCustomizationHook } from '~/generated';
+import { Chip } from '@mui/material';
+
+export const useCustomColumn = (): ColumnCustomizationHook => {
+  return {
+    columns: [
+      {
+        field: 'statusChip',
+        headerName: 'Status',
+        renderCell: (params) => (
+          <Chip 
+            label={params.row.status} 
+            color={params.row.status === 'ACTIVE' ? 'success' : 'default'}
+          />
+        ),
+      },
+    ],
+  };
+};
+```
+
+### Action Hook (Pre/Post Operation)
+
+```typescript
+// hooks/useActionHook.tsx
+import { ContainerActionsHook } from '~/generated';
+
+export const useActionHook = (): ContainerActionsHook => {
+  return {
+    preCreate: async (data) => {
+      // Modify data before create
+      return { ...data, createdAt: new Date() };
+    },
+    postCreate: async (data, result) => {
+      // Side effects after create
+      console.log('Created:', result.id);
+    },
+  };
+};
+```
+
+### Validation Hook
+
+```typescript
+// hooks/useValidation.tsx
+import { ValidationHook } from '~/generated';
+
+export const useValidation = (): ValidationHook => {
+  return {
+    validate: (field, value, data) => {
+      if (field === 'endDate' && value < data.startDate) {
+        return 'End date must be after start date';
+      }
+      return undefined;
+    },
+  };
+};
+```
+
+### UI Customization (AppBar)
+
+```typescript
+// hooks/useAppBarExtra.tsx
+import { AppBarExtraHook } from '~/generated';
+import { IconButton, Badge } from '@mui/material';
+import NotificationsIcon from '@mui/icons-material/Notifications';
+
+export const useAppBarExtra = (): AppBarExtraHook => {
+  return () => (
+    <IconButton color="inherit">
+      <Badge badgeContent={4} color="error">
+        <NotificationsIcon />
+      </Badge>
+    </IconButton>
+  );
+};
+```
+
+## Hook File Locations
+
+```
+application/frontend-react/{{ lowerCase model.name }}__[actor_fqn]/
+├── src/custom/
+│   ├── application-customizer.tsx  # Hook registration
+│   ├── hooks/
+│   │   ├── useRowHighlighting.tsx
+│   │   ├── useCustomColumn.tsx
+│   │   └── ...
+│   └── *.default                   # Templates (read-only)
+```
+
+## Finding Component Names
+
+Component names are **case-sensitive**. Find exact names:
+
+1. Check generated component files in `src/generated/`
+2. Use UI Structure Extractor skill
+3. Look at browser React DevTools
+
+## Build After Changes
+
+```bash
+cd application/frontend-react/{{ lowerCase model.name }}__[actor_fqn]
+pnpm run build
+
+# Or from root
+./judo.sh build
+```
+
+## Load Full Documentation
+
+For complete hook documentation by type:
+
+```bash
+# All hook types overview
+cat agent-docs/frontend/hooks/README.md
+
+# Table hooks (highlighting, columns, sidekick)
+cat agent-docs/frontend/hooks/table-hooks.md
+
+# Action hooks (container actions, page actions)
+cat agent-docs/frontend/hooks/action-hooks.md
+
+# UI hooks (AppBar, Footer, Menu)
+cat agent-docs/frontend/hooks/ui-hooks.md
+
+# Validation hooks
+cat agent-docs/frontend/hooks/validation-hooks.md
+
+# Navigation and access control
+cat agent-docs/frontend/hooks/navigation-and-access.md
+
+# Data hooks (usePrincipal, useViewData)
+cat agent-docs/frontend/hooks/data-hooks.md
+```
+
+## See Also
+
+- [Hook System Overview](../../agent-docs/frontend/hooks/README.md)
+- [Frontend Development Guide](../../agent-docs/frontend/README.md)
+- [Component Mapping](../../agent-docs/frontend/component-mapping.md)

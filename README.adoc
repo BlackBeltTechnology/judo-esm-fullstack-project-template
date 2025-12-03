@@ -1,62 +1,94 @@
-# judo-esm-fullstack-project-template
+= JUDO ESM Fullstack Project Template
+:toc: left
+:toclevels: 3
+:icons: font
+:source-highlighter: highlightjs
 
-ESM based JUDO backend / frontend project archetype
+image:https://img.shields.io/github/license/BlackBeltTechnology/judo-esm-fullstack-project-template[GitHub license,link=https://github.com/BlackBeltTechnology/judo-esm-fullstack-project-template/blob/develop/LICENSE.txt]
+image:https://img.shields.io/github/v/release/BlackBeltTechnology/judo-esm-fullstack-project-template[GitHub release,link=https://github.com/BlackBeltTechnology/judo-esm-fullstack-project-template/releases]
+image:https://img.shields.io/github/issues/BlackBeltTechnology/judo-esm-fullstack-project-template[GitHub issues,link=https://github.com/BlackBeltTechnology/judo-esm-fullstack-project-template/issues]
 
-It can be used as:
+== Overview
 
-[code, xml]
+The **JUDO ESM Fullstack Project Template** is a Maven-based code generation archetype that creates complete, production-ready JUDO applications from ESM (Editor Specific Model) definitions. This repository contains the *template source code* used to generate fullstack projects - it is not itself a consumer application.
+
+=== What This Template Generates
+
+From a single ESM model, this template produces:
+
+* **Backend (Java/OSGi)**: RESTful services, data access layer, business logic framework
+* **Frontend (React/TypeScript)**: Complete UI with Material-UI components, routing, state management
+* **Database Schema**: Liquibase migration scripts for PostgreSQL and HSQLDB
+* **REST API**: JAX-RS endpoints with OpenAPI documentation
+* **Authentication**: Keycloak integration with JWT/OIDC
+* **Build System**: Maven multi-module setup with optimized profiles
+* **Deployment**: Docker containerization with Karaf runtime
+* **Documentation**: Comprehensive AI assistant guides (AGENTS.md, development docs)
+
+=== Template vs Generated Projects
+
+[WARNING]
+====
+This repository is the *template/archetype source*. It contains:
+
+* 88+ Handlebars templates (`.hbs` files)
+* Template helper classes in Java
+* Configuration for code generation
+
+Generated projects (created by using this template) contain:
+
+* Runnable applications with backend + frontend
+* Model-specific business logic
+* Custom operation implementations
+* Deployment configurations
+====
+
+== Quick Start
+
+=== For Template Users (Generating a Project)
+
+To generate a new JUDO application from your ESM model:
+
+[source,xml]
 ----
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
-    <groupId>hu.blackbelt.judo.template</groupId>
-    <artifactId>judo-esm-fullstack-project-template-example</artifactId>
-    <version>${revision}</version>
+    <groupId>com.example</groupId>
+    <artifactId>my-judo-app</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
-    <name>JUDO ESM Generator test</name>
-    <description>JUDO ESM Fullstack Project Archetype Example.</description>
+    <name>My JUDO Application</name>
+    <description>Generated JUDO application</description>
 
     <properties>
         <revision>1.0.0-SNAPSHOT</revision>
         <maven>3.9.4</maven>
 
-        <slf4j-version>2.0.7</slf4j-version>
-        <log4j.configuration>log4j.properties</log4j.configuration>
+        <!-- JUDO Platform Versions -->
+        <judo-meta-esm-version>1.2.0.20251022_124939_5de9d1e9_develop</judo-meta-esm-version>
+        <judo-tatami-version>1.1.0.20251022_140236_29c7b567_develop</judo-tatami-version>
+        <judo-platform-version>2.0.1</judo-platform-version>
 
-        <judo-meta-esm-version>1.0.0.20221123_203333_b8ff8102_develop</judo-meta-esm-version>
-        <judo-tatami-version>1.1.0.20221130_232047_4e092061_develop</judo-tatami-version>
-
-        <judo-dao-api-version>1.0.3</judo-dao-api-version>
-        <judo-dispatcher-api-version>1.0.2</judo-dispatcher-api-version>
-        <judo-sdk-common-version>1.0.2</judo-sdk-common-version>
-        <mapper-version>1.0.3</mapper-version>
-
-        <judo-platform-version>2.0.1.20221201_123317_7aaf1bb6_develop</judo-platform-version>
-        <judo-rdbms-schema-version>1.0.0.20221130_231648_bcdcd861_develop</judo-rdbms-schema-version>
+        <!-- Template Version -->
         <judo-esm-fullstack-project-template-version>1.0.0-SNAPSHOT</judo-esm-fullstack-project-template-version>
 
-        <!-- Frontend -->
-
+        <!-- Frontend Configuration -->
         <frontend-type>react</frontend-type>
-
-        <!-- React -->
         <node-version-defined>18.16.0</node-version-defined>
         <pnpm-version-defined>8.6.1</pnpm-version-defined>
-        <judo-meta-ui-version-defined>1.0.0.20220618_232754_311274d9_develop</judo-meta-ui-version-defined>
-        <judo-ui-archetype-version-defined>1.0.0.20221003_142712_453def5b_develop</judo-ui-archetype-version-defined>
-        <judo-tatami-ui2web-version-defined>1.0.0.20230117_190258_43070f4d_develop</judo-tatami-ui2web-version-defined>
-        <judo-tatami-ui2typescript-maven-plugin-version-defined>1.0.0.20230117_190258_43070f4d_develop</judo-tatami-ui2typescript-maven-plugin-version-defined>
-        <judo-tatami-ui-external-packages-version-defined>1.0.0.20230117_190258_43070f4d_develop</judo-tatami-ui-external-packages-version-defined>
 
-        <appScope>@example</appScope>
+        <!-- Application Configuration -->
+        <appScope>@mycompany</appScope>
         <appVersion>1.0.0</appVersion>
         <defaultLanguage>en</defaultLanguage>
         <tablePageLimit>10</tablePageLimit>
         <generateOpenApiAnnotations>true</generateOpenApiAnnotations>
         <baseUrl>http://localhost:8181</baseUrl>
         <authenticationUrl>http://localhost:8080</authenticationUrl>
-        <specificationVersionNumber>1.0.0</specificationVersionNumber>
     </properties>
 
     <build>
@@ -67,7 +99,7 @@ It can be used as:
                 <version>${judo-meta-esm-version}</version>
                 <executions>
                     <execution>
-                        <id>execute-esm-test-model-from-artifact</id>
+                        <id>generate-fullstack-project</id>
                         <phase>generate-sources</phase>
                         <goals>
                             <goal>generate</goal>
@@ -81,69 +113,38 @@ It can be used as:
                             </helpers>
                             <type>fullstack-project</type>
                             <esm>
-                                mvn:hu.blackbelt.judo.tatami:judo-tatami-northwind-esm:${judo-tatami-version}!model/northwind-esm.model
+                                <!-- Your ESM model location -->
+                                mvn:com.example:my-model:1.0.0-SNAPSHOT!model/my-model.model
                             </esm>
                             <destination>${basedir}/target/classes</destination>
-                            <templateParameters> <!-- 1 -->
+                            <templateParameters>
                                 <groupId>${project.groupId}</groupId>
                                 <artifactId>${project.artifactId}</artifactId>
                                 <version>${project.version}</version>
 
-                                <modelGroupId>hu.blackbelt.judo.tatami</modelGroupId>
-                                <modelArtifactId>judo-tatami-northwind-esm</modelArtifactId>
-                                <modelVersion>${judo-tatami-version}</modelVersion>
+                                <modelGroupId>com.example</modelGroupId>
+                                <modelArtifactId>my-model</modelArtifactId>
+                                <modelVersion>1.0.0-SNAPSHOT</modelVersion>
 
-                                <sqlDialects>hsqldb</sqlDialects>
-                                <ignoreOpenAPI>true</ignoreOpenAPI>
-                                <validateModels>false</validateModels>
+                                <sqlDialects>postgresql</sqlDialects>
+                                <validateModels>true</validateModels>
 
-                                <judoDaoApiVersion>${judo-dao-api-version}</judoDaoApiVersion>
-                                <judoDispatcherApiVersion>${judo-dispatcher-api-version}</judoDispatcherApiVersion>
-                                <judoSdkCommonVersion>${judo-sdk-common-version}</judoSdkCommonVersion>
-                                <mapperVersion>${mapper-version}</mapperVersion>
-
-                                <judoTatamiVersion>${judo-tatami-version}</judoTatamiVersion>
-                                <judoPlatformVersion>${judo-platform-version}</judoPlatformVersion>
-                                <judoRdbmsSchemaVersion>${judo-rdbms-schema-version}</judoRdbmsSchemaVersion>
-
-                                <!-- Frontend -->
-
+                                <!-- Additional parameters as needed -->
                                 <frontendType>${frontend-type}</frontendType>
-
-                                <!-- React -->
-
-                                <nodeVersion>${node-version-defined}</nodeVersion>
-                                <pnpmVersion>${pnpm-version-defined}</pnpmVersion>
-                                <judoMetaUiVersion>${judo-meta-ui-version-defined}</judoMetaUiVersion>
-                                <judoUIArchetypeVersion>${judo-ui-archetype-version-defined}</judoUIArchetypeVersion>
-                                <judoTatamiUI2WebVersion>${judo-tatami-ui2web-version-defined}</judoTatamiUI2WebVersion>
-                                <judoTatamiUI2TypeScriptMavenPluginVersion>${judo-tatami-ui2typescript-maven-plugin-version-defined}</judoTatamiUI2TypeScriptMavenPluginVersion>
-                                <judoTatamiUIExternalPackagesVersion>${judo-tatami-ui-external-packages-version-defined}</judoTatamiUIExternalPackagesVersion>
-
-                                <appScope>${appScope}</appScope> <!-- optional -->
+                                <appScope>${appScope}</appScope>
                                 <appVersion>${appVersion}</appVersion>
-                                <defaultLanguage>${defaultLanguage}</defaultLanguage> <!-- optional, default: en-US -->
-                                <muiLicensePlan>${muiLicensePlan}</muiLicensePlan> <!-- optional, default: community -->
-                                <tablePageLimit>${tablePageLimit}</tablePageLimit> <!-- optional, default: 10 -->
-                                <generateOpenApiAnnotations>${generateOpenApiAnnotations}</generateOpenApiAnnotations> <!-- optional, default: false -->
-                                <baseUrl>${baseUrl}</baseUrl> <!-- optional, default: "" -->
-                                <authenticationUrl>${authenticationUrl}</authenticationUrl> <!-- optional, default: "" -->
-                                <specificationVersionNumber>${specificationVersionNumber}</specificationVersionNumber> <!-- optional, default: "" -->
+                                <defaultLanguage>${defaultLanguage}</defaultLanguage>
+                                <baseUrl>${baseUrl}</baseUrl>
+                                <authenticationUrl>${authenticationUrl}</authenticationUrl>
                             </templateParameters>
                         </configuration>
                     </execution>
                 </executions>
-
                 <dependencies>
                     <dependency>
                         <groupId>hu.blackbelt.judo.template</groupId>
                         <artifactId>judo-esm-fullstack-project-template</artifactId>
                         <version>${judo-esm-fullstack-project-template-version}</version>
-                    </dependency>
-                    <dependency>
-                        <groupId>hu.blackbelt.judo.meta</groupId>
-                        <artifactId>hu.blackbelt.judo.meta.esm.model.northwind</artifactId>
-                        <version>${judo-meta-esm-version}</version>
                     </dependency>
                 </dependencies>
             </plugin>
@@ -152,13 +153,496 @@ It can be used as:
 </project>
 ----
 
-This example generates a complete project setup into `target/classes` directory.
-In a project this generation can be placed in the model project as a
-profile.
+Then run:
 
-The `judo-esm-generator-maven-plugin` documentation is placed inside
-the plugin documentation itself. https://github.com/BlackBeltTechnology/judo-meta-esm
+[source,bash]
+----
+mvn generate-sources
+----
 
-<1> All the template parameters are mandatory (except where it is mentioned that can be optional), because that's used for
-project template's version definitions.
+This generates the complete project structure in `target/classes/`.
 
+=== For Template Developers (Working on This Repository)
+
+To build and test the template itself:
+
+[source,bash]
+----
+# Clone repository
+git clone https://github.com/BlackBeltTechnology/judo-esm-fullstack-project-template.git
+cd judo-esm-fullstack-project-template
+
+# Build all modules
+mvn clean install
+
+# Run tests
+mvn clean test
+
+# Build specific module
+cd judo-esm-fullstack-project-template-common
+mvn clean install
+----
+
+== Prerequisites
+
+=== Required Tools
+
+* **Java 21** - Required for building the template and helper classes
+* **Maven 3.9.4+** - Build system
+* **Git** - Version control
+
+=== Optional Tools
+
+* **Docker** - For testing generated projects with containers
+* **IDE** - IntelliJ IDEA or Eclipse with Maven support recommended
+
+=== Maven Configuration
+
+Configure your `~/.m2/settings.xml` with repository credentials:
+
+[source,xml]
+----
+<servers>
+    <server>
+        <id>judong-nexus-distribution</id>
+        <username>YOUR_USERNAME</username>
+        <password>YOUR_PASSWORD</password>
+    </server>
+</servers>
+----
+
+== Project Structure
+
+This is a Maven multi-module project:
+
+[source]
+----
+judo-esm-fullstack-project-template/
+├── judo-esm-fullstack-project-template-common/
+│   ├── src/main/java/
+│   │   └── hu/blackbelt/judo/esm/fullstack/project/archetype/
+│   │       ├── EsmProjectHelper.java          # Template helper methods
+│   │       └── StoredVariableHelper.java      # Variable storage utilities
+│   └── pom.xml
+│
+├── judo-esm-fullstack-project-template-root/
+│   ├── src/main/resources/
+│   │   ├── fullstack-project.yaml             # Template registry
+│   │   ├── *.hbs                              # Root templates
+│   │   ├── agent-docs/                        # AI documentation templates
+│   │   │   ├── backend/                       # Backend dev guides
+│   │   │   ├── frontend/                      # Frontend dev guides
+│   │   │   │   └── hooks/                     # Hook system docs
+│   │   │   ├── model/                         # Model development
+│   │   │   ├── deployment/                    # Build & deploy guides
+│   │   │   ├── integration-testing/           # Testing guides
+│   │   │   └── domain/                        # Domain documentation
+│   │   ├── openspec/                          # OpenSpec templates
+│   │   └── generator-overrides/               # Override mechanism
+│   └── pom.xml
+│
+├── judo-esm-fullstack-project-template-application/
+│   └── pom.xml                                # Application templates
+│
+├── judo-esm-fullstack-project-template-test/
+│   └── pom.xml                                # Test infrastructure
+│
+├── pom.xml                                    # Root build configuration
+├── README.adoc                                # This file
+├── AGENTS.md                                  # AI assistant guide (main)
+├── CLAUDE.md                                  # Claude Code pointer to AGENTS.md
+├── CONTRIBUTING.adoc                          # Contribution guidelines
+└── .github/
+    ├── CIFLOW.adoc                            # CI/CD documentation
+    └── workflows/                             # GitHub Actions
+----
+
+=== Module Descriptions
+
+==== judo-esm-fullstack-project-template-common
+
+Contains helper classes for template processing:
+
+* **EsmProjectHelper**: String transformation utilities (pathName, plainName, packageName, etc.)
+* **StoredVariableHelper**: Template variable management
+* Built as OSGi bundle
+* Used by Handlebars templates during code generation
+
+==== judo-esm-fullstack-project-template-root
+
+Contains all Handlebars templates:
+
+* **88+ .hbs files** organized by domain
+* **fullstack-project.yaml**: Template registry and configuration
+* **agent-docs/**: Comprehensive AI assistant documentation (15 subdirectories)
+* Templates for: pom.xml, judo.sh, configuration files, documentation
+
+==== judo-esm-fullstack-project-template-application
+
+Application-level template definitions and configurations.
+
+==== judo-esm-fullstack-project-template-test
+
+Test infrastructure for validating template generation.
+
+== Template Parameters
+
+When using this template with `judo-esm-generator-maven-plugin`, you can configure:
+
+=== Required Parameters
+
+[cols="1,3,1"]
+|===
+|Parameter |Description |Example
+
+|`groupId`
+|Maven group ID for generated project
+|`com.example`
+
+|`artifactId`
+|Maven artifact ID
+|`my-judo-app`
+
+|`version`
+|Project version
+|`1.0.0-SNAPSHOT`
+
+|`modelGroupId`
+|ESM model group ID
+|`com.example.model`
+
+|`modelArtifactId`
+|ESM model artifact ID
+|`my-model`
+
+|`modelVersion`
+|ESM model version
+|`1.0.0-SNAPSHOT`
+
+|`judoTatamiVersion`
+|JUDO Tatami framework version
+|`1.1.0.20251022_140236_29c7b567_develop`
+
+|`judoPlatformVersion`
+|JUDO Platform version
+|`2.0.1`
+|===
+
+=== Optional Parameters
+
+[cols="1,3,1"]
+|===
+|Parameter |Description |Default
+
+|`frontendType`
+|Frontend framework (`react`)
+|`react`
+
+|`sqlDialects`
+|Database types (comma-separated: `postgresql`, `hsqldb`)
+|`postgresql`
+
+|`defaultLanguage`
+|Default UI language
+|`en`
+
+|`appScope`
+|NPM scope for frontend packages
+|`@example`
+
+|`tablePageLimit`
+|Default table pagination size
+|`10`
+
+|`generateOpenApiAnnotations`
+|Include OpenAPI documentation
+|`true`
+
+|`baseUrl`
+|Backend base URL
+|`http://localhost:8181`
+
+|`authenticationUrl`
+|Keycloak authentication URL
+|`http://localhost:8080`
+
+|`muiLicensePlan`
+|Material-UI license plan
+|`community`
+
+|`validateModels`
+|Enable model validation during build
+|`true`
+|===
+
+== Development Workflow
+
+=== Modifying Templates
+
+. Navigate to template file: `judo-esm-fullstack-project-template-root/src/main/resources/`
+. Edit `.hbs` file with Handlebars syntax
+. Register in `fullstack-project.yaml` if new template
+. Build: `mvn clean install`
+. Test with a consumer project
+
+Example template registration:
+
+[source,yaml]
+----
+templates:
+  - name: my-template
+    pathExpression: "'path/to/output.txt'"
+    templateName: path/to/template.hbs
+    actorTypeBased: false
+    copy: false  # Set true for static files
+----
+
+=== Adding Helper Methods
+
+Helper methods are available in templates for string transformations.
+
+. Edit `judo-esm-fullstack-project-template-common/src/main/java/.../EsmProjectHelper.java`
+. Add `public static` method
+. Build common module: `cd judo-esm-fullstack-project-template-common && mvn clean install`
+. Use in templates: `{{ helperMethod parameter }}`
+
+Available helpers:
+
+* `{{ plainName string }}` - Convert to lowercase with underscores
+* `{{ pathName fqName }}` - Convert FQN to path-safe name (`my::package::Class` → `my__package__class`)
+* `{{ filePathName fqName }}` - Convert FQN to file path (`my::package::Class` → `my/package/class`)
+* `{{ packageName name }}` - Extract package name from namespace
+* `{{ lowerCase string }}` - Convert to lowercase
+* `{{ upperCase string }}` - Convert to uppercase
+
+=== Template Syntax
+
+[source,handlebars]
+----
+{{! Comments }}
+
+{{! Variables }}
+{{ model.name }}
+{{ lowerCase model.name }}
+
+{{! Conditionals }}
+{{#if frontendType}}
+  Frontend type: {{frontendType}}
+{{/if}}
+
+{{! Loops }}
+{{#each actors}}
+  Actor: {{this.name}}
+{{/each}}
+
+{{! Helpers }}
+{{ pathName "com::example::Entity" }}
+----
+
+=== Testing Changes
+
+. Build template: `mvn clean install`
+. Note the SNAPSHOT version from build output
+. Create test project using the template
+. Point `judo-esm-generator-maven-plugin` to your SNAPSHOT version
+. Generate: `mvn generate-sources`
+. Verify output in `target/classes/`
+
+== Build System
+
+=== Maven Profiles
+
+==== Active by Default
+
+* **modules**: Builds all sub-modules
+
+==== Optional Profiles
+
+* **sign-artifacts**: Sign artifacts with GPG for release
+* **release-dummy**: Deploy to local file system for testing
+* **release-judong**: Deploy to JUDO Nexus repository
+* **release-central**: Deploy to Maven Central via Sonatype
+* **generate-github-asciidoc-diagrams**: Generate diagrams from AsciiDoc
+* **update-source-code-license**: Update license headers
+
+=== Build Commands
+
+[source,bash]
+----
+# Full build with tests
+mvn clean install
+
+# Skip tests
+mvn clean install -DskipTests
+
+# Skip module builds
+mvn clean install -DskipModules=true
+
+# Build with specific profile
+mvn clean install -Prelease-dummy
+
+# Sign and deploy
+mvn clean deploy -Psign-artifacts,release-judong
+
+# Update license headers
+mvn clean process-sources -Pupdate-source-code-license
+
+# Generate test coverage
+mvn clean test
+# Reports in target/site/jacoco/
+----
+
+=== CI/CD Integration
+
+This project uses GitHub Actions for continuous integration:
+
+* **build.yml**: Build and test on push/PR
+* **release.yml**: Create releases (manual trigger)
+* **merge-pr-tagged.yml**: Automatic PR merging based on tags
+* **create-release-on-master.yml**: Create GitHub releases
+
+For detailed CI/CD workflow, see link:.github/CIFLOW.adoc[CIFLOW.adoc].
+
+== Version Management
+
+This project uses **CI-friendly versioning** with the `flatten-maven-plugin`:
+
+* Version defined in root POM: `<revision>1.0.0-SNAPSHOT</revision>`
+* Child POMs reference: `<version>${revision}</version>`
+* Flattened POMs generated during build
+
+=== Semantic Versioning
+
+Version format: `MAJOR.MINOR.PATCH.YYYYMMDD_HHMMSS_COMMITID_BRANCH`
+
+* **MAJOR**: Breaking changes
+* **MINOR**: New features (backward compatible)
+* **PATCH**: Bug fixes
+* **SNAPSHOT**: Development versions
+
+== Git Workflow
+
+This project follows **GitFlow**:
+
+* **develop**: Main development branch (active development)
+* **master**: Latest stable release
+* **feature/JNG-XXX_description**: Feature branches (from develop)
+* **release/X.Y**: Release preparation branches
+* **bugfix/JNG-XXX_description**: Bug fixes for releases
+* **hotfix/JNG-XXX_description**: Critical fixes for production
+
+[IMPORTANT]
+====
+**All commits must reference a JIRA ticket**: `JNG-XXX` must appear in commit messages.
+====
+
+== Contributing
+
+We welcome contributions! Please read link:CONTRIBUTING.adoc[CONTRIBUTING.adoc] for:
+
+* Development environment setup
+* Code structure guidelines
+* Submission guidelines
+* Issue reporting
+
+=== Quick Contribution Guide
+
+. Fork the repository
+. Create feature branch: `git checkout -b feature/JNG-XXX_short_description`
+. Make changes and commit: `git commit -m "JNG-XXX: Description"`
+. Push to your fork: `git push origin feature/JNG-XXX_short_description`
+. Create Pull Request to `develop` branch
+
+== Documentation
+
+=== For Template Developers
+
+* link:AGENTS.md[AGENTS.md] - AI assistant guidance for template development
+* link:CLAUDE.md[CLAUDE.md] - Quick reference (points to AGENTS.md)
+* link:CONTRIBUTING.adoc[CONTRIBUTING.adoc] - Contribution guidelines
+* link:.github/CIFLOW.adoc[CIFLOW.adoc] - CI/CD workflows and release process
+
+=== For Template Users
+
+Generated projects include comprehensive documentation:
+
+* **AGENTS.md** - Main AI assistant guide (618 lines)
+* **CLAUDE.md** - Quick reference to AGENTS.md
+* **agent-docs/** - Detailed development guides (88+ documents):
+** Backend development (Java, custom operations, interceptors, testing)
+** Frontend development (React, hooks, theming, i18n)
+** Model development (ESM, Judo Designer)
+** Deployment (build process, Docker, Karaf)
+** Integration testing (patterns, best practices)
+** Domain documentation (generated from model)
+
+== Troubleshooting
+
+=== Build Issues
+
+**Problem**: `Cannot resolve ${revision}`
+
+[source,bash]
+----
+# Solution: Run from root directory
+mvn clean install
+----
+
+**Problem**: `Class not found: EsmProjectHelper`
+
+[source,bash]
+----
+# Solution: Build common module first
+cd judo-esm-fullstack-project-template-common
+mvn clean install
+cd ..
+mvn clean install
+----
+
+**Problem**: `Template not found`
+
+* Check template path in `fullstack-project.yaml`
+* Verify `.hbs` file exists in `src/main/resources/`
+* Ensure `templateName` matches actual file path
+
+=== Generation Issues
+
+**Problem**: Generated code has syntax errors
+
+* Check template helper usage
+* Verify model is valid ESM format
+* Review template variables with `{{ model.name }}`, etc.
+
+**Problem**: Files not generated
+
+* Check `fullstack-project.yaml` registration
+* Verify `pathExpression` is correct
+* Check for conflicting template names
+
+== License
+
+This project is licensed under the **Eclipse Public License 2.0** (EPL-2.0).
+
+See link:LICENSE.txt[LICENSE.txt] for full license text.
+
+== Support
+
+* **Issues**: https://github.com/BlackBeltTechnology/judo-esm-fullstack-project-template/issues
+* **JIRA**: https://blackbelt.atlassian.net/jira/dashboards
+* **Documentation**: https://internal-documentation.judo.technology
+
+== Related Projects
+
+* https://github.com/BlackBeltTechnology/judo-meta-esm[judo-meta-esm] - ESM metamodel and generator plugin
+* https://github.com/BlackBeltTechnology/judo-tatami-base[judo-tatami-base] - JUDO Tatami framework
+* https://github.com/BlackBeltTechnology/judo-runtime-core[judo-runtime-core] - JUDO platform runtime
+* https://github.com/BlackBeltTechnology/judo-community[judo-community] - JUDO community hub
+
+== Authors
+
+* **Csákány Róbert** - https://github.com/robertcsakany[@robertcsakany]
+* **Herczeg Norbert** - https://github.com/noherczeg[@noherczeg]
+
+== Acknowledgments
+
+Developed by https://www.blackbelt.hu[BlackBelt Technology] as part of the JUDO platform ecosystem.

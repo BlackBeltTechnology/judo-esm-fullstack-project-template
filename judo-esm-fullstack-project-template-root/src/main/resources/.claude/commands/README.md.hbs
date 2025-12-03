@@ -1,0 +1,314 @@
+# Claude Code Custom Commands for JUDO Projects
+
+This directory contains custom slash commands that make working with the {{ lowerCase model.name }}-manager project easier in Claude Code.
+
+## Available Commands
+
+### 📊 Model Query Commands
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `/judo-query-model` | Query JUDO models with GraphQL-like syntax | `/judo-query-model "esm:structure:EntityType" "name,createable"` |
+| `/judo-get-element` | Get model element by xmi:id | `/judo-get-element _HQp1wLKoEfCC_efogf7jJg` |
+| `/judo-list-entities` | Quick list of all entities with CRUD flags | `/judo-list-entities` |
+
+### 📚 Documentation Commands
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `/judo-generate-docs` | Generate entity reference and ER diagrams | `/judo-generate-docs` |
+| `/judo-extract-ui` | Extract UI structure from UI model | `/judo-extract-ui` |
+| `/judo-generate-diagram` | Generate PlantUML/Mermaid diagrams | `/judo-generate-diagram mermaid` |
+
+### 🔨 Build & Deployment Commands
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `/judo-build` | Build the project | `/judo-build` or `/build quick` |
+| `/judo-start` | Start application with PostgreSQL and Keycloak | `/judo-start` |
+| `/judo-stop` | Stop all running services | `/judo-stop` |
+| `/judo-status` | Check status of all services | `/judo-status` |
+| `/judo-clean` | Clean database data | `/judo-clean` |
+
+### 🛠️ Development Workflow Commands
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `/judo-backend-operation` | Create custom backend operation | `/judo-backend-operation CreateUserProfile` |
+| `/judo-frontend-hook` | Create frontend hook with boilerplate | `/judo-frontend-hook useCustomValidation` |
+| `/judo-model-entity` | Add entity to model (template generator) | `/judo-model-entity Product` |
+| `/judo-integration-test` | Create integration test scaffold | `/judo-integration-test CampaignCRUD` |
+| `/judo-debug-backend` | Debug backend with Karaf logs | `/judo-debug-backend` |
+| `/judo-debug-frontend` | Debug frontend build/runtime | `/judo-debug-frontend` |
+
+## Quick Start Examples
+
+### Explore the Model
+
+```
+# List all entities
+/judo-list-entities
+
+# Get details about a specific entity
+/judo-query-model "esm:structure:EntityType" "name,attributes{name,required}" "name=Address"
+
+# Query relationships
+/judo-query-model "esm:structure:TwoWayRelationMember" "name,target,lower,upper"
+```
+
+### Build and Run
+
+```
+# Full build and start
+/judo-build
+/judo-start
+
+# Quick rebuild after changes
+/judo-build quick
+
+# Check if everything is running
+/judo-status
+```
+
+### Generate Documentation
+
+```
+# Generate all domain docs
+/judo-generate-docs
+
+# Extract UI structure
+/judo-extract-ui
+
+# Generate diagrams
+/judo-generate-diagram plantuml
+```
+
+### Development Workflow
+
+**After model changes:**
+```
+/judo-build
+/judo-clean
+/judo-start
+```
+
+**After backend code changes:**
+```
+/judo-build app
+/judo-stop
+/judo-start
+```
+
+**After frontend changes:**
+```
+/judo-build frontend
+```
+
+**Create new backend operation:**
+```
+/judo-backend-operation CreateProduct
+```
+
+**Create new frontend hook:**
+```
+/judo-frontend-hook useProductValidation
+```
+
+**Add new entity to model:**
+```
+/judo-model-entity Product
+```
+
+**Create integration test:**
+```
+/judo-integration-test ProductCRUD
+```
+
+**Debug issues:**
+```
+/judo-debug-backend
+/judo-debug-frontend
+```
+
+## Command Categories
+
+### Model Interrogation
+These commands use the Model Interrogator tool (`agent-docs/model/model_interrogator.py`) to query JUDO model files.
+
+- **Fast queries** - Use `model/{{ lowerCase model.name }}.model` (no build required)
+- **Full queries** - Use `application/model/target/generated-resources/model` (requires build)
+- **Supports** - ESM, PSM, RDBMS, UI models
+- **Features** - GraphQL-like syntax, nested queries, wildcards, recursive traversal
+
+### Documentation Generation
+These commands generate various types of documentation from the model.
+
+- **Domain docs** - Entity reference and ER diagrams
+- **UI docs** - Component structure and navigation flow
+- **Diagrams** - PlantUML and Mermaid class diagrams
+
+### Build Operations
+These commands wrap `judo.sh` for building and running the application.
+
+- **Incremental builds** - Build only what changed
+- **Quick mode** - Skip validations for faster builds
+- **Hot deployment** - Changes deployed automatically when running
+
+## Tool Locations
+
+The commands use these underlying tools:
+
+| Tool | Location | Language |
+|------|----------|----------|
+| Model Interrogator | `agent-docs/model/model_interrogator.py` | Python |
+| Domain Docs Generator | `agent-docs/domain/generate-domain-docs.py` | Python |
+| UI Extractor | `agent-docs/domain/extract_ui_structure.py` | Python |
+| Diagram Generator | `agent-docs/domain/diagram_generator.py` | Python |
+| Build Script | `judo.sh` | Bash |
+
+## Prerequisites
+
+### For Model Commands
+- **Python 3.8+** - Required for model interrogator
+- **Source model** - `model/{{ lowerCase model.name }}.model` must exist
+- **Generated models** - Optional, requires `./judo.sh build` first
+
+### For Build Commands
+- **Java 21** - Required for building
+- **Docker** - Required for PostgreSQL and Keycloak
+- **Node.js/PNPM** - Required for frontend builds
+- **Maven** - Installed automatically by judo.sh
+
+## Documentation
+
+For detailed information about each command, see:
+
+- **Model Interrogator**: Load `model-interrogator` skill for quick reference, or see `agent-docs/model/model-interrogator-tool.md`
+- **Tooling Guide**: `agent-docs/tooling-guide.md`
+- **Build Process**: `agent-docs/deployment/build-process.md`
+- **Local Development**: `agent-docs/deployment/local-development.md`
+
+## Tips & Tricks
+
+### Model Queries
+
+**Use wildcards to explore:**
+```
+/judo-query-model "esm:*" "name,type"
+```
+
+**Get nested data:**
+```
+/judo-query-model "esm:structure:EntityType" "name,attributes{name,dataType{name}}" --recursive
+```
+
+**Filter results:**
+```
+/judo-query-model "esm:structure:EntityType" "name" "createable=true"
+```
+
+### Build Optimization
+
+**Build only what you need:**
+- Backend: `/build backend`
+- Frontend: `/build frontend`
+- App module: `/build app`
+
+**Use quick mode for faster builds:**
+```
+/judo-build quick
+```
+
+**Skip what you don't need:**
+- Model already built: `/build -M`
+- Don't need Docker: Skip `-d` flag
+
+### Debugging
+
+**Check logs:**
+```bash
+tail -f application/.karaf/data/log/karaf.log
+```
+
+**Check Docker logs:**
+```bash
+docker logs {{ lowerCase model.name }}-postgres
+docker logs {{ lowerCase model.name }}-keycloak
+```
+
+**Verify services:**
+```
+/judo-status
+```
+
+## Troubleshooting
+
+### Command Not Found
+
+If a command doesn't work:
+1. Check command exists: `ls .claude/commands/`
+2. Verify filename: `command-name.md` (lowercase, hyphenated)
+3. Restart Claude Code if needed
+
+### Python Errors
+
+If Python commands fail:
+1. Check Python version: `python3 --version` (need 3.8+)
+2. Verify script exists: `ls agent-docs/model/model_interrogator.py`
+3. Check permissions: `chmod +x agent-docs/model/model_interrogator.py`
+
+### Build Errors
+
+If build commands fail:
+1. Check Docker is running: `docker ps`
+2. Verify Java version: `java --version` (need Java 21)
+3. Try clean build: `/judo-clean` then `/judo-build`
+
+## Contributing
+
+### Adding New Commands
+
+1. Create `command-name.md` in `.claude/commands/`
+2. Follow the template from existing commands
+3. Document command in this README
+4. Test the command works
+
+### Command Template
+
+```markdown
+# Command Name
+
+Brief description of what the command does.
+
+**Usage:** `/command-name [args]`
+
+---
+
+## Task
+
+Detailed instructions for Claude on how to execute this command.
+
+### Command
+
+```bash
+# The actual command to run
+```
+
+### Output
+
+How to present the results to the user.
+```
+
+## Version
+
+These commands were created for:
+- **Project**: {{ lowerCase model.name }}-manager
+- **JUDO Platform**: 2.0.1
+- **Python**: 3.8+
+- **Java**: 21
+
+---
+
+**Last Updated**: 2025-01-10
+
+For questions or issues, see project documentation in `AGENTS.md` and `agent-docs/`.
