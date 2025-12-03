@@ -1,0 +1,213 @@
+---
+description: Load patterns for implementing custom backend operations and interceptors in Java. Use when implementing business logic, validation, DAO queries, or cross-cutting concerns. (project)
+---
+
+# Backend Operations Skill
+
+Load patterns for implementing custom Java backend operations and interceptors.
+
+## When to Use
+
+- Implementing custom business logic operations
+- Creating request/response interceptors
+- Writing DAO queries and filters
+- Implementing validation logic
+- Handling errors and feedback
+
+## Custom Operation Pattern
+
+**Location:** `application/app/src/main/java/[PACKAGE]/custom/`
+
+```java
+@Component(immediate = true, service = MyOperation.class)
+public class MyOperationCustomImplementation implements MyOperation {
+    
+    @Reference 
+    private EntityDao entityDao;
+    
+    @Reference 
+    private OtherEntityDao otherEntityDao;
+    
+    @Reference
+    private VariableResolver variableResolver;
+
+    @Override
+    public OutputType accept(InputType input) {
+        // 1. Validate input
+        if (input.getRequiredField() == null) {
+            throw new BusinessError("error.field.required");
+        }
+        
+        // 2. Execute business logic
+        Entity entity = entityDao.create();
+        entity.setField(input.getField());
+        entity.setCreatedBy(getCurrentUserId());
+        
+        // 3. Return result
+        return TypeConverter.convert(entity, OutputType.class);
+    }
+    
+    private String getCurrentUserId() {
+        return variableResolver.getStaticFeature("ACTOR_PRINCIPAL_ID");
+    }
+}
+```
+
+## Key Rules
+
+1. **Check `.default` file first** - Contains interface signature
+2. **Create NEW file** - Don't rename `.default` files
+3. **Use `@Component(immediate = true, service = Interface.class)`**
+4. **Use `@Reference` for DAO injection** - Not constructor injection
+5. **Hot deploy:** `mvn clean install -pl application/app`
+
+## Interceptor Pattern
+
+**Location:** `application/interceptors/src/main/java/[INTERCEPTOR_PACKAGE]/`
+
+```java
+@Component(property = { "judo.model.name={{ lowerCase model.name }}" })
+public class MyInterceptor implements OperationCallInterceptor {
+    
+    @Reference 
+    private EntityDao entityDao;
+    
+    private AsmUtils asmUtils;
+    private List<EOperation> interceptedOperations;
+
+    @Override
+    public Collection<EOperation> getOperations(AsmModel asmModel) {
+        if (interceptedOperations == null) {
+            asmUtils = new AsmUtils(asmModel.getResourceSet());
+            interceptedOperations = List.of(
+                asmUtils.resolveOperation("{{ lowerCase model.name }}.services.entity#_operationName")
+                    .orElseThrow()
+            );
+        }
+        return interceptedOperations;
+    }
+
+    @Override
+    public Object preCall(EOperation op, Object param) {
+        // Modify input before operation
+        return param;
+    }
+
+    @Override
+    public Object postCall(EOperation op, Object param, Object result) {
+        // Process after operation
+        return result;
+    }
+}
+```
+
+## Operation FQN Format
+
+```
+{{ lowerCase model.name }}.services.[service]#_[operation]
+```
+
+Examples:
+- `{{ lowerCase model.name }}.services.CampaignService#_createCampaign`
+- `{{ lowerCase model.name }}.services.UserService#_updateUser`
+- `{{ lowerCase model.name }}.services.AddressService#_geocodeAddress`
+
+## DAO Query Patterns
+
+### Filter by Field
+```java
+List<Entity> results = entityDao.query()
+    .filterBy(e -> e.getStatus().eq(Status.ACTIVE))
+    .execute();
+```
+
+### Filter with Multiple Conditions
+```java
+List<Entity> results = entityDao.query()
+    .filterBy(e -> e.getStatus().eq(Status.ACTIVE)
+        .and(e.getStartDate().le(LocalDate.now())))
+    .execute();
+```
+
+### Order Results
+```java
+List<Entity> results = entityDao.query()
+    .filterBy(e -> e.getStatus().eq(Status.ACTIVE))
+    .orderBy(e -> e.getName().asc())
+    .execute();
+```
+
+### With Mask (Select Specific Fields)
+```java
+EntityMask mask = EntityMask.builder()
+    .withName()
+    .withStatus()
+    .withRelation(RelationMask.builder().withName().build())
+    .build();
+
+List<Entity> results = entityDao.query()
+    .filterBy(e -> e.getStatus().eq(Status.ACTIVE))
+    .maskedBy(mask)
+    .execute();
+```
+
+## Error Handling
+
+### Business Error (User-Facing)
+```java
+throw new BusinessError("error.campaign.dateInvalid", 
+    Map.of("field", "endDate"));
+```
+
+### Validation with Feedback
+```java
+List<FeedbackItem> errors = new ArrayList<>();
+if (input.getName() == null) {
+    errors.add(FeedbackItem.builder()
+        .code("error.name.required")
+        .level(FeedbackLevel.ERROR)
+        .build());
+}
+if (!errors.isEmpty()) {
+    throw new ValidationException(errors);
+}
+```
+
+## Build Commands
+
+```bash
+# Backend only (fast)
+mvn clean install -pl application/app
+
+# With interceptors
+mvn clean install -pl application/app,application/interceptors
+
+# Full build
+./judo.sh build
+```
+
+## Load Full Documentation
+
+```bash
+# Custom operations guide
+cat agent-docs/backend/custom-operations.md
+
+# Interceptors guide
+cat agent-docs/backend/interceptors.md
+
+# Data access patterns
+cat agent-docs/backend/data-access-guide.md
+
+# Error handling
+cat agent-docs/backend/error-handling-guide.md
+
+# Type system (Service vs Entity)
+cat agent-docs/backend/type-system-guide.md
+```
+
+## See Also
+
+- [Backend Development Guide](../../agent-docs/backend/README.md)
+- [Custom Operations](../../agent-docs/backend/custom-operations.md)
+- [Interceptors](../../agent-docs/backend/interceptors.md)
+- [Data Access Guide](../../agent-docs/backend/data-access-guide.md)

@@ -1,0 +1,117 @@
+---
+name: judo:domain-docs-generator
+description: Generate comprehensive domain documentation including entity reference pages and ER diagrams from JUDO models. Use when documenting business entities, creating architectural overviews, or explaining domain structure to stakeholders.
+---
+
+# Domain Documentation Generator Skill
+
+Generate entity reference documentation and entity-relationship diagrams from JUDO models.
+
+## When to Use
+
+- Documenting business domain entities
+- Creating architectural reference material
+- Generating ER diagrams for stakeholders
+- Updating documentation after model changes
+- Explaining domain structure to new team members
+
+## Tool Location
+
+`agent-docs/domain/generate-domain-docs.py`
+
+## Basic Usage
+
+```bash
+python3 agent-docs/domain/generate-domain-docs.py
+```
+
+This generates:
+- `docs/entity-reference.md` - Complete entity documentation
+- `agent-docs/domain/er-diagram.md` - Entity-relationship diagrams
+
+## What Gets Generated
+
+### Entity Reference
+For each entity:
+- Entity name and description
+- CRUD capabilities (createable, updateable, deleteable)
+- Attributes with types and constraints
+- Relationships with cardinality
+- Operations and access points
+
+### ER Diagrams
+- PlantUML format class diagrams
+- Entity relationships visualized
+- Cardinality annotations
+- Can be rendered in IDE or documentation tools
+
+## Prerequisites
+
+**Model must be built first:**
+```bash
+./judo.sh build
+```
+
+The script reads from:
+```
+application/model/target/generated-resources/model/{{ lowerCase model.name }}-esm.model
+```
+
+## Example Output Structure
+
+```markdown
+# Entity Reference
+
+## Campaign
+
+**CRUD**: Createable, Updateable, Deleteable
+
+### Attributes
+- name: String (required)
+- description: String
+- startDate: Date (required)
+- endDate: Date
+
+### Relationships
+- participants: User [0..*]
+- events: CanvassingEvent [0..*]
+- owner: User [1..1]
+
+### Operations
+- createCampaign()
+- updateCampaign()
+- addParticipant()
+```
+
+## Regeneration Workflow
+
+After model changes:
+```bash
+# 1. Rebuild model
+./judo.sh build
+
+# 2. Regenerate docs
+python3 agent-docs/domain/generate-domain-docs.py
+
+# 3. Review changes
+git diff agent-docs/domain/
+```
+
+## Output Locations
+
+- **Entity Reference**: `docs/entity-reference.md`
+- **ER Diagrams**: `agent-docs/domain/er-diagram.md`
+- **Generated Documentation**: `agent-docs/domain/generated-documentation.md`
+
+## Integration with Other Tools
+
+Combine with:
+- `/generate-docs` command - Wrapper for this tool
+- Model interrogator - Query specific entities
+- Diagram generator - Create custom diagrams
+
+## See Also
+
+- [Domain Documentation Guide](../../agent-docs/domain/README.md)
+- [Entity Reference Template](../../agent-docs/domain/domain-documentation-template.md)
+- `/generate-docs` command
