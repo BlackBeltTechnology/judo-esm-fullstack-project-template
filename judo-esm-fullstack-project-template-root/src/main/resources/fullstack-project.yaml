@@ -33,6 +33,12 @@ templates:
     permission: rwxrwx---
     actorTypeBased: false
 
+
+  - name: scripts/sync_gemini.sh
+    pathExpression: "'scripts/sync_gemini.sh'"
+    templateName: scripts/sync_gemini.sh.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
   - name: judo.properties
     pathExpression: "'judo.properties'"
     templateName: judo.properties.hbs
