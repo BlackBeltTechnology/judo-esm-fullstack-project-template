@@ -221,6 +221,115 @@ public abstract class BaseIntegrationTest {
 }
 ```
 
+### 9. BaseIntegrationTest Pattern for Complex Entity Dependencies
+
+**For applications with complex entity relationships**, create a `BaseIntegrationTest` class with helper methods that manage prerequisite entity creation. This pattern is especially valuable when:
+- Many entities require other entities to be created first (e.g., Address requires Country, FaultRegistry requires Address and User)
+- Tests need consistent, reusable test data
+- You want to centralize test data creation logic
+
+**Example implementation:**
+
+```java
+public abstract class BaseIntegrationTest {
+
+    /**
+     * Helper method to create a test Country
+     */
+    protected Country createTestCountry(JudoRuntimeFixture fixture) {
+        CountryDao countryDao = fixture.getInjector().getInstance(CountryDao.class);
+        return countryDao.create(CountryForCreate.builder()
+                .withName("Hungary")
+                .withCode("HU")
+                .build());
+    }
+
+    /**
+     * Helper method to create a test Address
+     * Note: Creates prerequisite Country automatically
+     */
+    protected Address createTestAddress(JudoRuntimeFixture fixture, Country country) {
+        AddressDao addressDao = fixture.getInjector().getInstance(AddressDao.class);
+        return addressDao.create(AddressForCreate.builder()
+                .withCity("Budapest")
+                .withPostalCode("1000")
+                .withStreetName("Test Street")
+                .withAddressInformation("Test Info")
+                .withManualAddressInformation(false)
+                .withCountry(country)
+                .build());
+    }
+
+    /**
+     * Helper method to create a test User
+     */
+    protected User createTestUser(JudoRuntimeFixture fixture) {
+        UserDao userDao = fixture.getInjector().getInstance(UserDao.class);
+        return userDao.create(UserForCreate.builder()
+                .withName("Test User")
+                .withEmail("test@example.com")
+                .build());
+    }
+
+    /**
+     * Helper method to create a test FaultRegistry
+     * Note: Requires multiple prerequisites (Address, User)
+     */
+    protected FaultRegistry createTestFaultRegistry(JudoRuntimeFixture fixture, 
+                                                   Address facility, 
+                                                   User assignedTo, 
+                                                   String registryNumber) {
+        FaultRegistryDao faultRegistryDao = fixture.getInjector().getInstance(FaultRegistryDao.class);
+        return faultRegistryDao.create(FaultRegistryForCreate.builder()
+                .withRegistryNumber(registryNumber)
+                .withFacility(facility)
+                .withAssignedTo(assignedTo)
+                .withOfferCreated(false)
+                .build());
+    }
+}
+```
+
+**Using in tests:**
+
+```java
+class FaultRegistryBasicTest extends BaseIntegrationTest {
+    
+    @Test
+    @JudoTest(
+        modelName = "rackinspect",
+        dialect = "hsqldb",
+        transaction = TransactionHandling.AUTO_ROLLBACK,
+        truncateTables = true,
+        modelSource = JudoTest.ModelSource.CLASSPATH,
+        modules = { RackinspectDaoModules.class }
+    )
+    void testCreateFaultRegistry(JudoRuntimeFixture fixture) {
+        // Clean, readable test using helper methods
+        Country country = createTestCountry(fixture);
+        Address facility = createTestAddress(fixture, country);
+        User assignedTo = createTestUser(fixture);
+        
+        FaultRegistry registry = createTestFaultRegistry(
+            fixture, facility, assignedTo, "REG-001"
+        );
+        
+        assertNotNull(registry);
+        assertEquals("REG-001", registry.getRegistryNumber());
+        assertEquals(facility.identifier(), registry.getFacility().identifier());
+    }
+}
+```
+
+**Benefits of this pattern:**
+- ✅ **Cleaner test code** - Hides complexity of prerequisite creation
+- ✅ **Consistency** - Same test data across all tests
+- ✅ **Maintainability** - Update helper methods instead of every test
+- ✅ **Reusability** - Helper methods work across all test classes
+- ✅ **Documentation** - Helper method names describe what entities are created
+
+**Real-world example**: See `application/integration-test/src/test/java/*/integration/BaseIntegrationTest.java` for a production implementation managing Country, Address, User, Currency, Item, and FaultRegistry creation.
+
 ---
 
 ## Common Anti-Patterns
@@ -347,6 +456,60 @@ public void customCall(CreateAddressInput input) {
 ```
 
 **Reference**: See [Advanced Patterns Guide](./advanced-patterns.md#pattern-handling-optional-fields-that-return-null) for details.
+
+### Anti-Pattern 6.5: Not Handling Optional<T> Return Types in Assertions
+
+**Problem**: JUDO-generated entities can return `Optional<T>` for certain fields (like `getName()` in some entities), which requires different assertion patterns than direct value comparisons.
+
+```java
+// ❌ WRONG - Comparing Optional to String directly
+Currency currency = currencyDao.create(...);
+assertEquals("Hungarian Forint", currency.getName());  // Type mismatch!
+
+// ❌ WRONG - Not checking if Optional has value
+String name = currency.getName().get();  // NoSuchElementException if empty!
+```
+
+**Solution**: Use Optional-aware assertions and safe value extraction.
+
+```java
+// ✅ CORRECT - Check presence and extract value
+Currency currency = currencyDao.create(CurrencyForCreate.builder()
+    .withCode("HUF")
+    .withName("Hungarian Forint")
+    .build());
+
+// Verify Optional is present
+assertTrue(currency.getName().isPresent(), "Currency name should be present");
+
+// Extract and verify value
+assertEquals("Hungarian Forint", currency.getName().get());
+
+// ✅ CORRECT - Safe logging with Optional
+log.info("Created Currency: {} ({})", 
+    currency.getName().orElse("N/A"),  // Safe default
+    currency.getCode());
+```
+
+**When This Occurs**: Not all entity fields return `Optional<T>` - this depends on how the model is defined. Common scenarios:
+- Optional string fields (names, descriptions)
+- Optional numeric fields
+- Fields that can be null in the model
+
+**Testing Strategy**: When encountering entity fields, check their return type and use appropriate assertions:
+
+```java
+// For Optional<T> fields
+if (entity.getFieldName() != null) {
+    assertTrue(entity.getFieldName().isPresent());
+    assertEquals(expectedValue, entity.getFieldName().get());
+}
+
+// For direct value fields
+assertEquals(expectedValue, entity.getFieldName());
+```
+
+**Reference**: This pattern was discovered in real-world testing and is not documented in standard JUDO integration testing guides. See the Currency entity tests in `application/integration-test/src/test/java/*/integration/CurrencyBasicTest.java` for examples.
 
 ### Anti-Pattern 7: Using adaptTo() to Get Identifiers
 
