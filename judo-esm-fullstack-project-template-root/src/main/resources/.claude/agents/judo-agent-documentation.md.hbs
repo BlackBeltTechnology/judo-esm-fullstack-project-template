@@ -50,6 +50,72 @@ All JUDO agent components must be documented in agent-docs:
 □ AGENTS.md updated if needed
 □ openspec/project.md updated if needed
 □ Template repository synced
+□ fullstack-project.yaml updated (if new files added/removed)
+```
+
+## Managing fullstack-project.yaml
+
+The `fullstack-project.yaml` in the template repository defines which files are generated for new projects. When adding or removing agent-related files, this file MUST be updated.
+
+### When Adding New Files
+
+When a new file is added to any of these locations, check if it exists in `fullstack-project.yaml`. If not, add an entry:
+
+```yaml
+  - name: agent-docs/e2e-test/new-file.md
+    pathExpression: "'agent-docs/e2e-test/new-file.md'"
+    templateName: agent-docs/e2e-test/new-file.md.hbs
+    actorTypeBased: false
+```
+
+**Entry format:**
+- `name`: Human-readable identifier (usually same as path)
+- `pathExpression`: Output path in generated project (wrapped in single quotes)
+- `templateName`: Path to template file (with `.hbs` extension)
+- `actorTypeBased`: `false` for agent docs (not actor-specific)
+
+### When Removing Files
+
+When a file is removed:
+1. Remove the `.hbs` template file from the template repository
+2. Remove the corresponding entry from `fullstack-project.yaml`
+
+### Verification Script
+
+```bash
+TEMPLATE_DIR="/tmp/judo-template-sync/judo-esm-fullstack-project-template-root/src/main/resources"
+
+# Find all .hbs files in agent-related folders
+echo "=== Template files ==="
+find "$TEMPLATE_DIR/agent-docs" "$TEMPLATE_DIR/.claude" -name "*.hbs" | sort
+
+# Check which are in fullstack-project.yaml
+echo ""
+echo "=== Missing from fullstack-project.yaml ==="
+for file in $(find "$TEMPLATE_DIR/agent-docs" "$TEMPLATE_DIR/.claude" -name "*.hbs" -type f); do
+  relative_path=$(echo "$file" | sed "s|$TEMPLATE_DIR/||")
+  template_name=$(echo "$relative_path")
+  if ! grep -q "$template_name" "$TEMPLATE_DIR/fullstack-project.yaml"; then
+    echo "MISSING: $template_name"
+  fi
+done
+```
+
+### Adding Multiple Entries
+
+When adding a new folder (e.g., `agent-docs/e2e-test/`), add entries for all files:
+
+```yaml
+  # E2E Testing documentation
+  - name: agent-docs/e2e-test/README.md
+    pathExpression: "'agent-docs/e2e-test/README.md'"
+    templateName: agent-docs/e2e-test/README.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/e2e-test/writing-tests.md
+    pathExpression: "'agent-docs/e2e-test/writing-tests.md'"
+    templateName: agent-docs/e2e-test/writing-tests.md.hbs
+    actorTypeBased: false
 ```
 
 ## Documentation Principles

@@ -426,3 +426,239 @@ templates:
     pathExpression: "'openspec/project.md'"
     templateName: openspec/project.md.hbs
     actorTypeBased: false
+
+  # E2E Testing documentation
+  - name: agent-docs/e2e-test/README.md
+    pathExpression: "'agent-docs/e2e-test/README.md'"
+    templateName: agent-docs/e2e-test/README.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/e2e-test/writing-tests.md
+    pathExpression: "'agent-docs/e2e-test/writing-tests.md'"
+    templateName: agent-docs/e2e-test/writing-tests.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/e2e-test/testing-patterns.md
+    pathExpression: "'agent-docs/e2e-test/testing-patterns.md'"
+    templateName: agent-docs/e2e-test/testing-patterns.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/e2e-test/language-independent-testing.md
+    pathExpression: "'agent-docs/e2e-test/language-independent-testing.md'"
+    templateName: agent-docs/e2e-test/language-independent-testing.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/e2e-test/helpers-reference.md
+    pathExpression: "'agent-docs/e2e-test/helpers-reference.md'"
+    templateName: agent-docs/e2e-test/helpers-reference.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/e2e-test/troubleshooting.md
+    pathExpression: "'agent-docs/e2e-test/troubleshooting.md'"
+    templateName: agent-docs/e2e-test/troubleshooting.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/e2e-test/model-screen-layout.md
+    pathExpression: "'agent-docs/e2e-test/model-screen-layout.md'"
+    templateName: agent-docs/e2e-test/model-screen-layout.md.hbs
+    actorTypeBased: false
+
+  # Agent documentation
+  - name: agent-docs/agent-documentation/README.md
+    pathExpression: "'agent-docs/agent-documentation/README.md'"
+    templateName: agent-docs/agent-documentation/README.md.hbs
+    actorTypeBased: false
+
+  # Frontend additional docs
+  - name: agent-docs/frontend/esm-to-frontend-mapping.md
+    pathExpression: "'agent-docs/frontend/esm-to-frontend-mapping.md'"
+    templateName: agent-docs/frontend/esm-to-frontend-mapping.md.hbs
+    actorTypeBased: false
+
+  # Claude agents
+  - name: .claude/agents/judo-agent-documentation.md
+    pathExpression: "'.claude/agents/judo-agent-documentation.md'"
+    templateName: .claude/agents/judo-agent-documentation.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/agents/judo-backend-development.md
+    pathExpression: "'.claude/agents/judo-backend-development.md'"
+    templateName: .claude/agents/judo-backend-development.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/agents/judo-deployment.md
+    pathExpression: "'.claude/agents/judo-deployment.md'"
+    templateName: .claude/agents/judo-deployment.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/agents/judo-e2e-testing.md
+    pathExpression: "'.claude/agents/judo-e2e-testing.md'"
+    templateName: .claude/agents/judo-e2e-testing.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/agents/judo-frontend-development.md
+    pathExpression: "'.claude/agents/judo-frontend-development.md'"
+    templateName: .claude/agents/judo-frontend-development.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/agents/judo-integration-testing.md
+    pathExpression: "'.claude/agents/judo-integration-testing.md'"
+    templateName: .claude/agents/judo-integration-testing.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/agents/judo-model-development.md
+    pathExpression: "'.claude/agents/judo-model-development.md'"
+    templateName: .claude/agents/judo-model-development.md.hbs
+    actorTypeBased: false
+
+  # Claude commands
+  - name: .claude/commands/README.md
+    pathExpression: "'.claude/commands/README.md'"
+    templateName: .claude/commands/README.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-backend-operation.md
+    pathExpression: "'.claude/commands/judo-backend-operation.md'"
+    templateName: .claude/commands/judo-backend-operation.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-build.md
+    pathExpression: "'.claude/commands/judo-build.md'"
+    templateName: .claude/commands/judo-build.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-clean.md
+    pathExpression: "'.claude/commands/judo-clean.md'"
+    templateName: .claude/commands/judo-clean.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-debug-backend.md
+    pathExpression: "'.claude/commands/judo-debug-backend.md'"
+    templateName: .claude/commands/judo-debug-backend.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-debug-frontend.md
+    pathExpression: "'.claude/commands/judo-debug-frontend.md'"
+    templateName: .claude/commands/judo-debug-frontend.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-extract-ui.md
+    pathExpression: "'.claude/commands/judo-extract-ui.md'"
+    templateName: .claude/commands/judo-extract-ui.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-frontend-hook.md
+    pathExpression: "'.claude/commands/judo-frontend-hook.md'"
+    templateName: .claude/commands/judo-frontend-hook.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-generate-diagram.md
+    pathExpression: "'.claude/commands/judo-generate-diagram.md'"
+    templateName: .claude/commands/judo-generate-diagram.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-generate-docs.md
+    pathExpression: "'.claude/commands/judo-generate-docs.md'"
+    templateName: .claude/commands/judo-generate-docs.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-get-element.md
+    pathExpression: "'.claude/commands/judo-get-element.md'"
+    templateName: .claude/commands/judo-get-element.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-implement-feature.md
+    pathExpression: "'.claude/commands/judo-implement-feature.md'"
+    templateName: .claude/commands/judo-implement-feature.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-integration-test.md
+    pathExpression: "'.claude/commands/judo-integration-test.md'"
+    templateName: .claude/commands/judo-integration-test.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-list-entities.md
+    pathExpression: "'.claude/commands/judo-list-entities.md'"
+    templateName: .claude/commands/judo-list-entities.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-model-entity.md
+    pathExpression: "'.claude/commands/judo-model-entity.md'"
+    templateName: .claude/commands/judo-model-entity.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-parallel-implement.md
+    pathExpression: "'.claude/commands/judo-parallel-implement.md'"
+    templateName: .claude/commands/judo-parallel-implement.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-query-model.md
+    pathExpression: "'.claude/commands/judo-query-model.md'"
+    templateName: .claude/commands/judo-query-model.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-start.md
+    pathExpression: "'.claude/commands/judo-start.md'"
+    templateName: .claude/commands/judo-start.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-status.md
+    pathExpression: "'.claude/commands/judo-status.md'"
+    templateName: .claude/commands/judo-status.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-stop.md
+    pathExpression: "'.claude/commands/judo-stop.md'"
+    templateName: .claude/commands/judo-stop.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-validate-implementation.md
+    pathExpression: "'.claude/commands/judo-validate-implementation.md'"
+    templateName: .claude/commands/judo-validate-implementation.md.hbs
+    actorTypeBased: false
+
+  # Claude skills
+  - name: .claude/skills/agent-delegation/SKILL.md
+    pathExpression: "'.claude/skills/agent-delegation/SKILL.md'"
+    templateName: .claude/skills/agent-delegation/SKILL.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/skills/backend-operations/SKILL.md
+    pathExpression: "'.claude/skills/backend-operations/SKILL.md'"
+    templateName: .claude/skills/backend-operations/SKILL.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/skills/build-troubleshooting/SKILL.md
+    pathExpression: "'.claude/skills/build-troubleshooting/SKILL.md'"
+    templateName: .claude/skills/build-troubleshooting/SKILL.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/skills/cross-cutting-tasks/SKILL.md
+    pathExpression: "'.claude/skills/cross-cutting-tasks/SKILL.md'"
+    templateName: .claude/skills/cross-cutting-tasks/SKILL.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/skills/diagram-generator/SKILL.md
+    pathExpression: "'.claude/skills/diagram-generator/SKILL.md'"
+    templateName: .claude/skills/diagram-generator/SKILL.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/skills/domain-docs-generator/SKILL.md
+    pathExpression: "'.claude/skills/domain-docs-generator/SKILL.md'"
+    templateName: .claude/skills/domain-docs-generator/SKILL.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/skills/frontend-hooks/SKILL.md
+    pathExpression: "'.claude/skills/frontend-hooks/SKILL.md'"
+    templateName: .claude/skills/frontend-hooks/SKILL.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/skills/model-interrogator/SKILL.md
+    pathExpression: "'.claude/skills/model-interrogator/SKILL.md'"
+    templateName: .claude/skills/model-interrogator/SKILL.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/skills/ui-structure-extractor/SKILL.md
+    pathExpression: "'.claude/skills/ui-structure-extractor/SKILL.md'"
+    templateName: .claude/skills/ui-structure-extractor/SKILL.md.hbs
+    actorTypeBased: false
