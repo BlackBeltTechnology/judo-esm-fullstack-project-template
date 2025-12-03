@@ -93,7 +93,32 @@ Templates use Handlebars (`.hbs`) extension:
 | `CLAUDE.md` | `CLAUDE.md.hbs` |
 | `GEMINI.md` | `GEMINI.md.hbs` |
 | `agent-docs/*.md` | `agent-docs/*.md.hbs` |
+| `.claude/agents/*.md` | `.claude/agents/*.md.hbs` |
+| `.claude/skills/*/SKILL.md` | `.claude/skills/*/SKILL.md.hbs` |
+| `.claude/commands/*.md` | `.claude/commands/*.md.hbs` |
 | `fullstack-project.yaml` | `fullstack-project.yaml.hbs` |
+
+### Project Name Substitution (CRITICAL)
+
+When syncing from project to template, **project-specific names must be replaced with Handlebars expressions**:
+
+| Project Value | Template Expression |
+|---------------|---------------------|
+| `{{ lowerCase model.name }}` (lowercase) | `{{"{{" }} lowerCase model.name }}` |
+| `Kopogtato` (capitalized) | `{{"{{" }} model.name }}` |
+| `KOPOGTATO` (uppercase) | `{{"{{" }} upperCase model.name }}` |
+
+**Before committing, run sed replacement:**
+
+```bash
+PROJECT_NAME="{{ lowerCase model.name }}"
+find "$TEMPLATE_DIR" -name "*.hbs" -type f -exec sed -i '' \
+  -e "s/${PROJECT_NAME}/{{"{{" }} lowerCase model.name }}/g" \
+  {} \;
+
+# Verify no project names remain
+grep -r "$PROJECT_NAME" "$TEMPLATE_DIR" --include="*.hbs"
+```
 
 ### Sync Workflow
 
