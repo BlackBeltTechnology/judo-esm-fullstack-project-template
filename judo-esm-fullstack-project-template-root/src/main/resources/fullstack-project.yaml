@@ -92,6 +92,11 @@ templates:
     templateName: agent-docs/architectural-patterns.md.hbs
     actorTypeBased: false
 
+
+  - name: agent-docs/openspec-install-instruction.md
+    pathExpression: "'agent-docs/openspec-install-instruction.md'"
+    templateName: agent-docs/openspec-install-instruction.md.hbs
+    actorTypeBased: false
   - name: agent-docs/backend/README.md
     pathExpression: "'agent-docs/backend/README.md'"
     templateName: agent-docs/backend/README.md.hbs
