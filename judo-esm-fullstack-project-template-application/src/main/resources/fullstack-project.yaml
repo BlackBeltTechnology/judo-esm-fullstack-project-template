@@ -1,5 +1,4 @@
 templates:
-
   - name: gitignore
     pathExpression: "'.gitignore'"
     templateName: gitignore
@@ -30,7 +29,7 @@ templates:
     pathExpression: "'sdk/pom.xml'"
     templateName: sdk/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: '#shouldGenerateSdkModule()'
+    conditionExpression: "#shouldGenerateSdkModule()"
 
   ###############################################
   # REST
@@ -40,7 +39,7 @@ templates:
     pathExpression: "'rest/pom.xml'"
     templateName: rest/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: '#shouldGenerateRestModule()'
+    conditionExpression: "#shouldGenerateRestModule()"
 
   ###############################################
   # Internal
@@ -50,7 +49,7 @@ templates:
     pathExpression: "'internal/pom.xml'"
     templateName: internal/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: '#shouldGenerateInternalModule()'
+    conditionExpression: "#shouldGenerateInternalModule()"
 
   ###############################################
   # app
@@ -61,34 +60,34 @@ templates:
     templateName: app/src/main/java/gitkeep
     actorTypeBased: false
     copy: true
-    conditionExpression: '#shouldGenerateApplicationModule()'
+    conditionExpression: "#shouldGenerateApplicationModule()"
 
   - name: app/src/main/resources/gitkeep
     pathExpression: "'app/src/main/resources/gitkeep'"
     templateName: app/src/main/resources/gitkeep
     actorTypeBased: false
     copy: true
-    conditionExpression: '#shouldGenerateApplicationModule()'
+    conditionExpression: "#shouldGenerateApplicationModule()"
 
   - name: app/src/test/java/gitkeep
     pathExpression: "'app/src/test/java/gitkeep'"
     templateName: app/src/test/java/gitkeep
     actorTypeBased: false
     copy: true
-    conditionExpression: '#shouldGenerateApplicationModule()'
+    conditionExpression: "#shouldGenerateApplicationModule()"
 
   - name: app/src/test/resources/gitkeep
     pathExpression: "'app/src/test/resources/gitkeep'"
     templateName: app/src/test/resources/gitkeep
     actorTypeBased: false
     copy: true
-    conditionExpression: '#shouldGenerateApplicationModule()'
+    conditionExpression: "#shouldGenerateApplicationModule()"
 
-  - name:  app/pom.xml
+  - name: app/pom.xml
     pathExpression: "'app/pom.xml'"
     templateName: app/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: '#shouldGenerateApplicationModule()'
+    conditionExpression: "#shouldGenerateApplicationModule()"
 
   ###############################################
   # interceptor
@@ -127,7 +126,7 @@ templates:
     copy: true
     conditionExpression: "#shouldGenerateInterceptorModule()"
 
-  - name:  interceptors/pom.xml
+  - name: interceptors/pom.xml
     pathExpression: "'interceptors/pom.xml'"
     templateName: interceptors/pom.xml.hbs
     actorTypeBased: false
@@ -142,62 +141,62 @@ templates:
     templateName: web-root/src/main/resources/bootstrap.min.css
     actorTypeBased: false
     copy: true
-    conditionExpression: '#shouldGenerateDefaultWebrootContent()'
+    conditionExpression: "#shouldGenerateDefaultWebrootContent()"
 
   - name: web-root/src/main/resources/bootstrap.min.js
     pathExpression: "'web-root/src/main/resources/bootstrap.min.js'"
     templateName: web-root/src/main/resources/bootstrap.min.js
     actorTypeBased: false
     copy: true
-    conditionExpression: '#shouldGenerateDefaultWebrootContent()'
+    conditionExpression: "#shouldGenerateDefaultWebrootContent()"
 
   - name: web-root/src/main/resources/bootstrap-table.min.js
     pathExpression: "'web-root/src/main/resources/bootstrap-table.min.js'"
     templateName: web-root/src/main/resources/bootstrap-table.min.js
     actorTypeBased: false
     copy: true
-    conditionExpression: '#shouldGenerateDefaultWebrootContent()'
+    conditionExpression: "#shouldGenerateDefaultWebrootContent()"
 
   - name: web-root/src/main/resources/bootstrap-table.min.css
     pathExpression: "'web-root/src/main/resources/bootstrap-table.min.css'"
     templateName: web-root/src/main/resources/bootstrap-table.min.css
     actorTypeBased: false
     copy: true
-    conditionExpression: '#shouldGenerateDefaultWebrootContent()'
+    conditionExpression: "#shouldGenerateDefaultWebrootContent()"
 
   - name: web-root/src/main/resources/bootstrap-table-filter-control.min.js
     pathExpression: "'web-root/src/main/resources/bootstrap-table-filter-control.min.js'"
     templateName: web-root/src/main/resources/bootstrap-table-filter-control.min.js
     actorTypeBased: false
     copy: true
-    conditionExpression: '#shouldGenerateDefaultWebrootContent()'
+    conditionExpression: "#shouldGenerateDefaultWebrootContent()"
 
   - name: web-root/src/main/resources/index.html
     pathExpression: "'web-root/src/main/resources/index.html'"
     templateName: web-root/src/main/resources/index.html
     actorTypeBased: false
     copy: true
-    conditionExpression: '#shouldGenerateDefaultWebrootContent()'
+    conditionExpression: "#shouldGenerateDefaultWebrootContent()"
 
   - name: web-root/src/main/resources/jquery-3.2.1.slim.min.js
     pathExpression: "'web-root/src/main/resources/jquery-3.2.1.slim.min.js'"
     templateName: web-root/src/main/resources/jquery-3.2.1.slim.min.js
     actorTypeBased: false
     copy: true
-    conditionExpression: '#shouldGenerateDefaultWebrootContent()'
+    conditionExpression: "#shouldGenerateDefaultWebrootContent()"
 
   - name: web-root/src/main/resources/popper.min.js
     pathExpression: "'web-root/src/main/resources/popper.min.js'"
     templateName: web-root/src/main/resources/popper.min.js
     actorTypeBased: false
     copy: true
-    conditionExpression: '#shouldGenerateDefaultWebrootContent()'
+    conditionExpression: "#shouldGenerateDefaultWebrootContent()"
 
-  - name:  web-root/pom.xml
+  - name: web-root/pom.xml
     pathExpression: "'web-root/pom.xml'"
     templateName: web-root/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: '#shouldGenerateWebrootModule()'
+    conditionExpression: "#shouldGenerateWebrootModule()"
 
   ###############################################
   # docker
@@ -283,14 +282,14 @@ templates:
     pathExpression: "'keycloak-theme/docker-compose.yml'"
     templateName: keycloak-theme/docker-compose.yml.hbs
     actorTypeBased: false
-    conditionExpression: '#shouldGenerateKeycloakTheme()'
+    conditionExpression: "#shouldGenerateKeycloakTheme()"
 
   - name: keycloak-theme/gitignore
     pathExpression: "'keycloak-theme/.gitignore'"
     templateName: keycloak-theme/gitignore
     actorTypeBased: false
     copy: true
-    conditionExpression: '#shouldGenerateKeycloakTheme()'
+    conditionExpression: "#shouldGenerateKeycloakTheme()"
 
   - name: keycloak-theme/pom.xml
     pathExpression: "'keycloak-theme/pom.xml'"
@@ -401,7 +400,7 @@ templates:
     pathExpression: "'model/pom.xml'"
     templateName: model/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: '#shouldGenerateModelModule()'
+    conditionExpression: "#shouldGenerateModelModule()"
 
   ###############################################
   # schema
@@ -427,6 +426,24 @@ templates:
     conditionExpression: "#shouldGenerateSchemaModule()"
 
   ###############################################
+  # integration test
+  ###############################################
+
+  - name: integration-test/pom.xml
+    pathExpression: "'integration-test/pom.xml'"
+    templateName: integration-test/pom.xml.hbs
+    actorTypeBased: false
+    copy: false
+    conditionExpression: "#shouldGenerateIntegrationTestModule()"
+
+  - name: integration-test/resources/logback-test.xml
+    pathExpression: "'integration-test/resources/logback-test.xml'"
+    templateName: integration-test/resources/logback-test.xml.hbs
+    actorTypeBased: false
+    copy: false
+    conditionExpression: "#shouldGenerateIntegrationTestModule()"
+
+  ###############################################
   # e2e
   ###############################################
 
@@ -435,25 +452,25 @@ templates:
     templateName: e2e/gitignore
     actorTypeBased: false
     copy: true
-    conditionExpression: '#shouldGenerateE2EModule()'
+    conditionExpression: "#shouldGenerateE2EModule()"
 
   - name: e2e/pom.xml
     pathExpression: "'e2e/pom.xml'"
     templateName: e2e/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: '#shouldGenerateE2EModule()'
+    conditionExpression: "#shouldGenerateE2EModule()"
 
   - name: e2e/actor/pom.xml
     pathExpression: "'e2e/' + #pathName(#actorType.fQName) + '/pom.xml'"
     templateName: e2e/actor/pom.xml.hbs
     actorTypeBased: true
-    conditionExpression: '#shouldGenerateE2EModule()'
+    conditionExpression: "#shouldGenerateE2EModule()"
 
   - name: e2e/model/pom.xml
     pathExpression: "'e2e/model/pom.xml'"
     templateName: e2e/model/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: '#shouldGenerateE2EModule()'
+    conditionExpression: "#shouldGenerateE2EModule()"
 
   ###############################################
   # frontend - react
@@ -464,45 +481,45 @@ templates:
     templateName: frontend-react/gitignore
     actorTypeBased: false
     copy: true
-    conditionExpression: '#shouldGenerateFrontendModule()'
+    conditionExpression: "#shouldGenerateFrontendModule()"
 
   - name: frontend-react/pom.xml
     pathExpression: "'frontend-react/pom.xml'"
     templateName: frontend-react/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: '#shouldGenerateFrontendModule()'
+    conditionExpression: "#shouldGenerateFrontendModule()"
 
   - name: frontend-react/actor/.generator-ignore
     pathExpression: "'frontend-react/' + #pathName(#actorType.fQName) + '/.generator-ignore'"
     templateName: frontend-react/actor/generator-ignore
     actorTypeBased: true
     copy: true
-    conditionExpression: '#shouldGenerateFrontendModule()'
+    conditionExpression: "#shouldGenerateFrontendModule()"
 
   - name: frontend-react/actor/pom.xml
     pathExpression: "'frontend-react/' + #pathName(#actorType.fQName) + '/pom.xml'"
     templateName: frontend-react/actor/pom.xml.hbs
     actorTypeBased: true
-    conditionExpression: '#shouldGenerateFrontendModule()'
+    conditionExpression: "#shouldGenerateFrontendModule()"
 
   - name: frontend-react/model/pom.xml
     pathExpression: "'frontend-react/model/pom.xml'"
     templateName: frontend-react/model/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: '#shouldGenerateFrontendModule()'
+    conditionExpression: "#shouldGenerateFrontendModule()"
 
   - name: frontend-react/model/gitignore
     pathExpression: "'frontend-react/model/.gitignore'"
     templateName: frontend-react/model/gitignore
     actorTypeBased: false
     copy: true
-    conditionExpression: '#shouldGenerateFrontendModule()'
+    conditionExpression: "#shouldGenerateFrontendModule()"
 
   - name: frontend-react/README.adoc
     pathExpression: "'frontend-react/README.adoc'"
     templateName: frontend-react/README.adoc.hbs
     actorTypeBased: false
-    conditionExpression: '#shouldGenerateFrontendModule()'
+    conditionExpression: "#shouldGenerateFrontendModule()"
 
   ###############################################
   # launcher
@@ -512,28 +529,28 @@ templates:
     pathExpression: "'launcher/Compile ' + #model.name + ' Custom Application.launch'"
     templateName: launcher/CompileCustomApp.launch.hbs
     actorTypeBased: false
-    conditionExpression: '#shouldGenerateLauncherModule()'
+    conditionExpression: "#shouldGenerateLauncherModule()"
 
   - name: launcher/BuildApplication.launch
     pathExpression: "'launcher/Build ' + #model.name + ' Application.launch'"
     templateName: launcher/BuildApplication.launch.hbs
     actorTypeBased: false
-    conditionExpression: '#shouldGenerateLauncherModule()'
+    conditionExpression: "#shouldGenerateLauncherModule()"
 
   - name: launcher/BuildApplicationWithoutFrontend.launch
     pathExpression: "'launcher/Build ' + #model.name + ' Application without frontend.launch'"
     templateName: launcher/BuildApplicationWithoutFrontend.launch.hbs
     actorTypeBased: false
-    conditionExpression: '#shouldGenerateLauncherModule()'
+    conditionExpression: "#shouldGenerateLauncherModule()"
 
   - name: launcher/RunFrontend.launch
     pathExpression: "'launcher/Run And Open ' + #model.name + ' ' + #actorType.name + ' Frontend.launch'"
     templateName: launcher/RunFrontend.launch.hbs
     actorTypeBased: true
-    conditionExpression: '#shouldGenerateLauncherModule()'
+    conditionExpression: "#shouldGenerateLauncherModule()"
 
   - name: launcher/RunApplication.launch
     pathExpression: "'launcher/Run ' + #model.name + ' Application.launch'"
     templateName: launcher/RunApplication.launch.hbs
     actorTypeBased: false
-    conditionExpression: '#shouldGenerateLauncherModule()'
+    conditionExpression: "#shouldGenerateLauncherModule()"

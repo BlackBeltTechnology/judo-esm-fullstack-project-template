@@ -1,0 +1,72 @@
+# Generate Domain Documentation
+
+Generate entity reference documentation and ER diagrams from the JUDO model.
+
+**Usage:** `/judo-generate-docs`
+
+---
+
+## Task
+
+Generate comprehensive domain documentation including entity reference and ER diagrams.
+
+### Command
+
+Run the domain documentation generator:
+
+```bash
+python3 agent-docs/domain/generate-domain-docs.py
+```
+
+This script will:
+1. Extract all entities from the ESM model (`model/{{ lowerCase model.name }}.model`)
+2. Extract database schema from Liquibase changelog
+3. Generate `docs/entity-reference.md` with entity details
+4. Generate `agent-docs/domain/er-diagram.md` with Mermaid ER diagram
+
+### What Gets Generated
+
+**1. Entity Reference (`entity-reference.md`):**
+- Complete list of all entities
+- Entity attributes with data types
+- Relationships between entities
+- CRUD capabilities (createable, updateable, deleteable)
+
+**2. ER Diagram (`er-diagram.md`):**
+- Mermaid syntax diagram showing:
+  - All database tables
+  - Primary keys
+  - Foreign key relationships
+  - Table structure
+
+### Output
+
+After running, inform the user:
+1. Where the files were generated (`agent-docs/domain/`)
+2. Summary of what was created (number of entities, relationships, etc.)
+3. Suggest they can view the files to see the results
+
+### Prerequisites
+
+The model file must exist at `model/{{ lowerCase model.name }}.model`. For database schema information, the Liquibase changelog should be generated (requires running `./judo.sh build` at least once). The RDBMS contains ESM name and physical table mappings. Use that to map liquibase names to ESM entities.
+
+### Example Output Message
+
+After successful generation:
+
+```
+✅ Domain documentation generated successfully!
+
+Generated files:
+- docs/entity-reference.md
+- agent-docs/domain/er-diagram.md
+
+Summary:
+- X entities documented
+- Y relationships mapped
+- ER diagram created with Z tables
+
+You can view these files to see the complete domain model documentation.
+```
+
+**Documentation:** See `agent-docs/tooling-guide.md` for more information.

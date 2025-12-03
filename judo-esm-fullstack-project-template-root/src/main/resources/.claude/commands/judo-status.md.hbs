@@ -1,0 +1,156 @@
+# Check Application Status
+
+Check the status of all {{ lowerCase model.name }} services (Karaf, PostgreSQL, Keycloak).
+
+**Usage:** `/judo-status`
+
+---
+
+## Task
+
+Check the running status of all {{ lowerCase model.name }} application services.
+
+### Command
+
+```bash
+./judo.sh status
+```
+
+### What It Shows
+
+The command displays status for:
+
+1. **Karaf Runtime**
+   - Running/Stopped
+   - Process ID (if running)
+   - Port: 8081
+
+2. **PostgreSQL Database**
+   - Container status (Up/Exited)
+   - Container name
+   - Port: 5432
+
+3. **Keycloak Server**
+   - Container status (Up/Exited)
+   - Container name
+   - Port: 8080
+
+### Interpreting Output
+
+**All services running:**
+```
+✅ Application is running
+
+Services:
+✅ Karaf (PID: 12345) - Port 8081
+✅ PostgreSQL (Up) - Port 5432
+✅ Keycloak (Up) - Port 8080
+
+Access points:
+- Backend API: http://localhost:8081/api
+- Keycloak: http://localhost:8080
+- PostgreSQL: localhost:5432
+```
+
+**Services stopped:**
+```
+⚠️ Application is not running
+
+Services:
+❌ Karaf - Not running
+❌ PostgreSQL - Stopped
+❌ Keycloak - Stopped
+
+To start: /start
+```
+
+**Partial failure:**
+```
+⚠️ Some services are not running
+
+Services:
+✅ Karaf (PID: 12345) - Port 8081
+❌ PostgreSQL - Stopped
+❌ Keycloak - Stopped
+
+Action needed: Some services failed to start
+Try: ./judo.sh stop && ./judo.sh start
+```
+
+### Additional Checks
+
+You can also manually check services:
+
+**Check Docker containers:**
+```bash
+docker ps
+```
+
+**Check Karaf process:**
+```bash
+ps aux | grep karaf
+```
+
+**Check port usage:**
+```bash
+# Check backend port
+lsof -i :8081
+
+# Check PostgreSQL port
+lsof -i :5432
+
+# Check Keycloak port
+lsof -i :8080
+```
+
+**Check Karaf logs:**
+```bash
+tail -f application/.karaf/data/log/karaf.log
+```
+
+**Check Docker logs:**
+```bash
+docker logs {{ lowerCase model.name }}-postgres
+docker logs {{ lowerCase model.name }}-keycloak
+```
+
+### Common Issues
+
+**Karaf running but not responding:**
+- Check logs for errors
+- Try restarting: `./judo.sh stop && ./judo.sh start`
+
+**PostgreSQL container exists but not up:**
+- Check Docker is running: `docker ps`
+- Restart container: `docker start {{ lowerCase model.name }}-postgres`
+
+**Ports showing in use but services not in status:**
+- Find process: `lsof -i :8081`
+- Kill if needed: `kill -9 <PID>`
+
+### Health Checks
+
+**Backend API health:**
+```bash
+curl http://localhost:8081/api/health
+```
+
+**Keycloak health:**
+```bash
+curl http://localhost:8080/health/ready
+```
+
+**PostgreSQL connection:**
+```bash
+psql -h localhost -p 5432 -U {{ lowerCase model.name }} -d {{ lowerCase model.name }} -c "SELECT 1"
+```
+
+### Output
+
+Present the status information to the user in a clear format:
+1. Overall status (running/stopped/partial)
+2. Individual service status
+3. Access URLs if running
+4. Suggested actions if issues found
+
+**Documentation:** See `agent-docs/deployment/local-development.md` for more information.
