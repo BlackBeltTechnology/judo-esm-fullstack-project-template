@@ -1,0 +1,110 @@
+# Stop Application
+
+Stop the running {{ lowerCase model.name }} application, PostgreSQL, and Keycloak.
+
+**Usage:** `/judo-stop`
+
+---
+
+## Task
+
+Stop all running services for the {{ lowerCase model.name }} application.
+
+### Command
+
+```bash
+./judo.sh stop
+```
+
+### What Happens
+
+The script will stop:
+
+1. **Karaf runtime** (OSGi container)
+   - Gracefully shuts down the application
+   - Closes all bundles
+   - Saves state
+
+2. **PostgreSQL container**
+   - Stops the Docker container
+   - Database data is preserved
+
+3. **Keycloak container**
+   - Stops the Docker container
+   - Configuration is preserved
+
+### Output
+
+After stopping, inform the user:
+```
+✅ Application stopped successfully!
+
+Stopped services:
+- Karaf runtime (backend)
+- PostgreSQL database container
+- Keycloak authentication server
+
+Database data is preserved. To start again, run /start
+
+To clear database data: /clean
+```
+
+### Data Preservation
+
+**Important:** Stopping the application does NOT delete data:
+- Database data remains in Docker volumes
+- Keycloak configuration is preserved
+- Application state is saved
+
+### Next Steps
+
+After stopping, you can:
+
+**Restart with preserved data:**
+```bash
+./judo.sh start
+```
+
+**Rebuild and restart:**
+```bash
+./judo.sh build start
+```
+
+**Clear data and restart:**
+```bash
+./judo.sh clean start
+```
+
+### Checking Status
+
+To verify everything is stopped:
+```bash
+./judo.sh status
+```
+
+Expected output should show no running services.
+
+### Force Stop
+
+If normal stop fails, you can force stop Docker containers:
+
+```bash
+docker stop {{ lowerCase model.name }}-postgres {{ lowerCase model.name }}-keycloak
+docker rm {{ lowerCase model.name }}-postgres {{ lowerCase model.name }}-keycloak
+```
+
+### Troubleshooting
+
+**Process won't stop:**
+- Check for lingering processes: `ps aux | grep karaf`
+- Force kill if needed: `pkill -9 -f karaf`
+
+**Docker containers still running:**
+- Check: `docker ps`
+- Stop manually: `docker stop $(docker ps -q)`
+
+**Ports still in use:**
+- Find process using port: `lsof -i :8081`
+- Kill process: `kill -9 <PID>`
+
+**Documentation:** See `agent-docs/deployment/local-development.md` for more information.

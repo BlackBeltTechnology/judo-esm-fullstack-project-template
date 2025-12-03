@@ -1,0 +1,54 @@
+# `accesspoint` Package Reference
+
+**[◄ Back to Index](./index.md)**
+
+This package defines the security model for the application, including user roles (actors), permissions, and access control mechanisms. It specifies *who* can do *what*.
+
+---
+
+## Element Reference
+
+### `ActorType`
+Defines a role or type of user/system that can interact with the application (e.g., `Administrator`, `SalesAgent`, `Customer`). It aggregates all security-related definitions for that role.
+
+| Attribute / Reference | Type | Cardinality | Description |
+| :--- | :--- | :--- | :--- |
+| `name` | String | `[1]` | The name of the actor role. |
+| `principal` | `TransferObjectType` | `[0..1]` | A reference to the TO that holds the identifying information for this actor (e.g., a `UserAccount` TO). |
+| `claims` | `Claim` | `[0..*]` | A list that defines which attributes of the `principal` are used for identity purposes (e.g., mapping the `email` attribute to the `EMAIL` claim type). |
+| `accesses` | `Access` | `[0..*]` | The list of data access permissions granted to this actor. This defines what data the actor can see. |
+| `menuItems` | `MenuItem` | `[0..*]` | The root of the navigation menu structure that will be visible to this actor. |
+| `kind` | `ActorKind` Enum | `[1]` | The type of actor: `HUMAN` (an interactive user) or `SYSTEM` (an automated process or external system). |
+| `anonymous` | Boolean | `[1]` | If `true`, this actor represents an unauthenticated guest user. |
+| `managed` | Boolean | `[1]` | If `true`, the lifecycle of the principal is managed by the system (e.g., user registration). |
+
+### `Access`
+A grant of permission for an `ActorType` to access a collection of data objects. It links a role to a data set, with an optional filter.
+
+| Attribute / Reference | Type | Cardinality | Description |
+| :--- | :--- | :--- | :--- |
+| `name` | String | `[1]` | The name of the access grant (e.g., "AccessMyCustomers"). |
+| `target` | `TransferObjectType` | `[1]` | A reference to the TO that this rule grants access to. This is the entry point for a query. |
+| `getterExpression` | `ReferenceExpression` | `[0..1]` | An optional expression to filter the data this actor is allowed to see (e.g., `self.customers` to only see customers directly related to the actor). If omitted, the actor can see all instances. |
+| `createable` | Boolean | `[1]` | If `true`, the actor can create new instances of the `target`. |
+| `updateable` | Boolean | `[1]` | If `true`, the actor can update instances. |
+| `deleteable` | Boolean | `[1]` | If `true`, the actor can delete instances. |
+
+### `Claim`
+A declaration that maps a specific attribute on the `principal` TO to a standard security claim type. This tells an identity provider how to find key information like the user's email or username.
+
+| Attribute / Reference | Type | Cardinality | Description |
+| :--- | :--- | :--- | :--- |
+| `attribute` | `DataMember` | `[1]` | A reference to the `DataMember` on the `principal` TO that holds the claim value (e.g., the `emailAddress` attribute). |
+| `claimType` | `ClaimType` Enum | `[1]` | The standard type of claim this attribute represents: `EMAIL` or `USERNAME`. |
+
+### Enums
+
+| Enum | Value | Description |
+| :--- | :--- | :--- |
+| **`ActorKind`** | `HUMAN` | An interactive user operating through the UI. |
+| | `SYSTEM` | An automated process, script, or external system. |
+| **`ClaimType`** | `EMAIL` | The attribute represents the user's email address. |
+| | `USERNAME` | The attribute represents the user's unique username. |
+| **`AccessType`**| `ALL` | The access grant applies to all instances (subject to `getterExpression`). |
+| | `DERIVED` | The access is derived from another source. |

@@ -1,0 +1,162 @@
+---
+name: judo:diagram-generator
+description: Generate PlantUML or Mermaid class diagrams from JUDO model definitions (.aird diagram files). Use when visualizing entity structures, creating architecture diagrams, or documenting model design decisions.
+---
+
+# Diagram Generator Skill
+
+Generate visual class diagrams from JUDO model definition files in Mermaid format, with optional PNG rendering.
+
+## When to Use
+
+- Creating architecture documentation
+- Visualizing entity relationships
+- Explaining model design to team
+- Generating diagrams for presentations
+- Reviewing model structure visually
+
+## Tool Location
+
+`agent-docs/domain/diagram_generator.py`
+
+## Basic Usage
+
+### Generate Both Mermaid and PNG Versions
+```bash
+python3 agent-docs/domain/diagram_generator.py \
+  representations.aird \
+  model/kopogtato.model
+```
+
+This generates:
+- `docs/generated-diagrams.md` - Inline Mermaid diagrams
+- `docs/generated-diagrams-images.md` - PNG image references
+- `docs/images/*.png` - Rendered PNG diagrams
+
+### Mermaid Only (Skip PNG Generation)
+```bash
+python3 agent-docs/domain/diagram_generator.py \
+  representations.aird \
+  model/kopogtato.model \
+  --skip-images
+```
+
+### Custom Output Directory
+```bash
+python3 agent-docs/domain/diagram_generator.py \
+  representations.aird \
+  model/kopogtato.model \
+  --output-dir my-docs
+```
+
+## Input Files
+
+### representations.aird
+- JUDO Designer diagram definition file
+- Located in project root
+- Defines which entities to include in diagrams
+- Contains layout and grouping information
+
+### ESM Model
+- The ESM model file
+- Contains entity structure, attributes, relationships
+- Located at: `model/kopogtato.model`
+
+## Output Files
+
+### docs/generated-diagrams.md
+Markdown with inline Mermaid diagrams:
+````markdown
+## Campaign Entity Diagram
+
+```mermaid
+classDiagram
+  class Campaign
+  Campaign : +name
+  Campaign : +startDate
+  Campaign : +endDate
+
+  class User
+  User : +email
+  User : +firstName
+
+  Campaign --> "*" User : participants
+```
+````
+
+### docs/generated-diagrams-images.md
+Markdown with PNG image references:
+```markdown
+## Campaign Entity Diagram
+
+![Campaign Entity Diagram](images/diagram-campaign-entity-diagram.png)
+```
+
+### docs/images/*.png
+Rendered PNG files for each diagram, suitable for:
+- Documentation that doesn't support Mermaid
+- Presentations
+- Offline viewing
+
+## Diagram Rendering
+
+### In IDEs
+- **VS Code**: Install Mermaid extension
+- **IntelliJ**: Mermaid plugin
+- **GitHub**: Native Mermaid rendering
+
+### Online Tools
+- Mermaid: https://mermaid.live/
+
+### PNG Generation Prerequisites
+- Node.js installed
+- mermaid-cli (automatically installed via npx)
+
+## Generated Output Structure
+
+The script creates:
+- One diagram per entity group from `.aird`
+- Classes with attributes
+- Relationship lines with cardinality
+- Inheritance hierarchies
+
+## Workflow
+
+```bash
+# 1. Generate diagrams (PNG requires Node.js)
+python3 agent-docs/domain/diagram_generator.py \
+  representations.aird \
+  model/kopogtato.model
+
+# 2. View in IDE or browser
+# - docs/generated-diagrams.md (Mermaid)
+# - docs/generated-diagrams-images.md (PNG)
+```
+
+## Customization
+
+### Selecting Entities
+Edit `representations.aird` in Judo Designer to:
+- Add/remove entities from diagrams
+- Group entities logically
+- Adjust layout and positioning
+
+## Command Options
+
+| Option | Description |
+|--------|-------------|
+| `--output-dir DIR` | Output directory (default: `docs`) |
+| `--skip-images` | Skip PNG generation, only create Mermaid markdown |
+
+## Integration
+
+Combine with:
+- `/judo-generate-diagram` command - Wrapper for this tool
+- Domain docs generator - Generate diagrams + documentation
+- Model interrogator - Query entity details
+
+## See Also
+
+- [Generated Diagrams](../../docs/generated-diagrams.md)
+- [Generated Diagrams (Images)](../../docs/generated-diagrams-images.md)
+- `/judo-generate-diagram` command
