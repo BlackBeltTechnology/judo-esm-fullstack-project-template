@@ -1,0 +1,291 @@
+import xml.etree.ElementTree as ET
+import argparse
+import re
+import json
+from pathlib import Path
+from collections import defaultdict
+
+# Namespace dictionary to handle various model namespaces
+NAMESPACES = {
+    "xmi": "http://www.omg.org/XMI",
+    "xsi": "http://www.w3.org/2001/XMLSchema-instance",
+    "ecore": "http://www.eclipse.org/emf/2002/Ecore",
+    "structure": "http://blackbelt.hu/judo/meta/esm/structure",
+    "ui": "http://blackbelt.hu/judo/meta/esm/ui",
+    "rdbms": "http://blackbelt.hu/judo/meta/rdbms",
+}
+
+def _ns(key, attr):
+    """Helper to build namespace-qualified attribute names."""
+    return chr(123) + NAMESPACES[key] + chr(125) + attr
+
+
+class ModelInterrogator:
+    """
+    A tool to load, parse, and query JUDO model files with a GraphQL-like syntax.
+    """
+
+    def __init__(self, model_dir, esm_only=False):
+        """
+        Initialize the ModelInterrogator.
+
+        Args:
+            model_dir: Path to directory containing model files or path to a single .model file
+            esm_only: If True, only load ESM model files (*.model or *-esm.model)
+        """
+        self.model_path = Path(model_dir)
+        self.esm_only = esm_only
+
+        # Check if it's a file or directory
+        if self.model_path.is_file():
+            if not self.model_path.suffix == ".model":
+                raise ValueError(f"File must have .model extension: {self.model_path}")
+            self.model_dir = self.model_path.parent
+            self.single_file = self.model_path
+        elif self.model_path.is_dir():
+            self.model_dir = self.model_path
+            self.single_file = None
+        else:
+            raise FileNotFoundError(f"Model path not found: {self.model_path}")
+
+        self.models = {}
+        self.id_map = {}
+        self._load_models()
+        self._build_id_map()
+
+    def _load_models(self):
+        """Loads all relevant .model files from the specified directory or single file."""
+        if self.single_file:
+            # Load single file
+            try:
+                tree = ET.parse(self.single_file)
+                root = tree.getroot()
+                # Determine model name from file
+                if self.single_file.stem.endswith("-esm"):
+                    model_name = "esm"
+                elif "-" in self.single_file.stem:
+                    model_name = self.single_file.stem.split("-")[-1]
+                else:
+                    # Assume it's an ESM file without suffix (e.g., {{ lowerCase model.name }}.model)
+                    model_name = "esm"
+                self.models[model_name] = root
+                print(
+                    f"Successfully loaded {self.single_file.name} as '{model_name}' model."
+                )
+            except ET.ParseError as e:
+                print(f"Error: Could not parse {self.single_file.name}: {e}")
+        else:
+            # Load from directory
+            if self.esm_only:
+                # Only load ESM models
+                model_patterns = ["*-esm.model", "*.model"]
+            else:
+                # Load all model types
+                model_patterns = [
+                    "*-esm.model",
+                    "*-psm.model",
+                    "*-asm.model",
+                    "*-ui.model",
+                    "*-rdbms.model",
+                ]
+
+            for pattern in model_patterns:
+                for model_path in self.model_dir.glob(pattern):
+                    # Skip generated models if we only want source ESM
+                    # But keep files ending with -esm.model
+                    if (
+                        self.esm_only
+                        and "-" in model_path.stem
+                        and not model_path.stem.endswith("-esm")
+                    ):
+                        continue
+
+                    try:
+                        tree = ET.parse(model_path)
+                        root = tree.getroot()
+                        # Determine model name
+                        if model_path.stem.endswith("-esm"):
+                            model_name = "esm"
+                        elif "-" in model_path.stem:
+                            model_name = model_path.stem.split("-")[-1]
+                        else:
+                            # Source model without suffix
+                            model_name = "esm"
+                        self.models[model_name] = root
+                        print(
+                            f"Successfully loaded {model_path.name} as '{model_name}' model."
+                        )
+                    except ET.ParseError as e:
+                        print(f"Warning: Could not parse {model_path.name}: {e}")
+
+    def _build_id_map(self):
+        """Builds a map from every xmi:id to its corresponding XML element."""
+        for root in self.models.values():
+            for elem in root.iter():
+                xmi_id = elem.get(_ns('xmi', 'id'))
+                if xmi_id:
+                    self.id_map[xmi_id] = elem
+
+    def get_element_by_id(self, xmi_id):
+        """Retrieves an element by its xmi:id."""
+        return self.id_map.get(xmi_id)
+
+    def _resolve_path(self, element, path_str):
+        """
+        Resolves a dot-notation path from a starting element, traversing attributes and references.
+        """
+        parts = path_str.split(".")
+        current_elements = [element]
+
+        for part in parts:
+            next_elements = []
+            for elem in current_elements:
+                if elem is None:
+                    continue
+
+                # Check for direct attribute
+                if part in elem.attrib:
+                    value = elem.attrib[part]
+                    # If the value looks like an ID reference, resolve it
+                    if value.startswith("_"):
+                        resolved_elem = self.get_element_by_id(value)
+                        if resolved_elem is not None:
+                            next_elements.append(resolved_elem)
+                    else:
+                        next_elements.append(value)
+                else:
+                    # Check for child elements with this tag name
+                    children = elem.findall(part)
+                    next_elements.extend(children)
+
+            current_elements = next_elements
+            if not current_elements:
+                return None  # Path resolution failed
+
+        # If the final result is a list of XML elements, return their names or a summary
+        if all(isinstance(e, ET.Element) for e in current_elements):
+            final_values = [
+                e.get("name", e.get(_ns('xmi', 'id')))
+                for e in current_elements
+            ]
+        else:
+            final_values = current_elements
+
+        # If we expect a single value, return it directly instead of a list
+        if len(final_values) == 1:
+            return final_values[0]
+        return final_values
+
+    def query(self, model_name, type_name, where_clauses, select_fields):
+        """
+        Performs a query against the loaded models.
+        """
+        root = self.models.get(model_name)
+        if not root:
+            return {"error": f"Model '{model_name}' not found or failed to load."}
+
+        # Find all elements of the specified type
+        type_attr = _ns('xsi', 'type')
+        base_elements = [
+            elem for elem in root.iter() if elem.get(type_attr) == type_name
+        ]
+
+        # Apply --where filters
+        filtered_elements = []
+        if where_clauses:
+            for elem in base_elements:
+                match_all = True
+                for key, value in where_clauses.items():
+                    if elem.get(key) != value:
+                        match_all = False
+                        break
+                if match_all:
+                    filtered_elements.append(elem)
+        else:
+            filtered_elements = base_elements
+
+        # Apply --select projections
+        results = []
+        for elem in filtered_elements:
+            result_obj = {}
+            for field_path in select_fields:
+                value = self._resolve_path(elem, field_path)
+                # To handle nested keys in output json
+                keys = field_path.split(".")
+                d = result_obj
+                for key in keys[:-1]:
+                    d = d.setdefault(key, {})
+                d[keys[-1]] = value
+            results.append(result_obj)
+
+        return results
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="JUDO Model Interrogator with GraphQL-like querying.",
+        formatter_class=argparse.RawTextHelpFormatter,
+    )
+    parser.add_argument(
+        "model_path",
+        help="Directory with generated .model files, or path to a single .model file (e.g., model/{{ lowerCase model.name }}.model)",
+    )
+    parser.add_argument(
+        "--esm-only",
+        action="store_true",
+        help="Only load ESM (Editor Specific Model) files, ignoring PSM, ASM, RDBMS, and UI models",
+    )
+
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    # The new, powerful query command
+    parser_query = subparsers.add_parser(
+        "query", help="Perform a structured query on the models."
+    )
+    parser_query.add_argument(
+        "target",
+        help="The target for the query in 'model_name:xsi_type' format (e.g., 'esm:structure:EntityType').",
+    )
+    parser_query.add_argument(
+        "--where",
+        action="append",
+        help="Filter results with key=value pairs (e.g., --where name=User). Can be used multiple times.",
+    )
+    parser_query.add_argument(
+        "--select",
+        required=True,
+        help="A comma-separated list of fields to select. Supports dot notation for traversal (e.g., 'name,attributes.name,attributes.dataType.name').",
+    )
+
+    args = parser.parse_args()
+
+    try:
+        interrogator = ModelInterrogator(args.model_path, esm_only=args.esm_only)
+    except (FileNotFoundError, ValueError) as e:
+        print(f"Error: {e}")
+        return
+
+    if not interrogator.models:
+        print(
+            f"Error: No .model files found in '{args.model_path}'. Please ensure you have built the project."
+        )
+        return
+
+    if args.command == "query":
+        try:
+            model_name, type_name = args.target.split(":", 1)
+        except ValueError:
+            print("Error: Target must be in 'model_name:xsi_type' format.")
+            return
+
+        where_clauses = dict(w.split("=", 1) for w in args.where) if args.where else {}
+        select_fields = [f.strip() for f in args.select.split(",")]
+
+        results = interrogator.query(
+            model_name, type_name, where_clauses, select_fields
+        )
+        print(json.dumps(results, indent=2))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,453 @@
+# ESM to Frontend Mapping Reference
+
+This document maps ESM (Entity-System-Model) source elements to UI model elements and their generated React frontend code. The transformation flows:
+
+```
+ESM Source Model → UI Model (transformation) → React Frontend (code generation)
+```
+
+## ESM UI Elements
+
+The ESM model contains UI definitions directly under entity types. These are not annotations but dedicated model elements in the `ui:` namespace.
+
+### ESM UI Structure
+
+```xml
+<elements xsi:type="structure:EntityType" name="Address">
+  <!-- Entity structure -->
+  <attributes .../> 
+  <relations .../>
+  
+  <!-- UI definitions (generated based on entity) -->
+  <form xmi:id="..." name="Address_Form" .../>
+  <table xmi:id="..." name="Address_Table" rowsPerPage="10" .../>
+  <view xmi:id="..." name="Address_View_Edit" .../>
+</elements>
+```
+
+## Entity to UI Mapping
+
+### Entity Structure
+
+| ESM Element | ESM Attribute | UI Model | Frontend Effect |
+|-------------|---------------|----------|-----------------|
+| `structure:EntityType` | `name` | `ClassType` | TypeScript interfaces |
+| `structure:EntityType` | `createable` | Action availability | Create button visibility |
+| `structure:EntityType` | `updateable` | Action availability | Edit capability |
+| `structure:EntityType` | `deleteable` | Action availability | Delete button visibility |
+
+### Attributes (DataMember)
+
+| ESM Element | ESM Attribute | UI Model | Frontend Effect |
+|-------------|---------------|----------|-----------------|
+| `structure:DataMember` | `name` | `attributeType.name` | Field binding |
+| `structure:DataMember` | `required="true"` | `isRequired` | Required indicator |
+| `structure:DataMember` | `dataType` (ref) | `dataType` | Input component type |
+| `structure:DataMember` | `memberType="DERIVED"` | `isReadOnly` | Read-only field |
+| `structure:DataMember` | `memberType="STORED"` | Editable | Normal input |
+| `structure:DataMember` | `defaultExpression` | Default value | Pre-populated value |
+| `structure:DataMember` | `getterExpression` | Derived calc | Computed field |
+
+**Example:**
+```xml
+<attributes xsi:type="structure:DataMember" 
+  xmi:id="_ZeK4oLK0EfCC_efogf7jJg" 
+  name="code" 
+  dataType="_l_cmpjCnEeqACamZUjRFWQ" 
+  required="true"
+  memberType="STORED"/>
+```
+
+### Relations (TwoWayRelationMember / OneWayRelationMember)
+
+| ESM Element | ESM Attribute | UI Model | Frontend Effect |
+|-------------|---------------|----------|-----------------|
+| `TwoWayRelationMember` | `lower="0"` | Optional relation | No required indicator |
+| `TwoWayRelationMember` | `lower="1"` | Required relation | Required indicator |
+| `TwoWayRelationMember` | `upper="1"` | Single relation | Link component |
+| `TwoWayRelationMember` | `upper="-1"` | Collection | Table component |
+| `TwoWayRelationMember` | `createable` | `isCreatable` | Create button |
+| `TwoWayRelationMember` | `updateable` | `isUpdatable` | Edit capability |
+| `TwoWayRelationMember` | `deleteable` | `isDeletable` | Delete button |
+| `TwoWayRelationMember` | `relationKind` | Relation behavior | COMPOSITION/AGGREGATION/ASSOCIATION |
+| `TwoWayRelationMember` | `target` (ref) | `target` | Related entity type |
+| `TwoWayRelationMember` | `partner` (ref) | Inverse relation | Bidirectional binding |
+
+**Example:**
+```xml
+<relations xsi:type="structure:TwoWayRelationMember" 
+  xmi:id="_nNhSoLK2EfCC_efogf7jJg" 
+  lower="0" upper="-1" 
+  target="_ZsevgLK2EfCC_efogf7jJg" 
+  name="addressEvents" 
+  createable="false" updateable="false" deleteable="false" 
+  relationKind="ASSOCIATION"
+  memberType="STORED"/>
+```
+
+### CRUD Flags and UI Element Visibility
+
+The `createable`, `updateable`, and `deleteable` attributes on relations directly control which UI elements are generated and visible:
+
+| Flag | ESM Attribute | UI Model Property | UI Effect |
+|------|---------------|-------------------|-----------|
+| **C** (Create) | `createable="true"` | `isCreatable` | Create button visible in table header |
+| **R** (Read) | Always available | - | Table/view/navigation always visible |
+| **U** (Update) | `updateable="true"` | `isUpdatable` | Fields editable, Attach/Detach buttons visible |
+| **D** (Delete) | `deleteable="true"` | `isDeletable` | Delete button visible on rows |
+
+**UI Components by CRUD Configuration:**
+
+| Configuration | Visible UI Elements |
+|--------------|---------------------|
+| `C=false, U=false, D=false` | View only: Filter, Refresh, View button on rows |
+| `C=true, U=false, D=false` | Create button added |
+| `C=false, U=true, D=false` | Edit fields enabled, Attach/Detach for associations |
+| `C=false, U=false, D=true` | Delete button on rows |
+| `C=true, U=true, D=true` | Full CRUD: all buttons visible |
+
+**Example - Read-Only Relation (no C, U, D):**
+```xml
+<relations name="publicSpaceTypes" 
+  createable="false" updateable="false" deleteable="false"/>
+```
+Generated UI: Table with Filter/Refresh only, no Create/Delete buttons.
+
+**Example - Full CRUD Relation:**
+```xml
+<relations name="addresses" 
+  createable="true" updateable="true" deleteable="true"/>
+```
+Generated UI: Table with Create button, editable fields, Delete button on rows.
+
+**Association Attach/Detach (Update Flag):**
+
+When `updateable="true"` on an ASSOCIATION relation, the UI includes:
+- **Attach button**: Link existing entities to this relation
+- **Detach button**: Remove link without deleting the entity
+
+This is different from COMPOSITION relations where Delete actually removes the entity.
+
+**Parent Flags Affect Child Operations:**
+
+When navigating from a grid row, tag, or single relation link to a child element, the parent relation's `updateable` and `deleteable` flags determine which operations are available on the navigated element:
+
+| Parent Flag | Child Operations Available |
+|-------------|---------------------------|
+| `updateable=true` | Edit fields, Attach/Detach, Update button on navigated element |
+| `updateable=false` | View-only mode, no editing regardless of child's own flags |
+| `deleteable=true` | Delete button visible on navigated element |
+| `deleteable=false` | No delete option on navigated element |
+
+**Example:**
+```xml
+<!-- Parent relation with updateable=false, deleteable=false -->
+<relations name="addresses" 
+  createable="true" updateable="false" deleteable="false"/>
+```
+
+Even if the `Address` entity has `updateable="true"` and `deleteable="true"`, when navigating from this relation:
+- User can **view** the Address details
+- User **cannot edit** Address fields
+- User **cannot delete** the Address
+- User **cannot** attach/detach related entities on Address
+
+**Navigation Sources Affected:**
+- Grid/Table row click or view button
+- Tag component click
+- Single relation link click
+
+**Runtime Override via JSON Data (`__updateable`, `__deleteable`):**
+
+Even when the model's relation flags are `true`, the backend can disable operations on specific data instances using special JSON attributes:
+
+| JSON Attribute | Effect |
+|----------------|--------|
+| `__updateable: false` | Disables edit capability for this specific record |
+| `__deleteable: false` | Hides delete button for this specific record |
+
+**Example API Response:**
+```json
+{
+  "id": "123",
+  "name": "Protected Address",
+  "fullAddress": "123 Main St",
+  "__updateable": false,
+  "__deleteable": false
+}
+```
+
+This allows the backend to dynamically control permissions per-record based on business logic (e.g., user roles, record status, ownership).
+
+**Precedence:**
+1. If model relation flag is `false` → operation disabled (cannot be overridden)
+2. If model relation flag is `true` AND `__updateable`/`__deleteable` is `false` → operation disabled for that record
+3. If model relation flag is `true` AND `__updateable`/`__deleteable` is `true` or not present → operation enabled
+
+## Data Types
+
+### Primitive Types
+
+| ESM Type Element | ESM Attribute | UI Model | Frontend Component |
+|------------------|---------------|----------|-------------------|
+| `type:StringType` | `maxLength` | `StringType` | TextField |
+| `type:StringType` | `maxLength > 255` | `StringType` | TextField multiline |
+| `type:NumericType` | `precision`, `scale` | `NumericType` | NumericInput |
+| `type:BooleanType` | - | `BooleanType` | Checkbox |
+| `type:DateType` | - | `DateType` | DatePicker |
+| `type:TimestampType` | - | `TimestampType` | DateTimePicker |
+| `type:TimeType` | - | `TimeType` | TimePicker |
+| `type:BinaryType` | `mimeTypes` | `BinaryType` | BinaryInput (file) |
+| `type:EnumerationType` | `members` | `EnumerationType` | Autocomplete/Radio |
+
+### Enumeration Members
+
+| ESM Element | ESM Attribute | UI Model | Frontend Effect |
+|-------------|---------------|----------|-----------------|
+| `type:EnumerationType` | `members` | `dataType.members` | Option list |
+| Member element | `name` | Option value | Value binding |
+| Member element | (i18n generated) | Label | Translated display |
+
+## UI Definition Elements
+
+### Form Definition (ui:form)
+
+| ESM Element | ESM Attribute | UI Model | Frontend Effect |
+|-------------|---------------|----------|-----------------|
+| `<form>` | `name` | Page/Dialog name | Component name |
+| `<form>` | `label` | Title | Page title |
+| `<form>` | `layout` | Layout direction | VERTICAL/HORIZONTAL |
+| `<form>` | `generateActionsHook` | Hook generation | Custom actions hook |
+| `<form>` | `generateVisualPropertiesHook` | Hook generation | Visual props hook |
+
+### View Definition (ui:view)
+
+| ESM Element | ESM Attribute | UI Model | Frontend Effect |
+|-------------|---------------|----------|-----------------|
+| `<view>` | `name` | Page name | View component |
+| `<view>` | `label` | Title | Page title |
+| `<view>` | `titleFrom` | Title source | LABEL or ATTRIBUTE |
+| `<view>` | `frame` | Frame styling | Border/container |
+
+### Table Definition (ui:table)
+
+| ESM Element | ESM Attribute | UI Model | Frontend Effect |
+|-------------|---------------|----------|-----------------|
+| `<table>` | `name` | Table name | Table component |
+| `<table>` | `label` | Header | Table title |
+| `<table>` | `rowsPerPage` | `tablePageLimit` | Pagination size |
+| `<table>` | `checkboxSelection` | `checkboxSelection` | Row selection (ENABLED/DISABLED) |
+| `<table>` | `crudOperationsDisplayed` | Action visibility | CRUD buttons count |
+| `<table>` | `transferOperationsDisplayed` | Action visibility | Transfer buttons |
+| `<table>` | `generateActionsHook` | Hook generation | Custom actions |
+| `<table>` | `generateVisualPropertiesHook` | Hook generation | Visual customization |
+
+**Example:**
+```xml
+<table xmi:id="_HQs5ELKoEfCC_efogf7jJg" 
+  name="Address_Table" 
+  label="Address Table" 
+  checkboxSelection="ENABLED" 
+  rowsPerPage="10" 
+  crudOperationsDisplayed="1" 
+  transferOperationsDisplayed="0"/>
+```
+
+## Widget Components
+
+### DataField (ui:DataField)
+
+| ESM Element | ESM Attribute | UI Model | Frontend Effect |
+|-------------|---------------|----------|-----------------|
+| `ui:DataField` | `name` | Field name | Input name |
+| `ui:DataField` | `label` | Label text | Input label (i18n) |
+| `ui:DataField` | `iconName` | Icon | Input adornment |
+| `ui:DataField` | `col` | Grid column (1-12) | Grid md prop |
+| `ui:DataField` | `row` | Row span | Textarea rows |
+| `ui:DataField` | `onBlur` | Blur trigger | `on{Field}BlurAction` hook |
+| `ui:DataField` | `dataFeature` (ref) | Bound attribute | Data binding |
+| `ui:DataField` | `enumWidget` | Enum display | COMBO/RADIO/TOGGLE |
+| `ui:DataField` | `textWidget` | Text display | INPUT/TEXTAREA |
+| `ui:DataField` | `textMultiLine` | Multiline | Textarea |
+| `ui:DataField` | `textCountCharacters` | Char counter | Character count display |
+| `ui:DataField` | `booleanWidget` | Boolean display | CHECKBOX/SWITCH |
+| `ui:DataField` | `formatValue` | Number format | Intl.NumberFormat |
+| `ui:DataField` | `isTypeAheadField` | Autocomplete | Type-ahead input |
+
+**Example:**
+```xml
+<components xsi:type="ui:DataField" 
+  xmi:id="_T-UiwLLKEfCE0JrRXgRyVA" 
+  name="fullAddress" 
+  label="FullAddress" 
+  iconName="format-size" 
+  col="12" 
+  row="1"
+  onBlur="false" 
+  dataFeature="_60recLLBEfCC_efogf7jJg" 
+  enumWidget="COMBO" 
+  textMultiLine="false" 
+  textWidget="INPUT"
+  formatValue="true"/>
+```
+
+### TabularReferenceField (ui:TabularReferenceField)
+
+| ESM Element | ESM Attribute | UI Model | Frontend Effect |
+|-------------|---------------|----------|-----------------|
+| `ui:TabularReferenceField` | `name` | Table name | Component name |
+| `ui:TabularReferenceField` | `label` | Header | Table title |
+| `ui:TabularReferenceField` | `iconName` | Icon | Header icon |
+| `ui:TabularReferenceField` | `col` | Grid column | Layout width |
+| `ui:TabularReferenceField` | `relationFeature` (ref) | Bound relation | Data binding |
+| `ui:TabularReferenceField` | `checkboxSelection` | Selection mode | ENABLED/DISABLED |
+| `ui:TabularReferenceField` | `rowsPerPage` | Page size | Pagination |
+| `ui:TabularReferenceField` | `selectorRowsPerPage` | Selector page size | Selector pagination |
+| `ui:TabularReferenceField` | `autocompleteRows` | Autocomplete limit | Search result limit |
+| `ui:TabularReferenceField` | `representationComponent` | Display type | table/tag/card |
+| `ui:TabularReferenceField` | `smallTable` | Compact mode | Dense table |
+| `ui:TabularReferenceField` | `crudOperationsDisplayed` | Action count | CRUD buttons |
+| `ui:TabularReferenceField` | `transferOperationsDisplayed` | Transfer count | Transfer buttons |
+
+**Example:**
+```xml
+<components xsi:type="ui:TabularReferenceField" 
+  xmi:id="_UINekLLKEfCE0JrRXgRyVA" 
+  name="nationalInduvidualElectoralDistrict" 
+  label="NationalInduvidualElectoralDistrict" 
+  iconName="table_rows" 
+  checkboxSelection="ENABLED" 
+  col="12"
+  relationFeature="_80D8QLLBEfCC_efogf7jJg" 
+  representationComponent="table" 
+  rowsPerPage="10"
+  selectorRowsPerPage="10" 
+  autocompleteRows="10"/>
+```
+
+### Layout Components
+
+| ESM Element | ESM Attribute | UI Model | Frontend Effect |
+|-------------|---------------|----------|-----------------|
+| `ui:Group` | `name` | Group name | Container div |
+| `ui:Group` | `layout` | Direction | HORIZONTAL/VERTICAL |
+| `ui:Group` | `frame` | Border | Container styling |
+| `ui:Group` | `col` | Grid column | Layout width |
+| `ui:TabBar` | `name` | Tab container | MUI Tabs |
+| `ui:TabBar` | `orientation` | Tab direction | HORIZONTAL/VERTICAL |
+| Tab panel | `components` | Tab content | Tab panel content |
+
+## Transformation Tracing
+
+UI model elements contain ESM xmi:id references in their IDs:
+
+```
+UI Element ID: Actor/(esm/_ZeK4oLK0EfCC_efogf7jJg)/AttributeType
+                     └── ESM xmi:id reference ──┘
+```
+
+### Tracing Example
+
+**Goal:** Trace `code` attribute from ESM to frontend
+
+1. **ESM Source** (`model/kopogtato.model`):
+```xml
+<elements xsi:type="structure:EntityType" name="Campaign">
+  <attributes xsi:type="structure:DataMember" 
+    xmi:id="_ZeK4oLK0EfCC_efogf7jJg" 
+    name="code" 
+    required="true"/>
+</elements>
+```
+
+2. **UI Model** (`application/frontend-react/model/kopogtato-ui.model`):
+```xml
+<attributes xmi:id="Actor/(esm/_ZeK4oLK0EfCC_efogf7jJg)/AttributeType" 
+  name="code" 
+  isRequired="true"/>
+```
+
+3. **Generated Frontend** (TextField with required validation)
+
+## ESM Annotations
+
+ESM supports annotations that can be applied to Access elements. Annotations are defined at the model root level and referenced by elements.
+
+### Annotation Definition (ESM)
+
+Annotations are defined at the model root level in `model/kopogtato.model`:
+
+```xml
+<annotations xmi:id="_08mnIGStEeuRaM6aPF_6_w" 
+  name="dashboard" 
+  className="hu.blackbelt.judo.meta.esm.accesspoint.Access"/>
+<annotations xmi:id="_yVrvIGUkEeuRaM6aPF_6_w" 
+  name="profile" 
+  className="hu.blackbelt.judo.meta.esm.accesspoint.Access"/>
+```
+
+### Available Annotation Types in This Project
+
+| Annotation Name | className | Purpose |
+|----------------|-----------|---------|
+| `dashboard` | `hu.blackbelt.judo.meta.esm.accesspoint.Access` | Marks access as dashboard entry point |
+| `profile` | `hu.blackbelt.judo.meta.esm.accesspoint.Access` | Marks access as user profile entry |
+
+**Note:** These annotations are defined in the model but are currently **not applied to any elements** in the kopogtato project.
+
+### How Annotations Would Be Used
+
+When annotations are applied, elements reference them via `annotations` attribute:
+
+```xml
+<!-- Hypothetical usage - not present in current model -->
+<accesses xmi:id="..." 
+  name="someAccess" 
+  annotations="_08mnIGStEeuRaM6aPF_6_w"
+  .../>
+```
+
+### Transformation to UI Model
+
+ESM annotations become `availableAnnotations` in the UI model:
+
+```xml
+<availableAnnotations xmi:id="Actor/(esm/_08mnIGStEeuRaM6aPF_6_w)/Annotation" name="dashboard"/>
+<availableAnnotations xmi:id="Actor/(esm/_yVrvIGUkEeuRaM6aPF_6_w)/Annotation" name="profile"/>
+```
+
+When elements have annotations, they would appear as:
+```xml
+<relations xmi:id="..." 
+  annotations="Actor/(esm/_08mnIGStEeuRaM6aPF_6_w)/Annotation"
+  .../>
+```
+
+### Frontend Usage
+
+When annotations are applied to elements, they are passed to components:
+
+```tsx
+<ComponentProxy
+  ...
+  annotations={['dashboard']}  // Array of annotation names
+>
+```
+
+Helper functions for working with annotations:
+- `getAnnotationNamesForElement(element)` - Get all annotation names for an element
+
+## Hook Generation
+
+| ESM Attribute | Generated Hook | Purpose |
+|---------------|----------------|---------|
+| `generateActionsHook="true"` | `use{Container}Actions` | [Custom action implementations](hooks/action-hooks.md#generated-action-hooks) |
+| `generateVisualPropertiesHook="true"` | `use{Container}VisualProps` | [Dynamic visibility/enabled](hooks/ui-hooks.md#visual-property-hooks) |
+| Widget `onBlur="true"` | `on{Field}BlurAction` | Field blur event handler |
+
+## Related Documentation
+
+- [Transformation Pipeline](../model/transformation-pipeline.md) - Model transformation flow
+- [ESM Concepts](../model/esm-concepts.md) - ESM metamodel concepts
+- [Model Interrogator](../model/model-interrogator-tool.md) - Query tool for tracing (load `model-interrogator` skill for quick reference)
+- [Generator Configuration](./generator-configuration.md) - Generator parameters
