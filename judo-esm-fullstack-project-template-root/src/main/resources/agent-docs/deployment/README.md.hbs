@@ -11,7 +11,7 @@ The {{ lowerCase model.name }} project uses a sophisticated build system orchest
 ### Essential Commands
 
 ```bash
-# Build from scratch
+# Build from scratch (WARNING: Takes several minutes for complete project)
 ./judo.sh build
 
 # Build and start
@@ -32,6 +32,29 @@ The {{ lowerCase model.name }} project uses a sophisticated build system orchest
 # View help
 ./judo.sh --help
 ```
+
+> **Important**: A full `./judo.sh build` for the complete project can take **several minutes** (5-15+ minutes depending on hardware). When running in automated environments or background processes, ensure appropriate timeouts are configured. Never run multiple concurrent builds as they will conflict.
+
+> **Critical for AI Agents**: The `judo.sh` script uses **mvnd (Maven Daemon)** which requires a stable PTY (pseudo-terminal) environment. When running `judo.sh` commands from automated/background processes:
+> 
+> 1. **Always use `screen` or `tmux`** to provide a stable terminal session
+> 2. **Check for availability first** - if neither `screen` nor `tmux` is installed, **terminate the task and notify the user**
+> 3. Running without a session manager will cause `StaleAddressException` errors due to daemon communication failures
+>
+> Example usage with screen:
+> ```bash
+> # Check if screen or tmux is available
+> command -v screen || command -v tmux || { echo "ERROR: screen or tmux required for judo.sh"; exit 1; }
+> 
+> # Start build in detached screen session
+> screen -dmS judo-build bash -c './judo.sh build 2>&1 | tee /tmp/judo-build.log'
+> 
+> # Monitor progress
+> tail -f /tmp/judo-build.log
+> 
+> # Or check screen output directly
+> screen -r judo-build
+> ```
 
 ### Common Workflows
 
@@ -104,9 +127,116 @@ Maven (build tool)
 
 When services are running locally:
 
-- **Application**: http://localhost:8080
-- **Keycloak Admin**: http://localhost:8080/auth/admin
+- **Application**: http://localhost:8181/apps/
+- **API Spec**: http://localhost:8181/api-spec/{{ lowerCase model.name }}
+- **Health Check**: http://localhost:8181/system/health?tags={{ lowerCase model.name }}
+- **Keycloak Admin**: http://localhost:8080
 - **Karaf SSH**: `ssh -p 8101 karaf@localhost` (password: karaf)
+
+## Health Check Endpoint
+
+Check backend health at: `http://localhost:8181/system/health?tags={{ lowerCase model.name }}`
+
+### Response Format
+
+**HTML format** (default):
+```
+http://localhost:8181/system/health?tags={{ lowerCase model.name }}
+```
+
+**JSON format** (recommended for automation):
+```
+http://localhost:8181/system/health?tags={{ lowerCase model.name }}&format=json
+```
+
+### JSON Response Structure
+
+```json
+{
+    "overallResult": "OK",
+    "results": [
+        {
+            "name": "ModelsCheck",
+            "status": "OK",
+            "timeInMs": 0,
+            "finishedAt": "2025-12-02T20:45:21.339",
+            "tags": ["{{ lowerCase model.name }}"],
+            "messages": [
+                {
+                    "status": "OK",
+                    "message": "All models are active"
+                }
+            ]
+        },
+        {
+            "name": "OperationsCheck",
+            "status": "OK",
+            "timeInMs": 0,
+            "finishedAt": "2025-12-02T20:45:21.339",
+            "tags": ["{{ lowerCase model.name }}"],
+            "messages": [
+                {
+                    "status": "OK",
+                    "message": "All operations are active"
+                }
+            ]
+        },
+        {
+            "name": "PlatformComponentsCheck",
+            "status": "OK",
+            "timeInMs": 10,
+            "finishedAt": "2025-12-02T20:45:21.349",
+            "tags": ["{{ lowerCase model.name }}"],
+            "messages": [
+                {
+                    "status": "OK",
+                    "message": "All platform components are active"
+                }
+            ]
+        }
+    ]
+}
+```
+
+### Health Check Status Values
+
+| Status | Description | CSS Class |
+|--------|-------------|-----------|
+| `OK` | All checks passed | `statusOK` (green) |
+| `WARN` | Warning condition | `statusWARN` (yellow) |
+| `TEMPORARILY_UNAVAILABLE` | Temporary issue | `statusTEMPORARILY_UNAVAILABLE` (purple) |
+| `CRITICAL` | Critical failure | `statusCRITICAL` (orange) |
+| `HEALTH_CHECK_ERROR` | Check itself failed | `statusHEALTH_CHECK_ERROR` (red) |
+
+### Health Checks Performed
+
+1. **ModelsCheck** - Verifies all JUDO models are active
+2. **OperationsCheck** - Verifies all operations are registered and active
+3. **PlatformComponentsCheck** - Verifies all platform OSGi components are active
+
+### URL Parameters
+
+| Parameter | Description |
+|-----------|-------------|
+| `tags` | Comma-separated list of health check tags (e.g., `{{ lowerCase model.name }}`) |
+| `names` | Comma-separated list of specific health check names |
+| `format` | Output format: `html`, `json`, `jsonp`, `txt`, `verbose.txt` |
+| `httpStatus` | Custom HTTP status mapping (e.g., `CRITICAL:503`) |
+| `timeout` | Timeout in milliseconds for health checks |
+| `forceInstantExecution` | If `true`, bypasses cache and executes checks immediately |
+
+### Example: Check Health with curl
+
+```bash
+# HTML format (human-readable)
+curl "http://localhost:8181/system/health?tags={{ lowerCase model.name }}"
+
+# JSON format (for scripts/automation)
+curl -s "http://localhost:8181/system/health?tags={{ lowerCase model.name }}&format=json" | jq .
+
+# Check overall status only
+curl -s "http://localhost:8181/system/health?tags={{ lowerCase model.name }}&format=json" | jq -r '.overallResult'
+```
 
 ## Next Steps
 

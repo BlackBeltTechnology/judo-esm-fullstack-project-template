@@ -207,6 +207,11 @@ templates:
     templateName: agent-docs/domain/generate-domain-docs.sh.hbs
     actorTypeBased: false
 
+
+  - name: agent-docs/domain/generated-diagrams.md
+    pathExpression: "'agent-docs/domain/generated-diagrams.md'"
+    templateName: agent-docs/domain/generated-diagrams.md.hbs
+    actorTypeBased: false
   - name: agent-docs/frontend/README.md
     pathExpression: "'agent-docs/frontend/README.md'"
     templateName: agent-docs/frontend/README.md.hbs
