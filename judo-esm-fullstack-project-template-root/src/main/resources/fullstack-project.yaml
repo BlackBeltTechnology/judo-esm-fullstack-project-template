@@ -662,3 +662,8 @@ templates:
     pathExpression: "'.claude/skills/ui-structure-extractor/SKILL.md'"
     templateName: .claude/skills/ui-structure-extractor/SKILL.md.hbs
     actorTypeBased: false
+
+  - name: .claude/skills/agent-documenter/SKILL.md
+    pathExpression: "'.claude/skills/agent-documenter/SKILL.md'"
+    templateName: .claude/skills/agent-documenter/SKILL.md.hbs
+    actorTypeBased: false
