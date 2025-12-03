@@ -1,0 +1,183 @@
+# Implement Feature (OpenSpec + JUDO Workflow)
+
+Implement a feature using OpenSpec for planning and JUDO workflow for execution.
+
+**Usage:** `/judo-implement-feature <feature description>`
+
+---
+
+## Workflow Decision
+
+First, determine if this needs OpenSpec:
+
+**Use OpenSpec when:**
+- New capability or feature
+- Breaking changes
+- Model/entity changes required
+- Multiple operations involved
+- Architecture decisions needed
+
+**Skip OpenSpec when:**
+- Simple bug fix
+- Single operation tweak
+- No model changes
+- Already has approved spec
+
+---
+
+## Phase 0: OpenSpec Planning (if needed)
+
+**If OpenSpec required:**
+
+1. Run `openspec list --specs` to check existing capabilities
+2. Create change proposal:
+   ```
+   openspec/changes/<change-id>/
+   ├── proposal.md      # Why and what
+   ├── tasks.md         # Implementation checklist (use phases below)
+   ├── design.md        # Technical decisions (if complex)
+   └── specs/<capability>/spec.md  # Requirements with scenarios
+   ```
+
+3. Structure `tasks.md` to match JUDO phases:
+   ```markdown
+   ## 1. Model Changes
+   - [ ] 1.1 Design entity: <EntityName>
+   - [ ] 1.2 User applies changes in Judo Designer
+   - [ ] 1.3 Run ./judo.sh build
+   
+   ## 2. Backend Implementation
+   - [ ] 2.1 Create <OperationName>CustomImplementation
+   - [ ] 2.2 Add validation logic
+   - [ ] 2.3 Build: mvn clean install -pl application/app
+   
+   ## 3. Integration Tests
+   - [ ] 3.1 Create <OperationName>Test
+   - [ ] 3.2 Test success scenario
+   - [ ] 3.3 Test validation error scenario
+   - [ ] 3.4 Run tests: mvn test -Dtest=<TestName>
+   
+   ## 4. Frontend (if needed)
+   - [ ] 4.1 Create hook in src/custom/hooks/
+   - [ ] 4.2 Register in application-customizer.tsx
+   - [ ] 4.3 Build: pnpm run build
+   ```
+
+4. Run `openspec validate <change-id> --strict`
+5. **STOP** - Wait for user approval before implementing
+
+**Gate:** User approves proposal OR confirms OpenSpec not needed
+
+---
+
+## Phase 1: Model (if needed)
+
+**Use Agent:** `judo:model-development`
+
+1. Check if model changes are in the OpenSpec tasks
+2. If YES:
+   - Provide Judo Designer step-by-step instructions
+   - **STOP** - User must apply changes in Judo Designer
+   - User runs `./judo.sh build`
+3. If NO model changes, proceed to Phase 2
+
+**Gate:** User confirms model ready (or no changes needed)
+
+**Update tasks.md:** Mark Section 1 items as `[x]`
+
+---
+
+## Phase 2: Backend Implementation
+
+**Use Agent:** `judo:backend-development`
+
+1. Implement operations listed in tasks.md Section 2
+2. For each operation:
+   - Check `.default` file for interface
+   - Create implementation with validation
+   - Use DAOs with proper masks
+3. Build: `mvn clean install -pl application/app`
+
+**Gate:** Backend compiles successfully
+
+**Update tasks.md:** Mark Section 2 items as `[x]`
+
+---
+
+## Phase 3: Integration Tests
+
+**Use Agent:** `judo:integration-testing`
+
+1. Create tests listed in tasks.md Section 3
+2. Every operation MUST have:
+   - Success scenario test
+   - Validation error test
+3. Run: `mvn test -Dtest=<TestName>`
+4. Fix any failures
+
+**Gate:** All tests pass
+
+**Update tasks.md:** Mark Section 3 items as `[x]`
+
+---
+
+## Phase 4: Frontend (if needed)
+
+**Use Agent:** `judo:frontend-development`
+
+1. Implement hooks listed in tasks.md Section 4
+2. Register in application-customizer.tsx
+3. Build: `pnpm run build`
+
+**Gate:** Frontend builds successfully
+
+**Update tasks.md:** Mark Section 4 items as `[x]`
+
+---
+
+## Phase 5: Completion
+
+1. Verify all tasks.md items are `[x]`
+2. Run final verification:
+   ```bash
+   ./judo.sh build
+   mvn test
+   ```
+3. If OpenSpec was used:
+   - Update specs if requirements changed during implementation
+   - Run `openspec validate <change-id> --strict`
+   - Inform user: ready for archive after deployment
+
+---
+
+## Output Format
+
+After each phase:
+```markdown
+## Phase X: [Name] - [PASSED/FAILED]
+
+**Actions:**
+- [list]
+
+**Files:**
+- [list]
+
+**OpenSpec tasks.md updated:** [Yes/No]
+
+**Gate:** [Ready / Blocked: reason]
+```
+
+Final summary:
+```markdown
+## Implementation Complete
+
+**OpenSpec change:** <change-id> (or N/A)
+**Model changes:** [summary]
+**Backend operations:** [list]
+**Tests:** [X/Y passed]
+**Frontend:** [summary or N/A]
+
+**Next steps:**
+- [ ] Deploy and verify
+- [ ] Run: openspec archive <change-id> --yes
+```

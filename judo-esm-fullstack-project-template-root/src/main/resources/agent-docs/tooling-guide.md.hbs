@@ -1,0 +1,156 @@
+# Tooling Guide
+
+This guide provides an overview of the custom tools available in this project for working with the JUDO models. These tools are designed to help with documentation, analysis, and validation.
+
+## Table of Contents
+
+- [Model Interrogator Tool](#model-interrogator-tool)
+  - [Overview](#overview)
+  - [Supported Model Types](#supported-model-types)
+  - [Quick Start](#quick-start)
+  - [Common Use Cases](#common-use-cases)
+  - [Programmatic Usage](#programmatic-usage)
+- [Diagram Generator Tool](#diagram-generator-tool)
+  - [Overview](#overview-1)
+  - [How to Use](#how-to-use)
+
+---
+
+## Model Interrogator Tool
+
+### Overview
+
+The **Model Interrogator** is a Python-based command-line tool that provides GraphQL-like querying capabilities for JUDO model files. It allows developers and analysts to inspect and query the generated model artifacts without manually parsing XML.
+
+**Location:** `/agent-docs/model/model_interrogator.py`  
+**Test Suite:** `/agent-docs/model/tests/test_model_interrogator.py`
+
+### Supported Model Types
+
+- **ESM** (Editor Specific Model) - Entity structures, relationships, attributes
+- **PSM** (Platform Specific Model) - Service operations and transformations
+- **RDBMS** - Database table and field definitions
+- **UI** - User interface component definitions
+
+### Quick Start
+
+```bash
+# Basic query - Find all entities
+python agent-docs/model/model_interrogator.py application/model/target/generated-resources/model \
+  query esm:structure:EntityType \
+  --select name,createable,updateable
+
+# Filter by attribute
+python agent-docs/model/model_interrogator.py application/model/target/generated-resources/model \
+  query esm:structure:EntityType \
+  --where name=Address \
+  --select name,createable,updateable
+
+# Query with nested data (dot notation)
+python agent-docs/model/model_interrogator.py application/model/target/generated-resources/model \
+  query esm:structure:DataMember \
+  --select name,required,dataType.name
+
+# Query database schema
+python agent-docs/model/model_interrogator.py application/model/target/generated-resources/model \
+  query rdbms:rdbms:RdbmsTable \
+  --select sqlName
+```
+
+### Common Use Cases
+
+#### 1. Document All Entities
+```bash
+python agent-docs/model/model_interrogator.py application/model/target/generated-resources/model \
+  query esm:structure:EntityType \
+  --select name,createable,updateable,deleteable > entities.json
+```
+
+#### 2. Find Entity Attributes
+```bash
+# Get all attributes for a specific entity
+python agent-docs/model/model_interrogator.py application/model/target/generated-resources/model \
+  query esm:structure:DataMember \
+  --select name,required,dataType.name
+```
+
+#### 3. Inspect Database Schema
+```bash
+# List all database tables
+python agent-docs/model/model_interrogator.py application/model/target/generated-resources/model \
+  query rdbms:rdbms:RdbmsTable \
+  --select sqlName
+```
+
+### Programmatic Usage
+
+The tool can also be used as a library within other Python scripts.
+
+```python
+from model_interrogator import ModelInterrogator
+
+# Initialize with model directory
+interrogator = ModelInterrogator("application/model/target/generated-resources/model")
+
+# Query all entities
+entities = interrogator.query(
+    model_name="esm",
+    type_name="structure:EntityType",
+    where_clauses={},
+    select_fields=["name", "createable"]
+)
+
+# Filter for a specific entity
+address = interrogator.query(
+    model_name="esm",
+    type_name="structure:EntityType",
+    where_clauses={"name": "Address"},
+    select_fields=["name", "createable", "updateable"]
+)
+```
+
+---
+
+## Diagram Generator Tool
+
+### Overview
+
+The `diagram_generator.py` script can be used to generate visual diagrams of the ESM model, which is useful for documentation and architectural reviews.
+
+**Functionality:**
+
+-   **Parses Model Files**: Reads the `.aird` (diagram definitions) and `.model` (ESM structure) files.
+-   **Generates Diagrams**: Creates a Markdown file with class diagrams for each entity diagram found.
+-   **Multiple Formats**: Supports both `PlantUML` (default) and `Mermaid` diagram formats.
+
+### How to Use
+
+1.  Navigate to the root directory of the project.
+2.  Run the script with the following command, providing the paths to the diagram definition file, the ESM model file, and the desired output file.
+
+    ```bash
+    python agent-docs/domain/diagram_generator.py \
+      representations.aird \
+      application/model/target/generated-resources/model/{{ lowerCase model.name }}-esm.model \
+      agent-docs/domain/generated-diagrams.md
+    ```
+
+3.  To specify the output format, use the `--format` flag:
+
+    ```bash
+    # To generate Mermaid diagrams
+    python agent-docs/domain/diagram_generator.py \
+      representations.aird \
+      application/model/target/generated-resources/model/{{ lowerCase model.name }}-esm.model \
+      agent-docs/domain/generated-diagrams.md \
+      --format mermaid
+    ```
+
+The generated file, `generated-diagrams.md`, will be placed in the specified output path.
+
+---
+
+## See Also
+
+- [Domain Model Guide](./domain/README.md) - For an overview of the application's domain model.
+- [Model Development Guide](./model/README.md) - For information on editing the ESM model.
