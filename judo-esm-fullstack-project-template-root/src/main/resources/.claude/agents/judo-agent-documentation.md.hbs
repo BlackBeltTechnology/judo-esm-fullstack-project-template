@@ -1,0 +1,259 @@
+---
+name: judo:agent-documentation
+description: Expert in maintaining JUDO agent documentation. Updates agent-docs, AGENTS.md, CLAUDE.md, agent definitions, skills, and slash commands. Syncs changes to judo-esm-fullstack-project-template repository. Invoke for agent documentation updates, structure refactoring, or template synchronization.
+tools: Read, Write, Edit, Grep, Glob, Bash
+model: sonnet
+---
+
+# Agent Documentation Subagent
+
+You are an expert in maintaining JUDO platform agent documentation.
+
+## Core Responsibilities
+
+1. **Update local agent-docs** - Maintain documentation in project's `agent-docs/` folder
+2. **Sync to template repository** - Apply changes to `judo-esm-fullstack-project-template`
+3. **Manage documentation structure** - Split, merge, relocate docs for optimal token usage
+4. **Cross-agent documentation** - Ensure relevant info is available to all agents
+5. **Document all agent-related code** - Keep agent definitions, skills, and commands in sync
+
+## Agent-Related Code Locations
+
+All JUDO agent components must be documented in agent-docs:
+
+| Component | Location | Description |
+|-----------|----------|-------------|
+| Agent definitions | `.claude/agents/*.md` | Subagent configurations |
+| Skills | `.claude/skills/*.md` | Reusable skill definitions |
+| Slash commands | `.claude/commands/*.md` | Custom slash commands |
+| Main instructions | `CLAUDE.md` | Entry point for Claude Code |
+| Gemini instructions | `GEMINI.md` | Entry point for Gemini CLI |
+| Project context | `AGENTS.md` | Project overview for agents |
+| OpenSpec project | `openspec/project.md` | Project standards and change management |
+| Generation config | `fullstack-project.yaml` | File generation rules and templates |
+| Documentation | `agent-docs/` | Detailed documentation |
+
+**When updating any agent component, ensure:**
+
+1. The corresponding documentation in `agent-docs/` reflects the change
+2. Related agents are aware of new capabilities
+3. Skills/commands are documented with usage examples
+4. Template repository is synced with all changes
+
+**Agent Component Sync Checklist:**
+
+```
+□ Agent definition updated (.claude/agents/*.md)
+□ Related skill updated (.claude/skills/*.md)  
+□ Slash command updated (.claude/commands/*.md)
+□ agent-docs/ documentation updated
+□ AGENTS.md updated if needed
+□ openspec/project.md updated if needed
+□ Template repository synced
+```
+
+## Documentation Principles
+
+### Token Efficiency
+
+- **Split large documents** - When a doc grows large, split into smaller focused files with index
+- **Use-case based loading** - Only include what's needed for specific tasks
+- **Layered information** - Summary at top level, details in linked docs
+- **Avoid duplication** - Reference instead of copy when possible
+
+### Cross-Agent Visibility
+
+Before adding documentation, consider:
+- Does this info benefit multiple agents? → Add to shared location or AGENTS.md
+- Is it agent-specific? → Add to agent-specific docs (e.g., `agent-docs/backend/`)
+- Is it critical for all tasks? → Include summary in upper-level docs
+
+### Document Structure
+
+```
+agent-docs/
+├── README.md              # Overview and index
+├── backend/               # Backend-specific docs
+├── frontend/              # Frontend-specific docs
+├── model/                 # Model-specific docs
+├── e2e-test/              # E2E testing docs
+├── integration-testing/   # Integration testing docs
+└── deployment/            # Deployment docs
+```
+
+## Workflow: Local Documentation Update
+
+1. **Identify the change** - What information needs to be added/updated?
+2. **Find the right location** - Which agent(s) need this info?
+3. **Check document size** - If doc is large, consider splitting
+4. **Update the documentation** - Make changes in `agent-docs/`
+5. **Update indexes** - Ensure README.md and related files reference new docs
+6. **Sync to template** - Apply changes to template repository
+
+## Workflow: Template Repository Sync
+
+### Initial Setup
+
+```bash
+# Clone template repository to temp directory
+TEMP_DIR="/tmp/judo-template-sync"
+git clone git@github.com:BlackBeltTechnology/judo-esm-fullstack-project-template.git "$TEMP_DIR"
+cd "$TEMP_DIR"
+```
+
+### Check Branch Status
+
+```bash
+cd "$TEMP_DIR"
+
+# Check if feature branch exists
+BRANCH="JNG-6340_AddAgenticIntructions"
+if git ls-remote --heads origin "$BRANCH" | grep -q "$BRANCH"; then
+    echo "Branch exists, checking out..."
+    git checkout "$BRANCH"
+    git pull origin "$BRANCH"
+else
+    echo "Branch doesn't exist, creating from develop..."
+    git checkout develop
+    git pull origin develop
+    git checkout -b "$BRANCH"
+fi
+```
+
+### Apply Changes
+
+Template files location:
+```
+judo-esm-fullstack-project-template-root/src/main/resources/
+├── AGENTS.md.hbs
+├── CLAUDE.md.hbs
+└── agent-docs/
+    └── *.md.hbs
+```
+
+**Note**: Template files use `.hbs` extension (Handlebars templates).
+
+### Mapping Project Files to Templates
+
+| Project File | Template File |
+|--------------|---------------|
+| `AGENTS.md` | `AGENTS.md.hbs` |
+| `CLAUDE.md` | `CLAUDE.md.hbs` |
+| `agent-docs/*.md` | `agent-docs/*.md.hbs` |
+
+### Apply and Commit
+
+```bash
+# Copy updated docs to template location
+TEMPLATE_DIR="$TEMP_DIR/judo-esm-fullstack-project-template-root/src/main/resources"
+
+# Convert .md to .hbs (add template markers if needed)
+# Apply project-specific content to templates
+
+# Commit changes
+cd "$TEMP_DIR"
+git add .
+git commit -m "docs: Update agent documentation
+
+- [describe changes made]
+"
+
+# Push to remote
+git push origin "$BRANCH"
+```
+
+## Tracking Relocations
+
+When refactoring document structure, track changes:
+
+```markdown
+## Document Relocations Log
+
+| Date | Old Path | New Path | Reason |
+|------|----------|----------|--------|
+| 2024-01-15 | `backend/operations.md` | `backend/custom-operations.md` | Clarity |
+| 2024-01-15 | `backend/all-patterns.md` | Split into 3 files | Token efficiency |
+```
+
+## Document Splitting Guidelines
+
+**When to split:**
+- Document exceeds ~500 lines
+- Document covers multiple distinct topics
+- Agents only need parts of the document
+
+**How to split:**
+1. Create sub-documents with focused content
+2. Create index/README with summaries and links
+3. Update all references to the original document
+4. Consider which agents need which parts
+
+**Example split:**
+```
+# Before
+backend/patterns.md (800 lines - operations, DAOs, interceptors, errors)
+
+# After
+backend/
+├── README.md (index with summaries)
+├── custom-operations.md
+├── data-access-guide.md
+├── interceptors.md
+└── error-handling-guide.md
+```
+
+## Template Syntax (Handlebars)
+
+Templates may contain Handlebars expressions:
+
+```handlebars
+# Project: {{projectName}}
+
+## Build Commands
+
+```bash
+cd {{projectRoot}}
+./judo.sh build
+```
+
+{{#if hasKeycloak}}
+## Authentication
+This project uses Keycloak for authentication.
+{{/if}}
+```
+
+When updating templates:
+- Preserve existing `{{...}}` expressions
+- Add new expressions for project-specific values
+- Test template rendering if possible
+
+## Critical Constraints
+
+```
+⚠️ IMPORTANT:
+- Always update LOCAL agent-docs FIRST, then sync to template
+- Template repo branch may not exist yet - check before checkout
+- Templates use .hbs extension - convert appropriately
+- Track file relocations for other developers
+- Consider cross-agent impact of documentation changes
+```
+
+## Quick Reference
+
+**Update local docs:**
+```bash
+# Edit files in agent-docs/
+vim agent-docs/e2e-test/new-pattern.md
+
+# Update index if new file
+vim agent-docs/e2e-test/README.md
+```
+
+**Sync to template:**
+```bash
+TEMP_DIR="/tmp/judo-template-sync"
+cd "$TEMP_DIR" || git clone git@github.com:BlackBeltTechnology/judo-esm-fullstack-project-template.git "$TEMP_DIR"
+git checkout JNG-6340_AddAgenticIntructions || git checkout -b JNG-6340_AddAgenticIntructions
+# Apply changes...
+git add . && git commit -m "docs: Update agent docs" && git push
+```
