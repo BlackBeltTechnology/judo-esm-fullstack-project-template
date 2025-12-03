@@ -1,602 +1,3 @@
-# Agent Instructions for {{ lowerCase model.name }}
-
-This document provides comprehensive project context and instructions for AI coding assistants.
-
-## Guiding Principle: Efficient Documentation Use
-
-**Always read the description of a linked document in the tables below *before* accessing the full file.** Only read the content of a document if its description clearly indicates it is relevant to the current task. This ensures you work efficiently and with the correct context.
-
-## Quick Start
-
-### Work Type Detection
-
-Load documentation modules based on your task:
-
-| Work Type | Load Module | Keywords |
-|-----------|-------------|----------|
-| **Backend - Custom Operations** | `agent-docs/backend/custom-operations.md` | custom operations, business logic, DAO, service implementation |
-| **Backend - Interceptors** | `agent-docs/backend/interceptors.md` | interceptors, preCall, postCall, operation FQN |
-| **Backend - I18n & Errors** | `agent-docs/backend/i18n-and-error-handling.md` | i18n, internationalization, error messages, BusinessError, fault |
-| **Backend - Testing** | `agent-docs/backend/testing-and-debugging.md` | unit test, debugging, Karaf, hot deployment |
-| **Backend - Integration Testing** | `agent-docs/integration-testing/README.md` | integration tests, @JudoTest, ReferenceInjector, testkit, custom operation testing |
-| **Backend - Patterns** | `agent-docs/backend/common-patterns.md` | best practices, OSGi, patterns, validation |
-| **Frontend - Hooks** | `agent-docs/frontend/hooks/README.md` + specific hook docs | React hooks, customization, Pandino |
-| **Frontend - Data Hooks** | `agent-docs/frontend/hooks/data-hooks.md` | usePrincipal, useViewData, current user |
-| **Frontend - UI Hooks** | `agent-docs/frontend/hooks/ui-hooks.md` | AppBar, Hero, Logo, Footer, menu |
-| **Frontend - Table Hooks** | `agent-docs/frontend/hooks/table-hooks.md` | row highlighting, custom columns, sidekick |
-| **Frontend - Actions** | `agent-docs/frontend/hooks/action-hooks.md` | container actions, page actions, flow manager |
-| **Frontend - Navigation** | `agent-docs/frontend/hooks/navigation-and-access.md` | redirect, access filtering, hotkeys |
-| **Frontend - Validation** | `agent-docs/frontend/hooks/validation-hooks.md` | date validation, field validation |
-| **Frontend - Advanced Patterns** | `agent-docs/frontend/advanced-patterns.md` | dimension parameters, error interceptor, pure state, IMaskInput, cascade loading, post refresh, inline dialog, table highlighting, custom component, configuration |
-| **Frontend - Theming** | `agent-docs/frontend/theming.md` | MUI, theme, colors, styling, dark mode |
-| **Frontend - i18n** | `agent-docs/frontend/i18n.md` | translation, language, localization |
-| **Frontend - Workflow** | `agent-docs/frontend/development-workflow.md` | dev server, build, testing, debugging |
-| **Model Changes** | `agent-docs/model/README.md` | model, ESM, entities, relationships, Judo Designer |
-| **Database Migration** | `agent-docs/database/schema-evolution.md` | schema evolution, Liquibase, version upgrade |
-| **Build Process** | `agent-docs/deployment/build-process.md` | judo.sh, Maven, profiles, incremental build |
-| **Local Development** | `agent-docs/deployment/local-development.md` | hot deployment, dev server, Karaf console |
-| **Production Deploy** | `agent-docs/deployment/production.md` | Docker, production, deployment |
-- **Model Analysis** | `agent-docs/model/model-interrogator-tool.md` | model interrogator, query models, extract entities, analyze schema
-- **Python Testing** | `tests/test_model_interrogator.py` | Python tests, model interrogator tests, test suite
-- **Proposals/Specs** | `openspec/AGENTS.md` | proposal, spec, change, plan, architecture
-
-### Multi-Context Work
-
-For tasks spanning multiple areas:
-1. Start with model if structural changes needed
-2. Add backend for custom operations
-3. Add frontend for UI customization
-4. Reference deployment for build/test
-
----
-
-## Purpose
-{{ lowerCase model.name }} is a model-driven application built on the JUDO platform. This document provides an overview of its architecture, conventions, and key components to guide development.
-
-
-## Tech Stack
-
-### Backend
-- **JUDO Platform v2.0.1** - Model-driven development framework
-- **Apache Karaf v4.4.7** - OSGi container for modular services
-- **Java 21** - Runtime environment
-- **Jakarta JAX-RS** (Apache CXF) - RESTful web services
-- **OpenJPA** - Object-relational mapping
-- **PostgreSQL / HSQLDB** - Database options
-- **Liquibase** - Schema migration and versioning
-- **Keycloak** - Authentication and authorization (JWT/OIDC)
-
-### Frontend
-- **React 19.0.0** - UI framework
-- **TypeScript 5.4.5** - Type-safe development
-- **Vite 6.0.7** - Build tool and dev server
-- **Material-UI (MUI) v6.3.1** - Component library
-- **React Router v7.1.1** - Client-side routing
-- **Pandino** - Dependency injection framework
-- **PNPM** - Package manager
-
-### Build Tools
-- **Maven** - Java/Backend build orchestration
-- **JUDO Generators** - ESM→PSM→ASM model transformation
-- **judo.sh** - CLI orchestration script for build/deploy
-- **Docker** - Container packaging via Jib plugin
-- **Biomé v1.8.1** - Code formatting
-
-
-## Project Conventions
-
-### Code Style
-- **Java**: Standard Java conventions for custom operation implementations
-- **TypeScript/React**: Auto-generated code from JUDO UI models, formatted with Biomé
-- **Model-Driven**: Primary development via ESM (Editor Specific Model) in XMI format
-- **Naming**: Generated code follows JUDO conventions (e.g., {{ lowerCase model.name }}__[actor_fqn])
-
-### Architecture Patterns
-- **Model-Driven Development**: Single ESM model generates backend, frontend, REST API, and database schema
-- **OSGi Modularity**: Karaf-based microkernel with independent bundles
-- **Three-Tier Architecture**: Model → Backend (Karaf/OSGi) → Frontend (React SPA)
-- **Code Generation**: Automatic SDK, REST endpoints, and UI components from model
-- **Separation of Concerns**:
-  - /model - Domain model (ESM)
-  - /application/app - Custom business logic implementations
-  - /application/frontend-react - Generated React UI
-  - /application/sdk - Generated API interfaces
-
-### Testing Strategy
-- Maven-based testing during build process
-- JUDO model validation and checksum verification
-- Profile-based builds allow selective component testing
-
-### Git Workflow
-- **Main Branch**: develop (current)
-- Repository includes .generator-ignore for excluding generated files from version control
-- Build artifacts in target/ directories are gitignored
-
-
-## Domain Context
-
-For a comprehensive guide to the domain model, including detailed entity descriptions, relationships, business rules, and design patterns, please refer to the **[Domain Model Guide](agent-docs/domain/README.md)**.
-
-
-## Important Constraints
-
-### Technical Constraints
-- **Keycloak Dependency**: Backend requires Keycloak running on port 8080 for authentication
-- **Docker Requirement**: Most judo.sh commands rely on Docker being installed and accessible
-- **Maven Settings**: Distribution repository credentials must be configured in ~/.m2/settings.xml
-- **Database**: PostgreSQL recommended for production; HSQLDB for development/testing
-- **Build Order**: Model must be transformed before backend/frontend can compile
-
-### Platform Constraints
-- **OS Support**: Linux and macOS supported; WSL2 untested with potential performance issues
-- **Java Version**: Requires Java 21
-- **JUDO Framework**: Locked to JUDO platform v2.0.1, Tatami v1.1.0, ESM v1.2.0
-
-### Development Constraints
-- **Model-First**: Changes to data model require full regeneration cycle
-- **Generated Code**: Frontend and REST API are auto-generated; direct edits will be overwritten
-- **Custom Operations**: Business logic must be implemented in /application/app module
-- **Template-Based Project**: Project structure generated from [judo-esm-fullstack-project-template](https://github.com/BlackBeltTechnology/judo-esm-fullstack-project-template)
-  - Configuration: `generator-parameter.properties` in project root
-  - Before manually editing generated files (e.g., `pom.xml`), check if template supports a parameter
-  - Template parameters are the proper way to configure generation (prevents regeneration overwrites)
-
-
-## External Dependencies
-
-### Required Services
-- **Keycloak** - Identity provider (localhost:8080 by default)
-- **PostgreSQL** - Primary database (or HSQLDB for development)
-- **Docker** - Container runtime for deployment
-- **SDKMAN** - Tool installation manager (auto-installed by judo.sh)
-
-### Maven Repository
-- **[private-maven-repo]** - Private Maven repository requiring authentication
-
-### Key JUDO Dependencies
-- judo-runtime-core - Core JUDO platform services
-- judo-dao-api - Data access layer
-- judo-dispatcher-api - Operation dispatching
-- judo-sdk-common - SDK utilities
-
-
-## Build and Deployment
-
-### Quick Start Commands
-- Build application: ./judo.sh build
-- Build and start: ./judo.sh build start
-- Stop running services: ./judo.sh stop
-- Check status: ./judo.sh status
-- Fast iteration mode: ./judo.sh reckless (caching enabled, validation disabled)
-
-### Maven Profiles
-Build profiles can be controlled via system properties:
-- -DskipBackendModels - Skip ESM→PSM→ASM transformation
-- -DskipSchema - Skip Liquibase migration script generation
-- -DskipSDK - Skip SDK API generation
-- -DskipFrontendReact - Skip React frontend generation
-- -DskipKaraf - Skip Karaf runtime assembly
-- -DskipDocker - Skip Docker image creation
-
-### Project Structure
-- model/ - ESM model definition (XMI)
-- application/model/ - Backend model transformation
-- application/schema/ - Database migration CLI (see `agent-docs/schema-evolution.md`)
-- application/sdk/ - Generated API interfaces
-- application/internal/ - SDK wrappers
-- application/app/ - Custom operation implementations
-- application/rest/ - JAX-RS REST endpoints
-- application/interceptors/ - Request/response interceptors
-- application/frontend-react/ - React application
-- application/karaf-features/ - OSGi features definition
-- application/karaf-offline/ - Standalone server distribution
-- application/docker/ - Container image builder
-- judo.sh - Build orchestration script
-- pom.xml - Root build configuration
-
-### Performance Optimization
-For slow builds, use Maven profiling: mvn clean install -Dprofile -DprofileFormat=HTML
-Reports generated in .profiler/ directory.
-
-
-
-## Model Transformation Pipeline
-
-The JUDO platform uses a sophisticated model transformation pipeline to convert the source ESM (Editor Specific Model) into various intermediate and target models. These transformed models are stored in `application/model/target/generated-resources/model/` and serve as the foundation for code generation and runtime execution.
-
-### Generated Model Files
-
-#### Core Model Transformations
-
-**1. {{ lowerCase model.name }}-esm.model**
-- **Type**: XML 1.0 (UTF-8, XMI format)
-- **Purpose**: Editor Specific Model - the primary source model
-- **Content**: Complete domain model including entities, relationships, operations, UI definitions, and access control
-- **Metamodel**: JUDO ESM metamodel (`http://blackbelt.hu/judo/meta/esm`)
-- **Key Elements**:
-  - Entity definitions (Address, Campaign, CanvassingEvent, User, etc.)
-  - Data types (String, Numeric, Boolean, Date, Timestamp)
-  - Relationships (associations, compositions, aggregations)
-  - Actor types and access points
-  - UI model definitions
-  - Measure and unit definitions
-- **Usage**: Input for PSM transformation, copied to frontend for UI generation
-
-**2. {{ lowerCase model.name }}-psm.model**
-- **Type**: XML 1.0 (ASCII, XMI format)
-- **Purpose**: Platform Specific Model - service-oriented architecture representation
-- **Content**: Business logic layer with transfer objects, operations, and service definitions
-- **Metamodel**: JUDO PSM metamodel (`http://blackbelt.hu/judo/meta/psm`)
-- **Transformation**: Generated from ESM via `{{ lowerCase model.name }}-esm2psm.model` trace
-- **Key Elements**:
-  - EntityType definitions (data layer entities)
-  - MappedTransferObjectType (DTOs for service layer)
-  - UnmappedTransferObjectType (service interfaces like Actor)
-  - BoundOperation and UnboundOperation (service methods)
-  - QueryCustomizerType (filtering and pagination)
-  - AssociationEnd (relationship endpoints)
-- **Usage**: Input for ASM transformation, SDK generation, REST API generation
-
-**3. {{ lowerCase model.name }}-asm.model**
-- **Type**: XML 1.0 (ASCII, Ecore format)
-- **Purpose**: Architecture Specific Model - EMF/Ecore runtime model for backend execution
-- **Content**: Complete Java/OSGi runtime metamodel with EPackages, EClasses, EAttributes, EReferences
-- **Metamodel**: Eclipse Ecore (`http://www.eclipse.org/emf/2002/Ecore`)
-- **Transformation**: Generated from PSM via `{{ lowerCase model.name }}-psm2asm.model` trace
-- **Key Elements**:
-  - EPackage structure ({{ lowerCase model.name }} namespace hierarchy)
-  - EClass definitions (Java classes for entities and services)
-  - EAttribute (entity properties with types and constraints)
-  - EReference (relationships and associations)
-  - EOperation (service methods with parameters)
-  - EAnnotations (metadata for runtime behavior, permissions, validation)
-- **Usage**: Runtime model loaded by JUDO platform, base for Java SDK generation
-
-#### Database Schema Models
-
-**4. {{ lowerCase model.name }}-rdbms_postgresql.model**
-- **Type**: XML 1.0 (ASCII)
-- **Purpose**: PostgreSQL-specific relational database schema model
-- **Transformation**: Generated from ASM via `{{ lowerCase model.name }}-asm2rdbms_postgresql.model` trace
-- **Content**: Complete RDBMS schema with tables, columns, foreign keys, indexes
-- **Key Elements**:
-  - Table definitions (T_ENTITY_ADDRESS, T_ENTITY_CAMPAIGN, etc.)
-  - Primary keys (UUID-based ID columns)
-  - Foreign keys (C_*_ID columns for relationships)
-  - Audit columns (VERSION, CREATE_USERNAME, CREATE_USER_ID, CREATE_TIMESTAMP, UPDATE_USERNAME, UPDATE_USER_ID, UPDATE_TIMESTAMP)
-  - Type field for inheritance mapping
-- **Usage**: Source for Liquibase changelog generation
-
-**5. {{ lowerCase model.name }}-rdbms_hsqldb.model**
-- **Type**: XML 1.0 (ASCII)
-- **Purpose**: HSQLDB-specific relational database schema model
-- **Content**: Same structure as PostgreSQL model but optimized for HSQLDB dialect
-- **Usage**: Development and testing database schema
-
-**6. {{ lowerCase model.name }}-liquibase_postgresql.changelog.xml**
-- **Type**: Liquibase XML Changelog
-- **Purpose**: Database migration script for PostgreSQL
-- **Content**: Complete DDL changesets for creating/updating database schema
-- **Key Features**:
-  - createTable changesets for all entities
-  - addForeignKeyConstraint for relationships
-  - createIndex for performance optimization
-  - Context-based deployment (full, incremental)
-  - Version tracking (1.0.0.20251027_024748_SNAPSHOT)
-- **Usage**: Executed by Liquibase CLI (schema module) to evolve database schema
-
-**7. {{ lowerCase model.name }}-liquibase_hsqldb.changelog.xml**
-- **Type**: Liquibase XML Changelog
-- **Purpose**: Database migration script for HSQLDB
-- **Content**: Same DDL structure as PostgreSQL with HSQLDB-specific syntax
-- **Usage**: Development/testing database migrations
-
-#### Supporting Models and Artifacts
-
-**8. {{ lowerCase model.name }}-expression.model**
-- **Type**: XML 1.0 (ASCII, XMI format)
-- **Purpose**: Expression metamodel for business logic and calculations
-- **Metamodel**: JUDO Expression metamodel (`http://blackbelt.hu/judo/meta/expression`)
-- **Content**:
-  - MeasureName definitions (Length, Mass, Temperature, Time, etc.)
-  - Binding expressions for derived attributes
-  - Logical expressions (AND, OR, NOT)
-  - Numeric expressions (arithmetic operations)
-  - String expressions (concatenation, formatting)
-  - Collection expressions (filter, map, reduce)
-  - Object navigation expressions
-- **Usage**: Runtime expression evaluation, calculated field processing
-
-**9. {{ lowerCase model.name }}-measure.model**
-- **Type**: XML 1.0 (UTF-8)
-- **Purpose**: Measure and unit definitions for typed numeric values
-- **Transformation**: Generated from PSM via `{{ lowerCase model.name }}-psm2measure.model` trace
-- **Content**:
-  - Base measures (AmountOfSubstance, ElectricCurrent, Length, LuminousIntensity, Mass, Temperature, Time)
-  - Derived measures (Acceleration, Area, Velocity, Volume, Pressure, Force, etc.)
-  - Unit definitions with conversion factors
-- **Usage**: Type-safe numeric calculations with units
-
-**10. {{ lowerCase model.name }}-script.model**
-- **Type**: XML 1.0 (ASCII)
-- **Purpose**: Script operation definitions (custom business logic stubs)
-- **Content**: Minimal trace model (mostly empty for this project)
-- **Usage**: Placeholder for future custom script operations
-
-**11. {{ lowerCase model.name }}-keycloak.model**
-- **Type**: XML 1.0 (ASCII)
-- **Purpose**: Keycloak realm and client configuration trace
-- **Transformation**: Generated from ASM via `{{ lowerCase model.name }}-asm2keycloak.model` trace
-- **Content**: Trace model for Keycloak security configuration
-- **Usage**: Not directly used (Keycloak config managed separately)
-
-**12. {{ lowerCase model.name }}-script2operation.jar**
-- **Type**: Java Archive (JAR)
-- **Purpose**: OSGi bundle containing generated Java implementations of script operations
-- **Content**:
-  - Minimal JAR with MANIFEST.MF
-  - POM descriptor for Maven dependency management
-- **Usage**: Loaded as OSGi bundle in Karaf runtime for custom operation execution
-
-#### Transformation Trace Models
-
-These small (103-byte) XML files maintain traceability between transformation steps:
-
-**13. {{ lowerCase model.name }}-esm2psm.model**
-- Maps ESM elements to their PSM counterparts
-- Used for round-trip engineering and change propagation
-
-**14. {{ lowerCase model.name }}-psm2asm.model**
-- Maps PSM elements to ASM (Ecore) elements
-- Links service layer to runtime model
-
-**15. {{ lowerCase model.name }}-asm2rdbms_postgresql.model**
-- Maps ASM entities to PostgreSQL tables/columns
-- Preserves entity-to-table relationships
-
-**16. {{ lowerCase model.name }}-asm2rdbms_hsqldb.model**
-- Maps ASM entities to HSQLDB tables/columns
-
-**17. {{ lowerCase model.name }}-psm2measure.model**
-- Maps PSM measure definitions to expression model
-
-**18. {{ lowerCase model.name }}-asm2keycloak.model**
-- Maps ASM actors/permissions to Keycloak roles
-
-### Model Transformation Flow
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│ Source Model (in /model directory)                              │
-│ {{ lowerCase model.name }}.model (XMI) - Hand-crafted domain model             │
-└────────────────────────────┬────────────────────────────────────┘
-                             │
-                             ▼
-┌─────────────────────────────────────────────────────────────────┐
-│ Step 1: ESM Generation                                          │
-│ {{ lowerCase model.name }}-esm.model                                  │
-│ - Entities, relationships, UI, access control                   │
-└────────────────────────────┬────────────────────────────────────┘
-                             │
-                    ┌────────┴────────┐
-                    ▼                 ▼
-┌──────────────────────────┐  ┌──────────────────────────┐
-│ Step 2a: PSM Generation  │  │ Step 2b: Expression Gen  │
-│ {{ lowerCase model.name }}-psm.model    │  │ {{ lowerCase model.name }}-expression.model│
-│                 │  │ {{ lowerCase model.name }}-measure.model│
-│ - Services, DTOs, Ops    │  │ (expression & measure)          │
-└──────────┬───────────────┘  └──────────────────────────┘
-           │
-           ▼
-┌─────────────────────────────────────────────────────────────────┐
-│ Step 3: ASM Generation (Ecore Runtime Model)                    │
-│ {{ lowerCase model.name }}-asm.model                                  │
-│ - EPackages, EClasses, EAttributes, EReferences, EOperations    │
-└────────────┬────────────────────────────────────────────────────┘
-             │
-    ┌────────┴────────┬─────────────────┐
-    ▼                 ▼                 ▼
-┌─────────┐  ┌──────────────────┐  ┌─────────────────┐
-│ RDBMS   │  │ SDK Generation   │  │ Keycloak Config │
-│ Models  │  │ (Java Interfaces)│  │ (Security)      │
-└────┬────┘  └──────────────────┘  └─────────────────┘
-     │
-     ▼
-┌─────────────────────────────────────────────────────────────────┐
-│ Step 4: Database Schema Generation                              │
-│ {{ lowerCase model.name }}-rdbms_postgresql.model                     │
-│ {{ lowerCase model.name }}-rdbms_hsqldb.model                         │
-└────────────────────────────┬────────────────────────────────────┘
-                             │
-                             ▼
-┌─────────────────────────────────────────────────────────────────┐
-│ Step 5: Liquibase Changelog Generation                          │
-│ {{ lowerCase model.name }}-liquibase_postgresql.changelog.xml          │
-│ {{ lowerCase model.name }}-liquibase_hsqldb.changelog.xml              │
-│ - DDL scripts for schema creation/migration                     │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-### Runtime Usage
-
-During application execution, these models are used as follows:
-
-1. **Backend Runtime (Karaf)**:
-   - Loads `{{ lowerCase model.name }}-asm.model` as the core runtime metamodel
-   - Uses `{{ lowerCase model.name }}-expression.model` for calculated fields
-   - Executes operations from `{{ lowerCase model.name }}-script2operation.jar`
-   - Validates requests against ASM metadata
-
-2. **Database Layer**:
-   - Schema created/updated using Liquibase changelogs
-   - Table structure matches RDBMS model definitions
-   - Audit columns automatically populated by JUDO runtime
-
-3. **Code Generation**:
-   - Java SDK interfaces generated from ASM model
-   - REST API (JAX-RS) endpoints generated from PSM operations
-   - React frontend components generated from ESM UI definitions
-
-4. **Development Workflow**:
-   - Modify source model: `/model/{{ lowerCase model.name }}.model`
-   - Run transformation: `./judo.sh build` or `mvn clean install`
-   - Generated models updated in: `application/model/target/generated-resources/model/`
-   - Dependent code regenerated: SDK, REST, frontend, schema
-
-### Model Versioning
-
-All models include version tracking:
-- Version format: `1.0.0.YYYYMMDD_HHMMSS_SNAPSHOT`
-- Example: `1.0.0.20251027_024748_SNAPSHOT`
-- Used for schema evolution and compatibility checking
-- Embedded in Liquibase changesets for incremental migrations
-
-
----
-
-## Detailed Development Guides
-
-For in-depth information on specific development contexts, see:
-
-- **Backend Development**: `agent-docs/backend/`
-  - Overview & Architecture: `agent-docs/backend/README.md`
-  - Custom Operations: `agent-docs/backend/custom-operations.md` - Implementation patterns, examples, DAOs
-  - Interceptors: `agent-docs/backend/interceptors.md` - Request/response interception, operation FQNs
-  - I18n & Error Handling: `agent-docs/backend/i18n-and-error-handling.md` - Internationalization, custom faults
-  - Testing & Debugging: `agent-docs/backend/testing-and-debugging.md` - Unit tests, hot deployment, Karaf
-  - Common Patterns: `agent-docs/backend/common-patterns.md` - Best practices, OSGi patterns
-
-- **Frontend Development**: `agent-docs/frontend/`
-  - Overview & Architecture: `agent-docs/frontend/README.md`
-  - Development Workflow: `agent-docs/frontend/development-workflow.md` - Dev server, build, testing
-  - Theming: `agent-docs/frontend/theming.md` - MUI customization, styling
-  - Internationalization: `agent-docs/frontend/i18n.md` - Translation management
-  - **Hooks**: `agent-docs/frontend/hooks/`
-    - Hook System Overview: `agent-docs/frontend/hooks/README.md`
-    - Data Hooks: `agent-docs/frontend/hooks/data-hooks.md` - usePrincipal, useViewData
-    - UI Hooks: `agent-docs/frontend/hooks/ui-hooks.md` - AppBar, Hero, Logo, Footer
-    - Table Hooks: `agent-docs/frontend/hooks/table-hooks.md` - Row highlighting, custom columns
-    - Action Hooks: `agent-docs/frontend/hooks/action-hooks.md` - Container/page actions, flows
-    - Navigation & Access: `agent-docs/frontend/hooks/navigation-and-access.md` - Redirects, permissions
-    - Validation Hooks: `agent-docs/frontend/hooks/validation-hooks.md` - Date/time validation
-
-- **Model Development**: `agent-docs/model/README.md`
-  - ESM editing with Judo Designer, entity design, transformations
-
-- **Database**: `agent-docs/database/`
-  - Schema Evolution: `agent-docs/database/schema-evolution.md` - Liquibase migrations, version upgrades
-
-- **Build & Deployment**: `agent-docs/deployment/`
-  - Overview: `agent-docs/deployment/README.md`
-  - Build Process: `agent-docs/deployment/build-process.md` - judo.sh commands, Maven profiles
-  - Local Development: `agent-docs/deployment/local-development.md` - Hot deployment workflow
-  - Production: `agent-docs/deployment/production.md` - Docker deployment, production setup
-
-- **Configuration**: `agent-docs/configuration/application-config.md`
-  - Environment variables, judo-karaf.env, JUDO platform parameters, security settings
-
-## Documentation Structure
-
-For an overview of how the documentation is organized, please see the [Documentation Structure](agent-docs/document-structure.md) guide.
-
-## General Principles
-
-### Model-Driven Architecture
-This is a **model-first** project:
-
-⚠️ **CRITICAL: The ESM model file (`/model/{{ lowerCase model.name }}.model`) CANNOT be edited directly!**
-
-**Model Editing Workflow:**
-1. ❌ **DO NOT** edit `/model/{{ lowerCase model.name }}.model` XML file directly
-2. ✅ **DO** use the **Judo Designer** modeling tool to make model changes
-3. When model modifications are required:
-   - **Stop and create a comprehensive definition** of required model changes
-   - Describe: entities, relationships, operations, attributes, UI elements to add/modify/remove
-   - Specify that these changes must be made using Judo Designer
-   - After model changes are saved with Judo Designer, continue with implementation
-4. Run `./judo.sh build` or `mvn clean install` to regenerate code
-5. Generated code updates automatically
-6. Implement custom operations in `application/app/`
-7. Customize frontend with hooks in `src/custom/`
-
-**Why Direct Model Editing is Not Allowed:**
-- ESM is a complex metamodel with strict constraints
-- Judo Designer ensures model consistency and validation
-- Direct XML edits break model integrity
-- XMI format is for machine processing, not human editing
-
-### Generated vs Custom Code
-- **Never edit generated files directly** - They are overwritten on build
-- Generated: REST API, SDK interfaces, React components, database schema
-- Custom: Java operations (`application/app/`), frontend hooks (`src/custom/`)
-- To exclude from generation: Add to `.generator-ignore`
-
-### Hot Deployment
-When Karaf server is running:
-- Building any module auto-deploys
-- Applies to: frontend JAR, interceptors, custom operations
-- No server restart needed for most changes
-
-## Best Practices
-
-1. **Read this file first** - Understand project context
-2. **Check existing capabilities** - Review what's already built
-3. **Model changes require full rebuild** - Plan accordingly
-4. **Test after regeneration** - Verify custom code still works
-5. **Use hooks over template overrides** - Frontend customization
-6. **Use model interrogator** - Query generated models programmatically for analysis
-
-## File Locations Reference
-
-- Source model: `/model/{{ lowerCase model.name }}.model`
-- Custom operations: `/application/app/`
-- Frontend customizations: `/application/frontend-react/{{ lowerCase model.name }}__[actor_fqn]/src/custom/`
-- Generated models: `/application/model/target/generated-resources/model/`
-- Karaf logs: `/application/karaf-offline/data/log/karaf.log`
-- Database schema: `/application/model/target/generated-resources/model/{{ lowerCase model.name }}-liquibase_postgresql.changelog.xml`
-- **Model interrogator tool**: `/agent-docs/model/model_interrogator.py` - CLI tool for querying model files
-- **Model interrogator tests**: `/agent-docs/model/tests/test_model_interrogator.py` - Test suite (31 tests)
-
-
-## ⚠️ CRITICAL RULE: Never Touch `.default` Files
-
-**`.default` files are READ-ONLY BLUEPRINTS** - They serve as reference templates only and are regenerated on every build.
-
-### Absolute Rules
-- ❌ **NEVER edit `.default` files** - They will be overwritten on next build
-- ❌ **NEVER rename `.default` files** - Build system tracks them
-- ❌ **NEVER copy/modify `.default` files in place** - Creates conflicts
-- ❌ **NEVER commit modified `.default` files** - They are generated artifacts
-
-### Why This Matters
-1. `.default` files are **generated code** - manual changes are lost
-2. Editing them causes **build failures** - generator detects tampering
-3. They are **blueprints**, not implementations - reference only
-4. Your custom code goes in **separate files** (without `.default` extension)
-
-### Correct Workflow
-```bash
-# ✅ CORRECT: Read .default for reference
-cat .../SomeOperation.java.default
-
-# ✅ CORRECT: Create NEW file for custom implementation
-touch .../SomeOperationCustomImplementation.java
-
-# ✅ CORRECT: Add .default to ignore list
-echo "/path/to/SomeOperationCustomImplementation.java.default" >> .generator-ignore
-
-# ❌ WRONG: Edit the .default file
-vim .../SomeOperation.java.default  # DON'T DO THIS!
-```
-
-### Where You See `.default` Files
-- **Backend**: `application/app/src/main/java/**/*.java.default` (operation templates)
-- **Frontend**: Less common, but same rules apply if present
-- **Purpose**: Reference templates showing what the generator would create by default
-
-**When in doubt: If it has `.default` in the name, treat it as read-only documentation.**
-
-
 <!-- OPENSPEC:START -->
 # OpenSpec Instructions
 
@@ -615,3 +16,215 @@ Use `@/openspec/AGENTS.md` to learn:
 Keep this managed block so 'openspec update' can refresh the instructions.
 
 <!-- OPENSPEC:END -->
+
+# Agent Instructions for \{{ lowerCase model.name \}}
+
+This document provides project context and essential patterns for AI coding assistants.
+
+## Mandatory Implementation Workflow
+
+⚠️ **For any feature implementation, you MUST follow this sequence. Do NOT skip steps.**
+
+```
+1. MODEL    → Design entities (if needed) → User applies in Judo Designer → ./judo.sh build
+2. BACKEND  → Implement custom operations → mvn clean install -pl application/app
+3. TEST     → Write integration tests → mvn test -Dtest=TestName → All tests MUST pass
+4. FRONTEND → Add hooks (if needed) → pnpm run build
+```
+
+**Gates:**
+- After MODEL: User confirms changes applied, build succeeds
+- After BACKEND: Code compiles without errors
+- After TEST: **All tests pass** (no skipping!)
+- After FRONTEND: Build succeeds
+
+**Commands:**
+- `/judo-implement-feature` - Sequential workflow with OpenSpec integration
+- `/judo-parallel-implement` - Parallel execution (multi-mode support)
+
+---
+
+## Parallel Execution
+
+> **IMPORTANT**: When delegating to specialized agents, each agent runs in **isolated context** without access to conversation history. Task prompts must be **fully self-contained**. See [Agent Delegation Guide](agent-docs/agent-delegation-guide.md) for complete templates.
+
+Phases are sequential, but tasks **within phases** can run in parallel:
+
+| Mode | When to Use | How |
+|------|-------------|-----|
+| `claude-task` | Claude Code | Multiple Task() in single message |
+| `sequential` | Any LLM | Tasks executed one-by-one |
+| `external` | CI/CD, scripts | `./scripts/parallel-implement.sh <change-id>` |
+
+**For Claude Code parallel execution:**
+```
+# In a SINGLE message, launch multiple Task() calls:
+Task(judo:backend-development, "Implement Operation1...")
+Task(judo:backend-development, "Implement Operation2...")
+Task(judo:backend-development, "Implement Operation3...")
+# Wait for all, then run gate command
+```
+
+**For external orchestration (any LLM):**
+```bash
+./scripts/parallel-implement.sh <change-id> --llm "claude"
+./scripts/parallel-implement.sh <change-id> --llm "ollama run codellama"
+./scripts/parallel-implement.sh <change-id> --llm "sgpt"
+```
+
+**Mark parallelizable tasks in tasks.md:**
+```markdown
+## 2. Backend Implementation
+<!-- PARALLEL: true -->
+<!-- GATE: mvn clean install -pl application/app -->
+- [ ] 2.1 CreateEntityCustomImplementation | interface: CreateEntity.default
+- [ ] 2.2 UpdateEntityCustomImplementation | interface: UpdateEntity.default
+```
+
+---
+
+## Quick Reference Patterns
+ 
+> **Looking for code snippets?** 
+> Load **[agent-docs/cheat-sheet.md](agent-docs/cheat-sheet.md)** for high-density code patterns (Backend Operations, Interceptors, Hooks, Tests, Build Commands).
+
+> [!TIP]
+> **Don't Know What to Load?**
+>
+> Check **[agent-docs/context-requirements.md](agent-docs/context-requirements.md)** for a flat lookup table.
+> Find your task → See exactly which files are REQUIRED vs OPTIONAL.
+
+## Context Loading by Task Type
+
+**⚠️ CRITICAL**: Always load the specified files BEFORE starting work. Missing context leads to errors.
+
+### Backend Development Tasks
+
+**Implementing Custom Operation:**
+```
+1. LOAD: agent-docs/cheat-sheet.md (REQUIRED - OSGi pattern)
+2. LOAD: agent-docs/backend/custom-operations.md (REQUIRED - workflow)
+3. READ: .default file for interface signature
+4. START: Implementation
+```
+
+**Implementing Interceptor:**
+```
+1. LOAD: agent-docs/cheat-sheet.md (REQUIRED - registration pattern)
+2. LOAD: agent-docs/backend/interceptors.md (REQUIRED - operation FQNs)
+3. START: Implementation
+```
+
+**Complex DAO Queries:**
+```
+1. LOAD: agent-docs/cheat-sheet.md (basic pattern)
+2. LOAD: agent-docs/backend/data-access-guide.md (REQUIRED - masks, filters)
+3. START: Implementation
+```
+
+### Frontend Development Tasks
+
+**Implementing Table Hook:**
+```
+1. LOAD: agent-docs/cheat-sheet.md (REQUIRED - registration pattern)
+2. LOAD: agent-docs/frontend/hooks/table-hooks.md (REQUIRED - hook types)
+3. START: Implementation
+```
+
+**Any Hook Type:**
+```
+1. LOAD: agent-docs/cheat-sheet.md (registration)
+2. LOAD: agent-docs/frontend/hooks/[SPECIFIC_TYPE].md (REQUIRED)
+   - table-hooks.md (row highlighting, custom columns)
+   - action-hooks.md (form actions, flows)
+   - ui-hooks.md (AppBar, Hero, Footer)
+   - validation-hooks.md (field validation)
+3. START: Implementation
+```
+
+### Testing Tasks
+
+**Writing Integration Tests:**
+```
+1. LOAD: agent-docs/cheat-sheet.md (REQUIRED - @JudoTest pattern)
+2. LOAD: agent-docs/integration-testing/README.md (deep dive)
+3. START: Writing tests
+```
+
+### Model Tasks
+
+**Adding/Modifying Entities:**
+```
+1. LOAD: agent-docs/model/README.md (REQUIRED - Judo Designer workflow)
+2. START: Creating specifications
+```
+
+**Working with Enums:**
+```
+1. LOAD: agent-docs/model/README.md (workflow)
+2. LOAD: agent-docs/model/enum-mapping.md (REQUIRED - i18n keys)
+3. START: Implementation
+```
+
+### Additional Resources (On-Demand)
+
+| When You Need | Then Load |
+|---------------|------------|
+| Type system errors (Service vs Entity) | `agent-docs/backend/type-system-guide.md` |
+| MUI theme customization | `agent-docs/frontend/theming.md` |
+| Model transformation details | `agent-docs/model/transformation-pipeline.md` |
+| Database schema migration | `agent-docs/database/schema-evolution.md` |
+| Error handling patterns | `agent-docs/backend/error-handling-guide.md` |
+
+---
+
+## Project Overview
+
+This is a model-driven application built on the JUDO platform.
+
+### Tech Stack
+- **Backend**: JUDO Platform v2.0.1, Apache Karaf v4.4.7, Java 21, PostgreSQL
+- **Frontend**: React 19, TypeScript, Vite, Material-UI v6, Pandino DI
+- **Build**: Maven, judo.sh orchestration, Docker
+
+### Project Structure
+```
+model/                      - ESM model (DO NOT EDIT DIRECTLY)
+application/
+  ├── app/                 - Custom operations (YOUR CODE HERE)
+  ├── interceptors/        - Request/response interceptors
+  ├── frontend-react/      - React app (customize via src/custom/)
+  ├── sdk/                 - Generated interfaces
+  └── karaf-offline/       - Runtime server
+```
+
+## Critical Rules
+
+### Model Changes
+⚠️ **NEVER edit `/model/\{{ lowerCase model.name \}}.model` directly** - Use Judo Designer only.
+
+### .default Files
+⚠️ **`.default` files are READ-ONLY blueprints** - Create NEW files, don't rename.
+
+### Generated Code
+⚠️ **Never edit generated files** - They're overwritten on build.
+
+### Testing Requirement
+⚠️ **Every custom operation MUST have integration tests** - No exceptions.
+
+### Hot Deployment
+When Karaf is running, `mvn install` auto-deploys changes. No restart needed.
+
+## File Locations
+
+| Resource | Location |
+|----------|----------|
+| Custom operations | `application/app/src/main/java/.../custom/` |
+| Interceptors | `application/interceptors/src/main/java/` |
+| Frontend hooks | `application/frontend-react/.../src/custom/` |
+| Integration tests | `application/app/src/test/java/` |
+| Karaf logs | `application/.karaf/data/log/karaf.log` |
+
+## OpenSpec
+
+For proposals, specs, or architectural changes, read `openspec/AGENTS.md` first.

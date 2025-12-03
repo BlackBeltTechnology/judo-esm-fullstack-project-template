@@ -245,13 +245,13 @@ Actor/(esm/_xxx)/TransferObjectViewVisualElement
   error={!!validation.get('field')}
   helperText={validation.get('field')}
   onChange={(event) => storeDiff('field', event.target.value)}
-  InputProps={{
+  InputProps=\{{
     startAdornment: (
       <InputAdornment position="start">
         <MdiIcon path="format-size" />
       </InputAdornment>
     ),
-  }}
+  \}}
 />
 ```
 
