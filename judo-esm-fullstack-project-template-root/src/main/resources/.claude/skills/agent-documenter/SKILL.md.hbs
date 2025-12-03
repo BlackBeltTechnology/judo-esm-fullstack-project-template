@@ -129,6 +129,149 @@ done
 
 **When to run:** After adding/modifying any skill in `.claude/skills/`
 
+### Claude Agents to Gemini Tool Definitions
+
+Claude agent definitions (`.claude/agents/*.md`) can be converted to Gemini tool definitions for the Gemini CLI's Hierarchical Instructional Memory system.
+
+**Conversion process:**
+1. Parse structured Markdown (YAML frontmatter, headings, code blocks)
+2. Repackage into Gemini System Instruction format
+3. Append to GEMINI.md
+
+**Python conversion script:** `scripts/convert_agents_to_gemini.py`
+
+```python
+#!/usr/bin/env python3
+"""Convert Claude agent definitions to Gemini tool definitions."""
+
+import re
+import yaml
+from pathlib import Path
+
+def convert_agent_to_gemini_context(agent_path: Path) -> str:
+    """Converts a Claude agent .md file into Gemini System Instruction format."""
+    
+    markdown_content = agent_path.read_text()
+    agent_name = agent_path.stem.replace('judo-', '').replace('-', ' ').title()
+    
+    # 1. Extract YAML Frontmatter (if present)
+    yaml_match = re.search(r"^---\n(.*?)\n---", markdown_content, re.DOTALL)
+    metadata = {}
+    if yaml_match:
+        metadata = yaml.safe_load(yaml_match.group(1)) or {}
+        markdown_content = markdown_content[yaml_match.end():]
+    
+    # 2. Extract Code Blocks
+    code_blocks = re.findall(r"```(\w+)?\n(.*?)\n```", markdown_content, re.DOTALL)
+    
+    # 3. Extract section content
+    def extract_section(heading_pattern):
+        match = re.search(rf"##\s*{heading_pattern}\n(.*?)(?=\n##|\Z)", markdown_content, re.DOTALL | re.IGNORECASE)
+        return match.group(1).strip() if match else None
+    
+    # --- Build Gemini Context ---
+    gemini_context = []
+    
+    # Header
+    gemini_context.append(f"# {agent_name} Agent Guide")
+    
+    # Primary Goal
+    description = metadata.get('description', extract_section('Description') or 'Specialized development agent')
+    gemini_context.append(f"\n## Primary Goal")
+    gemini_context.append(description)
+    
+    # Capabilities/When to Use
+    capabilities = extract_section('Capabilities|When to Use|Purpose')
+    if capabilities:
+        gemini_context.append(f"\n## Capabilities")
+        gemini_context.append(capabilities)
+    
+    # Key Rules
+    rules = extract_section('Key Rules|Rules|Constraints|Important')
+    if rules:
+        gemini_context.append(f"\n## Key Rules and Constraints")
+        gemini_context.append(rules)
+    
+    # Code Patterns
+    if code_blocks:
+        gemini_context.append("\n## Code Patterns")
+        for lang, code in code_blocks:
+            if code.strip():
+                lang_label = lang.capitalize() if lang else "Code"
+                gemini_context.append(f"\n### {lang_label} Pattern")
+                gemini_context.append(f"```{lang or ''}\n{code.strip()}\n```")
+    
+    # Tool References (file lookups)
+    tool_refs = re.findall(r"cat\s+([\w\-/\.]+\.md)", markdown_content)
+    if tool_refs:
+        gemini_context.append("\n## Documentation References")
+        gemini_context.append("Load these files for detailed guidance:")
+        for ref in tool_refs:
+            gemini_context.append(f"- `{ref}`")
+    
+    return "\n".join(gemini_context)
+
+
+def sync_agents_to_gemini():
+    """Sync all Claude agents to GEMINI.md."""
+    agents_dir = Path(".claude/agents")
+    gemini_file = Path("GEMINI.md")
+    
+    if not agents_dir.exists():
+        print("No .claude/agents directory found")
+        return
+    
+    # Read existing GEMINI.md content (before agents section)
+    existing_content = ""
+    if gemini_file.exists():
+        content = gemini_file.read_text()
+        # Remove existing agents section
+        marker = "## Agent Tool Definitions"
+        if marker in content:
+            existing_content = content[:content.index(marker)].rstrip()
+        else:
+            existing_content = content.rstrip()
+    
+    # Convert all agents
+    agent_sections = []
+    for agent_file in sorted(agents_dir.glob("*.md")):
+        print(f"Converting: {agent_file.name}")
+        agent_context = convert_agent_to_gemini_context(agent_file)
+        agent_sections.append(agent_context)
+    
+    # Write updated GEMINI.md
+    with gemini_file.open("w") as f:
+        f.write(existing_content)
+        f.write("\n\n## Agent Tool Definitions\n\n")
+        f.write("The following agent capabilities are available:\n\n")
+        f.write("\n\n---\n\n".join(agent_sections))
+        f.write("\n")
+    
+    print(f"Updated {gemini_file} with {len(agent_sections)} agent definitions")
+
+
+if __name__ == "__main__":
+    sync_agents_to_gemini()
+```
+
+**Usage:**
+
+```bash
+# Run from project root
+python3 scripts/convert_agents_to_gemini.py
+
+# Verify in Gemini CLI
+gemini
+/memory show   # View loaded context
+/memory refresh  # Reload after changes
+/memory list   # List contributing files
+```
+
+**Gemini CLI Integration:**
+- CLI automatically loads `GEMINI.md` from current and parent directories
+- Combines all found files into single System Instruction
+- Structured headings and code blocks improve model performance
+
 ## Detailed Documentation
 
 For complete instructions, see:
