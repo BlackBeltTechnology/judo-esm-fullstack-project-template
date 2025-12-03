@@ -1,0 +1,217 @@
+---
+description: Load build process commands, skip flags, and troubleshooting for JUDO applications. Use when builds fail, need partial builds, or recovering from checksum errors. (project)
+---
+
+# Build Troubleshooting Skill
+
+Load build commands, skip flags, and troubleshooting patterns for JUDO applications.
+
+## Critical Constraints
+
+```
+BUILDS CANNOT RUN IN PARALLEL
+- ./judo.sh build commands must be executed sequentially
+- Failed builds can corrupt generation checksums
+- Affected modules: frontend-react/, app/, interceptors/
+```
+
+## Common Build Commands
+
+### Full Build
+```bash
+./judo.sh build
+```
+
+### Build and Start
+```bash
+./judo.sh build start
+```
+
+### Fast Build (Skip Frontend)
+```bash
+./judo.sh build -DskipFrontendReact
+```
+
+### Backend Only
+```bash
+mvn clean install -DskipFrontendReact -DskipDocker
+```
+
+### Single Module (After Code Change)
+```bash
+mvn clean install -pl application/app
+mvn clean install -pl application/interceptors
+```
+
+### Reckless Mode (Fast, Skip Validation)
+```bash
+./judo.sh reckless
+```
+
+## Skip Flags
+
+| Flag | Skips |
+|------|-------|
+| `-DskipBackendModels` | Model processing |
+| `-DskipFrontendReact` | React frontend build |
+| `-DskipKaraf` | Karaf assembly |
+| `-DskipDocker` | Docker image |
+| `-DskipTests` | All tests |
+
+Combine flags:
+```bash
+./judo.sh build -DskipFrontendReact -DskipDocker -DskipTests
+```
+
+## Recovering from Failed Builds
+
+### Checksum Corruption
+
+When a build fails mid-generation, checksums become corrupted:
+
+```bash
+# Recover with ignore-checksums flag
+./judo.sh build -i
+
+# Or with Maven directly
+mvn clean install -Dignore-checksums
+```
+
+**When to use `-i` flag:**
+- Build was interrupted (Ctrl+C, crash)
+- Checksum mismatch errors
+- "File was modified outside of generator" errors
+- After resolving merge conflicts in generated files
+
+### Clean Build
+
+```bash
+# Full clean
+mvn clean
+./judo.sh build
+
+# Or
+./judo.sh clean build
+```
+
+### Frontend-Specific Recovery
+
+```bash
+cd application/frontend-react/{{ lowerCase model.name }}__[actor_fqn]
+
+# Clean node_modules
+rm -rf node_modules
+pnpm install
+
+# Rebuild
+pnpm run build
+```
+
+## Troubleshooting Common Errors
+
+### "Checksum mismatch" Error
+```bash
+./judo.sh build -i
+```
+
+### "File was modified outside of generator"
+```bash
+# Option 1: Keep your changes - add to .generator-ignore
+echo "path/to/file" >> .generator-ignore
+./judo.sh build
+
+# Option 2: Discard changes - let it regenerate
+git checkout path/to/file
+./judo.sh build
+
+# Option 3: Force regeneration
+./judo.sh build -i
+```
+
+### "Service not found" in Karaf
+```bash
+# Check service registration
+./judo.sh status
+
+# Restart Karaf
+./judo.sh stop start
+
+# View logs
+tail -f application/.karaf/data/log/karaf.log
+```
+
+### Frontend Build Fails
+```bash
+cd application/frontend-react/{{ lowerCase model.name }}__[actor_fqn]
+
+# Check for TypeScript errors
+pnpm run typecheck
+
+# Check for lint errors
+pnpm run lint
+
+# Clean and rebuild
+rm -rf node_modules dist
+pnpm install
+pnpm run build
+```
+
+### Maven Compilation Error
+```bash
+# Check Java version
+java -version  # Should be 21
+
+# Use SDKMAN
+sdk env install
+sdk env
+
+# Rebuild
+mvn clean install
+```
+
+## Status and Logs
+
+```bash
+# Check Karaf status
+./judo.sh status
+
+# View logs (live)
+tail -f application/.karaf/data/log/karaf.log
+
+# View recent errors
+grep -i error application/.karaf/data/log/karaf.log | tail -50
+```
+
+## Hot Deployment
+
+When Karaf is running, code changes auto-deploy:
+
+```bash
+# Backend changes
+mvn clean install -pl application/app
+# Changes deploy automatically
+
+# Frontend changes
+cd application/frontend-react/{{ lowerCase model.name }}__[actor_fqn]
+pnpm run build
+# JAR auto-deploys to Karaf
+```
+
+## Load Full Documentation
+
+```bash
+# Build process details
+cat agent-docs/deployment/build-process.md
+
+# Local development
+cat agent-docs/deployment/local-development.md
+
+# Production deployment
+cat agent-docs/deployment/production.md
+```
+
+## See Also
+
+- [Build Process](../../agent-docs/deployment/build-process.md)
+- [Local Development](../../agent-docs/deployment/local-development.md)
+- [Backend Debugging](../../agent-docs/backend/debugging-and-monitoring-guide.md)

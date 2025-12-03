@@ -1,0 +1,113 @@
+# Create Integration Test
+
+Create an integration test for JUDO custom operations using the testkit.
+
+**Usage:** `/judo-integration-test <TestName>`
+
+---
+
+## Task
+
+Help the user create an integration test:
+
+### 1. Determine Test Scope
+
+Ask what to test:
+- Custom Operation
+- Interceptor
+- Validator
+- CRUD Operations
+- Workflow
+
+### 2. Test Template
+
+**Location:** `application/app/src/test/java/[GENERATED_PACKAGE]/app/service/<entity>/`
+
+```java
+package [GENERATED_PACKAGE].app.service.<entity>;
+
+import hu.blackbelt.judo.psm.generator.sdk.core.test.api.JudoTest;
+import hu.blackbelt.judo.psm.generator.sdk.core.test.util.ReferenceInjector;
+import lombok.extern.slf4j.Slf4j;
+import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+@Slf4j
+@JudoTest
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+public class <TestName> {
+
+    private <Entity> testEntity;
+    private <Entity>Dao <entity>Dao;
+    private <Service>Service <service>Service;
+
+    @BeforeEach
+    void setUp() {
+        ReferenceInjector.inject(this);
+        testEntity = <entity>Dao.create();
+        testEntity.setName("Test");
+    }
+
+    @AfterEach
+    void tearDown() {
+        if (testEntity != null && <entity>Dao.existsById(testEntity.getId())) {
+            <entity>Dao.delete(testEntity);
+        }
+    }
+
+    @Test
+    @Order(1)
+    void testCreate_Success() {
+        assertNotNull(testEntity.getId());
+    }
+
+    @Test
+    @Order(2)
+    void testValidation_Error() {
+        assertThrows(BusinessError.class, () -> {
+            <service>Service.operation(invalidInput);
+        });
+    }
+}
+```
+
+### 3. Key Patterns
+
+**@JudoTest** - Required annotation, enables OSGi injection
+
+**ReferenceInjector** - Injects DAOs/services by field name:
+```java
+private UserDao userDao;  // Field name must match
+@BeforeEach void setUp() { ReferenceInjector.inject(this); }
+```
+
+**Masks for relationships:**
+```java
+CampaignMask mask = CampaignMask.builder()
+    .allAttributes()
+    .participants(UserMask.builder().allAttributes().build())
+    .build();
+Campaign c = campaignDao.getById(id, mask).orElseThrow();
+```
+
+### 4. Run Tests
+
+```bash
+mvn test -Dtest=<TestName>                    # Single class
+mvn test -Dtest=<TestName>#testCreate_Success # Single method
+mvn test                                       # All tests
+```
+
+### 5. Best Practices
+
+- Each test creates/cleans own data
+- Use `test<What>_<Condition>` naming
+- Arrange-Act-Assert structure
+- Always cleanup in @AfterEach
+
+## Documentation
+
+For detailed patterns, see:
+- `agent-docs/integration-testing/README.md`
+- `agent-docs/integration-testing/best-practices.md`
+- `agent-docs/integration-testing/advanced-patterns.md`
