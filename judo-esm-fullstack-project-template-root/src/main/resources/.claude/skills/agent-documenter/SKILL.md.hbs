@@ -1,0 +1,136 @@
+---
+description: Manage agent documentation, skills, commands, and agents. Use when creating, updating, or removing any agent-related files. Handles local updates and template repository synchronization.
+---
+
+# Agent Documenter Skill
+
+Use this skill when working with any agent-related files:
+
+- `agent-docs/` - Technical documentation for agents
+- `.claude/agents/` - Agent definitions
+- `.claude/skills/` - Skill definitions
+- `.claude/commands/` - Slash command definitions
+- `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` - Entry point files
+- `openspec/project.md` - Project standards
+
+## When to Use
+
+Activate this skill when:
+- Creating new documentation in `agent-docs/`
+- Adding/modifying/removing agents, skills, or commands
+- Updating AGENTS.md, CLAUDE.md, or GEMINI.md
+- Syncing changes to template repository
+
+## Quick Reference
+
+### File Locations
+
+| Component | Location |
+|-----------|----------|
+| Agent definitions | `.claude/agents/*.md` |
+| Skills | `.claude/skills/*/SKILL.md` |
+| Commands | `.claude/commands/*.md` |
+| Documentation | `agent-docs/**/*.md` |
+| Entry points | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` |
+
+### Workflow
+
+1. **Make local changes** in the project
+2. **Sync to template** repository if changes should apply to all JUDO projects
+3. **Update fullstack-project.yaml** if new files added/removed
+4. **Build and validate** with `mvn clean install`
+5. **Push changes** (repo is in /tmp)
+
+### Template Repository Sync
+
+```bash
+TEMP_DIR="/tmp/judo-template-sync"
+TEMPLATE_DIR="$TEMP_DIR/judo-esm-fullstack-project-template-root/src/main/resources"
+BRANCH="feature/JNG-6340_AddAgenticIntructions"
+
+# Clone or update
+cd "$TEMP_DIR" 2>/dev/null || git clone git@github.com:BlackBeltTechnology/judo-esm-fullstack-project-template.git "$TEMP_DIR"
+git checkout "$BRANCH" && git pull origin "$BRANCH"
+
+# Copy files and rename to .hbs
+# Replace project name: sed -i '' "s/kopogtato/\{{ lowerCase model.name \}}/g" file.hbs
+
+# Add to fullstack-project.yaml if new file
+# Build: mvn clean install
+# Commit and PUSH (required - repo in /tmp!)
+```
+
+### Handlebars Escaping (CRITICAL)
+
+The template engine processes ALL double-brace expressions as Handlebars. Documentation files that mention these characters (even in code blocks or backticks) MUST escape them.
+
+**Escape rule:** Prefix opening braces with backslash: `\{{` and `\}}`
+
+```bash
+# Escape ALL double-brace occurrences that are NOT actual template expressions
+# This is critical for documentation about templating
+sed -i '' 's/\{\{/\\{{/g' "$TEMPLATE_FILE"
+sed -i '' 's/\}\}/\\}}/g' "$TEMPLATE_FILE"
+```
+
+**Common cases requiring escaping:**
+- Documentation explaining Handlebars syntax
+- Code examples with object literals `\{{ key: value \}}`
+- JSX props like `sx=\{{ width: 32 \}}`
+- Any mention of `\{{` or `\}}` in text
+
+### Project Name Substitution
+
+When syncing to template, replace project-specific names:
+
+| Project Value | Template Expression |
+|---------------|---------------------|
+| `kopogtato` | `\{{ lowerCase model.name \}}` |
+| `Kopogtato` | `\{{ model.name \}}` |
+
+**Note:** Do NOT substitute in files that document the substitution process itself - escape those instead.
+
+### fullstack-project.yaml Entry Format
+
+The `pathExpression` is a **Spring EL expression**, requiring extra single quotes inside the double quotes:
+
+```yaml
+  - name: agent-docs/new-folder/new-file.md
+    pathExpression: "'agent-docs/new-folder/new-file.md'"  # Note: "'...'" format required
+    templateName: agent-docs/new-folder/new-file.md.hbs
+    actorTypeBased: false
+```
+
+**Wrong:** `pathExpression: 'path'` or `pathExpression: "path"`
+**Correct:** `pathExpression: "'path'"`
+
+### GEMINI.md Skills Sync
+
+Gemini CLI doesn't have dynamic skill loading like Claude Code. Skills must be appended to GEMINI.md as static content.
+
+**Sync script:**
+
+```bash
+# Remove existing skills block and recreate
+sed -i '' '/^## 🛠️ Dynamic Skills Context/,$d' GEMINI.md
+
+# Append skills section
+echo -e "\n\n## 🛠️ Dynamic Skills Context" >> GEMINI.md
+for dir in .claude/skills/*/; do
+  skillfile="$dir/SKILL.md"
+  if [ -f "$skillfile" ]; then
+    echo "### Skill: $(basename "$dir")" >> GEMINI.md
+    echo '```' >> GEMINI.md
+    cat "$skillfile" >> GEMINI.md
+    echo -e '\n```' >> GEMINI.md
+  fi
+done
+```
+
+**When to run:** After adding/modifying any skill in `.claude/skills/`
+
+## Detailed Documentation
+
+For complete instructions, see:
+- Agent: `judo:agent-documentation`
+- Docs: `agent-docs/agent-documentation/README.md`

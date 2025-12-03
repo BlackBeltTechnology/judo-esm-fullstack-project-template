@@ -1,0 +1,200 @@
+---
+name: judo:ui-structure-extractor
+description: Extract and analyze UI component structure from JUDO UI models. Use when understanding frontend architecture, finding specific pages/forms, documenting navigation flows, or planning UI customizations.
+---
+
+# UI Structure Extractor Skill
+
+Extract and analyze UI component structure from JUDO UI model files.
+
+## When to Use
+
+- Understanding frontend component hierarchy
+- Finding specific pages, forms, or tables
+- Documenting navigation flows
+- Planning hook implementations
+- Analyzing UI structure after regeneration
+- Mapping UI to backend entities
+
+## Tool Location
+
+`agent-docs/domain/extract_ui_structure.py`
+
+## Basic Usage
+
+```bash
+python3 agent-docs/domain/extract_ui_structure.py
+```
+
+## Output
+
+Generates structured JSON or Markdown showing:
+- Page hierarchy
+- Component types (forms, tables, views, dialogs)
+- Navigation relationships
+- Entity bindings
+- Action definitions
+
+## What Gets Extracted
+
+### Pages
+- Page names and identifiers
+- Page types (dashboard, list, detail, form)
+- Parent-child relationships
+- Access control settings
+
+### Components
+- Forms and their fields
+- Tables and columns
+- Action buttons and links
+- Navigation elements
+
+### Bindings
+- Which entity each page displays
+- Data sources for components
+- Relationship navigation paths
+
+### Navigation Flow
+- Menu structure
+- Page transitions
+- Dialog invocations
+- Action triggers
+
+## Example Output Structure
+
+```json
+{
+  "pages": [
+    {
+      "name": "ServiceCampaignsDashboard",
+      "type": "dashboard",
+      "entity": "Campaign",
+      "components": [
+        {
+          "type": "table",
+          "name": "CampaignList",
+          "columns": ["name", "startDate", "status"]
+        },
+        {
+          "type": "actions",
+          "items": ["create", "view", "edit", "delete"]
+        }
+      ],
+      "navigation": {
+        "parent": null,
+        "children": ["ServiceCampaignView"]
+      }
+    }
+  ]
+}
+```
+
+## Use Cases
+
+### 1. Find Components for Hook Implementation
+```bash
+# Extract UI structure
+python3 agent-docs/domain/extract_ui_structure.py > ui-structure.json
+
+# Search for component
+grep -A 10 "ServiceCampaignForm" ui-structure.json
+```
+
+### 2. Document Navigation Flow
+Understand how users navigate through the application by analyzing page relationships and transitions.
+
+### 3. Plan Customizations
+Identify which components need hooks:
+- Forms needing validation hooks
+- Tables needing row highlighting
+- Actions needing custom behavior
+
+### 4. Verify Entity Coverage
+Check which entities have UI pages and what CRUD operations are exposed.
+
+## Integration with UI Model
+
+The script reads from:
+```
+application/frontend-react/model/{{ lowerCase model.name }}-ui.model
+```
+
+Or from the UI JSON model:
+```
+application/frontend-react/model/{{ lowerCase model.name }}-ui.json
+```
+
+## Prerequisites
+
+**Frontend must be generated:**
+```bash
+./judo.sh build
+```
+
+The UI model is created during frontend generation.
+
+## Output Formats
+
+### JSON (Default)
+Structured data for programmatic analysis.
+
+### Markdown
+Human-readable documentation format.
+
+### Custom
+Script can be modified to output custom formats.
+
+## Common Queries
+
+After extraction, use jq or grep to query:
+
+```bash
+# Find all forms
+python3 agent-docs/domain/extract_ui_structure.py | jq '.pages[].components[] | select(.type == "form")'
+
+# Find pages for entity
+python3 agent-docs/domain/extract_ui_structure.py | jq '.pages[] | select(.entity == "Campaign")'
+
+# List all tables
+python3 agent-docs/domain/extract_ui_structure.py | jq '.pages[].components[] | select(.type == "table") | .name'
+```
+
+## Workflow
+
+```bash
+# 1. Build frontend
+./judo.sh build
+
+# 2. Extract UI structure
+python3 agent-docs/domain/extract_ui_structure.py > ui-structure.json
+
+# 3. Analyze
+jq . ui-structure.json
+
+# 4. Find component
+grep "ServiceCampaignForm" ui-structure.json
+```
+
+## Integration
+
+Combine with:
+- `/extract-ui` command - Wrapper for this tool
+- `/frontend-hook` command - Use extracted info to create hooks
+- Model interrogator - Query backend entities for comparison
+
+## Troubleshooting
+
+**UI model not found:**
+- Ensure frontend has been built
+- Check model exists at `application/frontend-react/model/`
+
+**Incomplete structure:**
+- Rebuild frontend: `./judo.sh build -DskipBackend`
+- Check for model generation errors
+
+## See Also
+
+- [Frontend Development Guide](../../agent-docs/frontend/README.md)
+- [Hook System Overview](../../agent-docs/frontend/hooks/README.md)
+- [UI Screens Documentation](../../agent-docs/domain/ui-screens.md)
+- `/extract-ui` command

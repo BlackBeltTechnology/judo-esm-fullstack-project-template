@@ -1,0 +1,104 @@
+# OpenSpec Project Conventions
+
+This file contains OpenSpec-specific conventions for the kopogtato-manager project.
+
+For general project context, see the root `AGENTS.md` file.
+
+## Project-Specific OpenSpec Conventions
+
+### Spec Organization
+
+Organize specifications by capability or domain area:
+- `specs/core-entities/` - Primary business entities
+- `specs/workflows/` - Business process implementations
+- `specs/data-management/` - Data handling and persistence
+- `specs/user-management/` - User and authentication
+
+### Naming Conventions
+
+Follow project naming patterns:
+- Entities: PascalCase (e.g., `Order`, `Customer`, `Product`)
+- Operations: camelCase (e.g., `validateEntity`, `createRecord`)
+- Services: `{Entity}Service` (e.g., `CustomerService`, `OrderService`)
+
+### Model-Driven Considerations
+
+When writing specs for this project:
+
+1. **Structural Changes Require Model Updates**
+   - New entities → Update ESM model
+   - New attributes → Model regeneration required
+   - Relationship changes → Full rebuild needed
+
+2. **Generated Code Cannot Be Edited**
+   - Frontend: Use hooks, not direct edits
+   - Backend: SDK interfaces are read-only
+   - Specify customization approach in specs
+
+3. **Database Schema Evolution**
+   - Specs should consider Liquibase migrations
+   - Breaking changes need migration strategy
+   - Document data transformation requirements
+
+### Technology-Specific Guidelines
+
+**Backend (Java/OSGi):**
+- Custom operations: Implement in `application/app/`
+- Interceptors: Cross-cutting concerns
+- Specify OSGi service registrations if needed
+
+**Frontend (React):**
+- Customizations via hooks system
+- Specify which hook to use (e.g., `useViewData`, `tableRowHighlighting`)
+- Theme changes in `src/theme/palette.ts`
+
+**Model (ESM):**
+- Define entities, relationships, constraints
+- Specify cardinality (0..1, 1..1, 0..*, 1..*)
+- Document required vs optional attributes
+
+### Example Spec Structure
+
+```markdown
+## Requirements
+
+### Requirement: Validate Entity Data
+
+The system SHALL validate entity data before saving.
+
+#### Scenario: Valid data accepted
+- **GIVEN** an entity with data meeting all constraints
+- **AND** all required fields populated
+- **WHEN** entity is saved
+- **THEN** validation passes
+
+#### Scenario: Invalid data rejected
+- **GIVEN** an entity with data violating constraints
+- **WHEN** entity is saved
+- **THEN** validation error returned
+- **AND** descriptive error message shown
+
+### Implementation Notes
+
+- **Model**: Add validation constraints to entity definition
+- **Backend**: Implement `Custom{Entity}Service.validate{Aspect}()`
+- **Frontend**: Use appropriate validation hook for client-side validation
+- **Location**: `application/app/src/main/java/.../Custom{Entity}ServiceImpl.java`
+```
+
+### Testing Considerations
+
+Specs should address:
+- Unit tests for custom operations
+- Integration tests for workflows
+- Model validation after regeneration
+- Database migration testing
+
+## Reference
+
+For complete project context:
+- **Root**: `/AGENTS.md` - Complete project documentation
+- **Backend**: `/docs/backend-development.md`
+- **Frontend**: `/docs/frontend-development.md`
+- **Model**: `/docs/model-development.md`
+- **Deployment**: `/docs/deployment.md`

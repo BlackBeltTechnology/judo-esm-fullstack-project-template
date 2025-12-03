@@ -1,0 +1,230 @@
+<!-- OPENSPEC:START -->
+# OpenSpec Instructions
+
+These instructions are for AI assistants working in this project.
+
+Always open `@/openspec/AGENTS.md` when the request:
+- Mentions planning or proposals (words like proposal, spec, change, plan)
+- Introduces new capabilities, breaking changes, architecture shifts, or big performance/security work
+- Sounds ambiguous and you need the authoritative spec before coding
+
+Use `@/openspec/AGENTS.md` to learn:
+- How to create and apply change proposals
+- Spec format and conventions
+- Project structure and guidelines
+
+Keep this managed block so 'openspec update' can refresh the instructions.
+
+<!-- OPENSPEC:END -->
+
+# Agent Instructions for \{{ lowerCase model.name \}}
+
+This document provides project context and essential patterns for AI coding assistants.
+
+## Mandatory Implementation Workflow
+
+⚠️ **For any feature implementation, you MUST follow this sequence. Do NOT skip steps.**
+
+```
+1. MODEL    → Design entities (if needed) → User applies in Judo Designer → ./judo.sh build
+2. BACKEND  → Implement custom operations → mvn clean install -pl application/app
+3. TEST     → Write integration tests → mvn test -Dtest=TestName → All tests MUST pass
+4. FRONTEND → Add hooks (if needed) → pnpm run build
+```
+
+**Gates:**
+- After MODEL: User confirms changes applied, build succeeds
+- After BACKEND: Code compiles without errors
+- After TEST: **All tests pass** (no skipping!)
+- After FRONTEND: Build succeeds
+
+**Commands:**
+- `/judo-implement-feature` - Sequential workflow with OpenSpec integration
+- `/judo-parallel-implement` - Parallel execution (multi-mode support)
+
+---
+
+## Parallel Execution
+
+> **IMPORTANT**: When delegating to specialized agents, each agent runs in **isolated context** without access to conversation history. Task prompts must be **fully self-contained**. See [Agent Delegation Guide](agent-docs/agent-delegation-guide.md) for complete templates.
+
+Phases are sequential, but tasks **within phases** can run in parallel:
+
+| Mode | When to Use | How |
+|------|-------------|-----|
+| `claude-task` | Claude Code | Multiple Task() in single message |
+| `sequential` | Any LLM | Tasks executed one-by-one |
+| `external` | CI/CD, scripts | `./scripts/parallel-implement.sh <change-id>` |
+
+**For Claude Code parallel execution:**
+```
+# In a SINGLE message, launch multiple Task() calls:
+Task(judo:backend-development, "Implement Operation1...")
+Task(judo:backend-development, "Implement Operation2...")
+Task(judo:backend-development, "Implement Operation3...")
+# Wait for all, then run gate command
+```
+
+**For external orchestration (any LLM):**
+```bash
+./scripts/parallel-implement.sh <change-id> --llm "claude"
+./scripts/parallel-implement.sh <change-id> --llm "ollama run codellama"
+./scripts/parallel-implement.sh <change-id> --llm "sgpt"
+```
+
+**Mark parallelizable tasks in tasks.md:**
+```markdown
+## 2. Backend Implementation
+<!-- PARALLEL: true -->
+<!-- GATE: mvn clean install -pl application/app -->
+- [ ] 2.1 CreateEntityCustomImplementation | interface: CreateEntity.default
+- [ ] 2.2 UpdateEntityCustomImplementation | interface: UpdateEntity.default
+```
+
+---
+
+## Quick Reference Patterns
+ 
+> **Looking for code snippets?** 
+> Load **[agent-docs/cheat-sheet.md](agent-docs/cheat-sheet.md)** for high-density code patterns (Backend Operations, Interceptors, Hooks, Tests, Build Commands).
+
+> [!TIP]
+> **Don't Know What to Load?**
+>
+> Check **[agent-docs/context-requirements.md](agent-docs/context-requirements.md)** for a flat lookup table.
+> Find your task → See exactly which files are REQUIRED vs OPTIONAL.
+
+## Context Loading by Task Type
+
+**⚠️ CRITICAL**: Always load the specified files BEFORE starting work. Missing context leads to errors.
+
+### Backend Development Tasks
+
+**Implementing Custom Operation:**
+```
+1. LOAD: agent-docs/cheat-sheet.md (REQUIRED - OSGi pattern)
+2. LOAD: agent-docs/backend/custom-operations.md (REQUIRED - workflow)
+3. READ: .default file for interface signature
+4. START: Implementation
+```
+
+**Implementing Interceptor:**
+```
+1. LOAD: agent-docs/cheat-sheet.md (REQUIRED - registration pattern)
+2. LOAD: agent-docs/backend/interceptors.md (REQUIRED - operation FQNs)
+3. START: Implementation
+```
+
+**Complex DAO Queries:**
+```
+1. LOAD: agent-docs/cheat-sheet.md (basic pattern)
+2. LOAD: agent-docs/backend/data-access-guide.md (REQUIRED - masks, filters)
+3. START: Implementation
+```
+
+### Frontend Development Tasks
+
+**Implementing Table Hook:**
+```
+1. LOAD: agent-docs/cheat-sheet.md (REQUIRED - registration pattern)
+2. LOAD: agent-docs/frontend/hooks/table-hooks.md (REQUIRED - hook types)
+3. START: Implementation
+```
+
+**Any Hook Type:**
+```
+1. LOAD: agent-docs/cheat-sheet.md (registration)
+2. LOAD: agent-docs/frontend/hooks/[SPECIFIC_TYPE].md (REQUIRED)
+   - table-hooks.md (row highlighting, custom columns)
+   - action-hooks.md (form actions, flows)
+   - ui-hooks.md (AppBar, Hero, Footer)
+   - validation-hooks.md (field validation)
+3. START: Implementation
+```
+
+### Testing Tasks
+
+**Writing Integration Tests:**
+```
+1. LOAD: agent-docs/cheat-sheet.md (REQUIRED - @JudoTest pattern)
+2. LOAD: agent-docs/integration-testing/README.md (deep dive)
+3. START: Writing tests
+```
+
+### Model Tasks
+
+**Adding/Modifying Entities:**
+```
+1. LOAD: agent-docs/model/README.md (REQUIRED - Judo Designer workflow)
+2. START: Creating specifications
+```
+
+**Working with Enums:**
+```
+1. LOAD: agent-docs/model/README.md (workflow)
+2. LOAD: agent-docs/model/enum-mapping.md (REQUIRED - i18n keys)
+3. START: Implementation
+```
+
+### Additional Resources (On-Demand)
+
+| When You Need | Then Load |
+|---------------|------------|
+| Type system errors (Service vs Entity) | `agent-docs/backend/type-system-guide.md` |
+| MUI theme customization | `agent-docs/frontend/theming.md` |
+| Model transformation details | `agent-docs/model/transformation-pipeline.md` |
+| Database schema migration | `agent-docs/database/schema-evolution.md` |
+| Error handling patterns | `agent-docs/backend/error-handling-guide.md` |
+
+---
+
+## Project Overview
+
+This is a model-driven application built on the JUDO platform.
+
+### Tech Stack
+- **Backend**: JUDO Platform v2.0.1, Apache Karaf v4.4.7, Java 21, PostgreSQL
+- **Frontend**: React 19, TypeScript, Vite, Material-UI v6, Pandino DI
+- **Build**: Maven, judo.sh orchestration, Docker
+
+### Project Structure
+```
+model/                      - ESM model (DO NOT EDIT DIRECTLY)
+application/
+  ├── app/                 - Custom operations (YOUR CODE HERE)
+  ├── interceptors/        - Request/response interceptors
+  ├── frontend-react/      - React app (customize via src/custom/)
+  ├── sdk/                 - Generated interfaces
+  └── karaf-offline/       - Runtime server
+```
+
+## Critical Rules
+
+### Model Changes
+⚠️ **NEVER edit `/model/\{{ lowerCase model.name \}}.model` directly** - Use Judo Designer only.
+
+### .default Files
+⚠️ **`.default` files are READ-ONLY blueprints** - Create NEW files, don't rename.
+
+### Generated Code
+⚠️ **Never edit generated files** - They're overwritten on build.
+
+### Testing Requirement
+⚠️ **Every custom operation MUST have integration tests** - No exceptions.
+
+### Hot Deployment
+When Karaf is running, `mvn install` auto-deploys changes. No restart needed.
+
+## File Locations
+
+| Resource | Location |
+|----------|----------|
+| Custom operations | `application/app/src/main/java/.../custom/` |
+| Interceptors | `application/interceptors/src/main/java/` |
+| Frontend hooks | `application/frontend-react/.../src/custom/` |
+| Integration tests | `application/app/src/test/java/` |
+| Karaf logs | `application/.karaf/data/log/karaf.log` |
+
+## OpenSpec
+
+For proposals, specs, or architectural changes, read `openspec/AGENTS.md` first.
