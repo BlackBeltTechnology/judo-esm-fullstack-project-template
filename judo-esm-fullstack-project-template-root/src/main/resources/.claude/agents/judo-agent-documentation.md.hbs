@@ -278,8 +278,36 @@ git commit -m "docs: Update agent documentation
 - [describe changes made]
 "
 
-# Push to remote
+# IMPORTANT: Push to remote (repo is in /tmp, changes will be lost otherwise!)
 git push origin "$BRANCH"
+```
+
+### Build and Validate Templates
+
+After committing, run Maven build to validate YAML and HBS templates:
+
+```bash
+cd "$TEMP_DIR"
+
+# Build the template project - validates fullstack-project.yaml and all .hbs files
+mvn clean install
+
+# The judo-esm-fullstack-project-template-test module runs smoke tests:
+# - Validates YAML syntax in fullstack-project.yaml
+# - Checks all referenced .hbs templates exist and are valid
+# - Performs generation smoke testing
+```
+
+**If build fails:**
+- Check `fullstack-project.yaml` for syntax errors
+- Verify all `templateName` paths point to existing `.hbs` files
+- Check `.hbs` files for Handlebars syntax errors (unmatched `{{`, `}}`)
+
+```
+⚠️ CRITICAL:
+- Always run `mvn clean install` before pushing to verify templates
+- The repo is in /tmp - ALWAYS push after commit or changes will be lost!
+- Build failures indicate broken templates that would break new project generation
 ```
 
 ## Tracking Relocations
