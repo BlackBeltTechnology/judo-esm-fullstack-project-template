@@ -104,6 +104,31 @@ The `pathExpression` is a **Spring EL expression**, requiring extra single quote
 **Wrong:** `pathExpression: 'path'` or `pathExpression: "path"`
 **Correct:** `pathExpression: "'path'"`
 
+### GEMINI.md Skills Sync
+
+Gemini CLI doesn't have dynamic skill loading like Claude Code. Skills must be appended to GEMINI.md as static content.
+
+**Sync script:**
+
+```bash
+# Remove existing skills block and recreate
+sed -i '' '/^## 🛠️ Dynamic Skills Context/,$d' GEMINI.md
+
+# Append skills section
+echo -e "\n\n## 🛠️ Dynamic Skills Context" >> GEMINI.md
+for dir in .claude/skills/*/; do
+  skillfile="$dir/SKILL.md"
+  if [ -f "$skillfile" ]; then
+    echo "### Skill: $(basename "$dir")" >> GEMINI.md
+    echo '```' >> GEMINI.md
+    cat "$skillfile" >> GEMINI.md
+    echo -e '\n```' >> GEMINI.md
+  fi
+done
+```
+
+**When to run:** After adding/modifying any skill in `.claude/skills/`
+
 ## Detailed Documentation
 
 For complete instructions, see:
