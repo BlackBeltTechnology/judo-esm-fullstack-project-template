@@ -12,7 +12,7 @@
         <logback-test-config>${maven.multiModuleProjectDirectory}/logback-test.xml</logback-test-config>
 
         <slf4j-version>2.0.16</slf4j-version>
-        <karaf-version>4.4.7</karaf-version>
+        <karaf-version>4.4.8</karaf-version>
 
         {{> pom.xml.model-properties-definition.fragment.hbs }}
 
@@ -164,6 +164,7 @@
                 </plugin>
                 {{> pom.xml.extra-plugin-management.fragment.hbs }}
             </plugins>
+
         </pluginManagement>
         <plugins>
             <plugin>
