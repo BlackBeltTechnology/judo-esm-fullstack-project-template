@@ -96,6 +96,260 @@
                     </execution>
                 </executions>
             </plugin>
+            <plugin>
+                <groupId>org.eclipse.m2e</groupId>
+                <artifactId>lifecycle-mapping</artifactId>
+                <version>1.0.0</version>
+                <configuration>
+                    <lifecycleMappingMetadata>
+                        <pluginExecutions>
+                            <!-- org.codehaus.mojo:properties-maven-plugin -->
+                            <pluginExecution>
+                                <pluginExecutionFilter>
+                                    <groupId>org.codehaus.mojo</groupId>
+                                    <artifactId>properties-maven-plugin</artifactId>
+                                    <versionRange>[1.0.0,)</versionRange>
+                                    <goals>
+                                        <goal>read-project-properties</goal>
+                                    </goals>
+                                </pluginExecutionFilter>
+                                <action>
+                                    <ignore />
+                                </action>
+                            </pluginExecution>
+
+                            <!-- hu.blackbelt.judo.meta:judo-esm-generator-maven-plugin -->
+                            <pluginExecution>
+                                <pluginExecutionFilter>
+                                    <groupId>hu.blackbelt.judo.meta</groupId>
+                                    <artifactId>judo-esm-generator-maven-plugin</artifactId>
+                                    <versionRange>[1.0.0,)</versionRange>
+                                    <goals>
+                                        <goal>generate</goal>
+                                        <goal>synchronizeGitignore</goal>
+                                        <goal>resetChecksum</goal>
+                                        <goal>checksum</goal>
+                                    </goals>
+                                </pluginExecutionFilter>
+                                <action>
+                                    <ignore />
+                                </action>
+                            </pluginExecution>
+
+                            <!-- org.codehaus.mojo:build-helper-maven-plugin -->
+                            <pluginExecution>
+                                <pluginExecutionFilter>
+                                    <groupId>org.codehaus.mojo</groupId>
+                                    <artifactId>build-helper-maven-plugin</artifactId>
+                                    <versionRange>[3.3.0,)</versionRange>
+                                    <goals>
+                                        <goal>attach-artifact</goal>
+                                        <goal>add-source</goal>
+                                    </goals>
+                                </pluginExecutionFilter>
+                                <action>
+                                    <ignore />
+                                </action>
+                            </pluginExecution>
+
+                            <!-- org.codehaus.mojo:flatten-maven-plugin -->
+                            <pluginExecution>
+                                <pluginExecutionFilter>
+                                    <groupId>org.codehaus.mojo</groupId>
+                                    <artifactId>flatten-maven-plugin</artifactId>
+                                    <versionRange>[1.5.0,)</versionRange>
+                                    <goals>
+                                        <goal>flatten</goal>
+                                        <goal>clean</goal>
+                                    </goals>
+                                </pluginExecutionFilter>
+                                <action>
+                                    <ignore />
+                                </action>
+                            </pluginExecution>
+
+                            <!-- org.apache.felix:maven-bundle-plugin -->
+                            <pluginExecution>
+                                <pluginExecutionFilter>
+                                    <groupId>org.apache.felix</groupId>
+                                    <artifactId>maven-bundle-plugin</artifactId>
+                                    <versionRange>[5.0.0,)</versionRange>
+                                    <goals>
+                                        <goal>bundle</goal>
+                                        <goal>install</goal>
+                                        <goal>deploy</goal>
+                                    </goals>
+                                </pluginExecutionFilter>
+                                <action>
+                                    <ignore />
+                                </action>
+                            </pluginExecution>
+
+                            <!-- hu.blackbelt.judo.tatami:judo-tatami-workflow-maven-plugin -->
+                            <pluginExecution>
+                                <pluginExecutionFilter>
+                                    <groupId>hu.blackbelt.judo.tatami</groupId>
+                                    <artifactId>judo-tatami-workflow-maven-plugin</artifactId>
+                                    <versionRange>[1.0.0,)</versionRange>
+                                    <goals>
+                                        <goal>default-workflow</goal>
+                                    </goals>
+                                </pluginExecutionFilter>
+                                <action>
+                                    <ignore />
+                                </action>
+                            </pluginExecution>
+
+                            <!-- com.google.cloud.tools:jib-maven-plugin -->
+                            <pluginExecution>
+                                <pluginExecutionFilter>
+                                    <groupId>com.google.cloud.tools</groupId>
+                                    <artifactId>jib-maven-plugin</artifactId>
+                                    <versionRange>[2.0.0,)</versionRange>
+                                    <goals>
+                                        <goal>buildTar</goal>
+                                    </goals>
+                                </pluginExecutionFilter>
+                                <action>
+                                    <ignore />
+                                </action>
+                            </pluginExecution>
+
+                            <!-- hu.blackbelt.judo.meta:judo-psm-generator-maven-plugin -->
+                            <pluginExecution>
+                                <pluginExecutionFilter>
+                                    <groupId>hu.blackbelt.judo.meta</groupId>
+                                    <artifactId>judo-psm-generator-maven-plugin</artifactId>
+                                    <versionRange>[1.0.0,)</versionRange>
+                                    <goals>
+                                        <goal>generate</goal>
+                                        <goal>synchronizeGitignore</goal>
+                                        <goal>resetChecksum</goal>
+                                        <goal>checksum</goal>
+                                    </goals>
+                                </pluginExecutionFilter>
+                                <action>
+                                    <ignore />
+                                </action>
+                            </pluginExecution>
+
+                            <!-- org.apache.cxf:cxf-codegen-plugin -->
+                            <pluginExecution>
+                                <pluginExecutionFilter>
+                                    <groupId>org.apache.cxf</groupId>
+                                    <artifactId>cxf-codegen-plugin</artifactId>
+                                    <versionRange>[3.1.0,)</versionRange>
+                                    <goals>
+                                        <goal>wsdl2java</goal>
+                                    </goals>
+                                </pluginExecutionFilter>
+                                <action>
+                                    <ignore />
+                                </action>
+                            </pluginExecution>
+
+                            <!-- com.github.eirslett:frontend-maven-plugin -->
+                            <pluginExecution>
+                                <pluginExecutionFilter>
+                                    <groupId>com.github.eirslett</groupId>
+                                    <artifactId>frontend-maven-plugin</artifactId>
+                                    <versionRange>[1.0.0,)</versionRange>
+                                    <goals>
+                                        <goal>install-node-and-pnpm</goal>
+                                        <goal>pnpm</goal>
+                                    </goals>
+                                </pluginExecutionFilter>
+                                <action>
+                                    <ignore />
+                                </action>
+                            </pluginExecution>
+
+                            <!-- hu.blackbelt.judo.tatami:judo-tatami-client-workflow-maven-plugin -->
+                            <pluginExecution>
+                                <pluginExecutionFilter>
+                                    <groupId>hu.blackbelt.judo.tatami</groupId>
+                                    <artifactId>judo-tatami-client-workflow-maven-plugin</artifactId>
+                                    <versionRange>[1.0.0,)</versionRange>
+                                    <goals>
+                                        <goal>default-workflow</goal>
+                                    </goals>
+                                </pluginExecutionFilter>
+                                <action>
+                                    <ignore />
+                                </action>
+                            </pluginExecution>
+
+                            <!-- hu.blackbelt.judo.meta:judo-ui-generator-maven-plugin -->
+                            <pluginExecution>
+                                <pluginExecutionFilter>
+                                    <groupId>hu.blackbelt.judo.meta</groupId>
+                                    <artifactId>judo-ui-generator-maven-plugin</artifactId>
+                                    <versionRange>[1.0.0,)</versionRange>
+                                    <goals>
+                                        <goal>generate</goal>
+                                        <goal>synchronizeGitignore</goal>
+                                        <goal>resetChecksum</goal>
+                                        <goal>checksum</goal>
+                                    </goals>
+                                </pluginExecutionFilter>
+                                <action>
+                                    <ignore />
+                                </action>
+                            </pluginExecution>
+
+                            <!-- org.apache.karaf.tooling:karaf-maven-plugin -->
+                            <pluginExecution>
+                                <pluginExecutionFilter>
+                                    <groupId>org.apache.karaf.tooling</groupId>
+                                    <artifactId>karaf-maven-plugin</artifactId>
+                                    <versionRange>[4.0.0,)</versionRange>
+                                    <goals>
+                                        <goal>features-generate-descriptor</goal>
+                                        <goal>verify</goal>
+                                        <goal>archive</goal>
+                                        <goal>assembly</goal>
+                                        <goal>run</goal>
+                                    </goals>
+                                </pluginExecutionFilter>
+                                <action>
+                                    <ignore />
+                                </action>
+                            </pluginExecution>
+
+                            <!-- com.coderplus.maven.plugins:copy-rename-maven-plugin -->
+                            <pluginExecution>
+                                <pluginExecutionFilter>
+                                    <groupId>com.coderplus.maven.plugins</groupId>
+                                    <artifactId>copy-rename-maven-plugin</artifactId>
+                                    <versionRange>[1.0,)</versionRange>
+                                    <goals>
+                                        <goal>rename</goal>
+                                    </goals>
+                                </pluginExecutionFilter>
+                                <action>
+                                    <ignore />
+                                </action>
+                            </pluginExecution>
+
+                            <!-- org.apache.maven.plugins:maven-dependency-plugin -->
+                            <pluginExecution>
+                                <pluginExecutionFilter>
+                                    <groupId>org.apache.maven.plugins</groupId>
+                                    <artifactId>maven-dependency-plugin</artifactId>
+                                    <versionRange>[3.7.0,)</versionRange>
+                                    <goals>
+                                        <goal>unpack</goal>
+                                        <goal>copy</goal>
+                                    </goals>
+                                </pluginExecutionFilter>
+                                <action>
+                                    <ignore />
+                                </action>
+                            </pluginExecution>
+                        </pluginExecutions>
+                    </lifecycleMappingMetadata>
+                </configuration>
+            </plugin>
 
             {{> pom.xml.extra-plugins.fragment.hbs }}
         </plugins>
