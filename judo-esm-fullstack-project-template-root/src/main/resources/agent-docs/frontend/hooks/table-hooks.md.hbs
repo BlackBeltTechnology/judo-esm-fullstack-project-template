@@ -295,16 +295,16 @@ export const entityProgressColumn: ColumnCustomizerHook<ServiceEntityStored> = (
     const percentage = total > 0 ? (completed / total) * 100 : 0;
     
     return (
-      <Box sx={{ width: '100%' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <Box sx={{ width: '100%', mr: 1 }}>
+      <Box sx=\{{ width: '100%' }}>
+        <Box sx=\{{ display: 'flex', alignItems: 'center' }}>
+          <Box sx=\{{ width: '100%', mr: 1 }}>
             <LinearProgress 
               variant="determinate" 
               value={percentage}
               color={percentage === 100 ? 'success' : 'primary'}
             />
           </Box>
-          <Box sx={{ minWidth: 35 }}>
+          <Box sx=\{{ minWidth: 35 }}>
             <Typography variant="body2" color="text.secondary">
               {Math.round(percentage)}%
             </Typography>
@@ -369,7 +369,7 @@ export const EntityChartSidekick: FC<EntityChartSidekickProps> = ({ data }) => {
   const activeEntities = data.filter(e => e.statusField === 'ACTIVE').length;
   
   return (
-    <Paper sx={{ p: 2, mb: 2 }}>
+    <Paper sx=\{{ p: 2, mb: 2 }}>
       <Typography variant="h6">Entity Overview</Typography>
       <Typography>Total: {totalEntities}</Typography>
       <Typography>Active: {activeEntities}</Typography>
@@ -418,14 +418,14 @@ export const EntityStatsSidekick: FC<{ data: ServiceEntityStored[] }> = ({ data 
   ];
   
   return (
-    <Paper sx={{ p: 2, mb: 2 }}>
+    <Paper sx=\{{ p: 2, mb: 2 }}>
       <Grid container spacing={2}>
         {statCards.map((stat) => (
           <Grid item xs={12} sm={6} md={3} key={stat.label}>
             <Card>
               <CardContent>
-                <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                  <stat.icon sx={{ fontSize: 40, color: stat.color, mr: 2 }} />
+                <Box sx=\{{ display: 'flex', alignItems: 'center' }}>
+                  <stat.icon sx=\{{ fontSize: 40, color: stat.color, mr: 2 }} />
                   <div>
                     <Typography variant="h4">{stat.value}</Typography>
                     <Typography color="text.secondary">{stat.label}</Typography>
@@ -459,7 +459,7 @@ export const EntityFilterSidekick: FC<{ data: ServiceEntityStored[] }> = ({ data
   };
   
   return (
-    <Paper sx={{ p: 2, mb: 2 }}>
+    <Paper sx=\{{ p: 2, mb: 2 }}>
       <Typography variant="subtitle2" gutterBottom>
         Quick Filter
       </Typography>
@@ -514,7 +514,7 @@ export const EntityChartSidekick: FC<{ data: ServiceEntityStored[] }> = ({ data 
   };
   
   return (
-    <Paper sx={{ p: 2, mb: 2 }}>
+    <Paper sx=\{{ p: 2, mb: 2 }}>
       <Typography variant="h6" gutterBottom>
         Entity Status Distribution
       </Typography>
