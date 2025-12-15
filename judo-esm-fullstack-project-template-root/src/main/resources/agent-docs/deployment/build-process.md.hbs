@@ -76,9 +76,6 @@ generateKarafModule=true
 
 3. **Check for conditional blocks** in the template:
    ```handlebars
-   {{#if rdbmsCreateSimpleName}}
-   <rdbmsCreateSimpleName>{{rdbmsCreateSimpleName}}</rdbmsCreateSimpleName>
-   {{/if}}
    ```
 
 4. **Add parameter** to `generator-parameter.properties` instead of manually editing
@@ -111,6 +108,7 @@ rdbmsCreateSimpleName=true
 | `useCache` | Cache model transformations | `true`/`false` | `false` |
 | `sqlDialects` | Target database dialects | `postgresql,hsqldb` | - |
 | `frontendType` | Frontend framework | `react` | `react` |
+| `useTableRowHighlighting` | Enable table row highlighting hooks | `true`/`false` | `false` |
 | `generateDockerModule` | Generate Docker configs | `true`/`false` | `true` |
 
 See `generator-parameter.properties` for complete list.
