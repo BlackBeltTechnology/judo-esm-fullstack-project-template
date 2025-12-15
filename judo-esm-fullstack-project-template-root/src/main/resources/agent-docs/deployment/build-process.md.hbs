@@ -76,6 +76,9 @@ generateKarafModule=true
 
 3. **Check for conditional blocks** in the template:
    ```handlebars
+   {{#if rdbmsCreateSimpleName}}
+   <rdbmsCreateSimpleName>{{rdbmsCreateSimpleName}}</rdbmsCreateSimpleName>
+   {{/if}}
    ```
 
 4. **Add parameter** to `generator-parameter.properties` instead of manually editing
