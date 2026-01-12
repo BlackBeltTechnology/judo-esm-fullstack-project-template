@@ -373,6 +373,16 @@ templates:
     templateName: agent-docs/model/esm_metamodel/ui.md.hbs
     actorTypeBased: false
 
+  - name: agent-docs/model/esm_metamodel/ui-behaviour.md
+    pathExpression: "'agent-docs/model/esm_metamodel/ui-behaviour.md'"
+    templateName: agent-docs/model/esm_metamodel/ui-behaviour.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/model/esm_metamodel/ui-visual-styleguide.md
+    pathExpression: "'agent-docs/model/esm_metamodel/ui-visual-styleguide.md'"
+    templateName: agent-docs/model/esm_metamodel/ui-visual-styleguide.md.hbs
+    actorTypeBased: false
+
   - name: agent-docs/model/model-development.md
     pathExpression: "'agent-docs/model/model-development.md'"
     templateName: agent-docs/model/model-development.md.hbs
@@ -485,10 +495,25 @@ templates:
     templateName: agent-docs/agent-documentation/README.md.hbs
     actorTypeBased: false
 
-  # Frontend additional docs
-  - name: agent-docs/frontend/esm-to-frontend-mapping.md
-    pathExpression: "'agent-docs/frontend/esm-to-frontend-mapping.md'"
-    templateName: agent-docs/frontend/esm-to-frontend-mapping.md.hbs
+  # Frontend ESM to UI mappings documentation
+  - name: agent-docs/frontend/esm-to-ui-mappings/index.md
+    pathExpression: "'agent-docs/frontend/esm-to-ui-mappings/index.md'"
+    templateName: agent-docs/frontend/esm-to-ui-mappings/index.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/frontend/esm-to-ui-mappings/overview.md
+    pathExpression: "'agent-docs/frontend/esm-to-ui-mappings/overview.md'"
+    templateName: agent-docs/frontend/esm-to-ui-mappings/overview.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/frontend/esm-to-ui-mappings/widgets.md
+    pathExpression: "'agent-docs/frontend/esm-to-ui-mappings/widgets.md'"
+    templateName: agent-docs/frontend/esm-to-ui-mappings/widgets.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/frontend/esm-to-ui-mappings/tables-navigation.md
+    pathExpression: "'agent-docs/frontend/esm-to-ui-mappings/tables-navigation.md'"
+    templateName: agent-docs/frontend/esm-to-ui-mappings/tables-navigation.md.hbs
     actorTypeBased: false
 
   # Claude agents
