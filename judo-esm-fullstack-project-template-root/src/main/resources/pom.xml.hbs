@@ -1,4 +1,8 @@
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project
+    xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd"
+>
     <modelVersion>4.0.0</modelVersion>
 
     {{> pom.xml.project-definition.fragment.hbs }}
@@ -8,12 +12,15 @@
     <properties>
         <revision>{{ version }}</revision>
         <judo-meta-esm-version>{{ judoMetaEsmVersion }}</judo-meta-esm-version>
-        <judo-esm-fullstack-project-template-version>{{ judoEsmFullstackProjectTemplateVersion }}</judo-esm-fullstack-project-template-version>
-        <judo-version-updater-maven-plugin-version>{{ judoVersionUpdaterMavenPluginVersion }}</judo-version-updater-maven-plugin-version>
+        <judo-esm-fullstack-project-template-version
+        >{{ judoEsmFullstackProjectTemplateVersion }}</judo-esm-fullstack-project-template-version>
+        <judo-version-updater-maven-plugin-version
+        >{{ judoVersionUpdaterMavenPluginVersion }}</judo-version-updater-maven-plugin-version>
 
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <timestamp>${maven.build.timestamp}</timestamp>
-        <maven.build.timestamp.format>yyyyMMddHHmmss</maven.build.timestamp.format>
+        <maven.build.timestamp.format
+        >yyyyMMddHHmmss</maven.build.timestamp.format>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
 
@@ -107,7 +114,8 @@
                             <pluginExecution>
                                 <pluginExecutionFilter>
                                     <groupId>org.codehaus.mojo</groupId>
-                                    <artifactId>properties-maven-plugin</artifactId>
+                                    <artifactId
+                                    >properties-maven-plugin</artifactId>
                                     <versionRange>[1.0.0,)</versionRange>
                                     <goals>
                                         <goal>read-project-properties</goal>
@@ -122,7 +130,8 @@
                             <pluginExecution>
                                 <pluginExecutionFilter>
                                     <groupId>hu.blackbelt.judo.meta</groupId>
-                                    <artifactId>judo-esm-generator-maven-plugin</artifactId>
+                                    <artifactId
+                                    >judo-esm-generator-maven-plugin</artifactId>
                                     <versionRange>[1.0.0,)</versionRange>
                                     <goals>
                                         <goal>generate</goal>
@@ -140,7 +149,8 @@
                             <pluginExecution>
                                 <pluginExecutionFilter>
                                     <groupId>org.codehaus.mojo</groupId>
-                                    <artifactId>build-helper-maven-plugin</artifactId>
+                                    <artifactId
+                                    >build-helper-maven-plugin</artifactId>
                                     <versionRange>[3.3.0,)</versionRange>
                                     <goals>
                                         <goal>attach-artifact</goal>
@@ -156,7 +166,8 @@
                             <pluginExecution>
                                 <pluginExecutionFilter>
                                     <groupId>org.codehaus.mojo</groupId>
-                                    <artifactId>flatten-maven-plugin</artifactId>
+                                    <artifactId
+                                    >flatten-maven-plugin</artifactId>
                                     <versionRange>[1.5.0,)</versionRange>
                                     <goals>
                                         <goal>flatten</goal>
@@ -189,7 +200,8 @@
                             <pluginExecution>
                                 <pluginExecutionFilter>
                                     <groupId>hu.blackbelt.judo.tatami</groupId>
-                                    <artifactId>judo-tatami-workflow-maven-plugin</artifactId>
+                                    <artifactId
+                                    >judo-tatami-workflow-maven-plugin</artifactId>
                                     <versionRange>[1.0.0,)</versionRange>
                                     <goals>
                                         <goal>default-workflow</goal>
@@ -219,7 +231,8 @@
                             <pluginExecution>
                                 <pluginExecutionFilter>
                                     <groupId>hu.blackbelt.judo.meta</groupId>
-                                    <artifactId>judo-psm-generator-maven-plugin</artifactId>
+                                    <artifactId
+                                    >judo-psm-generator-maven-plugin</artifactId>
                                     <versionRange>[1.0.0,)</versionRange>
                                     <goals>
                                         <goal>generate</goal>
@@ -252,7 +265,8 @@
                             <pluginExecution>
                                 <pluginExecutionFilter>
                                     <groupId>com.github.eirslett</groupId>
-                                    <artifactId>frontend-maven-plugin</artifactId>
+                                    <artifactId
+                                    >frontend-maven-plugin</artifactId>
                                     <versionRange>[1.0.0,)</versionRange>
                                     <goals>
                                         <goal>install-node-and-pnpm</goal>
@@ -268,7 +282,8 @@
                             <pluginExecution>
                                 <pluginExecutionFilter>
                                     <groupId>hu.blackbelt.judo.tatami</groupId>
-                                    <artifactId>judo-tatami-client-workflow-maven-plugin</artifactId>
+                                    <artifactId
+                                    >judo-tatami-client-workflow-maven-plugin</artifactId>
                                     <versionRange>[1.0.0,)</versionRange>
                                     <goals>
                                         <goal>default-workflow</goal>
@@ -283,7 +298,8 @@
                             <pluginExecution>
                                 <pluginExecutionFilter>
                                     <groupId>hu.blackbelt.judo.meta</groupId>
-                                    <artifactId>judo-ui-generator-maven-plugin</artifactId>
+                                    <artifactId
+                                    >judo-ui-generator-maven-plugin</artifactId>
                                     <versionRange>[1.0.0,)</versionRange>
                                     <goals>
                                         <goal>generate</goal>
@@ -304,7 +320,8 @@
                                     <artifactId>karaf-maven-plugin</artifactId>
                                     <versionRange>[4.0.0,)</versionRange>
                                     <goals>
-                                        <goal>features-generate-descriptor</goal>
+                                        <goal
+                                        >features-generate-descriptor</goal>
                                         <goal>verify</goal>
                                         <goal>archive</goal>
                                         <goal>assembly</goal>
@@ -319,8 +336,10 @@
                             <!-- com.coderplus.maven.plugins:copy-rename-maven-plugin -->
                             <pluginExecution>
                                 <pluginExecutionFilter>
-                                    <groupId>com.coderplus.maven.plugins</groupId>
-                                    <artifactId>copy-rename-maven-plugin</artifactId>
+                                    <groupId
+                                    >com.coderplus.maven.plugins</groupId>
+                                    <artifactId
+                                    >copy-rename-maven-plugin</artifactId>
                                     <versionRange>[1.0,)</versionRange>
                                     <goals>
                                         <goal>rename</goal>
@@ -335,7 +354,8 @@
                             <pluginExecution>
                                 <pluginExecutionFilter>
                                     <groupId>org.apache.maven.plugins</groupId>
-                                    <artifactId>maven-dependency-plugin</artifactId>
+                                    <artifactId
+                                    >maven-dependency-plugin</artifactId>
                                     <versionRange>[3.7.0,)</versionRange>
                                     <goals>
                                         <goal>unpack</goal>
@@ -356,6 +376,51 @@
     </build>
 
     <profiles>
+        <!-- JUDO Model CLI download profile - downloads CLI JAR for AI agent model operations -->
+        <profile>
+            <id>download-model-cli</id>
+            <activation>
+                <file>
+                    <missing>${project.basedir}/tools/judo-cli.jar</missing>
+                </file>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-dependency-plugin</artifactId>
+                        <version>3.6.1</version>
+                        <executions>
+                            <execution>
+                                <id>download-judo-cli</id>
+                                <phase>initialize</phase>
+                                <goals>
+                                    <goal>copy</goal>
+                                </goals>
+                                <configuration>
+                                    <artifactItems>
+                                        <artifactItem>
+                                            <groupId
+                                            >hu.blackbelt.judo.tatami</groupId>
+                                            <artifactId>judo-model-cli</artifactId>
+                                            <version
+                                            >${judo-tatami-version}</version>
+                                            <classifier>standalone</classifier>
+                                            <type>jar</type>
+                                            <outputDirectory
+                                            >${project.basedir}/tools</outputDirectory>
+                                            <destFileName
+                                            >judo-cli.jar</destFileName>
+                                        </artifactItem>
+                                    </artifactItems>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
         <profile>
             <id>build-application</id>
             <activation>
@@ -379,15 +444,18 @@
                 <plugins>
                     <plugin>
                         <groupId>hu.blackbelt.judo</groupId>
-                        <artifactId>judo-version-updater-maven-plugin</artifactId>
-                        <version>${judo-version-updater-maven-plugin-version}</version>
+                        <artifactId
+                        >judo-version-updater-maven-plugin</artifactId>
+                        <version
+                        >${judo-version-updater-maven-plugin-version}</version>
                         <executions>
                             <execution>
                                 <goals>
                                     <goal>update-judo-versions</goal>
                                 </goals>
                                 <configuration>
-                                    <versionsProperties>${basedir}/judo-version.properties</versionsProperties>
+                                    <versionsProperties
+                                    >${basedir}/judo-version.properties</versionsProperties>
                                 </configuration>
                             </execution>
                         </executions>
@@ -417,7 +485,8 @@
                                 </goals>
                                 <configuration>
                                     <files>
-                                        <file>${basedir}/judo-version.properties</file>
+                                        <file
+                                        >${basedir}/judo-version.properties</file>
                                     </files>
                                 </configuration>
                             </execution>
@@ -437,26 +506,36 @@
                                 </goals>
                                 <configuration>
                                     <uris>
-                                        <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${judo-esm-fullstack-project-template-version}</uri>
-                                        <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-root:${judo-esm-fullstack-project-template-version}</uri>
-                                        <uri>${maven.multiModuleProjectDirectory}/generator-overrides</uri>
+                                        <uri
+                                        >mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${judo-esm-fullstack-project-template-version}</uri>
+                                        <uri
+                                        >mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-root:${judo-esm-fullstack-project-template-version}</uri>
+                                        <uri
+                                        >${maven.multiModuleProjectDirectory}/generator-overrides</uri>
                                     </uris>
                                     <type>fullstack-project</type>
                                     <esm>
                                         ${basedir}/model/{{ createdModelName }}.model
                                     </esm>
-                                    <parameterDirectory>${basedir}</parameterDirectory>
+                                    <parameterDirectory
+                                    >${basedir}</parameterDirectory>
                                     <destination>${basedir}</destination>
                                     <templateParameters>
-                                        <createdModelName>{{ createdModelName }}</createdModelName>
+                                        <createdModelName
+                                        >{{ createdModelName }}</createdModelName>
                                         <groupId>${project.groupId}</groupId>
-                                        <projectPostfix>-application</projectPostfix>
+                                        <projectPostfix
+                                        >-application</projectPostfix>
                                         <version>${project.version}</version>
-                                        <modelGroupId>${project.groupId}</modelGroupId>
-                                        <modelArtifactId>${project.artifactId}</modelArtifactId>
-                                        <modelVersion>${project.version}</modelVersion>
+                                        <modelGroupId
+                                        >${project.groupId}</modelGroupId>
+                                        <modelArtifactId
+                                        >${project.artifactId}</modelArtifactId>
+                                        <modelVersion
+                                        >${project.version}</modelVersion>
                                     </templateParameters>
-                                    <validateChecksum>${validateChecksum}</validateChecksum>
+                                    <validateChecksum
+                                    >${validateChecksum}</validateChecksum>
                                 </configuration>
                             </execution>
 
@@ -471,7 +550,8 @@
                                         ${basedir}/model/{{ createdModelName }}.model
                                     </esm>
                                     <destination>${basedir}</destination>
-                                    <ignoredFiles>pom.xml,**/pom.xml,judo.sh,.mvn/jvm.config</ignoredFiles>
+                                    <ignoredFiles
+                                    >pom.xml,**/pom.xml,judo.sh,.mvn/jvm.config</ignoredFiles>
                                 </configuration>
                             </execution>
 
@@ -532,7 +612,8 @@
                                 </goals>
                                 <configuration>
                                     <files>
-                                        <file>${basedir}/judo-version.properties</file>
+                                        <file
+                                        >${basedir}/judo-version.properties</file>
                                     </files>
                                 </configuration>
                             </execution>
@@ -552,26 +633,37 @@
                                 </goals>
                                 <configuration>
                                     <uris>
-                                        <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${judo-esm-fullstack-project-template-version}</uri>
-                                        <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${judo-esm-fullstack-project-template-version}</uri>
-                                        <uri>${maven.multiModuleProjectDirectory}/application/generator-overrides</uri>
+                                        <uri
+                                        >mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${judo-esm-fullstack-project-template-version}</uri>
+                                        <uri
+                                        >mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${judo-esm-fullstack-project-template-version}</uri>
+                                        <uri
+                                        >${maven.multiModuleProjectDirectory}/application/generator-overrides</uri>
                                     </uris>
                                     <type>fullstack-project</type>
                                     <esm>
                                         ${basedir}/model/{{ createdModelName }}.model
                                     </esm>
-                                    <parameterDirectory>${basedir}</parameterDirectory>
-                                    <destination>${basedir}/application</destination>
+                                    <parameterDirectory
+                                    >${basedir}</parameterDirectory>
+                                    <destination
+                                    >${basedir}/application</destination>
                                     <templateParameters>
-                                        <createdModelName>{{ createdModelName }}</createdModelName>
+                                        <createdModelName
+                                        >{{ createdModelName }}</createdModelName>
                                         <groupId>${project.groupId}</groupId>
-                                        <projectPostfix>-application</projectPostfix>
+                                        <projectPostfix
+                                        >-application</projectPostfix>
                                         <version>${project.version}</version>
-                                        <modelGroupId>${project.groupId}</modelGroupId>
-                                        <modelArtifactId>${project.artifactId}</modelArtifactId>
-                                        <modelVersion>${project.version}</modelVersion>
+                                        <modelGroupId
+                                        >${project.groupId}</modelGroupId>
+                                        <modelArtifactId
+                                        >${project.artifactId}</modelArtifactId>
+                                        <modelVersion
+                                        >${project.version}</modelVersion>
                                     </templateParameters>
-                                    <validateChecksum>${validateChecksum}</validateChecksum>
+                                    <validateChecksum
+                                    >${validateChecksum}</validateChecksum>
                                 </configuration>
                             </execution>
 
@@ -585,8 +677,10 @@
                                     <esm>
                                         ${basedir}/model/{{ createdModelName }}.model
                                     </esm>
-                                    <destination>${basedir}/application</destination>
-                                    <ignoredFiles>pom.xml,**/pom.xml,**/gitkeep,karaf-features/src/main/feature/feature.xml</ignoredFiles>
+                                    <destination
+                                    >${basedir}/application</destination>
+                                    <ignoredFiles
+                                    >pom.xml,**/pom.xml,**/gitkeep,karaf-features/src/main/feature/feature.xml</ignoredFiles>
                                 </configuration>
                             </execution>
 
@@ -600,7 +694,8 @@
                                     <esm>
                                         ${basedir}/model/{{ createdModelName }}.model
                                     </esm>
-                                    <destination>${basedir}/application</destination>
+                                    <destination
+                                    >${basedir}/application</destination>
                                 </configuration>
                             </execution>
 
@@ -614,7 +709,8 @@
                                     <esm>
                                         ${basedir}/model/{{ createdModelName }}.model
                                     </esm>
-                                    <destination>${basedir}/application</destination>
+                                    <destination
+                                    >${basedir}/application</destination>
                                 </configuration>
                             </execution>
                         </executions>

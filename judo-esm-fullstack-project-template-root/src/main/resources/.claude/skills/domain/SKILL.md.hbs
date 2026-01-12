@@ -1,0 +1,46 @@
+---
+name: judo-domain
+description: JUDO domain documentation generation, entity diagrams, and domain structure visualization. Use when generating entity reference docs, creating ER diagrams, documenting business domain, or producing stakeholder-ready documentation from ESM models.
+---
+
+# Domain Documentation Skill
+
+Domain documentation and diagram generation for JUDO applications.
+
+## Quick Reference
+
+| Topic | File |
+|-------|------|
+| Overview | [README.md](README.md) |
+| Document Structure | [document-structure.md](document-structure.md) |
+| Documentation Template | [domain-documentation-template.md](domain-documentation-template.md) |
+| Generated Diagrams | [generated-diagrams.md](generated-diagrams.md) |
+
+## Scripts
+
+| Script | Purpose |
+|--------|---------|
+| [diagram_generator.py](scripts/diagram_generator.py) | Generate Mermaid/PlantUML diagrams |
+| [generate-domain-docs.py](scripts/generate-domain-docs.py) | Generate entity reference documentation |
+| [generate-domain-docs.sh](scripts/generate-domain-docs.sh) | Shell wrapper for doc generation |
+
+## Quick Commands
+
+```bash
+# Generate domain documentation
+python3 .claude/skills/domain/scripts/generate-domain-docs.py
+
+# Generate diagrams
+python3 .claude/skills/domain/scripts/diagram_generator.py representations.aird model/*.model
+
+# Output locations
+# - docs/entity-reference.md
+# - docs/generated-diagrams.md
+```
+
+## Use Cases
+
+- Creating architecture documentation
+- Onboarding new team members
+- Stakeholder presentations
+- Model review and validation

@@ -1,0 +1,202 @@
+# Documentation Structure
+
+This document explains the organization of documentation in the {{ model.name }} project.
+
+## Overview
+
+The documentation is organized into **context-specific modules** to avoid context pollution and enable AI agents to load only relevant information for specific tasks.
+
+## Directory Structure
+
+```
+[project-name]/
+├── AGENTS.md                           # 📘 Main entry point - Complete project context
+├── .claude/skills/                           # 📚 Modular documentation organized by context
+│   ├── backend/                        # Java backend development
+│   │   └── SKILL.md                    # Backend overview & patterns
+│   ├── frontend/                       # React frontend development
+│   │   └── SKILL.md                    # Frontend overview & hooks
+│   ├── model/                          # Model development
+│   │   └── SKILL.md                    # Model development overview
+│   ├── database/                       # Database management
+│   │   └── SKILL.md                    # Schema migration & Liquibase
+│   ├── deployment/                     # Build & deployment
+│   │   └── SKILL.md                    # Build process & deployment
+│   └── configuration/                  # Application configuration
+│       └── SKILL.md                    # Environment variables, parameters
+└── openspec/                           # 📋 Specification workflow
+    ├── AGENTS.md                       # OpenSpec workflow instructions
+    └── project.md                      # OpenSpec-specific conventions
+```
+
+## Documentation Philosophy
+
+### Context-Specific Loading
+
+**Problem**: Monolithic documentation files (1000+ lines) force loading irrelevant content, wasting context and making updates difficult.
+
+**Solution**: Split documentation by context so agents load only what's needed:
+- Working on interceptors? Load `judo-backend` skill only
+- Customizing table rows? Load `judo-frontend` skill only
+- Debugging build? Load `judo-deployment` skill only
+
+### Benefits
+
+✅ **Reduced Context Pollution**: Load only relevant docs for the task
+✅ **Faster Updates**: Edit specific modules without affecting others
+✅ **Better Organization**: Clear hierarchy and separation of concerns
+✅ **Easier Navigation**: README files provide entry points and links
+✅ **Scalable**: Easy to add new topics without bloating existing files
+
+## File Purposes
+
+### Root Level
+
+#### AGENTS.md (501 lines) ✨ START HERE
+**Purpose**: Complete project context, works standalone without OpenSpec
+
+**Contains**:
+- Project purpose and description
+- Complete tech stack (backend, frontend, build tools)
+- Work type detection table (load documentation by task)
+- Project conventions (code style, architecture patterns)
+- Domain context (entities, business capabilities)
+- Important constraints (technical, platform, development)
+- External dependencies
+- Build and deployment quick reference
+- Model transformation pipeline overview
+- Links to all detailed guides
+
+**When to use**:
+- Starting any development work
+- Need project overview
+- Understanding architecture
+- Working without OpenSpec
+
+---
+
+### Skills-Based Documentation
+
+Skills are organized by development context. Each skill has a `SKILL.md` file with comprehensive documentation and bundled resources.
+
+#### Available Skills
+
+| Skill | Purpose | When to Use |
+|-------|---------|-------------|
+| `judo-backend` | Backend development patterns | Custom operations, interceptors, data access |
+| `judo-frontend` | Frontend hooks and customization | UI customization, action hooks, theming |
+| `judo-model` | Model development | Entity changes, constraints, Judo Designer |
+| `judo-database` | Schema evolution | Migrations, Liquibase, production updates |
+| `judo-deployment` | Build and deployment | judo.sh, Docker, production setup |
+| `judo-configuration` | Application configuration | Environment variables, Keycloak, RDBMS |
+| `judo-integration-testing` | Integration tests | SDK testing patterns |
+| `judo-e2e-testing` | End-to-end tests | Playwright test patterns |
+
+---
+
+### openspec/ - Specification Workflow
+
+#### openspec/AGENTS.md
+**Purpose**: OpenSpec workflow instructions
+
+**Contains**:
+- Creating change proposals
+- Writing specifications
+- Validation process
+- Archive workflow
+
+**When to use**:
+- Creating proposals
+- Writing specs
+- Spec-driven development
+
+---
+
+#### openspec/project.md (104 lines)
+**Purpose**: OpenSpec-specific conventions
+
+**Contains**:
+- Spec organization patterns
+- Project naming conventions
+- Model-driven considerations
+- Technology-specific guidelines
+
+**When to use**:
+- Writing specs for this project
+- Understanding project conventions
+
+---
+
+## Usage Patterns
+
+### For AI Agents
+
+**Determine work context → Load only relevant documentation:**
+
+| Task Type | Load Skill |
+|-----------|------------|
+| **Backend - Custom Operations** | `judo-backend` skill |
+| **Backend - Interceptors** | `judo-backend` skill |
+| **Backend - Testing/Debug** | `judo-backend` skill |
+| **Frontend - Hooks** | `judo-frontend` skill |
+| **Frontend - Theming** | `judo-frontend` skill |
+| **Frontend - i18n** | `judo-frontend` skill |
+| **Model Changes** | `judo-model` skill |
+| **Database Migration** | `judo-database` skill |
+| **Build Process** | `judo-deployment` skill |
+| **Local Development** | `judo-deployment` skill |
+| **Production Deploy** | `judo-deployment` skill |
+| **Configuration** | `judo-configuration` skill |
+| **Integration Tests** | `judo-integration-testing` skill |
+| **E2E Tests** | `judo-e2e-testing` skill |
+| **Creating Proposals** | `openspec/AGENTS.md` |
+| **General Overview** | `AGENTS.md` only |
+
+### For Developers
+
+**Quick reference:**
+1. **Start here**: `AGENTS.md` - Get project overview and work type detection
+2. **Dive deep**: Load specific skill from `.claude/skills/[context]/` based on your task
+3. **Need specs**: `openspec/` - Proposal workflow
+
+---
+
+## Benefits of This Structure
+
+### ✅ Context-Aware
+Load only relevant information for your task - no more 1600-line files
+
+### ✅ Modular
+Easy to update individual sections without affecting others
+
+### ✅ Scalable
+Simple to add new modules (e.g., security.md, performance.md) without bloating
+
+### ✅ Efficient
+Dramatically reduces token usage by avoiding irrelevant content
+
+### ✅ Comprehensive
+Documentation organized into focused skills with bundled resources
+
+### ✅ Self-Contained
+Each module has proper headers, examples, and cross-references
+
+### ✅ Easy Navigation
+README files at each level provide entry points and context
+
+---
+
+
+
+## Quick Start for New Contributors
+
+1. Read `AGENTS.md` (5-10 minutes) - Get project overview
+2. Use work type detection table to find relevant module
+3. Read specific module for your work (5-15 minutes)
+4. Start developing with focused context
+
+**Total onboarding time: ~10-25 minutes** (vs 30-45 minutes reading monolithic docs)
+
+---
+
+Last updated: 2025-10-28

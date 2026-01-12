@@ -10,21 +10,28 @@ Quick command to list all entities in the model with their CRUD capabilities.
 
 List all entities from the JUDO model with their createable, updateable, and deleteable flags.
 
-### Command
+### Command (CLI)
 
 ```bash
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
-  query esm:structure:EntityType \
-  --select "name,createable,updateable,deleteable" \
-  | jq -r '.[] | "\(.name): C=\(.createable // "?") U=\(.updateable // "?") D=\(.deleteable // "?")"'
+source ./judo.sh
+judo_cli query esm EntityType --select fqn,name,createable,updateable,deleteable
 ```
 
-If `jq` is not available, run without it and parse JSON manually:
-
+For formatted output with count:
 ```bash
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
-  query esm:structure:EntityType \
-  --select "name,createable,updateable,deleteable"
+judo_cli graphql '{
+  esm {
+    entitytypes {
+      items {
+        name
+        createable
+        updateable
+        deleteable
+      }
+      totalCount
+    }
+  }
+}'
 ```
 
 ### What It Shows
@@ -39,7 +46,7 @@ The command lists all entities with flags indicating:
 Present results in a readable table:
 
 ```
-📊 Model Entities (15 found)
+Model Entities (15 found)
 
 Entity                   | Create | Update | Delete
 -------------------------|--------|--------|--------
@@ -47,59 +54,36 @@ Address                  | false  | false  | false
 Campaign                 | true   | true   | true
 CanvassingEvent          | true   | true   | false
 Person                   | false  | true   | false
-PollingStation           | false  | false  | false
-PostalCode               | false  | false  | false
 User                     | false  | true   | false
 Vote                     | true   | false  | false
-VotingLocation           | true   | true   | true
 ...
 
 CRUD Summary:
 - Fully editable (CUD): 5 entities
 - Read-only: 3 entities
 - Create/Update only: 4 entities
-- Create only: 2 entities
-- Update only: 1 entity
 ```
 
 ### Additional Information
 
-For each entity, you can also show:
-- Number of attributes
-- Number of relationships
-- Whether it has a super type
-
-To get this information, run:
+For more details about entities:
 ```bash
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
-  query esm:structure:EntityType \
-  --select "name,createable,updateable,deleteable,attributes,relations,superType"
-```
-
-### Use Cases
-
-**1. Quick model overview:**
-- See all domain entities at a glance
-- Understand CRUD patterns
-- Identify read-only vs. editable entities
-
-**2. Planning data operations:**
-- Know which entities can be created via API
-- Understand update limitations
-- Plan data migration strategies
-
-**3. Documentation:**
-- Generate entity list for docs
-- Create API capability matrix
-- Understand business rules
-
-### Extended Information
-
-To get more details about a specific entity:
-
-```bash
-# Get entity with all attributes
-/query-model "esm:structure:EntityType" "name,attributes{name,required,dataType{name}}" "name=Address"
+judo_cli graphql '{
+  esm {
+    entitytypes {
+      items {
+        name
+        abstract
+        createable
+        updateable
+        deleteable
+        attributes { items { name } totalCount }
+        relations { items { name } totalCount }
+      }
+      totalCount
+    }
+  }
+}'
 ```
 
 ### CRUD Patterns
@@ -107,24 +91,16 @@ To get more details about a specific entity:
 **Common patterns in JUDO models:**
 
 - **Read-only entities** (C=false, U=false, D=false)
-  - Reference data
-  - Calculated/derived entities
-  - External data sources
+  - Reference data, calculated entities
 
 - **Fully editable** (C=true, U=true, D=true)
-  - User-managed data
-  - Transactional entities
-  - Configuration data
+  - User-managed data, transactional entities
 
 - **Create-only** (C=true, U=false, D=false)
-  - Audit logs
-  - Immutable records
-  - Historical data
+  - Audit logs, immutable records
 
 - **Update-only** (C=false, U=true, D=false)
-  - System-created entities
-  - User profiles
-  - Settings
+  - System-created entities, user profiles
 
 ### Output Format
 
@@ -132,6 +108,5 @@ Present the data in a way that's easy to scan:
 1. Total count of entities
 2. Table with entity names and CRUD flags
 3. Summary statistics
-4. Notable patterns or insights
 
-**Documentation:** Load the `model-interrogator` skill for quick reference and common queries.
+**Documentation:** Load the `judo-model` skill for quick reference.

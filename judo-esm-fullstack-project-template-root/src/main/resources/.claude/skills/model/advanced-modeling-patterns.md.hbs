@@ -1,0 +1,337 @@
+# Advanced Modeling Patterns
+
+**[◄ Back to Patterns](README.md)**
+
+This document covers advanced JUDO modeling patterns with CLI examples.
+
+## View Model (Dashboard) Pattern
+
+Create aggregate views combining data from multiple entities.
+
+### Pattern Description
+
+A Dashboard or View entity aggregates derived data from multiple sources, typically accessed via a filtered Access from an Actor.
+
+### Query Example
+
+```bash
+# Find view/dashboard entities
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {name: {icontains: "dashboard"}}) {
+      items {
+        fqn
+        name
+        attributes {
+          items { name memberType }
+        }
+        relations {
+          items { name target { name } }
+        }
+      }
+    }
+  }
+}'
+
+# Find derived attributes (calculated fields)
+judo_cli graphql '{
+  esm {
+    datamembers(where: {memberType: {eq: "DERIVED"}}) {
+      items {
+        fqn
+        name
+        getterExpression
+      }
+    }
+  }
+}'
+```
+
+## Polymorphism with Inheritance
+
+Model base concepts with specialized subtypes.
+
+### Pattern Description
+
+Use `Generalization` to establish is-a hierarchies. Abstract base entities define common attributes, concrete subtypes add specific behavior.
+
+### Query Example
+
+```bash
+# Find abstract entities (base types)
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {abstract: {eq: true}}) {
+      items {
+        fqn
+        name
+        attributes { items { name } }
+      }
+    }
+  }
+}'
+
+# Find generalizations (inheritance relationships)
+judo_cli graphql '{
+  esm {
+    generalizations {
+      items {
+        fqn
+        target { name fqn }
+      }
+    }
+  }
+}'
+
+# Find entities inheriting from a base
+judo_cli graphql '{
+  esm {
+    entitytypes {
+      items {
+        name
+        generalizations {
+          items { target { name } }
+        }
+      }
+    }
+  }
+}'
+```
+
+## User-Scoped Data Access
+
+Ensure users only see their own data.
+
+### Pattern Description
+
+Use Derived Access with `!getVariable()` to filter data based on the current user's identity.
+
+### Query Example
+
+```bash
+# Find derived accesses (filtered)
+judo_cli graphql '{
+  esm {
+    accesses(where: {accessType: {eq: "DERIVED"}}) {
+      items {
+        name
+        fqn
+        getterExpression
+        target { name }
+      }
+    }
+  }
+}'
+
+# Find accesses using getVariable
+judo_cli graphql '{
+  esm {
+    accesses {
+      items {
+        name
+        getterExpression
+      }
+    }
+  }
+}'
+```
+
+Look for expressions containing `!getVariable("ACTOR"` or `!getVariable("PRINCIPAL"`.
+
+## Dynamic Menu System
+
+Define navigation structure in the model.
+
+### Query Example
+
+```bash
+# Find menu groups in UI model
+judo_cli graphql '{
+  ui {
+    menugroups {
+      items {
+        name
+        fqn
+      }
+    }
+  }
+}'
+
+# Find navigation items
+judo_cli graphql '{
+  ui {
+    list(type: "NavigationItem") {
+      fqn
+      name
+    }
+  }
+}'
+```
+
+## Parameterized Queries
+
+Derived features that accept input parameters.
+
+### Pattern Description
+
+Use `primitive query` (for attributes) or `complex query` (for relations) with an input TransferObjectType.
+
+### Query Example
+
+```bash
+# Find query features with input
+judo_cli graphql '{
+  esm {
+    queryfeatures {
+      items {
+        fqn
+        name
+        input { name fqn }
+        isQuery
+      }
+    }
+  }
+}'
+```
+
+## Conditional UI Visibility
+
+Show/hide UI elements based on data conditions.
+
+### Query Example
+
+```bash
+# Find elements with visibility conditions
+judo_cli graphql '{
+  ui {
+    visualelements {
+      items {
+        name
+        fqn
+        hiddenBy { name }
+        enabledBy { name }
+      }
+    }
+  }
+}'
+
+# Find boolean attributes used for visibility
+judo_cli graphql '{
+  esm {
+    datamembers {
+      items {
+        name
+        fqn
+        dataType {
+          name
+          ... on BooleanType { fqn }
+        }
+      }
+    }
+  }
+}'
+```
+
+## Invariant Constraints
+
+Business rules that must always hold true.
+
+### Query Example
+
+```bash
+# Find entities with constraints
+judo_cli graphql '{
+  esm {
+    entitytypes {
+      items {
+        name
+        constraints {
+          items { name expression }
+        }
+      }
+    }
+  }
+}'
+
+# List all constraints
+judo_cli graphql '{
+  esm {
+    invariantconstraints {
+      items {
+        fqn
+        name
+        expression
+      }
+    }
+  }
+}'
+```
+
+## Action Groups
+
+Organize related operations in the UI.
+
+### Query Example
+
+```bash
+# Find action groups
+judo_cli graphql '{
+  ui {
+    actiongroups {
+      items {
+        name
+        fqn
+        actions { items { name } }
+      }
+    }
+  }
+}'
+```
+
+## Table vs Row Operations
+
+Define bulk and row-level actions.
+
+### Query Example
+
+```bash
+# Find table-level operations
+judo_cli graphql '{
+  ui {
+    tables {
+      items {
+        name
+        tableOperations { items { name isBulk } }
+        rowOperations { items { name } }
+      }
+    }
+  }
+}'
+```
+
+## Model Statistics
+
+Get overview of model complexity:
+
+```bash
+judo_cli graphql '{
+  esm {
+    entities: count(type: "EntityType")
+    attributes: count(type: "DataMember")
+    relations: count(type: "TwoWayRelationMember")
+    transfers: count(type: "TransferObjectType")
+    operations: count(type: "Operation")
+    enums: count(type: "EnumType")
+    actors: count(type: "ActorType")
+    accesses: count(type: "Access")
+  }
+}'
+```
+
+## Best Practices
+
+1. **Use inheritance for shared behavior**: Abstract base entities
+2. **Filter user data properly**: Derived accesses with getVariable
+3. **Define constraints**: Validate business rules in model
+4. **Organize UI logically**: Action groups, menu structure
+5. **Query before modifying**: Understand existing patterns first

@@ -1,124 +1,199 @@
-# Get Element by ID
+# Get Element
 
-Get a specific model element by its xmi:id. Faster than query when you know the exact element ID.
+Get a specific model element by name or FQN.
 
-**Usage:** `/judo-get-element <xmi:id> [fields]`
+**Usage:** `/judo-get-element <name-or-fqn> [fields]`
 
 **Examples:**
-- `/get-element _HQp1wLKoEfCC_efogf7jJg` - Get element with default fields
-- `/get-element _HQp1wLKoEfCC_efogf7jJg "name,createable,updateable"` - Get with specific fields
-- `/get-element _HQp1wLKoEfCC_efogf7jJg "name,relations{name,target}"` - Get with nested data
+- `/get-element Customer` - Get entity by name
+- `/get-element "{{ model.namespace }}::entities::Customer"` - Get by FQN
+- `/get-element Customer "name,attributes,relations"` - Get with specific fields
 
 ---
 
 ## Task
 
-Retrieve a specific model element directly by its xmi:id using the Model Interrogator tool.
+Retrieve a specific model element by name or FQN.
 
-### Command
+### Command (CLI)
 
-**Basic usage:**
+**By name:**
 ```bash
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
-  get-by-id <xmi:id> \
-  --select name,createable,updateable
+source ./judo.sh
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {name: {eq: "Customer"}}) {
+      items {
+        fqn
+        name
+        createable
+        updateable
+        deleteable
+        attributes {
+          items { name required dataType { name } }
+          totalCount
+        }
+        relations {
+          items { name target { name } lower upper }
+          totalCount
+        }
+      }
+    }
+  }
+}'
 ```
 
-**With custom fields:**
+**By FQN:**
 ```bash
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
-  get-by-id <xmi:id> \
-  --select "<user-provided-fields>"
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {fqn: {eq: "{{ model.namespace }}::entities::Customer"}}) {
+      items {
+        fqn
+        name
+        attributes { items { name required } }
+        relations { items { name target { name } } }
+      }
+    }
+  }
+}'
 ```
 
-**With recursive extraction:**
+### Finding Elements
+
 ```bash
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
-  get-by-id <xmi:id> \
-  --select "name,relations{name,target{name}}" \
-  --recursive --depth 2
+# Search by partial name (case-insensitive)
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {name: {icontains: "order"}}) {
+      items { fqn name }
+    }
+  }
+}'
+
+# Search by namespace
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {fqn: {startsWith: "{{ model.namespace }}::entities"}}) {
+      items { fqn name }
+    }
+  }
+}'
+
+# Search with regex
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {name: {regex: "^User.*"}}) {
+      items { fqn name }
+    }
+  }
+}'
 ```
-
-### Arguments
-
-**Required:**
-- **xmi:id** - The unique identifier of the element (starts with underscore, e.g., `_HQp1wLKoEfCC_efogf7jJg`)
-
-**Optional:**
-- **fields** - Comma-separated fields to select (default: `name,createable,updateable`)
-  - Supports dot notation: `dataType.name`
-  - Supports nested syntax: `relations{name,target}`
 
 ### Use Cases
 
-**1. Quick element inspection:**
+**1. Get entity with all details:**
 ```bash
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
-  get-by-id _HQp1wLKoEfCC_efogf7jJg \
-  --select name,type
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {name: {eq: "Customer"}}) {
+      items {
+        fqn name abstract createable updateable deleteable
+        attributes {
+          items { name required identifier memberType dataType { name } }
+          totalCount
+        }
+        relations {
+          items { name target { name fqn } lower upper relationKind }
+          totalCount
+        }
+        generalizations { items { target { name } } }
+      }
+    }
+  }
+}'
 ```
 
-**2. Get element with all attributes:**
+**2. Get Transfer Object:**
 ```bash
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
-  get-by-id _HQp1wLKoEfCC_efogf7jJg \
-  --select "name,attributes{name,required,dataType{name}}" \
-  --recursive
+judo_cli graphql '{
+  esm {
+    transferobjecttypes(where: {name: {eq: "CustomerTO"}}) {
+      items {
+        fqn name
+        mapping { target { name } }
+        attributes { items { name memberType } }
+        operations { items { name operationType } }
+      }
+    }
+  }
+}'
 ```
 
-**3. Get multiple elements:**
+**3. Get Enum:**
 ```bash
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
-  get-by-id _HQp1wLKoEfCC_efogf7jJg _gX_RILKpEfCC_efogf7jJg \
-  --select name,type
+judo_cli graphql '{
+  esm {
+    enumtypes(where: {name: {eq: "OrderStatus"}}) {
+      items {
+        fqn name
+        members { items { name ordinal } }
+      }
+    }
+  }
+}'
 ```
 
-**4. Follow reference chain:**
-First, query to get a reference:
+**4. Trace element to derived models:**
 ```bash
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
-  query esm:structure:TwoWayRelationMember \
-  --select "name,target" \
-  --where name=postalCode
+# Forward trace - find all PSM elements derived from ESM entity
+judo_cli graphql '{
+  trace {
+    forward(fqn: "{{ model.namespace }}::entities::Customer", sourceModel: "esm", targetModel: "psm") {
+      derivedElements {
+        fqn
+        element {
+          fqn
+          _type
+          modelType
+        }
+      }
+    }
+  }
+}'
 ```
 
-Then use the target xmi:id to get details:
+**5. Find database table for entity:**
 ```bash
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
-  get-by-id <target-id-from-above> \
-  --select "name,attributes{name}"
+judo_cli graphql '{
+  trace {
+    forward(fqn: "{{ model.namespace }}::entities::Customer", sourceModel: "esm", targetModel: "rdbms") {
+      derivedElements {
+        fqn
+        element { _type }
+      }
+    }
+  }
+}'
 ```
 
-### Finding xmi:id Values
+### Filter Operators
 
-To find the xmi:id of an element, you can:
-
-1. **Query with xmi:id in select:**
-```bash
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
-  query esm:structure:EntityType \
-  --select "xmi:id,name" \
-  --where name=Address
-```
-
-2. **Look at model file directly:**
-```bash
-grep 'xmi:id' model/{{ lowerCase model.name }}.model | head -20
-```
+| Operator | Description | Example |
+|----------|-------------|---------|
+| `eq` | Exact match | `{name: {eq: "Customer"}}` |
+| `contains` | Substring | `{name: {contains: "Order"}}` |
+| `icontains` | Case-insensitive substring | `{name: {icontains: "order"}}` |
+| `startsWith` | Prefix | `{fqn: {startsWith: "demo::"}}` |
+| `regex` | Regular expression | `{name: {regex: "^User.*"}}` |
+| `iregex` | Case-insensitive regex | `{name: {iregex: "^user.*"}}` |
 
 ### Output
 
-The command returns JSON with:
-- The element's xmi:id
-- Requested fields
-- Nested data if recursive mode is enabled
+Present the element data in a readable format:
+- Element type and name
+- Key properties (CRUD flags, abstract, etc.)
+- Attributes with types
+- Relationships with targets and cardinality
 
-Parse the JSON and present it to the user in a readable format.
-
-### Benefits
-
-- **Fast** - Direct lookup by ID, no scanning required
-- **Precise** - Gets exactly one element (or multiple if you provide multiple IDs)
-- **Flexible** - Supports same nested selection syntax as query
-
-**Documentation:** Load the `model-interrogator` skill for quick reference and common queries.
+**Documentation:** Load the `judo-model` skill for detailed patterns in `querying/` subfolder.

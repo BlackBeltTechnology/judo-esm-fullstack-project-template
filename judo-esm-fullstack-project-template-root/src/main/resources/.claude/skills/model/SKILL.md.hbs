@@ -1,0 +1,71 @@
+---
+name: judo-model
+description: JUDO ESM model development, entity/transfer object design, CLI queries, and transformation tracing. Use when designing entities, adding attributes/relations, defining actors/access points, understanding metamodel concepts, or tracing XMI IDs across model transformations.
+---
+
+# Model Development Skill
+
+ESM model design and development for JUDO applications.
+
+## Overview
+
+This directory contains documentation related to the application's domain model.
+
+### Core Concepts
+
+- **[Model Development Guide](model-development.md)**: A detailed guide to the principles and practices of model-driven development with the Judo Designer.
+- **[Advanced Modeling Patterns](advanced-modeling-patterns.md)**: A collection of reusable design patterns for solving common modeling problems.
+- **[XMI ID Traceability](xmi-id-traceability.md)**: An explanation of how JUDO maintains traceability from model elements to generated artifacts.
+- **[ESM Metamodel](./esm_metamodel/index.md)**: A detailed breakdown of every component in the `esm.ecore` definition.
+
+### Model Operations (CLI)
+
+Use the **JUDO Model CLI** for querying and mutating the model:
+
+```bash
+# Source the helper
+source ./judo.sh
+
+# List entities
+judo_cli query esm EntityType --select fqn,name
+
+# Create entity
+judo_cli create -t EntityType --ns {{ model.namespace }}::entities -n Customer --dry-run
+
+# Save changes
+judo_cli save
+```
+
+For complete CLI documentation, see:
+- **[Querying](./querying/README.md)**: GraphQL patterns, filtering, and cross-model queries
+- **[Mutations](./mutations/entity-structure.md)**: Entity structure, relationships, transfer objects, etc.
+- **[Tracing](./tracing/README.md)**: ESM→PSM→ASM→RDBMS transformation pipeline and tracing
+
+## Quick Reference
+
+| Topic | File |
+|-------|------|
+| Model Development | [model-development.md](model-development.md) |
+| Advanced Patterns | [advanced-modeling-patterns.md](advanced-modeling-patterns.md) |
+| Generalization | [generalization-guide.md](generalization-guide.md) |
+| XMI Traceability | [xmi-id-traceability.md](xmi-id-traceability.md) |
+
+## ESM Metamodel Reference
+
+| Concept | File |
+|---------|------|
+| Index | [esm_metamodel/index.md](esm_metamodel/index.md) |
+| Namespaces | [esm_metamodel/namespace.md](esm_metamodel/namespace.md) |
+| Structure | [esm_metamodel/structure.md](esm_metamodel/structure.md) |
+| Types | [esm_metamodel/type.md](esm_metamodel/type.md) |
+| Access Points | [esm_metamodel/accesspoint.md](esm_metamodel/accesspoint.md) |
+| Operations | [esm_metamodel/operation.md](esm_metamodel/operation.md) |
+| UI Elements | [esm_metamodel/ui.md](esm_metamodel/ui.md) |
+| Other | [esm_metamodel/other.md](esm_metamodel/other.md) |
+
+## Key Concepts
+
+- **Entity Types**: Persistent domain objects (generate DB tables)
+- **Transfer Objects**: DTOs for API/UI (no DB impact)
+- **Actors**: User roles with access points
+- **Model Location**: `application/model/src/main/resources/*.model`

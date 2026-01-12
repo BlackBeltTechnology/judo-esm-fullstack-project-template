@@ -1,0 +1,31 @@
+---
+name: judo-backend
+description: JUDO Java backend architecture, custom operations, DAO patterns, authentication, interceptors, error handling, i18n, and testing. Use when implementing service methods, understanding OSGi/Karaf components, working with entity DAOs, or debugging backend issues. Covers @Component/@Reference patterns, type conversion, and Liquibase migrations.
+---
+
+# Backend Development Skill
+
+Comprehensive backend development patterns for JUDO applications.
+
+## Quick Reference
+
+| Topic | File |
+|-------|------|
+| Architecture | [architectural-patterns.md](architectural-patterns.md) |
+| Custom Operations | [custom-operations.md](custom-operations.md) |
+| Data Access (DAO) | [data-access-guide.md](data-access-guide.md) |
+| Authentication | [authentication-guide.md](authentication-guide.md) |
+| Interceptors | [interceptors.md](interceptors.md) |
+| Error Handling | [error-handling-guide.md](error-handling-guide.md) |
+| Internationalization | [internationalization-guide.md](internationalization-guide.md) |
+| Testing | [testing-guide.md](testing-guide.md) |
+| Type System | [type-system-guide.md](type-system-guide.md) |
+| Debugging | [debugging-and-monitoring-guide.md](debugging-and-monitoring-guide.md) |
+| Patterns | [patterns-and-best-practices.md](patterns-and-best-practices.md) |
+
+## Key Concepts
+
+- **Custom Operations**: Implement in `application/app/src/main/java/.../custom/`
+- **Interceptors**: Cross-cutting concerns in `application/interceptors/`
+- **DAOs**: Generated data access, use `@Reference` injection
+- **Hot Deploy**: `mvn clean install -pl application/app`
