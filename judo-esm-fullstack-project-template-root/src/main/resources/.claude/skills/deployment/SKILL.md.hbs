@@ -1,0 +1,60 @@
+---
+name: judo-deployment
+description: JUDO build process, local development, Docker deployment, configuration, and troubleshooting. Use when running ./judo.sh commands, setting up development environment, deploying to Docker/Kubernetes, configuring judo-karaf.env, troubleshooting build failures, or recovering from checksum corruption (-i flag).
+---
+
+# Deployment & Configuration Skill
+
+Build, deployment, configuration, and troubleshooting for JUDO applications.
+
+## Quick Reference
+
+| Topic | File |
+|-------|------|
+| Overview | [README.md](README.md) |
+| Build Process | [build-process.md](build-process.md) |
+| Build Troubleshooting | [build-troubleshooting.md](build-troubleshooting.md) |
+| Local Development | [local-development.md](local-development.md) |
+| Production | [production.md](production.md) |
+| Application Config | [application-config.md](application-config.md) |
+| Tooling Guide | [tooling-guide.md](tooling-guide.md) |
+| OpenSpec Setup | [openspec-install-instruction.md](openspec-install-instruction.md) |
+
+## Common Commands
+
+```bash
+# Full build
+./judo.sh build
+
+# Build and start
+./judo.sh build start
+
+# Start/stop
+./judo.sh start
+./judo.sh stop
+
+# Status and logs
+./judo.sh status
+tail -f application/.karaf/data/log/karaf.log
+
+# Fast build (skip frontend)
+./judo.sh build -DskipFrontendReact
+
+# Reckless mode (fast, skip validation)
+./judo.sh reckless
+```
+
+## Key Directories
+
+| Directory | Purpose |
+|-----------|---------|
+| `application/.karaf/` | Karaf runtime |
+| `application/docker/` | Docker configurations |
+| `application/schema/` | Database migrations |
+
+## Prerequisites
+
+- Java 21 (use SDKMAN: `sdk env install`)
+- Maven 3.9+
+- Node.js 18+ and pnpm
+- Docker (optional, for containerized deployment)

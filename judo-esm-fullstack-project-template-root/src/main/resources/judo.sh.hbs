@@ -1,4 +1,26 @@
 #!/bin/bash
+
+# JUDO Model CLI - for AI agent model operations
+judo_cli () {
+    local CLI_JAR="${MODEL_DIR}/tools/judo-cli.jar"
+    if [ ! -f "$CLI_JAR" ]; then
+        echo "JUDO Model CLI not found. Downloading..."
+        mkdir -p "${MODEL_DIR}/tools"
+        mvn dependency:copy \
+            -Dartifact=hu.blackbelt.judo.tatami:judo-model-cli:\${judo-tatami-version}:jar:standalone \
+            -DoutputDirectory="${MODEL_DIR}/tools" \
+            -Dmdep.stripVersion=true \
+            -f "${MODEL_DIR}" -q
+        if [ -f "${MODEL_DIR}/tools/judo-cli.jar" ]; then
+            echo "JUDO Model CLI downloaded successfully."
+        else
+            echo "Failed to download JUDO Model CLI."
+            exit 1
+        fi
+    fi
+    java -jar "$CLI_JAR" -m "${MODEL_DIR}/model/{{ lowerCase model.name }}.model" "$@"
+}
+
 print-help () {
     echo """
 JUDO runner.

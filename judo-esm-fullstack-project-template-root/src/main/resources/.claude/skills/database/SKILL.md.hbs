@@ -1,0 +1,47 @@
+---
+name: judo-database
+description: JUDO database schema evolution using Liquibase, migration generation, and schema troubleshooting. Use when entity types change requiring DB migration, running judo-rdbms-schema commands, recovering from migration failures, or understanding when schema changes are needed vs not needed.
+---
+
+# Database Development Skill
+
+Database schema evolution and migration patterns for JUDO applications.
+
+## Quick Reference
+
+| Topic | File |
+|-------|------|
+| Schema Evolution | [schema-evolution.md](schema-evolution.md) |
+
+## Key Concepts
+
+**Schema migration is required when:**
+- Adding/removing/modifying entity types
+- Changing attribute types
+- Adding/removing relationships
+- Modifying inheritance hierarchy
+
+**Schema migration is NOT required when:**
+- Changing transfer objects (DTOs)
+- Modifying actors or access points
+- Changing UI layouts
+- Adding/removing operations
+
+## Quick Commands
+
+```bash
+# Generate migration
+mvn judo-rdbms-schema:generate -DbaseModelVersion=X -DupdateModelVersion=Y
+
+# Execute migration
+mvn judo-rdbms-schema:execute -DbaseModelVersion=X -DupdateModelVersion=Y -DjdbcUrl=...
+
+# Fresh schema (dev only)
+mvn judo-rdbms-schema:apply -DjdbcUrl=...
+```
+
+## Key Locations
+
+- **Schema Module**: `application/schema/`
+- **Migration Scripts**: `application/schema/migration/`
+- **Liquibase Changelogs**: `application/model/target/generated-resources/model/`

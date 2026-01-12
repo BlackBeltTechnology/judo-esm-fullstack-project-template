@@ -33,12 +33,6 @@ templates:
     permission: rwxrwx---
     actorTypeBased: false
 
-
-  - name: scripts/sync_gemini.sh
-    pathExpression: "'scripts/sync_gemini.sh'"
-    templateName: scripts/sync_gemini.sh.hbs
-    permission: rwxrwx---
-    actorTypeBased: false
   - name: judo.properties
     pathExpression: "'judo.properties'"
     templateName: judo.properties.hbs
@@ -88,349 +82,344 @@ templates:
     templateName: CLAUDE.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/README.md
-    pathExpression: "'agent-docs/README.md'"
-    templateName: agent-docs/README.md.hbs
+  - name: .claude/settings.local.json
+    pathExpression: "'.claude/settings.local.json'"
+    templateName: .claude/settings.local.json.hbs
     actorTypeBased: false
 
-  - name: agent-docs/architectural-patterns.md
-    pathExpression: "'agent-docs/architectural-patterns.md'"
-    templateName: agent-docs/architectural-patterns.md.hbs
+  - name: .claude/skills/judo-backend/architectural-patterns.md
+    pathExpression: "'.claude/skills/judo-backend/architectural-patterns.md'"
+    templateName: .claude/skills/backend/architectural-patterns.md.hbs
     actorTypeBased: false
 
-
-  - name: agent-docs/openspec-install-instruction.md
-    pathExpression: "'agent-docs/openspec-install-instruction.md'"
-    templateName: agent-docs/openspec-install-instruction.md.hbs
-    actorTypeBased: false
-  - name: agent-docs/backend/README.md
-    pathExpression: "'agent-docs/backend/README.md'"
-    templateName: agent-docs/backend/README.md.hbs
+  - name: .claude/skills/judo-configuration/openspec-install-instruction.md
+    pathExpression: "'.claude/skills/judo-configuration/openspec-install-instruction.md'"
+    templateName: .claude/skills/deployment/openspec-install-instruction.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/backend/authentication-guide.md
-    pathExpression: "'agent-docs/backend/authentication-guide.md'"
-    templateName: agent-docs/backend/authentication-guide.md.hbs
+  # New skill SKILL.md entries (metadata only)
+  - name: .claude/skills/judo-backend/SKILL.md
+    pathExpression: "'.claude/skills/judo-backend/SKILL.md'"
+    templateName: .claude/skills/backend/SKILL.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/backend/custom-operations.md
-    pathExpression: "'agent-docs/backend/custom-operations.md'"
-    templateName: agent-docs/backend/custom-operations.md.hbs
+  - name: .claude/skills/judo-frontend/SKILL.md
+    pathExpression: "'.claude/skills/judo-frontend/SKILL.md'"
+    templateName: .claude/skills/frontend/SKILL.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/backend/data-access-guide.md
-    pathExpression: "'agent-docs/backend/data-access-guide.md'"
-    templateName: agent-docs/backend/data-access-guide.md.hbs
+  - name: .claude/skills/judo-model/SKILL.md
+    pathExpression: "'.claude/skills/judo-model/SKILL.md'"
+    templateName: .claude/skills/model/SKILL.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/backend/debugging-and-monitoring-guide.md
-    pathExpression: "'agent-docs/backend/debugging-and-monitoring-guide.md'"
-    templateName: agent-docs/backend/debugging-and-monitoring-guide.md.hbs
+  - name: .claude/skills/judo-integration-testing/SKILL.md
+    pathExpression: "'.claude/skills/judo-integration-testing/SKILL.md'"
+    templateName: .claude/skills/integration-testing/SKILL.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/backend/error-handling-guide.md
-    pathExpression: "'agent-docs/backend/error-handling-guide.md'"
-    templateName: agent-docs/backend/error-handling-guide.md.hbs
+  - name: .claude/skills/judo-e2e-testing/SKILL.md
+    pathExpression: "'.claude/skills/judo-e2e-testing/SKILL.md'"
+    templateName: .claude/skills/e2e-testing/SKILL.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/backend/interceptors.md
-    pathExpression: "'agent-docs/backend/interceptors.md'"
-    templateName: agent-docs/backend/interceptors.md.hbs
+  - name: .claude/skills/judo-deployment/SKILL.md
+    pathExpression: "'.claude/skills/judo-deployment/SKILL.md'"
+    templateName: .claude/skills/deployment/SKILL.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/backend/internationalization-guide.md
-    pathExpression: "'agent-docs/backend/internationalization-guide.md'"
-    templateName: agent-docs/backend/internationalization-guide.md.hbs
+  - name: .claude/skills/judo-database/SKILL.md
+    pathExpression: "'.claude/skills/judo-database/SKILL.md'"
+    templateName: .claude/skills/database/SKILL.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/backend/patterns-and-best-practices.md
-    pathExpression: "'agent-docs/backend/patterns-and-best-practices.md'"
-    templateName: agent-docs/backend/patterns-and-best-practices.md.hbs
+  - name: .claude/skills/judo-configuration/SKILL.md
+    pathExpression: "'.claude/skills/judo-configuration/SKILL.md'"
+    templateName: .claude/skills/deployment/SKILL.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/backend/testing-guide.md
-    pathExpression: "'agent-docs/backend/testing-guide.md'"
-    templateName: agent-docs/backend/testing-guide.md.hbs
+  - name: .claude/skills/judo-domain/SKILL.md
+    pathExpression: "'.claude/skills/judo-domain/SKILL.md'"
+    templateName: .claude/skills/domain/SKILL.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/backend/type-system-guide.md
-    pathExpression: "'agent-docs/backend/type-system-guide.md'"
-    templateName: agent-docs/backend/type-system-guide.md.hbs
+  - name: .claude/skills/judo-backend/README.md
+    pathExpression: "'.claude/skills/judo-backend/README.md'"
+    templateName: .claude/skills/backend/README.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/configuration/application-config.md
-    pathExpression: "'agent-docs/configuration/application-config.md'"
-    templateName: agent-docs/configuration/application-config.md.hbs
+  - name: .claude/skills/judo-backend/authentication-guide.md
+    pathExpression: "'.claude/skills/judo-backend/authentication-guide.md'"
+    templateName: .claude/skills/backend/authentication-guide.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/database/schema-evolution.md
-    pathExpression: "'agent-docs/database/schema-evolution.md'"
-    templateName: agent-docs/database/schema-evolution.md.hbs
+  - name: .claude/skills/judo-backend/custom-operations.md
+    pathExpression: "'.claude/skills/judo-backend/custom-operations.md'"
+    templateName: .claude/skills/backend/custom-operations.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/deployment/README.md
-    pathExpression: "'agent-docs/deployment/README.md'"
-    templateName: agent-docs/deployment/README.md.hbs
+  - name: .claude/skills/judo-backend/data-access-guide.md
+    pathExpression: "'.claude/skills/judo-backend/data-access-guide.md'"
+    templateName: .claude/skills/backend/data-access-guide.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/deployment/build-process.md
-    pathExpression: "'agent-docs/deployment/build-process.md'"
-    templateName: agent-docs/deployment/build-process.md.hbs
+  - name: .claude/skills/judo-backend/debugging-and-monitoring-guide.md
+    pathExpression: "'.claude/skills/judo-backend/debugging-and-monitoring-guide.md'"
+    templateName: .claude/skills/backend/debugging-and-monitoring-guide.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/deployment/local-development.md
-    pathExpression: "'agent-docs/deployment/local-development.md'"
-    templateName: agent-docs/deployment/local-development.md.hbs
+  - name: .claude/skills/judo-backend/error-handling-guide.md
+    pathExpression: "'.claude/skills/judo-backend/error-handling-guide.md'"
+    templateName: .claude/skills/backend/error-handling-guide.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/deployment/production.md
-    pathExpression: "'agent-docs/deployment/production.md'"
-    templateName: agent-docs/deployment/production.md.hbs
+  - name: .claude/skills/judo-backend/interceptors.md
+    pathExpression: "'.claude/skills/judo-backend/interceptors.md'"
+    templateName: .claude/skills/backend/interceptors.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/document-structure.md
-    pathExpression: "'agent-docs/document-structure.md'"
-    templateName: agent-docs/document-structure.md.hbs
+  - name: .claude/skills/judo-backend/internationalization-guide.md
+    pathExpression: "'.claude/skills/judo-backend/internationalization-guide.md'"
+    templateName: .claude/skills/backend/internationalization-guide.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/domain/README.md
-    pathExpression: "'agent-docs/domain/README.md'"
-    templateName: agent-docs/domain/README.md.hbs
+  - name: .claude/skills/judo-backend/patterns-and-best-practices.md
+    pathExpression: "'.claude/skills/judo-backend/patterns-and-best-practices.md'"
+    templateName: .claude/skills/backend/patterns-and-best-practices.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/domain/diagram_generator.py
-    pathExpression: "'agent-docs/domain/diagram_generator.py'"
-    templateName: agent-docs/domain/diagram_generator.py.hbs
+  - name: .claude/skills/judo-backend/testing-guide.md
+    pathExpression: "'.claude/skills/judo-backend/testing-guide.md'"
+    templateName: .claude/skills/backend/testing-guide.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/domain/domain-documentation-template.md
-    pathExpression: "'agent-docs/domain/domain-documentation-template.md'"
-    templateName: agent-docs/domain/domain-documentation-template.md.hbs
+  - name: .claude/skills/judo-backend/type-system-guide.md
+    pathExpression: "'.claude/skills/judo-backend/type-system-guide.md'"
+    templateName: .claude/skills/backend/type-system-guide.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/domain/generate-domain-docs.py
-    pathExpression: "'agent-docs/domain/generate-domain-docs.py'"
-    templateName: agent-docs/domain/generate-domain-docs.py.hbs
+  - name: .claude/skills/judo-configuration/application-config.md
+    pathExpression: "'.claude/skills/judo-configuration/application-config.md'"
+    templateName: .claude/skills/deployment/application-config.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/domain/generate-domain-docs.sh
-    pathExpression: "'agent-docs/domain/generate-domain-docs.sh'"
-    templateName: agent-docs/domain/generate-domain-docs.sh.hbs
+  - name: .claude/skills/judo-database/schema-evolution.md
+    pathExpression: "'.claude/skills/judo-database/schema-evolution.md'"
+    templateName: .claude/skills/database/schema-evolution.md.hbs
     actorTypeBased: false
 
-
-  - name: agent-docs/domain/generated-diagrams.md
-    pathExpression: "'agent-docs/domain/generated-diagrams.md'"
-    templateName: agent-docs/domain/generated-diagrams.md.hbs
+  - name: .claude/skills/judo-deployment/README.md
+    pathExpression: "'.claude/skills/judo-deployment/README.md'"
+    templateName: .claude/skills/deployment/README.md.hbs
     actorTypeBased: false
-  - name: agent-docs/frontend/README.md
-    pathExpression: "'agent-docs/frontend/README.md'"
-    templateName: agent-docs/frontend/README.md.hbs
-    actorTypeBased: false
 
-  - name: agent-docs/frontend/advanced-patterns.md
-    pathExpression: "'agent-docs/frontend/advanced-patterns.md'"
-    templateName: agent-docs/frontend/advanced-patterns.md.hbs
+  - name: .claude/skills/judo-deployment/build-process.md
+    pathExpression: "'.claude/skills/judo-deployment/build-process.md'"
+    templateName: .claude/skills/deployment/build-process.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/frontend/development-workflow.md
-    pathExpression: "'agent-docs/frontend/development-workflow.md'"
-    templateName: agent-docs/frontend/development-workflow.md.hbs
+  - name: .claude/skills/judo-deployment/local-development.md
+    pathExpression: "'.claude/skills/judo-deployment/local-development.md'"
+    templateName: .claude/skills/deployment/local-development.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/frontend/hooks/README.md
-    pathExpression: "'agent-docs/frontend/hooks/README.md'"
-    templateName: agent-docs/frontend/hooks/README.md.hbs
+  - name: .claude/skills/judo-deployment/production.md
+    pathExpression: "'.claude/skills/judo-deployment/production.md'"
+    templateName: .claude/skills/deployment/production.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/frontend/hooks/action-hooks.md
-    pathExpression: "'agent-docs/frontend/hooks/action-hooks.md'"
-    templateName: agent-docs/frontend/hooks/action-hooks.md.hbs
+  - name: .claude/skills/judo-domain/document-structure.md
+    pathExpression: "'.claude/skills/judo-domain/document-structure.md'"
+    templateName: .claude/skills/domain/document-structure.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/frontend/hooks/data-hooks.md
-    pathExpression: "'agent-docs/frontend/hooks/data-hooks.md'"
-    templateName: agent-docs/frontend/hooks/data-hooks.md.hbs
+  - name: .claude/skills/judo-domain/README.md
+    pathExpression: "'.claude/skills/judo-domain/README.md'"
+    templateName: .claude/skills/domain/README.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/frontend/hooks/navigation-and-access.md
-    pathExpression: "'agent-docs/frontend/hooks/navigation-and-access.md'"
-    templateName: agent-docs/frontend/hooks/navigation-and-access.md.hbs
+  - name: .claude/skills/judo-domain/diagram_generator.py
+    pathExpression: "'.claude/skills/judo-domain/diagram_generator.py'"
+    templateName: .claude/skills/domain/scripts/diagram_generator.py.hbs
     actorTypeBased: false
 
-  - name: agent-docs/frontend/hooks/table-hooks.md
-    pathExpression: "'agent-docs/frontend/hooks/table-hooks.md'"
-    templateName: agent-docs/frontend/hooks/table-hooks.md.hbs
+  - name: .claude/skills/judo-domain/domain-documentation-template.md
+    pathExpression: "'.claude/skills/judo-domain/domain-documentation-template.md'"
+    templateName: .claude/skills/domain/domain-documentation-template.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/frontend/hooks/ui-hooks.md
-    pathExpression: "'agent-docs/frontend/hooks/ui-hooks.md'"
-    templateName: agent-docs/frontend/hooks/ui-hooks.md.hbs
+  - name: .claude/skills/judo-domain/generate-domain-docs.py
+    pathExpression: "'.claude/skills/judo-domain/generate-domain-docs.py'"
+    templateName: .claude/skills/domain/scripts/generate-domain-docs.py.hbs
     actorTypeBased: false
 
-  - name: agent-docs/frontend/hooks/validation-hooks.md
-    pathExpression: "'agent-docs/frontend/hooks/validation-hooks.md'"
-    templateName: agent-docs/frontend/hooks/validation-hooks.md.hbs
+  - name: .claude/skills/judo-domain/generate-domain-docs.sh
+    pathExpression: "'.claude/skills/judo-domain/generate-domain-docs.sh'"
+    templateName: .claude/skills/domain/scripts/generate-domain-docs.sh.hbs
     actorTypeBased: false
 
-  - name: agent-docs/frontend/i18n.md
-    pathExpression: "'agent-docs/frontend/i18n.md'"
-    templateName: agent-docs/frontend/i18n.md.hbs
+  - name: .claude/skills/judo-domain/generated-diagrams.md
+    pathExpression: "'.claude/skills/judo-domain/generated-diagrams.md'"
+    templateName: .claude/skills/domain/generated-diagrams.md.hbs
+    actorTypeBased: false
+  - name: .claude/skills/judo-frontend/README.md
+    pathExpression: "'.claude/skills/judo-frontend/README.md'"
+    templateName: .claude/skills/frontend/README.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/frontend/theming.md
-    pathExpression: "'agent-docs/frontend/theming.md'"
-    templateName: agent-docs/frontend/theming.md.hbs
+  - name: .claude/skills/judo-frontend/advanced-patterns.md
+    pathExpression: "'.claude/skills/judo-frontend/advanced-patterns.md'"
+    templateName: .claude/skills/frontend/advanced-patterns.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/generalization-guide.md
-    pathExpression: "'agent-docs/generalization-guide.md'"
-    templateName: agent-docs/generalization-guide.md.hbs
+  - name: .claude/skills/judo-frontend/development-workflow.md
+    pathExpression: "'.claude/skills/judo-frontend/development-workflow.md'"
+    templateName: .claude/skills/frontend/development-workflow.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/integration-testing/README.md
-    pathExpression: "'agent-docs/integration-testing/README.md'"
-    templateName: agent-docs/integration-testing/README.md.hbs
+  - name: .claude/skills/judo-frontend/hooks/README.md
+    pathExpression: "'.claude/skills/judo-frontend/hooks/README.md'"
+    templateName: .claude/skills/frontend/hooks/README.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/integration-testing/advanced-patterns.md
-    pathExpression: "'agent-docs/integration-testing/advanced-patterns.md'"
-    templateName: agent-docs/integration-testing/advanced-patterns.md.hbs
+  - name: .claude/skills/judo-frontend/hooks/action-hooks.md
+    pathExpression: "'.claude/skills/judo-frontend/hooks/action-hooks.md'"
+    templateName: .claude/skills/frontend/hooks/action-hooks.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/integration-testing/best-practices.md
-    pathExpression: "'agent-docs/integration-testing/best-practices.md'"
-    templateName: agent-docs/integration-testing/best-practices.md.hbs
+  - name: .claude/skills/judo-frontend/hooks/data-hooks.md
+    pathExpression: "'.claude/skills/judo-frontend/hooks/data-hooks.md'"
+    templateName: .claude/skills/frontend/hooks/data-hooks.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/integration-testing/getting-started.md
-    pathExpression: "'agent-docs/integration-testing/getting-started.md'"
-    templateName: agent-docs/integration-testing/getting-started.md.hbs
+  - name: .claude/skills/judo-frontend/hooks/navigation-and-access.md
+    pathExpression: "'.claude/skills/judo-frontend/hooks/navigation-and-access.md'"
+    templateName: .claude/skills/frontend/hooks/navigation-and-access.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/integration-testing/supplementary-patterns.md
-    pathExpression: "'agent-docs/integration-testing/supplementary-patterns.md'"
-    templateName: agent-docs/integration-testing/supplementary-patterns.md.hbs
+  - name: .claude/skills/judo-frontend/hooks/table-hooks.md
+    pathExpression: "'.claude/skills/judo-frontend/hooks/table-hooks.md'"
+    templateName: .claude/skills/frontend/hooks/table-hooks.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/integration-testing/type-safety.md
-    pathExpression: "'agent-docs/integration-testing/type-safety.md'"
-    templateName: agent-docs/integration-testing/type-safety.md.hbs
+  - name: .claude/skills/judo-frontend/hooks/ui-hooks.md
+    pathExpression: "'.claude/skills/judo-frontend/hooks/ui-hooks.md'"
+    templateName: .claude/skills/frontend/hooks/ui-hooks.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/README.md
-    pathExpression: "'agent-docs/model/README.md'"
-    templateName: agent-docs/model/README.md.hbs
+  - name: .claude/skills/judo-frontend/hooks/validation-hooks.md
+    pathExpression: "'.claude/skills/judo-frontend/hooks/validation-hooks.md'"
+    templateName: .claude/skills/frontend/hooks/validation-hooks.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/advanced-modeling-patterns.md
-    pathExpression: "'agent-docs/model/advanced-modeling-patterns.md'"
-    templateName: agent-docs/model/advanced-modeling-patterns.md.hbs
+  - name: .claude/skills/judo-frontend/i18n.md
+    pathExpression: "'.claude/skills/judo-frontend/i18n.md'"
+    templateName: .claude/skills/frontend/i18n.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/esm-query-cheatsheet.md
-    pathExpression: "'agent-docs/model/esm-query-cheatsheet.md'"
-    templateName: agent-docs/model/esm-query-cheatsheet.md.hbs
+  - name: .claude/skills/judo-frontend/theming.md
+    pathExpression: "'.claude/skills/judo-frontend/theming.md'"
+    templateName: .claude/skills/frontend/theming.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/esm_metamodel/accesspoint.md
-    pathExpression: "'agent-docs/model/esm_metamodel/accesspoint.md'"
-    templateName: agent-docs/model/esm_metamodel/accesspoint.md.hbs
+  - name: .claude/skills/judo-model/generalization-guide.md
+    pathExpression: "'.claude/skills/judo-model/generalization-guide.md'"
+    templateName: .claude/skills/model/generalization-guide.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/esm_metamodel/index.md
-    pathExpression: "'agent-docs/model/esm_metamodel/index.md'"
-    templateName: agent-docs/model/esm_metamodel/index.md.hbs
+  - name: .claude/skills/judo-integration-testing/README.md
+    pathExpression: "'.claude/skills/judo-integration-testing/README.md'"
+    templateName: .claude/skills/integration-testing/README.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/esm_metamodel/namespace.md
-    pathExpression: "'agent-docs/model/esm_metamodel/namespace.md'"
-    templateName: agent-docs/model/esm_metamodel/namespace.md.hbs
+  - name: .claude/skills/judo-integration-testing/advanced-patterns.md
+    pathExpression: "'.claude/skills/judo-integration-testing/advanced-patterns.md'"
+    templateName: .claude/skills/integration-testing/advanced-patterns.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/esm_metamodel/operation.md
-    pathExpression: "'agent-docs/model/esm_metamodel/operation.md'"
-    templateName: agent-docs/model/esm_metamodel/operation.md.hbs
+  - name: .claude/skills/judo-integration-testing/best-practices.md
+    pathExpression: "'.claude/skills/judo-integration-testing/best-practices.md'"
+    templateName: .claude/skills/integration-testing/best-practices.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/esm_metamodel/other.md
-    pathExpression: "'agent-docs/model/esm_metamodel/other.md'"
-    templateName: agent-docs/model/esm_metamodel/other.md.hbs
+  - name: .claude/skills/judo-integration-testing/getting-started.md
+    pathExpression: "'.claude/skills/judo-integration-testing/getting-started.md'"
+    templateName: .claude/skills/integration-testing/getting-started.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/esm_metamodel/structure.md
-    pathExpression: "'agent-docs/model/esm_metamodel/structure.md'"
-    templateName: agent-docs/model/esm_metamodel/structure.md.hbs
+  - name: .claude/skills/judo-integration-testing/supplementary-patterns.md
+    pathExpression: "'.claude/skills/judo-integration-testing/supplementary-patterns.md'"
+    templateName: .claude/skills/integration-testing/supplementary-patterns.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/esm_metamodel/type.md
-    pathExpression: "'agent-docs/model/esm_metamodel/type.md'"
-    templateName: agent-docs/model/esm_metamodel/type.md.hbs
+  - name: .claude/skills/judo-integration-testing/type-safety.md
+    pathExpression: "'.claude/skills/judo-integration-testing/type-safety.md'"
+    templateName: .claude/skills/integration-testing/type-safety.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/esm_metamodel/ui.md
-    pathExpression: "'agent-docs/model/esm_metamodel/ui.md'"
-    templateName: agent-docs/model/esm_metamodel/ui.md.hbs
+  - name: .claude/skills/judo-model/SKILL.md
+    pathExpression: "'.claude/skills/judo-model/SKILL.md'"
+    templateName: .claude/skills/model/SKILL.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/model-development.md
-    pathExpression: "'agent-docs/model/model-development.md'"
-    templateName: agent-docs/model/model-development.md.hbs
+  - name: .claude/skills/judo-model/advanced-modeling-patterns.md
+    pathExpression: "'.claude/skills/judo-model/advanced-modeling-patterns.md'"
+    templateName: .claude/skills/model/advanced-modeling-patterns.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/model-interrogator-tool.md
-    pathExpression: "'agent-docs/model/model-interrogator-tool.md'"
-    templateName: agent-docs/model/model-interrogator-tool.md.hbs
+  - name: .claude/skills/judo-model/esm_metamodel/accesspoint.md
+    pathExpression: "'.claude/skills/judo-model/esm_metamodel/accesspoint.md'"
+    templateName: .claude/skills/model/esm_metamodel/accesspoint.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/model_interrogator.py
-    pathExpression: "'agent-docs/model/model_interrogator.py'"
-    templateName: agent-docs/model/model_interrogator.py.hbs
+  - name: .claude/skills/judo-model/esm_metamodel/index.md
+    pathExpression: "'.claude/skills/judo-model/esm_metamodel/index.md'"
+    templateName: .claude/skills/model/esm_metamodel/index.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/tests/.gitignore
-    pathExpression: "'agent-docs/model/tests/.gitignore'"
-    templateName: agent-docs/model/tests/.gitignore.hbs
+  - name: .claude/skills/judo-model/esm_metamodel/namespace.md
+    pathExpression: "'.claude/skills/judo-model/esm_metamodel/namespace.md'"
+    templateName: .claude/skills/model/esm_metamodel/namespace.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/tests/QUICK_START.md
-    pathExpression: "'agent-docs/model/tests/QUICK_START.md'"
-    templateName: agent-docs/model/tests/QUICK_START.md.hbs
+  - name: .claude/skills/judo-model/esm_metamodel/operation.md
+    pathExpression: "'.claude/skills/judo-model/esm_metamodel/operation.md'"
+    templateName: .claude/skills/model/esm_metamodel/operation.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/tests/README.md
-    pathExpression: "'agent-docs/model/tests/README.md'"
-    templateName: agent-docs/model/tests/README.md.hbs
+  - name: .claude/skills/judo-model/esm_metamodel/other.md
+    pathExpression: "'.claude/skills/judo-model/esm_metamodel/other.md'"
+    templateName: .claude/skills/model/esm_metamodel/other.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/tests/__init__.py
-    pathExpression: "'agent-docs/model/tests/__init__.py'"
-    templateName: agent-docs/model/tests/__init__.py.hbs
+  - name: .claude/skills/judo-model/esm_metamodel/structure.md
+    pathExpression: "'.claude/skills/judo-model/esm_metamodel/structure.md'"
+    templateName: .claude/skills/model/esm_metamodel/structure.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/tests/example_usage.py
-    pathExpression: "'agent-docs/model/tests/example_usage.py'"
-    templateName: agent-docs/model/tests/example_usage.py.hbs
+  - name: .claude/skills/judo-model/esm_metamodel/type.md
+    pathExpression: "'.claude/skills/judo-model/esm_metamodel/type.md'"
+    templateName: .claude/skills/model/esm_metamodel/type.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/tests/run_tests.sh
-    pathExpression: "'agent-docs/model/tests/run_tests.sh'"
-    templateName: agent-docs/model/tests/run_tests.sh.hbs
+  - name: .claude/skills/judo-model/esm_metamodel/ui.md
+    pathExpression: "'.claude/skills/judo-model/esm_metamodel/ui.md'"
+    templateName: .claude/skills/model/esm_metamodel/ui.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/tests/test_model_interrogator.py
-    pathExpression: "'agent-docs/model/tests/test_model_interrogator.py'"
-    templateName: agent-docs/model/tests/test_model_interrogator.py.hbs
+  - name: .claude/skills/judo-model/model-development.md
+    pathExpression: "'.claude/skills/judo-model/model-development.md'"
+    templateName: .claude/skills/model/model-development.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/xmi-id-traceability.md
-    pathExpression: "'agent-docs/model/xmi-id-traceability.md'"
-    templateName: agent-docs/model/xmi-id-traceability.md.hbs
+  - name: .claude/skills/judo-model/xmi-id-traceability.md
+    pathExpression: "'.claude/skills/judo-model/xmi-id-traceability.md'"
+    templateName: .claude/skills/model/xmi-id-traceability.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/tooling-guide.md
-    pathExpression: "'agent-docs/tooling-guide.md'"
-    templateName: agent-docs/tooling-guide.md.hbs
+  - name: .claude/skills/judo-deployment/tooling-guide.md
+    pathExpression: "'.claude/skills/judo-deployment/tooling-guide.md'"
+    templateName: .claude/skills/deployment/tooling-guide.md.hbs
     actorTypeBased: false
 
   - name: openspec/AGENTS.md
@@ -444,51 +433,46 @@ templates:
     actorTypeBased: false
 
   # E2E Testing documentation
-  - name: agent-docs/e2e-test/README.md
-    pathExpression: "'agent-docs/e2e-test/README.md'"
-    templateName: agent-docs/e2e-test/README.md.hbs
+  - name: .claude/skills/judo-e2e-testing/README.md
+    pathExpression: "'.claude/skills/judo-e2e-testing/README.md'"
+    templateName: .claude/skills/e2e-testing/README.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/e2e-test/writing-tests.md
-    pathExpression: "'agent-docs/e2e-test/writing-tests.md'"
-    templateName: agent-docs/e2e-test/writing-tests.md.hbs
+  - name: .claude/skills/judo-e2e-testing/writing-tests.md
+    pathExpression: "'.claude/skills/judo-e2e-testing/writing-tests.md'"
+    templateName: .claude/skills/e2e-testing/writing-tests.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/e2e-test/testing-patterns.md
-    pathExpression: "'agent-docs/e2e-test/testing-patterns.md'"
-    templateName: agent-docs/e2e-test/testing-patterns.md.hbs
+  - name: .claude/skills/judo-e2e-testing/testing-patterns.md
+    pathExpression: "'.claude/skills/judo-e2e-testing/testing-patterns.md'"
+    templateName: .claude/skills/e2e-testing/testing-patterns.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/e2e-test/language-independent-testing.md
-    pathExpression: "'agent-docs/e2e-test/language-independent-testing.md'"
-    templateName: agent-docs/e2e-test/language-independent-testing.md.hbs
+  - name: .claude/skills/judo-e2e-testing/language-independent-testing.md
+    pathExpression: "'.claude/skills/judo-e2e-testing/language-independent-testing.md'"
+    templateName: .claude/skills/e2e-testing/language-independent-testing.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/e2e-test/helpers-reference.md
-    pathExpression: "'agent-docs/e2e-test/helpers-reference.md'"
-    templateName: agent-docs/e2e-test/helpers-reference.md.hbs
+  - name: .claude/skills/judo-e2e-testing/helpers-reference.md
+    pathExpression: "'.claude/skills/judo-e2e-testing/helpers-reference.md'"
+    templateName: .claude/skills/e2e-testing/helpers-reference.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/e2e-test/troubleshooting.md
-    pathExpression: "'agent-docs/e2e-test/troubleshooting.md'"
-    templateName: agent-docs/e2e-test/troubleshooting.md.hbs
+  - name: .claude/skills/judo-e2e-testing/troubleshooting.md
+    pathExpression: "'.claude/skills/judo-e2e-testing/troubleshooting.md'"
+    templateName: .claude/skills/e2e-testing/troubleshooting.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/e2e-test/model-screen-layout.md
-    pathExpression: "'agent-docs/e2e-test/model-screen-layout.md'"
-    templateName: agent-docs/e2e-test/model-screen-layout.md.hbs
+  - name: .claude/skills/judo-e2e-testing/model-screen-layout.md
+    pathExpression: "'.claude/skills/judo-e2e-testing/model-screen-layout.md'"
+    templateName: .claude/skills/e2e-testing/model-screen-layout.md.hbs
     actorTypeBased: false
 
-  # Agent documentation
-  - name: agent-docs/agent-documentation/README.md
-    pathExpression: "'agent-docs/agent-documentation/README.md'"
-    templateName: agent-docs/agent-documentation/README.md.hbs
-    actorTypeBased: false
 
   # Frontend additional docs
-  - name: agent-docs/frontend/esm-to-frontend-mapping.md
-    pathExpression: "'agent-docs/frontend/esm-to-frontend-mapping.md'"
-    templateName: agent-docs/frontend/esm-to-frontend-mapping.md.hbs
+  - name: .claude/skills/judo-frontend/esm-to-frontend-mapping.md
+    pathExpression: "'.claude/skills/judo-frontend/esm-to-frontend-mapping.md'"
+    templateName: .claude/skills/frontend/esm-to-frontend-mapping.md.hbs
     actorTypeBased: false
 
   # Claude agents
@@ -520,6 +504,11 @@ templates:
   - name: .claude/agents/judo-integration-testing.md
     pathExpression: "'.claude/agents/judo-integration-testing.md'"
     templateName: .claude/agents/judo-integration-testing.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/agents/judo-model-cli-operator.md
+    pathExpression: "'.claude/agents/judo-model-cli-operator.md'"
+    templateName: .claude/agents/judo-model-cli-operator.md.hbs
     actorTypeBased: false
 
   - name: .claude/agents/judo-model-development.md
@@ -639,47 +628,38 @@ templates:
     templateName: .claude/skills/agent-delegation/SKILL.md.hbs
     actorTypeBased: false
 
-  - name: .claude/skills/backend-operations/SKILL.md
-    pathExpression: "'.claude/skills/backend-operations/SKILL.md'"
-    templateName: .claude/skills/backend-operations/SKILL.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/skills/build-troubleshooting/SKILL.md
-    pathExpression: "'.claude/skills/build-troubleshooting/SKILL.md'"
-    templateName: .claude/skills/build-troubleshooting/SKILL.md.hbs
-    actorTypeBased: false
 
   - name: .claude/skills/cross-cutting-tasks/SKILL.md
     pathExpression: "'.claude/skills/cross-cutting-tasks/SKILL.md'"
     templateName: .claude/skills/cross-cutting-tasks/SKILL.md.hbs
     actorTypeBased: false
 
-  - name: .claude/skills/diagram-generator/SKILL.md
-    pathExpression: "'.claude/skills/diagram-generator/SKILL.md'"
-    templateName: .claude/skills/diagram-generator/SKILL.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/skills/domain-docs-generator/SKILL.md
-    pathExpression: "'.claude/skills/domain-docs-generator/SKILL.md'"
-    templateName: .claude/skills/domain-docs-generator/SKILL.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/skills/frontend-hooks/SKILL.md
-    pathExpression: "'.claude/skills/frontend-hooks/SKILL.md'"
-    templateName: .claude/skills/frontend-hooks/SKILL.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/skills/model-interrogator/SKILL.md
-    pathExpression: "'.claude/skills/model-interrogator/SKILL.md'"
-    templateName: .claude/skills/model-interrogator/SKILL.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/skills/ui-structure-extractor/SKILL.md
-    pathExpression: "'.claude/skills/ui-structure-extractor/SKILL.md'"
-    templateName: .claude/skills/ui-structure-extractor/SKILL.md.hbs
-    actorTypeBased: false
 
   - name: .claude/skills/agent-documenter/SKILL.md
     pathExpression: "'.claude/skills/agent-documenter/SKILL.md'"
     templateName: .claude/skills/agent-documenter/SKILL.md.hbs
+    actorTypeBased: false
+
+  # judo-model querying subfolder
+  - name: .claude/skills/judo-model/querying/README.md
+    pathExpression: "'.claude/skills/judo-model/querying/README.md'"
+    templateName: .claude/skills/model/querying/README.md.hbs
+    actorTypeBased: false
+
+  # judo-model mutations subfolder
+  - name: .claude/skills/judo-model/mutations/README.md
+    pathExpression: "'.claude/skills/judo-model/mutations/README.md'"
+    templateName: .claude/skills/model/mutations/README.md.hbs
+    actorTypeBased: false
+
+  # judo-model tracing subfolder
+  - name: .claude/skills/judo-model/tracing/README.md
+    pathExpression: "'.claude/skills/judo-model/tracing/README.md'"
+    templateName: .claude/skills/model/tracing/README.md.hbs
+    actorTypeBased: false
+
+  # judo-model advanced patterns
+  - name: .claude/skills/judo-model/advanced-patterns.md
+    pathExpression: "'.claude/skills/judo-model/advanced-patterns.md'"
+    templateName: .claude/skills/model/advanced-modeling-patterns.md.hbs
     actorTypeBased: false

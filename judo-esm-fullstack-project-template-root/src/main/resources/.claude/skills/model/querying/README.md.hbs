@@ -1,0 +1,436 @@
+# Query Patterns
+
+**[◄ Back to Model Skill](../SKILL.md)**
+
+This document covers GraphQL query patterns for the JUDO Model CLI.
+
+## Query Commands
+
+### Simple Query Syntax
+
+```bash
+judo_cli query <model> <type> [--select fields] [--where filter]
+```
+
+Examples:
+```bash
+# List all entities
+judo_cli query esm EntityType --select fqn,name
+
+# Filter entities
+judo_cli query esm EntityType --where "name=Customer" --select fqn,name
+
+# Pattern matching
+judo_cli query esm EntityType --where "fqn~={{ model.namespace }}::entities" --select name
+```
+
+### GraphQL Syntax
+
+```bash
+judo_cli graphql '<query>'
+```
+
+## Core Query Patterns
+
+### List Elements
+
+```bash
+# List all of a type
+judo_cli graphql '{
+  esm {
+    entitytypes {
+      items { fqn name }
+      totalCount
+    }
+  }
+}'
+```
+
+### Count Elements
+
+```bash
+# Count single type
+judo_cli graphql '{
+  esm {
+    count(type: "EntityType")
+  }
+}'
+
+# Multiple counts
+judo_cli graphql '{
+  esm {
+    entities: count(type: "EntityType")
+    transfers: count(type: "TransferObjectType")
+    enums: count(type: "EnumType")
+    operations: count(type: "Operation")
+  }
+}'
+```
+
+### Pagination
+
+```bash
+# First 5 elements
+judo_cli graphql '{
+  esm { entitytypes(limit: 5) { items { name } totalCount } }
+}'
+
+# Skip first 10, take 5
+judo_cli graphql '{
+  esm { entitytypes(offset: 10, limit: 5) { items { name } totalCount } }
+}'
+```
+
+### Filter Elements
+
+```bash
+# Exact match
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {name: {eq: "Customer"}}) {
+      items { fqn }
+    }
+  }
+}'
+
+# Substring match
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {name: {contains: "Order"}}) {
+      items { fqn name }
+    }
+  }
+}'
+
+# FQN prefix
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {fqn: {startsWith: "{{ model.namespace }}::entities"}}) {
+      items { fqn name }
+    }
+  }
+}'
+
+# Regular expression
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {name: {regex: "^User.*"}}) {
+      items { fqn name }
+    }
+  }
+}'
+```
+
+## Filter Operators
+
+### StringFilter (for string fields like `name`, `fqn`, `documentation`)
+
+| Operator | Description | Example |
+|----------|-------------|---------|
+| `eq` | Exact match | `{name: {eq: "Customer"}}` |
+| `ne` | Not equal | `{name: {ne: "Deprecated"}}` |
+| `contains` | Substring match | `{name: {contains: "User"}}` |
+| `startsWith` | Prefix match | `{fqn: {startsWith: "demo::"}}` |
+| `endsWith` | Suffix match | `{name: {endsWith: "Type"}}` |
+| `regex` | Regular expression | `{name: {regex: "^User.*"}}` |
+| `in` | Match any in list | `{name: {in: ["Person", "User"]}}` |
+| `isNull` | Check for null | `{documentation: {isNull: true}}` |
+
+### Case-Insensitive Variants
+
+| Operator | Description | Example |
+|----------|-------------|---------|
+| `icontains` | Case-insensitive substring | `{name: {icontains: "address"}}` |
+| `istartsWith` | Case-insensitive prefix | `{name: {istartsWith: "user"}}` |
+| `iendsWith` | Case-insensitive suffix | `{name: {iendsWith: "type"}}` |
+| `iregex` | Case-insensitive regex | `{name: {iregex: "^user.*"}}` |
+
+### BooleanFilter (for boolean fields like `createable`, `updateable`, `abstract`)
+
+| Operator | Description | Example |
+|----------|-------------|---------|
+| `eq` | Exact match | `{createable: {eq: true}}` |
+| `ne` | Not equal | `{abstract: {ne: true}}` |
+| `isNull` | Check for null | `{queryable: {isNull: false}}` |
+
+### IntFilter (for integer fields like `lowerBound`, `upperBound`, `precision`)
+
+| Operator | Description | Example |
+|----------|-------------|---------|
+| `eq` | Exact match | `{lowerBound: {eq: 1}}` |
+| `ne` | Not equal | `{upperBound: {ne: -1}}` |
+| `lt` | Less than | `{precision: {lt: 10}}` |
+| `lte` | Less than or equal | `{scale: {lte: 2}}` |
+| `gt` | Greater than | `{lowerBound: {gt: 0}}` |
+| `gte` | Greater than or equal | `{upperBound: {gte: 1}}` |
+| `in` | Match any in list | `{precision: {in: [8, 10, 12]}}` |
+| `isNull` | Check for null | `{maxLength: {isNull: false}}` |
+
+### EnumFilter (for enum fields like `memberType`, `relationKind`, `operationType`)
+
+| Operator | Description | Example |
+|----------|-------------|---------|
+| `eq` | Exact match | `{memberType: {eq: "STORED"}}` |
+| `ne` | Not equal | `{relationKind: {ne: "ASSOCIATION"}}` |
+| `in` | Match any in list | `{memberType: {in: ["STORED", "DERIVED"]}}` |
+
+### Combining Filters
+
+Multiple field filters are ANDed together:
+
+```bash
+# Find non-abstract, createable entity types in namespace
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {
+      abstract: {eq: false},
+      createable: {eq: true},
+      fqn: {startsWith: "{{ model.namespace }}::"}
+    }) {
+      items { fqn name }
+    }
+  }
+}'
+```
+
+## Containment Navigation
+
+Navigate into contained elements using connection fields:
+
+```bash
+# Get entity types with their attributes
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {name: {eq: "Customer"}}) {
+      items {
+        name
+        attributes {
+          items { name required dataType { name } }
+          totalCount
+        }
+        relations {
+          items { name target { name } lower upper }
+          totalCount
+        }
+      }
+    }
+  }
+}'
+```
+
+## Reference Chaining
+
+Navigate non-containment references to related elements:
+
+```bash
+# Get data members with their data types
+judo_cli graphql '{
+  esm {
+    datamembers(limit: 5) {
+      items {
+        name
+        dataType {
+          name
+          _type
+        }
+      }
+    }
+  }
+}'
+```
+
+## Nested Reference Filtering
+
+Filter elements based on fields of referenced objects:
+
+```bash
+# Find data members where dataType name is "Boolean"
+judo_cli graphql '{
+  esm {
+    datamembers(where: {dataType: {name: {eq: "Boolean"}}}, limit: 5) {
+      items { name }
+      totalCount
+    }
+  }
+}'
+
+# Find data members where dataType name contains "String" (case-insensitive)
+judo_cli graphql '{
+  esm {
+    datamembers(where: {dataType: {name: {icontains: "string"}}}) {
+      items { name dataType { name } }
+      totalCount
+    }
+  }
+}'
+```
+
+## Cross-Model Queries
+
+Query derived models (PSM, ASM, RDBMS):
+
+```bash
+# List all loaded models
+judo_cli graphql '{
+  _models { name loaded }
+}'
+
+# Query PSM
+judo_cli graphql '{
+  psm {
+    entitytypes {
+      items { fqn name }
+    }
+  }
+}'
+
+# Query ASM
+judo_cli graphql '{
+  asm {
+    eclasses {
+      items { fqn name }
+    }
+  }
+}'
+
+# Query RDBMS schema
+judo_cli graphql '{
+  rdbms {
+    rdbmstables {
+      items { fqn sqlName }
+    }
+  }
+}'
+```
+
+## Cross-Model Tracing
+
+Trace element transformations using the trace API:
+
+```bash
+# Forward trace - find all PSM elements derived from ESM entity
+judo_cli graphql '{
+  trace {
+    forward(fqn: "{{ model.namespace }}::entities::Customer", sourceModel: "esm", targetModel: "psm") {
+      sourceFqn
+      derivedElements {
+        fqn
+        element {
+          fqn
+          _type
+          modelType
+        }
+      }
+    }
+  }
+}'
+
+# Backward trace - extract transformation history
+judo_cli graphql '{
+  trace {
+    backward(fqn: "{{ model.namespace }}::entities::Customer", sourceModel: "rdbms", targetModel: "esm") {
+      targetFqn
+      hops {
+        modelType
+        fqn
+        xmiId
+        element { _type }
+      }
+    }
+  }
+}'
+```
+
+For detailed tracing documentation, see [Tracing](../tracing/README.md).
+
+## Schema Introspection
+
+```bash
+# Export full GraphQL schema
+judo_cli graphql --schema > schema.graphql
+
+# List available types
+judo_cli graphql '{
+  __schema {
+    types { name }
+  }
+}'
+
+# Get type details
+judo_cli graphql '{
+  __type(name: "EntityType") {
+    name
+    fields { name type { name } }
+  }
+}'
+```
+
+## Advanced Patterns
+
+### Boolean Filters
+
+```bash
+# Find abstract entities
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {abstract: {eq: true}}) {
+      items { fqn name }
+    }
+  }
+}'
+
+# Find createable entities
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {createable: {eq: true}}) {
+      items { name createable updateable deleteable }
+    }
+  }
+}'
+```
+
+## Query Variables
+
+### Inline Variables
+
+```bash
+judo_cli graphql \
+  --vars '{"limit": 5}' \
+  '{ esm { entitytypes(limit: $limit) { items { name } } } }'
+```
+
+### Variables from File
+
+```bash
+# Create variables file
+echo '{"limit": 10}' > vars.json
+
+# Use variables file
+judo_cli graphql \
+  --variables-file vars.json \
+  '{ esm { entitytypes(limit: $limit) { items { name } } } }'
+```
+
+## Query Output
+
+### Quiet Mode (for scripting)
+
+```bash
+# Get just FQNs
+judo_cli query esm EntityType --select fqn --quiet
+```
+
+### Verbose Mode (debugging)
+
+```bash
+judo_cli graphql '{ esm { count(type: "EntityType") } }' --verbose
+```
+
+## Best Practices
+
+1. **Use specific filters**: Narrow results with `where` clauses
+2. **Select only needed fields**: Reduce output size
+3. **Use pagination for large results**: Add `limit` to queries
+4. **Use case-insensitive operators**: `icontains`, `istartsWith` for flexible searches
+5. **Use variables for dynamic queries**: Avoid string interpolation
+6. **Trace for debugging**: Understand model transformations

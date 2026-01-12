@@ -1,5 +1,6 @@
 ---
-description: Load templates for delegating tasks to specialized agents (backend, frontend, model, testing, deployment). Use when orchestrating parallel work or preparing self-contained prompts for isolated agent execution. (project)
+name: judo-agent-delegation
+description: Templates for delegating tasks to specialized JUDO agents with complete context. Use when orchestrating multi-agent work, preparing isolated agent prompts, or parallelizing backend/frontend/model/testing/deployment tasks.
 ---
 
 # Agent Delegation Skill
@@ -44,14 +45,6 @@ Every delegation prompt should follow this structure:
 
 ## Expected Output
 [What the agent should produce and how to verify success]
-```
-
-## Load Full Templates
-
-Read the complete delegation guide:
-
-```bash
-cat agent-docs/agent-delegation-guide.md
 ```
 
 ## Agent-Specific Quick Templates
@@ -134,7 +127,3 @@ Task 3 (frontend): Implement Hook1 - DO NOT BUILD
 - [ ] Build constraints (sequential build rule)
 - [ ] Verification steps
 
-## See Also
-
-- [Full Delegation Guide](../../agent-docs/agent-delegation-guide.md)
-- [Cross-Cutting Index](../../agent-docs/cross-cutting-index.md)

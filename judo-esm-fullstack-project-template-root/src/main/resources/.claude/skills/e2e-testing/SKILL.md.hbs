@@ -1,0 +1,44 @@
+---
+name: judo-e2e-testing
+description: JUDO Playwright E2E test patterns, helper functions, language-independent testing, and troubleshooting. Use when writing browser tests for CRUD operations, form validation, table filtering, navigation flows, or debugging test failures with screenshots/traces.
+---
+
+# E2E Testing Skill
+
+End-to-end testing patterns for JUDO applications using Playwright.
+
+## Quick Reference
+
+| Topic | File |
+|-------|------|
+| Overview | [README.md](README.md) |
+| Writing Tests | [writing-tests.md](writing-tests.md) |
+| Testing Patterns | [testing-patterns.md](testing-patterns.md) |
+| Helper Reference | [helpers-reference.md](helpers-reference.md) |
+| Language-Independent | [language-independent-testing.md](language-independent-testing.md) |
+| Screen Layout | [model-screen-layout.md](model-screen-layout.md) |
+| Troubleshooting | [troubleshooting.md](troubleshooting.md) |
+
+## Key Concepts
+
+- **Test Location**: `application/e2e/{actor}/playwright/tests/`
+- **Helpers**: `navigateToAccess()`, `fillPrimitiveField()`, `clickButtonByLabel()`
+- **API Waits**: `waitForApiRequest('/.*~list$/')`, `waitForApiRequest('/.*~get$/')`
+- **Run Tests**: `cd application/e2e/{actor}/playwright && pnpm test`
+
+## Quick Start
+
+```bash
+# Ensure backend is running
+./judo.sh start
+
+# Run tests
+cd application/e2e/{{ lowerCase model.name }}__[actor_fqn]/playwright
+pnpm test
+
+# Debug mode
+pnpm test --debug
+
+# With UI
+pnpm test --ui
+```
