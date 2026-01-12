@@ -33,11 +33,6 @@ templates:
     permission: rwxrwx---
     actorTypeBased: false
 
-  - name: scripts/sync_gemini.sh
-    pathExpression: "'scripts/sync_gemini.sh'"
-    templateName: scripts/sync_gemini.sh.hbs
-    permission: rwxrwx---
-    actorTypeBased: false
   - name: judo.properties
     pathExpression: "'judo.properties'"
     templateName: judo.properties.hbs
@@ -362,9 +357,9 @@ templates:
     templateName: .claude/skills/integration-testing/type-safety.md.hbs
     actorTypeBased: false
 
-  - name: .claude/skills/judo-model/README.md
-    pathExpression: "'.claude/skills/judo-model/README.md'"
-    templateName: .claude/skills/model/README.md.hbs
+  - name: .claude/skills/judo-model/SKILL.md
+    pathExpression: "'.claude/skills/judo-model/SKILL.md'"
+    templateName: .claude/skills/model/SKILL.md.hbs
     actorTypeBased: false
 
   - name: .claude/skills/judo-model/advanced-modeling-patterns.md

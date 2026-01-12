@@ -17,9 +17,7 @@ Files and directories managed by this skill:
 | `.claude/commands/*.md` | Slash commands |
 | `AGENTS.md` | Project context |
 | `CLAUDE.md` | Claude Code entry |
-| `GEMINI.md` | Gemini CLI entry |
 | `openspec/project.md` | Project standards |
-| `scripts/sync_gemini.sh` | Gemini sync script |
 
 ## When to Use
 
@@ -80,16 +78,6 @@ sed -i '' 's/\}\}/\\}}/g' "$TEMPLATE_FILE"
     templateName: agent-docs/new-file.md.hbs
     actorTypeBased: false
 ```
-
-## GEMINI.md Sync
-
-Run after modifying skills or agents:
-
-```bash
-./scripts/sync_gemini.sh
-```
-
-Verify: `gemini` -> `/memory show`
 
 ## Detailed Docs
 
