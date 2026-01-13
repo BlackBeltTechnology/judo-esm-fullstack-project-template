@@ -1,0 +1,55 @@
+# ESM to UI Mappings
+
+This documentation maps ESM (Entity-System-Model) source elements to UI model elements and their generated React frontend code.
+
+```
+ESM Source Model → UI Model (transformation) → React Frontend (code generation)
+```
+
+## Documentation Structure
+
+| Document | Content | Lines |
+|----------|---------|-------|
+| [Overview](./overview.md) | Quick Reference, Entity Mapping, Data Types, Containers | ~386 |
+| [Widgets](./widgets.md) | DataField, TabularReferenceField, OperationForm, Layout | ~356 |
+| [Tables & Navigation](./tables-navigation.md) | Table Elements, Navigation, Transformation, Hooks | ~471 |
+
+## Quick Navigation
+
+### By Element Type
+
+**Containers:**
+- [TransferObjectView](./overview.md#transferobjectview) - Detail/edit screens
+- [TransferObjectTable](./overview.md#transferobjecttable) - List/grid screens
+- [TransferObjectForm](./overview.md#transferobjectform) - Operation dialogs
+
+**Widgets:**
+- [DataField](./widgets.md#datafield-uidatafield) - Primitive value input
+- [TabularReferenceField](./widgets.md#tabularreferencefield-uitabularreferencefield) - Relation management
+- [OperationForm](./widgets.md#operationform-uioperationform) - Action buttons
+- [Layout Components](./widgets.md#layout-components) - Group, TabBar, Stepper
+
+**Table Elements:**
+- [DataColumn](./tables-navigation.md#datacolumn-uidatacolumn) - Column definitions
+- [DataFilter](./tables-navigation.md#datafilter-uidatafilter) - Filter controls
+- [TableOperation](./tables-navigation.md#tableoperation-uitableoperation) - Row/table actions
+
+**Navigation:**
+- [MenuItemAccess](./tables-navigation.md#menuitemaccess-uimenuitemaccess) - Data navigation
+- [MenuItemOperation](./tables-navigation.md#menuitemoperation-uimenuitemoperation) - Static operations
+- [MenuItemGroup](./tables-navigation.md#menuitemgroup-uimenuitemgroup) - Submenus
+
+### By Topic
+
+- [Entity to UI Mapping](./overview.md#entity-to-ui-mapping) - How entities map to UI
+- [CRUD Flags](./overview.md#crud-flags-and-ui-element-visibility) - Create/Update/Delete visibility
+- [Data Types](./overview.md#data-types) - Primitive type mappings
+- [Widget Type Attributes](./widgets.md#widget-type-attributes-type-specific) - Type-specific options
+- [Hook Generation](./tables-navigation.md#hook-generation) - Custom hook creation
+- [Supertype Inheritance](./tables-navigation.md#supertype-inheritance-and-behaviour) - Element hierarchy
+
+## Related Documentation
+
+- [UI Element Behaviour Rules](../model/esm_metamodel/ui-behaviour.md) - Conditional attribute rules
+- [ESM UI Package Reference](../model/esm_metamodel/ui.md) - Complete UI element definitions
+- [Type Package Reference](../model/esm_metamodel/type.md) - Data type definitions
