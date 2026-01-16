@@ -27,11 +27,11 @@ export const entityFormHook: ViewEntityFormContainerHook = (
 ) => {
   // Access current user info from context
   const currentUser = context.principal;
-  
+
   console.log('Current user:', currentUser);
   console.log('User email:', currentUser?.email);
   console.log('User name:', currentUser?.name);
-  
+
   return {};
 };
 ```
@@ -46,7 +46,7 @@ import type { ServiceUserStored } from '~/services/data-api/model/ServiceUser';
 export const usePrincipal = () => {
   const [principal, setPrincipal] = useState<ServiceUserStored | undefined>();
   const [loading, setLoading] = useState(true);
-  
+
   useEffect(() => {
     // Use generated service, NOT direct fetch()
     accessServiceImpl.getPrincipal()
@@ -59,7 +59,7 @@ export const usePrincipal = () => {
         setLoading(false);
       });
   }, []);
-  
+
   return { principal, loading };
 };
 ```
@@ -85,7 +85,7 @@ export const PrincipalProvider: FC<{ children: ReactNode }> = ({ children }) => 
   const [principal, setPrincipal] = useState<ServiceUserStored>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error>();
-  
+
   const fetchPrincipal = async () => {
     try {
       setLoading(true);
@@ -99,18 +99,18 @@ export const PrincipalProvider: FC<{ children: ReactNode }> = ({ children }) => 
       setLoading(false);
     }
   };
-  
+
   useEffect(() => {
     fetchPrincipal();
   }, []);
-  
+
   return (
-    <PrincipalContext.Provider 
-      value=\{{ 
-        principal, 
-        loading, 
-        error, 
-        refresh: fetchPrincipal 
+    <PrincipalContext.Provider
+      value=\{{
+        principal,
+        loading,
+        error,
+        refresh: fetchPrincipal
       }}
     >
       {children}
@@ -138,11 +138,11 @@ import { Avatar, Typography, Box } from '@mui/material';
 
 export const UserGreeting: FC = () => {
   const principal = usePrincipal();
-  
+
   if (!principal) {
     return <div>Loading...</div>;
   }
-  
+
   return (
     <Box sx=\{{ display: 'flex', alignItems: 'center', gap: 2 }}>
       <Avatar src={principal.avatar} alt={principal.name} />
@@ -167,11 +167,11 @@ import { Button } from '@mui/material';
 
 export const AdminActions: FC = () => {
   const principal = usePrincipal();
-  
+
   if (!principal?.roles?.includes('ADMIN')) {
     return null;
   }
-  
+
   return (
     <div>
       <Button variant="contained">Manage Users</Button>
@@ -188,10 +188,10 @@ import { usePrincipal } from '~/custom/hooks/usePrincipal';
 
 export const EntityList: FC = () => {
   const principal = usePrincipal();
-  
+
   const canCreateEntity = principal?.permissions?.includes('entity:create');
   const canDeleteEntity = principal?.permissions?.includes('entity:delete');
-  
+
   return (
     <div>
       {canCreateEntity && (
@@ -244,12 +244,12 @@ export const entityViewHook: ViewEntityViewContainerHook = (
   console.log('Current entity:', data);
   console.log('Entity title:', data?.title);
   console.log('Entity ID:', data?.__identifier);
-  
+
   // Check if data has changed
   if (storeDiff?.current !== storeDiff?.original) {
     console.log('Data was modified');
   }
-  
+
   return {};
 };
 ```
@@ -274,13 +274,13 @@ export const entityViewHook: ViewEntityViewContainerHook = (
       console.error('Refresh failed:', error);
     }
   };
-  
+
   useEffect(() => {
     if (viewId) {
       refresh();
     }
   }, [viewId]);
-  
+
   return { data, isLoading, error, refresh };
 };
 ```
@@ -296,15 +296,15 @@ import { Card, CardContent, Typography, CircularProgress } from '@mui/material';
 
 export const EntityStats: FC = () => {
   const { data, isLoading } = useViewData<ServiceEntityStored>();
-  
+
   if (isLoading) {
     return <CircularProgress />;
   }
-  
+
   if (!data) {
     return <Typography>No data available</Typography>;
   }
-  
+
   return (
     <Card>
       <CardContent>
@@ -329,7 +329,7 @@ import { Button, Alert } from '@mui/material';
 
 export const RefreshableView: FC = () => {
   const { data, isLoading, error, refresh } = useViewData();
-  
+
   return (
     <div>
       {error && (
@@ -337,14 +337,14 @@ export const RefreshableView: FC = () => {
           Error loading data. Click to retry.
         </Alert>
       )}
-      
-      <Button 
-        onClick={refresh} 
+
+      <Button
+        onClick={refresh}
         disabled={isLoading}
       >
         {isLoading ? 'Refreshing...' : 'Refresh Data'}
       </Button>
-      
+
       {/* Display data */}
       <pre>{JSON.stringify(data, null, 2)}</pre>
     </div>
@@ -361,23 +361,23 @@ import { useMemo } from 'react';
 
 export const ItemStatistics: FC = () => {
   const { data } = useViewData<ServiceItemStored[]>();
-  
+
   const statistics = useMemo(() => {
     if (!data) return null;
-    
+
     const total = data.length;
     const completed = data.filter(i => i.completed).length;
-    const overdue = data.filter(i => 
+    const overdue = data.filter(i =>
       new Date(i.dateField) < new Date() && !i.completed
     ).length;
-    
+
     return { total, completed, overdue };
   }, [data]);
-  
+
   if (!statistics) {
     return <div>Loading...</div>;
   }
-  
+
   return (
     <div>
       <Typography>Total Items: {statistics.total}</Typography>
@@ -400,15 +400,15 @@ import { ServiceEntityStored } from '~/generated/data-api';
 export const MyEntities: FC = () => {
   const principal = usePrincipal();
   const { data: entities } = useViewData<ServiceEntityStored[]>();
-  
+
   const myEntities = useMemo(() => {
     if (!entities || !principal) return [];
-    
-    return entities.filter(e => 
+
+    return entities.filter(e =>
       e.owner?.__identifier === principal.__identifier
     );
   }, [entities, principal]);
-  
+
   return (
     <div>
       <Typography variant="h5">My Entities</Typography>
@@ -429,21 +429,21 @@ import { useViewData } from '~/custom/hooks/useViewData';
 export const FilteredDataView: FC = () => {
   const principal = usePrincipal();
   const { data, isLoading } = useViewData();
-  
+
   const visibleData = useMemo(() => {
     if (!data || !principal) return [];
-    
+
     // Filter based on user role
     if (principal.roles?.includes('ADMIN')) {
       return data; // Admins see everything
     }
-    
+
     // Regular users see only their own data
-    return data.filter(item => 
+    return data.filter(item =>
       item.createdBy === principal.__identifier
     );
   }, [data, principal]);
-  
+
   return (
     <div>
       {isLoading ? (
@@ -470,7 +470,7 @@ export const useCurrentEntity = (entityId: string) => {
   const [entity, setEntity] = useState<ServiceEntityStored>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error>();
-  
+
   useEffect(() => {
     const fetchEntity = async () => {
       try {
@@ -483,10 +483,10 @@ export const useCurrentEntity = (entityId: string) => {
         setLoading(false);
       }
     };
-    
+
     fetchEntity();
   }, [entityId]);
-  
+
   return { entity, loading, error };
 };
 ```
@@ -509,7 +509,7 @@ interface ItemFilters {
 export const useFilteredItems = (filters: ItemFilters) => {
   const [items, setItems] = useState<ServiceItemStored[]>([]);
   const [loading, setLoading] = useState(false);
-  
+
   useEffect(() => {
     const fetchItems = async () => {
       setLoading(true);
@@ -529,10 +529,10 @@ export const useFilteredItems = (filters: ItemFilters) => {
         setLoading(false);
       }
     };
-    
+
     fetchItems();
   }, [filters]);
-  
+
   return { items, loading };
 };
 
@@ -643,4 +643,4 @@ const handleSave = async () => {
 - [UI Hooks](./ui-hooks.md)
 - [Table Hooks](./table-hooks.md)
 - [Action Hooks](./action-hooks.md)
-- [Development Workflow](../development-workflow.md)
+- {{{docLink "../development-workflow.md" "Development Workflow" "frontend"}}}

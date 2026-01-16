@@ -52,7 +52,7 @@ ESM Source Model → UI Model (transformation) → React Frontend (code generati
 | `MenuItemOperation` | `MenuItem` → `VisualElement` | Trigger static operation | Menu item with action |
 | `MenuItemGroup` | `MenuItem` → `VisualElement` | Submenu container | Collapsible menu group |
 
-**Note:** Supertypes determine inherited attributes and behaviour rules. See [ui-behaviour.md](../model/esm_metamodel/ui-behaviour.md) for detailed rules.
+**Note:** Supertypes determine inherited attributes and behaviour rules. See {{{docLink "../model/esm_metamodel/ui-behaviour.md" "ui-behaviour.md" "frontend"}}} for detailed rules.
 
 ---
 
@@ -65,9 +65,9 @@ The ESM model contains UI definitions directly under entity types. These are not
 ```xml
 <elements xsi:type="structure:EntityType" name="Address">
   <!-- Entity structure -->
-  <attributes .../> 
+  <attributes .../>
   <relations .../>
-  
+
   <!-- UI definitions (generated based on entity) -->
   <form xmi:id="..." name="Address_Form" .../>
   <table xmi:id="..." name="Address_Table" rowsPerPage="10" .../>
@@ -100,10 +100,10 @@ The ESM model contains UI definitions directly under entity types. These are not
 
 **Example:**
 ```xml
-<attributes xsi:type="structure:DataMember" 
-  xmi:id="_ZeK4oLK0EfCC_efogf7jJg" 
-  name="code" 
-  dataType="_l_cmpjCnEeqACamZUjRFWQ" 
+<attributes xsi:type="structure:DataMember"
+  xmi:id="_ZeK4oLK0EfCC_efogf7jJg"
+  name="code"
+  dataType="_l_cmpjCnEeqACamZUjRFWQ"
   required="true"
   memberType="STORED"/>
 ```
@@ -125,12 +125,12 @@ The ESM model contains UI definitions directly under entity types. These are not
 
 **Example:**
 ```xml
-<relations xsi:type="structure:TwoWayRelationMember" 
-  xmi:id="_nNhSoLK2EfCC_efogf7jJg" 
-  lower="0" upper="-1" 
-  target="_ZsevgLK2EfCC_efogf7jJg" 
-  name="addressEvents" 
-  createable="false" updateable="false" deleteable="false" 
+<relations xsi:type="structure:TwoWayRelationMember"
+  xmi:id="_nNhSoLK2EfCC_efogf7jJg"
+  lower="0" upper="-1"
+  target="_ZsevgLK2EfCC_efogf7jJg"
+  name="addressEvents"
+  createable="false" updateable="false" deleteable="false"
   relationKind="ASSOCIATION"
   memberType="STORED"/>
 ```
@@ -158,14 +158,14 @@ The `createable`, `updateable`, and `deleteable` attributes on relations directl
 
 **Example - Read-Only Relation (no C, U, D):**
 ```xml
-<relations name="publicSpaceTypes" 
+<relations name="publicSpaceTypes"
   createable="false" updateable="false" deleteable="false"/>
 ```
 Generated UI: Table with Filter/Refresh only, no Create/Delete buttons.
 
 **Example - Full CRUD Relation:**
 ```xml
-<relations name="addresses" 
+<relations name="addresses"
   createable="true" updateable="true" deleteable="true"/>
 ```
 Generated UI: Table with Create button, editable fields, Delete button on rows.
@@ -192,7 +192,7 @@ When navigating from a grid row, tag, or single relation link to a child element
 **Example:**
 ```xml
 <!-- Parent relation with updateable=false, deleteable=false -->
-<relations name="addresses" 
+<relations name="addresses"
   createable="true" updateable="false" deleteable="false"/>
 ```
 
@@ -294,12 +294,12 @@ This allows the backend to dynamically control permissions per-record based on b
 
 **Example:**
 ```xml
-<table xmi:id="_HQs5ELKoEfCC_efogf7jJg" 
-  name="Address_Table" 
-  label="Address Table" 
-  checkboxSelection="ENABLED" 
-  rowsPerPage="10" 
-  crudOperationsDisplayed="1" 
+<table xmi:id="_HQs5ELKoEfCC_efogf7jJg"
+  name="Address_Table"
+  label="Address Table"
+  checkboxSelection="ENABLED"
+  rowsPerPage="10"
+  crudOperationsDisplayed="1"
   transferOperationsDisplayed="0"/>
 ```
 
@@ -385,4 +385,3 @@ Container for operation input parameters, typically generates dialogs.
 | `ui:TransferObjectForm` | `generateVisualPropertiesHook` | Hook generation | Visual properties hook |
 
 **Inherited from `Container`:** `layout`, `horizontal`, `vertical`, `frame`, `components`, `performableActions`
-

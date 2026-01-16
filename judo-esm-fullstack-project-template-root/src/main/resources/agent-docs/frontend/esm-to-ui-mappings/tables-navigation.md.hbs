@@ -295,17 +295,17 @@ UI Element ID: Actor/(esm/_ZeK4oLK0EfCC_efogf7jJg)/AttributeType
 1. **ESM Source** (`model/\{{ lowerCase model.name \}}.model`):
 ```xml
 <elements xsi:type="structure:EntityType" name="Campaign">
-  <attributes xsi:type="structure:DataMember" 
-    xmi:id="_ZeK4oLK0EfCC_efogf7jJg" 
-    name="code" 
+  <attributes xsi:type="structure:DataMember"
+    xmi:id="_ZeK4oLK0EfCC_efogf7jJg"
+    name="code"
     required="true"/>
 </elements>
 ```
 
 2. **UI Model** (`application/frontend-react/model/\{{ lowerCase model.name \}}-ui.model`):
 ```xml
-<attributes xmi:id="Actor/(esm/_ZeK4oLK0EfCC_efogf7jJg)/AttributeType" 
-  name="code" 
+<attributes xmi:id="Actor/(esm/_ZeK4oLK0EfCC_efogf7jJg)/AttributeType"
+  name="code"
   isRequired="true"/>
 ```
 
@@ -320,11 +320,11 @@ ESM supports annotations that can be applied to Access elements. Annotations are
 Annotations are defined at the model root level in `model/\{{ lowerCase model.name \}}.model`:
 
 ```xml
-<annotations xmi:id="_08mnIGStEeuRaM6aPF_6_w" 
-  name="dashboard" 
+<annotations xmi:id="_08mnIGStEeuRaM6aPF_6_w"
+  name="dashboard"
   className="hu.blackbelt.judo.meta.esm.accesspoint.Access"/>
-<annotations xmi:id="_yVrvIGUkEeuRaM6aPF_6_w" 
-  name="profile" 
+<annotations xmi:id="_yVrvIGUkEeuRaM6aPF_6_w"
+  name="profile"
   className="hu.blackbelt.judo.meta.esm.accesspoint.Access"/>
 ```
 
@@ -343,8 +343,8 @@ When annotations are applied, elements reference them via `annotations` attribut
 
 ```xml
 <!-- Hypothetical usage - not present in current model -->
-<accesses xmi:id="..." 
-  name="someAccess" 
+<accesses xmi:id="..."
+  name="someAccess"
   annotations="_08mnIGStEeuRaM6aPF_6_w"
   .../>
 ```
@@ -360,7 +360,7 @@ ESM annotations become `availableAnnotations` in the UI model:
 
 When elements have annotations, they would appear as:
 ```xml
-<relations xmi:id="..." 
+<relations xmi:id="..."
   annotations="Actor/(esm/_08mnIGStEeuRaM6aPF_6_w)/Annotation"
   .../>
 ```
@@ -464,15 +464,15 @@ DataField behaviour varies based on the bound attribute's data type:
 - **BooleanType**: `booleanWidget` (CHECKBOX/COMBO), `valueLabelPlacement`
 - **DateType/TimestampType/TimeType**: `minValueBy`, `maxValueBy`
 
-See [UI Element Behaviour Rules](../model/esm_metamodel/ui-behaviour.md) for complete conditional rules.
+See {{{docLink "../model/esm_metamodel/ui-behaviour.md" "UI Element Behaviour Rules" "frontend"}}} for complete conditional rules.
 
 ---
 
 ## Related Documentation
 
-- [UI Element Behaviour Rules](../model/esm_metamodel/ui-behaviour.md) - Conditional attribute rules and validation
-- [ESM UI Package Reference](../model/esm_metamodel/ui.md) - Complete UI element definitions
-- [Transformation Pipeline](../model/transformation-pipeline.md) - Model transformation flow
-- [ESM Concepts](../model/esm-concepts.md) - ESM metamodel concepts
-- [Model Interrogator](../model/model-interrogator-tool.md) - Query tool for tracing (load `model-interrogator` skill for quick reference)
+- {{{docLink "../model/esm_metamodel/ui-behaviour.md" "UI Element Behaviour Rules" "frontend"}}} - Conditional attribute rules and validation
+- {{{docLink "../model/esm_metamodel/ui.md" "ESM UI Package Reference" "frontend"}}} - Complete UI element definitions
+- {{{docLink "../model/transformation-pipeline.md" "Transformation Pipeline" "frontend"}}} - Model transformation flow
+- {{{docLink "../model/esm-concepts.md" "ESM Concepts" "frontend"}}} - ESM metamodel concepts
+- {{{docLink "../model/model-interrogator-tool.md" "Model Interrogator" "frontend"}}} - Query tool for tracing (load `model-interrogator` skill for quick reference)
 - [Generator Configuration](./generator-configuration.md) - Generator parameters

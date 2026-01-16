@@ -1,3 +1,8 @@
+---
+name: judo-e2e-testing-docs
+description: End-to-end testing patterns for JUDO React frontends using Playwright. Covers test structure, helpers, patterns, and language-independent testing. Use when writing or debugging E2E browser automation tests.
+---
+
 # E2E Testing Guide
 
 ## Overview
@@ -232,12 +237,12 @@ use: {
 import { test, expect } from '@playwright/test';
 import { ApiHelper } from '../helpers/ApiHelper';
 import { TableHelper } from '../helpers/TableHelper';
-import { 
-  navigateToAccess, 
-  createOnAccesList, 
+import {
+  navigateToAccess,
+  createOnAccesList,
   fillPrimitiveField,
   submitOnAccesListCreate,
-  TEST_DATA_PREFIX 
+  TEST_DATA_PREFIX
 } from '../helpers/utils';
 import { faker } from '@faker-js/faker';
 
@@ -247,25 +252,25 @@ test.describe('Entity CRUD Operations', () => {
 
   test('Create and verify entity', async ({ page }) => {
     const entityName = TEST_DATA_PREFIX + faker.string.alpha(10);
-    
+
     // Navigate to dashboard
     await apiHelper.gotoWithWait(page);
-    
+
     // Navigate to access table
     await navigateToAccess(page, '󰵲 Entities');
-    
+
     // Open create form
     await createOnAccesList(page);
-    
+
     // Fill form fields
     await fillPrimitiveField(page, "Name *", entityName);
-    
+
     // Submit
     await submitOnAccesListCreate(page);
-    
+
     // Verify in table
     await expect(tableHelper.getCell(
-      tableHelper.getRow(page, 1), 
+      tableHelper.getRow(page, 1),
       "name"
     )).toContainText(entityName);
   });

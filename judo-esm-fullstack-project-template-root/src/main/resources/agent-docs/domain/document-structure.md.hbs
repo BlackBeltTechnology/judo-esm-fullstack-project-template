@@ -55,9 +55,9 @@ The documentation is organized into **context-specific modules** to avoid contex
 **Problem**: Monolithic documentation files (1000+ lines) force loading irrelevant content, wasting context and making updates difficult.
 
 **Solution**: Split documentation by context so agents load only what's needed:
-- Working on interceptors? Load `agent-docs/backend/interceptors.md` only
-- Customizing table rows? Load `agent-docs/frontend/hooks/table-hooks.md` only
-- Debugging build? Load `agent-docs/deployment/build-process.md` only
+- Working on interceptors? Load {{{docLink "../backend/interceptors.md" "Interceptors" "domain"}}} only
+- Customizing table rows? Load {{{docLink "../frontend/hooks/table-hooks.md" "Table Hooks" "domain"}}} only
+- Debugging build? Load {{{docLink "../deployment/build-process.md" "Build Process" "domain"}}} only
 
 ### Benefits
 
@@ -652,30 +652,29 @@ The documentation is organized into **context-specific modules** to avoid contex
 
 | Task Type | Load Files |
 |-----------|------------|
-| **Backend - Custom Operations** | `AGENTS.md` + `agent-docs/backend/custom-operations.md` |
-| **Backend - Interceptors** | `AGENTS.md` + `agent-docs/backend/interceptors.md` |
-| **Backend - Testing/Debug** | `AGENTS.md` + `agent-docs/backend/testing-and-debugging.md` |
-| **Frontend - Data Hooks** | `AGENTS.md` + `agent-docs/frontend/hooks/data-hooks.md` |
-| **Frontend - Table Hooks** | `AGENTS.md` + `agent-docs/frontend/hooks/table-hooks.md` |
-| **Frontend - UI Hooks** | `AGENTS.md` + `agent-docs/frontend/hooks/ui-hooks.md` |
-| **Frontend - Actions** | `AGENTS.md` + `agent-docs/frontend/hooks/action-hooks.md` |
-| **Frontend - Advanced Patterns** | `AGENTS.md` + `agent-docs/frontend/advanced-patterns.md` |
-| **Frontend - Theming** | `AGENTS.md` + `agent-docs/frontend/theming.md` |
-| **Frontend - i18n** | `AGENTS.md` + `agent-docs/frontend/i18n.md` |
-| **Model Changes** | `AGENTS.md` + `agent-docs/model/README.md` |
-| **Database Migration** | `AGENTS.md` + `agent-docs/database/schema-evolution.md` |
-| **Build Process** | `AGENTS.md` + `agent-docs/deployment/build-process.md` |
-| **Local Development** | `AGENTS.md` + `agent-docs/deployment/local-development.md` |
-| **Production Deploy** | `AGENTS.md` + `agent-docs/deployment/production.md` |
-| **Configuration** | `AGENTS.md` + `agent-docs/configuration/application-config.md` |
+| **Backend - Custom Operations** | `AGENTS.md` + {{{docLink "../backend/custom-operations.md" "Custom Operations" "domain"}}} |
+| **Backend - Interceptors** | `AGENTS.md` + {{{docLink "../backend/interceptors.md" "Interceptors" "domain"}}} |
+| **Backend - Testing/Debug** | `AGENTS.md` + {{{docLink "../backend/testing-guide.md" "Testing Guide" "domain"}}} |
+| **Frontend - Data Hooks** | `AGENTS.md` + {{{docLink "../frontend/hooks/data-hooks.md" "Data Hooks" "domain"}}} |
+| **Frontend - Table Hooks** | `AGENTS.md` + {{{docLink "../frontend/hooks/table-hooks.md" "Table Hooks" "domain"}}} |
+| **Frontend - UI Hooks** | `AGENTS.md` + {{{docLink "../frontend/hooks/ui-hooks.md" "UI Hooks" "domain"}}} |
+| **Frontend - Actions** | `AGENTS.md` + {{{docLink "../frontend/hooks/action-hooks.md" "Action Hooks" "domain"}}} |
+| **Frontend - Advanced Patterns** | `AGENTS.md` + {{{docLink "../frontend/advanced-patterns.md" "Advanced Patterns" "domain"}}} |
+| **Frontend - Theming** | `AGENTS.md` + {{{docLink "../frontend/theming.md" "Theming" "domain"}}} |
+| **Frontend - i18n** | `AGENTS.md` + {{{docLink "../frontend/i18n.md" "i18n" "domain"}}} |
+| **Model Changes** | `AGENTS.md` + {{{docLink "../model/README.md" "Model Development" "domain"}}} |
+| **Database Migration** | `AGENTS.md` + {{{docLink "../deployment/schema-evolution.md" "Schema Evolution" "domain"}}} |
+| **Build Process** | `AGENTS.md` + {{{docLink "../deployment/build-process.md" "Build Process" "domain"}}} |
+| **Local Development** | `AGENTS.md` + {{{docLink "../deployment/local-development.md" "Local Development" "domain"}}} |
+| **Production Deploy** | `AGENTS.md` + {{{docLink "../deployment/production.md" "Production" "domain"}}} |
+| **Configuration** | `AGENTS.md` + {{{docLink "../deployment/application-config.md" "Application Config" "domain"}}} |
 | **Creating Proposals** | `openspec/AGENTS.md` + `openspec/project.md` |
 | **General Overview** | `AGENTS.md` only |
 
-### For Developers
 
 **Quick reference:**
 1. **Start here**: `AGENTS.md` - Get project overview and work type detection
-2. **Dive deep**: Load specific module from `agent-docs/[context]/` based on your task
+2. **Dive deep**: Load specific module based on your task (see table above)
 3. **Need specs**: `openspec/` - Proposal workflow
 
 ---
@@ -702,19 +701,6 @@ Each module has proper headers, examples, and cross-references
 
 ### ✅ Easy Navigation
 README files at each level provide entry points and context
-
----
-
-
-
-## Quick Start for New Contributors
-
-1. Read `AGENTS.md` (5-10 minutes) - Get project overview
-2. Use work type detection table to find relevant module
-3. Read specific module for your work (5-15 minutes)
-4. Start developing with focused context
-
-**Total onboarding time: ~10-25 minutes** (vs 30-45 minutes reading monolithic docs)
 
 ---
 

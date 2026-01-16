@@ -41,9 +41,9 @@ The power of this pattern lies in the `getterExpression` within the model defini
 Consider a scenario where a user can only access `MyEntity` records that belong to the currently selected tenant. This is defined in the model as follows:
 
 ```xml
-<accesses 
+<accesses
     ...
-    getterExpression="MyModel::entities::MyEntity!filter(e | e.tenant == MyModel::services::MyActor!getVariable('REQUEST', 'tenantId'))" 
+    getterExpression="MyModel::entities::MyEntity!filter(e | e.tenant == MyModel::services::MyActor!getVariable('REQUEST', 'tenantId'))"
     ...
 />
 ```
@@ -56,7 +56,7 @@ Consider a scenario where a user can only access `MyEntity` records that belong 
 
 ## Connecting to Frontend Patterns
 
-This backend pattern works in concert with frontend patterns to form the complete solution. For details on how the frontend provides the necessary context, see the following patterns in `docs/frontend/advanced-patterns.md`:
+This backend pattern works in concert with frontend patterns to form the complete solution. For details on how the frontend provides the necessary context, see {{{docLink "../frontend/advanced-patterns.md" "Advanced Patterns" "backend"}}}:
 
 -   **API Request Header Enrichment:** Explains the `axios` interceptor that adds the `X-Judo-RequestParameters` header.
 -   **Navigation State Preservation:** Explains how the context in the URL is maintained across user navigation.
@@ -83,7 +83,7 @@ For applications with complex business logic, the most robust and scalable patte
     3.  **Delegating Operation**: The generated `Operation` implementation class simply injects your custom service and calls the appropriate method.
 
 *   **Example**:
-    
+
     **1. The thin `Operation` implementation (the "Adapter"):**
     ```java
     @Component(service = party.mkkp.edemokracia.operation.VoteUp.class)
@@ -104,12 +104,12 @@ For applications with complex business logic, the most robust and scalable patte
     ```java
     @Component(service = CommentService.class)
     public class CommentServiceImpl implements CommentService {
-        
+
         @Reference
         private CommentDao commentDao;
         @Reference
         private UserDao userDao;
-        
+
         public void voteUp(UUID commentId) {
             // The "real," complex, and testable business logic goes here.
             // e.g., check if user has already voted, update vote counts, etc.
