@@ -468,7 +468,7 @@ These attributes can be:
 
 **ESM Access with Control Attributes:**
 ```xml
-<accesses name="Administration" 
+<accesses name="Administration"
   target="_AdministrationInfo"
   hiddenBy="self.user.role != 'ADMIN'"
   enabledBy="self.user.isActive"/>
@@ -493,15 +493,15 @@ public AdministrationInfo preRead(AdministrationInfo input) {
 ```xml
 <elements xsi:type="structure:TransferObjectType" name="AdministrationInfo">
   <!-- Boolean attributes for access control -->
-  <attributes name="canManageUsers" memberType="DERIVED" 
+  <attributes name="canManageUsers" memberType="DERIVED"
     getterExpression="false" primitiveType="_BooleanType"/>
-  <attributes name="canManageCampaigns" memberType="DERIVED" 
+  <attributes name="canManageCampaigns" memberType="DERIVED"
     getterExpression="false" primitiveType="_BooleanType"/>
-  
+
   <!-- Relations controlled by boolean attributes -->
-  <relations name="users" target="_UserInfo" 
+  <relations name="users" target="_UserInfo"
     hiddenBy="not self.canManageUsers"/>
-  <relations name="campaigns" target="_CampaignInfo" 
+  <relations name="campaigns" target="_CampaignInfo"
     hiddenBy="not self.canManageCampaigns"/>
 </elements>
 ```
@@ -511,7 +511,7 @@ public AdministrationInfo preRead(AdministrationInfo input) {
 The same `hiddenBy`, `enabledBy`, and `requiredBy` attributes apply to relations between transfer objects:
 
 ```xml
-<relations name="sensitiveData" 
+<relations name="sensitiveData"
   target="_SensitiveDataInfo"
   hiddenBy="not self.hasSecurityClearance"
   enabledBy="self.isVerified"/>
@@ -527,7 +527,7 @@ When a relation has `hiddenBy` set to `true`:
 Transfer object attributes mapped as screen widgets also support these control attributes:
 
 ```xml
-<attributes name="salary" 
+<attributes name="salary"
   primitiveType="_NumericType"
   hiddenBy="not self.canViewSalary"
   enabledBy="self.canEditSalary"
@@ -642,13 +642,13 @@ Each container generates a hook interface for customization:
 
 **Generated Hook Interface Key:**
 ```typescript
-export const TAG_CONTAINER_TRANSFER_TAG_CONTAINER_TRANSFER_VIEW_EDIT_CONTAINER_ACTIONS_HOOK_INTERFACE_KEY = 
+export const TAG_CONTAINER_TRANSFER_TAG_CONTAINER_TRANSFER_VIEW_EDIT_CONTAINER_ACTIONS_HOOK_INTERFACE_KEY =
   'TagContainerTransferTagContainerTransfer_View_EditContainerHook';
 ```
 
 **Usage in Container:**
 ```typescript
-const { service: customContainerHook } = 
+const { service: customContainerHook } =
   useTrackService<TagContainerTransferTagContainerTransfer_View_EditContainerHook>(
     `(${OBJECTCLASS}=${TAG_CONTAINER_TRANSFER_TAG_CONTAINER_TRANSFER_VIEW_EDIT_CONTAINER_ACTIONS_HOOK_INTERFACE_KEY})`
   );
@@ -724,23 +724,23 @@ The ESM relation member types directly control which UI actions are generated:
 
 ```xml
 <!-- MAPPED relation - full CRUD -->
-<relations xsi:type="structure:OneWayRelationMember" 
-  name="manyAssociationAssociation" 
-  memberType="MAPPED" 
-  createable="true" updateable="true" deleteable="true" 
+<relations xsi:type="structure:OneWayRelationMember"
+  name="manyAssociationAssociation"
+  memberType="MAPPED"
+  createable="true" updateable="true" deleteable="true"
   binding="_J7AJ4M7uEe27c5LD4UmIwA" />
 
 <!-- DERIVED relation - no create action -->
-<relations xsi:type="structure:OneWayRelationMember" 
-  name="manyDerivedAssociationAssociation" 
-  memberType="DERIVED" 
-  updateable="true" deleteable="true" 
+<relations xsi:type="structure:OneWayRelationMember"
+  name="manyDerivedAssociationAssociation"
+  memberType="DERIVED"
+  updateable="true" deleteable="true"
   getterExpression="self.manyAssociationB" />
 
 <!-- TRANSIENT relation - view only -->
-<relations xsi:type="structure:OneWayRelationMember" 
-  name="manyTransient" 
-  memberType="TRANSIENT" 
+<relations xsi:type="structure:OneWayRelationMember"
+  name="manyTransient"
+  memberType="TRANSIENT"
   relationKind="AGGREGATION"
   rangeExpression="Entity!filter(...)" />
 ```
@@ -758,12 +758,12 @@ The ESM relation member types directly control which UI actions are generated:
 The `createable`, `updateable`, and `deleteable` flags on ESM relations control UI action generation:
 
 ```xml
-<relations xsi:type="structure:OneWayRelationMember" 
-  name="items" 
+<relations xsi:type="structure:OneWayRelationMember"
+  name="items"
   createable="true"   <!-- Enables Create button, InlineCreateRow -->
   updateable="true"   <!-- Enables Update action in view page -->
   deleteable="true"   <!-- Enables RowDelete, BulkDelete -->
-  memberType="MAPPED" 
+  memberType="MAPPED"
   binding="_xxx" />
 ```
 
@@ -808,7 +808,7 @@ The `lower` and `upper` bounds control single vs. multiple relation UI:
 <!-- Single optional -->
 <relations upper="1" name="singleAssociation" />
 
-<!-- Single required -->  
+<!-- Single required -->
 <relations lower="1" upper="1" name="singleRequired" />
 
 <!-- Multiple (unbounded) -->
@@ -820,15 +820,15 @@ The `lower` and `upper` bounds control single vs. multiple relation UI:
 Two-way relations use `partner` attribute:
 
 ```xml
-<relations xsi:type="structure:TwoWayRelationMember" 
-  name="customer" 
-  lower="1" upper="1" 
-  target="_CustomerEntity" 
+<relations xsi:type="structure:TwoWayRelationMember"
+  name="customer"
+  lower="1" upper="1"
+  target="_CustomerEntity"
   partner="_ordersRelation" />
 
-<relations xsi:type="structure:TwoWayRelationMember" 
-  name="orders" 
-  target="_OrderEntity" 
+<relations xsi:type="structure:TwoWayRelationMember"
+  name="orders"
+  target="_OrderEntity"
   partner="_customerRelation"
   primary="true" />  <!-- Primary side owns the relationship -->
 ```
@@ -840,8 +840,8 @@ The `primary="true"` side typically gets the table view with CRUD actions.
 Entity-level flags affect all transfer objects mapped to that entity:
 
 ```xml
-<elements xsi:type="structure:EntityType" 
-  name="Order" 
+<elements xsi:type="structure:EntityType"
+  name="Order"
   createable="true"   <!-- Entity can be created -->
   updateable="true"   <!-- Entity can be updated -->
   deleteable="true">  <!-- Entity can be deleted -->
@@ -905,11 +905,11 @@ ESM models can include direct UI hints in embedded `ui:` elements:
 #### OperationForm with Confirmation
 
 ```xml
-<components xsi:type="ui:OperationForm" 
-  name="createGarden" 
-  label="CreateGarden" 
-  operation="createGarden" 
-  confirmationMessage="Do you really want to create a new Garden?" 
+<components xsi:type="ui:OperationForm"
+  name="createGarden"
+  label="CreateGarden"
+  operation="createGarden"
+  confirmationMessage="Do you really want to create a new Garden?"
   confirmationType="MANDATORY"/>
 ```
 
@@ -924,10 +924,10 @@ ESM models can include direct UI hints in embedded `ui:` elements:
 Groups multiple operations under a single button:
 
 ```xml
-<components xsi:type="ui:ActionGroup" 
-  name="actionGroup" 
-  label="Create Matter" 
-  iconName="flare" 
+<components xsi:type="ui:ActionGroup"
+  name="actionGroup"
+  label="Create Matter"
+  iconName="flare"
   featuredActions="2">  <!-- Number of actions visible before menu -->
 ```
 
@@ -936,9 +936,9 @@ Groups multiple operations under a single button:
 Standalone action buttons with custom behavior:
 
 ```xml
-<components xsi:type="ui:ActionButton" 
+<components xsi:type="ui:ActionButton"
   name="submit" label="Create" col="4"/>
-<components xsi:type="ui:ActionButton" 
+<components xsi:type="ui:ActionButton"
   name="cancel" label="Cancel" col="4" action="CANCEL"/>
 ```
 
@@ -958,8 +958,8 @@ Standalone action buttons with custom behavior:
 #### Attribute Flags
 
 ```xml
-<attributes xsi:type="structure:DataMember" 
-  name="email" 
+<attributes xsi:type="structure:DataMember"
+  name="email"
   required="true"           <!-- Field validation -->
   defaultExpression="..."   <!-- Initial value -->
   memberType="MAPPED"       <!-- MAPPED or DERIVED -->
@@ -971,9 +971,9 @@ Standalone action buttons with custom behavior:
 Actor types define access points and available menus:
 
 ```xml
-<elements xsi:type="accesspoint:ActorType" 
-  name="Customer" 
-  realm="MYAPP" 
+<elements xsi:type="accesspoint:ActorType"
+  name="Customer"
+  realm="MYAPP"
   principal="_UserEntity">
   <accesses name="orders" target="_OrderInfo"/>
   <accesses name="profile" target="_ProfileInfo"/>
@@ -1016,5 +1016,5 @@ When deciding how to customize UI behavior, consider the ESM source:
 
 - [Frontend Development Guide](./README.md) - Overview and project structure
 - [Hook System](./hooks/README.md) - Customization via hooks
-- [E2E Testing](../e2e-test/model-screen-layout.md) - Testing with element IDs
-- [Model Development](../model/README.md) - ESM model changes
+- {{{docLink "../e2e-testing/model-screen-layout.md" "E2E Testing" "frontend"}}} - Testing with element IDs
+- {{{docLink "../model/README.md" "Model Development" "frontend"}}} - ESM model changes

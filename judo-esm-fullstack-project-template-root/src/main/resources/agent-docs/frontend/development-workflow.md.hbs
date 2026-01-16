@@ -10,7 +10,7 @@
 - ❌ **DO NOT** modify generated React components directly
 - ✅ **DO** use Pandino hooks to customize generated components
 - ✅ **DO** create custom components that wrap generated ones
-- ✅ **DO** use the documented extension points (see `docs/frontend/hooks/`)
+- ✅ **DO** use the documented extension points (see [Hooks](./hooks/README.md))
 
 **Why `.default` files exist:**
 - They are **reference templates** showing the default generated implementation
@@ -20,7 +20,7 @@
 
 **Correct Approach:**
 - Read `.default` files for reference only
-- Use Pandino hooks to customize behavior (see `docs/frontend/hooks/`)
+- Use Pandino hooks to customize behavior (see [Hooks](./hooks/README.md))
 - Create new custom components/hooks, don't modify generated ones
 
 ---
@@ -267,7 +267,7 @@ Development builds include source maps:
 // Add console logs to verify execution
 export const myHook: TableRowHighlightingHook = () => {
   console.log('Hook registered');
-  
+
   return () => {
     console.log('Hook executing');
     return [...];
@@ -287,11 +287,11 @@ console.log('API URL:', import.meta.env.VITE_API_DEFAULT_BASE_URL);
 // Add logging to component lifecycle
 export const MyComponent: FC = () => {
   console.log('Component rendering');
-  
+
   useEffect(() => {
     console.log('Component mounted');
   }, []);
-  
+
   return <div>Content</div>;
 };
 ```
@@ -518,7 +518,7 @@ See [README](./README.md) for detailed checksum error handling.
   ```typescript
   // Good
   import { Button } from '@mui/material';
-  
+
   // Bad (imports entire library)
   import * as mui from '@mui/material';
   ```

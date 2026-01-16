@@ -1,5 +1,6 @@
 ---
-description: Load templates for delegating tasks to specialized agents (backend, frontend, model, testing, deployment). Use when orchestrating parallel work or preparing self-contained prompts for isolated agent execution. (project)
+name: agent-delegation
+description: Templates for delegating tasks to specialized JUDO agents with complete context. Use when orchestrating multi-agent work, preparing isolated agent prompts, or parallelizing backend/frontend/model/testing/deployment tasks.
 ---
 
 # Agent Delegation Skill
@@ -8,7 +9,7 @@ Load comprehensive templates for constructing complete, self-contained task prom
 
 ## When to Use
 
-- Delegating tasks to `judo:backend-development`, `judo:frontend-development`, `judo:model-development`, `judo:integration-testing`, `judo:e2e-testing`, or `judo:deployment` agents
+- Delegating tasks to `judo-model-cli-operator`, `judo-backend-development`, `judo-frontend-development`, `judo-model-development`, `judo-integration-testing`, `judo-e2e-testing`, or `judo-deployment` agents
 - Orchestrating parallel work across multiple agents
 - Preparing task descriptions for agents that run in isolated context (no conversation history)
 
@@ -46,17 +47,43 @@ Every delegation prompt should follow this structure:
 [What the agent should produce and how to verify success]
 ```
 
-## Load Full Templates
-
-Read the complete delegation guide:
-
-```bash
-cat agent-docs/agent-delegation-guide.md
-```
-
 ## Agent-Specific Quick Templates
 
-### Backend Agent (judo:backend-development)
+### CLI Operator Agent (judo-model-cli-operator)
+
+**Required in prompt:**
+- Operation type: `query`, `create`, `update`, `delete`, or `transform`
+- Element type: `EntityType`, `DataMember`, `EnumType`, `EnumMember`, `RelationMember`, etc.
+- Namespace path: `{{ model.name }}::entities::EntityName`
+- For queries: `--select` fields and `--where` conditions
+- For creates: attribute values and constraints
+- Always request `--dry-run` first for mutations
+
+**Example delegation:**
+```
+## Task
+Create a new enum OrderStatus with members PENDING, PROCESSING, SHIPPED, DELIVERED
+
+## Technical Details
+- Namespace: {{ model.name }}::types
+- Enum name: OrderStatus
+- Members: PENDING (ordinal 0), PROCESSING (1), SHIPPED (2), DELIVERED (3)
+
+## Commands to Execute
+1. judo_cli create -t EnumType --ns {{ model.name }}::types -n OrderStatus --dry-run
+2. If dry-run OK: judo_cli create -t EnumType --ns {{ model.name }}::types -n OrderStatus
+3. judo_cli create -t EnumMember --ns {{ model.name }}::types::OrderStatus -n PENDING --dry-run
+4. Continue for each member...
+5. judo_cli save
+6. judo_cli transform
+
+## Constraints
+- Always dry-run before actual mutations
+- Save after all changes
+- Transform to regenerate code
+```
+
+### Backend Agent (judo-backend-development)
 
 **Required in prompt:**
 - Operation interface signature (from `.default` file)
@@ -66,7 +93,7 @@ cat agent-docs/agent-delegation-guide.md
 - Error codes: `error.[domain].[specific]`
 - File to create: `application/app/src/main/java/.../[Op]CustomImplementation.java`
 
-### Frontend Agent (judo:frontend-development)
+### Frontend Agent (judo-frontend-development)
 
 **Required in prompt:**
 - Hook interface type and key constant
@@ -76,7 +103,7 @@ cat agent-docs/agent-delegation-guide.md
 - i18n keys if adding text
 - Files: `src/custom/hooks/use[Hook].tsx` + registration in `application-customizer.tsx`
 
-### Integration Testing Agent (judo:integration-testing)
+### Integration Testing Agent (judo-integration-testing)
 
 **Required in prompt:**
 - Operation/functionality being tested
@@ -85,7 +112,7 @@ cat agent-docs/agent-delegation-guide.md
 - Error scenarios with expected error codes
 - Test file: `application/app/src/test/java/.../[Name]Test.java`
 
-### Model Agent (judo:model-development)
+### Model Agent (judo-model-development)
 
 **Required in prompt:**
 - Entity/TransferObject names and purpose
@@ -93,14 +120,14 @@ cat agent-docs/agent-delegation-guide.md
 - Relation definitions with cardinality
 - Actor access points
 
-### Deployment Agent (judo:deployment)
+### Deployment Agent (judo-deployment)
 
 **Required in prompt:**
 - What needs to be built/deployed
 - Current system state
 - Skip flags if partial build needed
 
-### E2E Testing Agent (judo:e2e-testing)
+### E2E Testing Agent (judo-e2e-testing)
 
 **Required in prompt:**
 - Feature/page being tested
@@ -115,26 +142,39 @@ cat agent-docs/agent-delegation-guide.md
 When delegating multiple tasks in parallel:
 
 ```
+# Sequential: Model changes via CLI (must complete first)
+Task 0 (cli-operator): Create entity, add fields, transform
+./judo.sh build  # Build after model changes
+
 # Parallel: Code changes (no builds)
 Task 1 (backend): Implement Operation1 - DO NOT BUILD
-Task 2 (backend): Implement Operation2 - DO NOT BUILD  
+Task 2 (backend): Implement Operation2 - DO NOT BUILD
 Task 3 (frontend): Implement Hook1 - DO NOT BUILD
 
-# Sequential: Builds (after all coding)
-./judo.sh build  # One build handles all changes
+# Sequential: Final build (after all coding)
+./judo.sh build  # One build handles all code changes
 ```
+
+**CLI operations are ALWAYS sequential** - they modify the model and require transform + build before other agents can work with the generated code.
 
 ## Checklist Before Delegating
 
 - [ ] Clear task description
-- [ ] File locations (exact paths)
+- [ ] File locations (exact paths) or namespaces (for CLI)
 - [ ] Type definitions (all types, interfaces)
 - [ ] Domain context (business rules, entity relationships)
 - [ ] Reference patterns (similar existing code)
 - [ ] Build constraints (sequential build rule)
+- [ ] CLI dry-run requirement (for model mutations)
 - [ ] Verification steps
 
-## See Also
+## CLI-First Workflow
 
-- [Full Delegation Guide](../../agent-docs/agent-delegation-guide.md)
-- [Cross-Cutting Index](../../agent-docs/cross-cutting-index.md)
+For tasks involving model changes, delegate to `judo-model-cli-operator` FIRST:
+
+```
+1. CLI Operator: Query → Create/Update → Save → Transform
+2. Build: ./judo.sh build
+3. Backend/Frontend agents: Work with generated code
+4. Final Build: ./judo.sh build
+```

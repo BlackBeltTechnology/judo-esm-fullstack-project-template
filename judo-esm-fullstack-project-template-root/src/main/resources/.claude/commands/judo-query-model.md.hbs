@@ -6,227 +6,222 @@ Query JUDO model files (ESM, PSM, RDBMS, UI) with GraphQL-like syntax.
 
 **Examples:**
 - `/query-model` - Lists all entities with basic info
-- `/query-model "esm:structure:EntityType" "name,createable,updateable"` - Query entities
-- `/query-model "esm:structure:DataMember" "name,required,dataType.name"` - Query attributes
+- `/query-model "EntityType" "name,createable,updateable"` - Query entities
+- `/query-model "DataMember" "name,required"` - Query attributes
 
 ---
 
 ## Quick Reference
 
-**Tool Location:** `agent-docs/model/model_interrogator.py`
+**Tool:** JUDO Model CLI via `judo.sh`
 
 **Key Model Files:**
 - ESM entities: `model/{{ lowerCase model.name }}.model`
-- UI pages: `application/frontend-react/model/{{ lowerCase model.name }}-ui.model`
-- Generated models: `application/model/target/generated-resources/model/*.model`
-
-**Important:**
-- ⚠️ Only `.model` files work (not `.json`)
-- ⚠️ No `list` command (use `query` with wildcards)
-- ⚠️ UI queries often return `[]` - use grep as fallback
+- Derived models auto-discovered from project structure
 
 **Quick Commands:**
 ```bash
-# List all entities
-/query-model
+# Source helper
+source ./judo.sh
 
-# List UI pages (use grep)
-grep -o '<pages xmi:id="[^"]*" name="[^"]*"' application/frontend-react/model/{{ lowerCase model.name }}-ui.model | \
-  sed 's/<pages xmi:id="[^"]*" name="//' | sed 's/"$//'
+# List all entities
+judo_cli query esm EntityType --select fqn,name,createable
+
+# Count elements
+judo_cli graphql '{ esm { count(type: "EntityType") } }'
+
+# Check loaded models
+judo_cli graphql '{ _models { name loaded } }'
 ```
 
 ---
 
 ## Task
 
-Use the Model Interrogator tool to query JUDO models. The tool is located at `agent-docs/model/model_interrogator.py`.
+Use the JUDO Model CLI to query models.
 
 ### Default Query
-If no arguments provided, list all entities from the source model:
+If no arguments provided, list all entities:
 
 ```bash
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
-  query esm:structure:EntityType \
-  --select name,createable,updateable,deleteable
+source ./judo.sh
+judo_cli query esm EntityType --select fqn,name,createable,updateable,deleteable
 ```
 
 ### With Arguments
-If the user provided arguments, construct the query command:
+Construct the query based on user input:
 
-**Argument 1 (target):** Model type and element type (e.g., "esm:structure:EntityType")
-**Argument 2 (fields):** Comma-separated fields to select (supports nested syntax with {})
-**Argument 3 (filters):** Optional WHERE clause in format "key=value"
-
-Example with all arguments:
-```bash
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
-  query "esm:structure:EntityType" \
-  --select "name,attributes{name,required,dataType{name}}" \
-  --where name=Address \
-  --recursive
-```
+**Argument 1 (target):** Element type (e.g., "EntityType", "DataMember")
+**Argument 2 (fields):** Comma-separated fields to select
+**Argument 3 (filters):** Optional filter in format "key=value"
 
 ### Common Use Cases
 
-**1. List all entities (✅ WORKS):**
+**1. List all entities:**
 ```bash
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
-  query esm:structure:EntityType \
-  --select name,createable,updateable,deleteable
+judo_cli query esm EntityType --select fqn,name,createable,updateable,deleteable
 ```
 
-**2. Get entity with attributes (✅ WORKS):**
+**2. Get entity with attributes:**
 ```bash
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
-  query esm:structure:EntityType \
-  --select "name,attributes{name,required,dataType{name}}" \
-  --where name=Address \
-  --recursive --depth 2
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {name: {eq: "Customer"}}) {
+      items {
+        fqn
+        name
+        attributes {
+          items { name required dataType { name } }
+          totalCount
+        }
+        relations {
+          items { name target { name } lower upper }
+          totalCount
+        }
+      }
+    }
+  }
+}'
 ```
 
-**3. Query database tables (✅ WORKS):**
+**3. Query database tables:**
 ```bash
-python3 agent-docs/model/model_interrogator.py application/model/target/generated-resources/model \
-  query rdbms:rdbms:RdbmsTable \
-  --select sqlName
+judo_cli graphql '{
+  rdbms {
+    rdbmstables {
+      items { fqn sqlName fields { items { name sqlName } } }
+    }
+  }
+}'
 ```
 
-**4. Query entity relationships (✅ WORKS):**
+**4. Query relationships:**
 ```bash
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
-  query esm:structure:TwoWayRelationMember \
-  --select name,target,lower,upper
+judo_cli graphql '{
+  esm {
+    twowayrelationmembers {
+      items { name fqn target { name } lower upper relationKind }
+    }
+  }
+}'
 ```
 
-**5. Find elements with wildcards (✅ WORKS):**
+**5. Find elements with filter:**
 ```bash
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model \
-  query "esm:*EntityType" \
-  --select "name,type"
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {fqn: {startsWith: "{{ model.name }}::entities"}}) {
+      items { fqn name }
+    }
+  }
+}'
 ```
 
-**6. Query all UI elements (✅ WORKS but limited):**
+**6. Query UI pages:**
 ```bash
-python3 agent-docs/model/model_interrogator.py application/frontend-react/model/{{ lowerCase model.name }}-ui.model \
-  query "ui:*" --select "name"
+judo_cli graphql '{
+  ui {
+    pagedefinitions { items { name fqn } }
+  }
+}'
 ```
 
-**7. Extract UI pages (✅ BEST APPROACH):**
+**7. Count by type:**
 ```bash
-grep -o '<pages xmi:id="[^"]*" name="[^"]*"' application/frontend-react/model/{{ lowerCase model.name }}-ui.model | \
-  sed 's/<pages xmi:id="[^"]*" name="//' | sed 's/"$//' | sort
+judo_cli graphql '{
+  esm {
+    entities: count(type: "EntityType")
+    transfers: count(type: "TransferObjectType")
+    enums: count(type: "EnumType")
+  }
+}'
 ```
 
-### Available Model Files
+**8. Nested reference filtering:**
+```bash
+# Find data members where dataType name is "Boolean"
+judo_cli graphql '{
+  esm {
+    datamembers(where: {dataType: {name: {eq: "Boolean"}}}, limit: 10) {
+      items { name }
+      totalCount
+    }
+  }
+}'
+```
 
-**Source Models (no build required):**
-- `model/{{ lowerCase model.name }}.model` - ESM (Entity Structure Model)
-- `application/frontend-react/model/{{ lowerCase model.name }}-ui.model` - UI model
+**9. Cross-model tracing:**
+```bash
+# Forward trace - find all PSM elements derived from ESM entity
+judo_cli graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::Customer", sourceModel: "esm", targetModel: "psm") {
+      derivedElements {
+        fqn
+        element { _type modelType }
+      }
+    }
+  }
+}'
+```
 
-**Generated Models (requires build):**
-- `application/model/target/generated-resources/model/{{ lowerCase model.name }}-esm.model`
-- `application/model/target/generated-resources/model/{{ lowerCase model.name }}-psm.model`
-- `application/model/target/generated-resources/model/{{ lowerCase model.name }}-asm.model`
-- `application/model/target/generated-resources/model/{{ lowerCase model.name }}-rdbms_postgresql.model`
-- `application/model/target/generated-resources/model/{{ lowerCase model.name }}-keycloak.model`
+### Available Models
 
-### Important Limitations
+The CLI auto-discovers models from the project:
+- `esm` - Entity Structure Model
+- `psm` - Platform Specific Model
+- `asm` - Application Structure Model
+- `rdbms` - Database Schema
+- `ui` - User Interface Model
 
-**❌ File Format:**
-- Only `.model` files are supported
-- `.json` files will fail with: "Error: File must have .model extension"
-- Example error: `{{ lowerCase model.name }}-ui.json` → Use `{{ lowerCase model.name }}-ui.model` instead
+List loaded models:
+```bash
+judo_cli graphql '{ _models { name loaded } }'
+```
 
-**❌ No List Command:**
-- `list` command does not exist (only `query` and `get-by-id`)
-- Use wildcard queries instead: `query "ui:*" --select "name,type"`
+### Filter Operators
 
-**❌ Type Discovery:**
-- There's no built-in way to discover available element types
-- You may need to use `grep` or read the model file to find type names
-- UI model queries can return empty results if the type path is incorrect
+**StringFilter:**
+
+| Operator | Description | Example |
+|----------|-------------|---------|
+| `eq` | Equals | `{name: {eq: "Customer"}}` |
+| `ne` | Not equals | `{name: {ne: "Test"}}` |
+| `contains` | Substring | `{name: {contains: "User"}}` |
+| `startsWith` | Prefix | `{fqn: {startsWith: "demo::"}}` |
+| `endsWith` | Suffix | `{name: {endsWith: "Type"}}` |
+| `regex` | Regex | `{name: {regex: "^User.*"}}` |
+
+**Case-insensitive variants:**
+
+| Operator | Description | Example |
+|----------|-------------|---------|
+| `icontains` | Case-insensitive substring | `{name: {icontains: "user"}}` |
+| `istartsWith` | Case-insensitive prefix | `{name: {istartsWith: "user"}}` |
+| `iendsWith` | Case-insensitive suffix | `{name: {iendsWith: "type"}}` |
+| `iregex` | Case-insensitive regex | `{name: {iregex: "^user.*"}}` |
+
+**BooleanFilter:**
+
+| Operator | Description | Example |
+|----------|-------------|---------|
+| `eq` | Exact match | `{createable: {eq: true}}` |
+| `ne` | Not equal | `{abstract: {ne: true}}` |
+
+**IntFilter:**
+
+| Operator | Description | Example |
+|----------|-------------|---------|
+| `eq` | Equals | `{lowerBound: {eq: 1}}` |
+| `lt` / `lte` | Less than | `{precision: {lt: 10}}` |
+| `gt` / `gte` | Greater than | `{upperBound: {gte: 1}}` |
 
 ### Tips
 
-- Use `model/{{ lowerCase model.name }}.model` for quick ESM queries (no build needed)
-- Use `application/frontend-react/model/{{ lowerCase model.name }}-ui.model` for UI queries
-- Use `application/model/target/generated-resources/model` for full model access (requires build)
-- Add `--recursive` for nested data extraction
-- Use `--depth N` to limit recursion levels
-- Enclose fields with {} in quotes for nested selections
-- If queries return empty `[]`, the element type may not exist or the path is wrong
+- Use `query` for simple field selection
+- Use `graphql` for nested data and complex queries
+- Add `--verbose` for debug output
+- Use `--schema` to export GraphQL schema
+- Use case-insensitive operators (`icontains`, `istartsWith`) for flexible searches
 
-### Fallback: Direct Model File Analysis
-
-When the query tool doesn't work well (especially for UI models), use grep:
-
-```bash
-# Find all pages in UI model
-grep -o '<pages xmi:id="[^"]*" name="[^"]*"' application/frontend-react/model/{{ lowerCase model.name }}-ui.model | \
-  sed 's/<pages xmi:id="[^"]*" name="//' | sed 's/"$//' | sort
-
-# Search for specific patterns
-grep -i "page\|view\|screen" application/frontend-react/model/{{ lowerCase model.name }}-ui.model
-```
-
-### Querying UI Models
-
-**Working UI Queries:**
-
-```bash
-# Query all UI elements (broad search)
-python3 agent-docs/model/model_interrogator.py application/frontend-react/model/{{ lowerCase model.name }}-ui.model \
-  query "ui:*" --select "name"
-
-# Query specific UI elements (if type is known)
-python3 agent-docs/model/model_interrogator.py application/frontend-react/model/{{ lowerCase model.name }}-ui.model \
-  query "ui:page:Page" --select "name,title"
-```
-
-**Common Issues:**
-- UI element type paths are not well documented
-- May return `[]` even when elements exist
-- Use grep as a fallback for extracting UI structure
-
-### Common Errors and Solutions
-
-**Error: "File must have .model extension"**
-```bash
-# ❌ Wrong - using .json file
-python3 agent-docs/model/model_interrogator.py application/frontend-react/model/{{ lowerCase model.name }}-ui.json query "ui:*"
-
-# ✅ Correct - using .model file
-python3 agent-docs/model/model_interrogator.py application/frontend-react/model/{{ lowerCase model.name }}-ui.model query "ui:*"
-```
-
-**Error: "invalid choice: 'list'"**
-```bash
-# ❌ Wrong - list command doesn't exist
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model list
-
-# ✅ Correct - use wildcard query instead
-python3 agent-docs/model/model_interrogator.py model/{{ lowerCase model.name }}.model query "esm:*" --select "name,type"
-```
-
-**Empty Results: `[]`**
-```bash
-# ❌ Returns empty - type path may be wrong
-python3 agent-docs/model/model_interrogator.py application/frontend-react/model/{{ lowerCase model.name }}-ui.model \
-  query "ui:page:Page" --select "name,title"
-
-# ✅ Alternative - use grep to extract directly
-grep -o '<pages xmi:id="[^"]*" name="[^"]*"' application/frontend-react/model/{{ lowerCase model.name }}-ui.model
-```
-
-**Missing Generated Models**
-```bash
-# If you get errors about missing files in application/model/target/generated-resources/model/
-# You need to build first:
-./judo.sh build
-```
-
-### Output
-
-The command outputs JSON results. Parse and present them to the user in a readable format.
-
-**Documentation:** Load the `model-interrogator` skill for quick reference, or see `agent-docs/model/model-interrogator-tool.md` for complete documentation.
+**Documentation:** Load the `judo-model` skill for detailed patterns in `querying/` subfolder.
