@@ -1,6 +1,5 @@
 ---
-name: judo-agent-documenter
-description: Manage JUDO agent ecosystem files (agent-docs/, .claude/agents/, .claude/skills/, .claude/commands/, AGENTS.md, CLAUDE.md, GEMINI.md). Use when creating/updating agents, skills, commands, or syncing changes to the template repository with Handlebars escaping.
+description: Manage agent documentation, skills, commands, and agents. Use when creating, updating, or removing any agent-related files. Handles local updates and template repository synchronization.
 ---
 
 # Agent Documenter Skill
@@ -17,7 +16,9 @@ Files and directories managed by this skill:
 | `.claude/commands/*.md` | Slash commands |
 | `AGENTS.md` | Project context |
 | `CLAUDE.md` | Claude Code entry |
+| `GEMINI.md` | Gemini CLI entry |
 | `openspec/project.md` | Project standards |
+| `scripts/sync_gemini.sh` | Gemini sync script |
 
 ## When to Use
 
@@ -78,6 +79,16 @@ sed -i '' 's/\}\}/\\}}/g' "$TEMPLATE_FILE"
     templateName: agent-docs/new-file.md.hbs
     actorTypeBased: false
 ```
+
+## GEMINI.md Sync
+
+Run after modifying skills or agents:
+
+```bash
+./scripts/sync_gemini.sh
+```
+
+Verify: `gemini` -> `/memory show`
 
 ## Detailed Docs
 

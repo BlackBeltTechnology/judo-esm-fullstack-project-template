@@ -1,7 +1,5 @@
 # Query Patterns
 
-**[◄ Back to Model Skill](../SKILL.md)**
-
 This document covers GraphQL query patterns for the JUDO Model CLI.
 
 ## Query Commands
@@ -31,6 +29,15 @@ judo_cli graphql '<query>'
 ```
 
 ## Core Query Patterns
+
+### List Loaded Models
+
+```bash
+# List model names and load status
+judo_cli graphql '{ _models { name loaded } }'
+```
+
+Models load on-demand when first queried. The `loaded` field shows which models are currently in memory.
 
 ### List Elements
 
@@ -193,6 +200,147 @@ judo_cli graphql '{
 }'
 ```
 
+## Nested Collection Pagination and Filtering
+
+Multi-valued references (nested collections) support the same `where`, `limit`, and `offset` arguments as top-level queries. This enables server-side filtering and pagination of nested elements.
+
+### Nested Pagination
+
+```bash
+# Limit nested attributes to first 5
+judo_cli graphql '{
+  esm {
+    entitytypes {
+      items {
+        name
+        attributes(limit: 5) {
+          items { name }
+          totalCount
+        }
+      }
+    }
+  }
+}'
+
+# Paginate nested operations (skip 10, take 5)
+judo_cli graphql '{
+  psm {
+    entitytypes {
+      items {
+        fqn
+        operations(limit: 5, offset: 10) {
+          items { name }
+          totalCount
+        }
+      }
+    }
+  }
+}'
+```
+
+**Note**: `totalCount` always reflects the total number of items after filtering but before pagination. This enables building pagination controls on the client side.
+
+### Nested Filtering
+
+```bash
+# Filter nested attributes by name pattern
+judo_cli graphql '{
+  esm {
+    entitytypes {
+      items {
+        name
+        attributes(where: {name: {contains: "id"}}) {
+          items { name }
+          totalCount
+        }
+      }
+    }
+  }
+}'
+
+# Filter nested attributes by boolean field
+judo_cli graphql '{
+  esm {
+    entitytypes {
+      items {
+        name
+        attributes(where: {required: {eq: true}}) {
+          items { name required }
+          totalCount
+        }
+      }
+    }
+  }
+}'
+```
+
+### Combined Filtering and Pagination
+
+Filter and pagination can be combined on nested collections:
+
+```bash
+# Find required attributes, paginated
+judo_cli graphql '{
+  esm {
+    entitytypes {
+      items {
+        name
+        attributes(where: {required: {eq: true}}, limit: 3, offset: 0) {
+          items { name }
+          totalCount
+        }
+      }
+    }
+  }
+}'
+```
+
+### Deeply Nested Pagination
+
+Pagination and filtering apply independently at each nesting level:
+
+```bash
+# Paginate at multiple levels
+judo_cli graphql '{
+  psm {
+    entitytypes(limit: 5) {
+      items {
+        fqn
+        operations(limit: 3) {
+          items {
+            name
+            parameters(limit: 2) {
+              items { name }
+              totalCount
+            }
+          }
+        }
+      }
+    }
+  }
+}'
+```
+
+### Filter at Parent and Nested Levels
+
+```bash
+# Filter entities containing "User", then filter their required attributes
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {name: {contains: "User"}}, limit: 5) {
+      items {
+        fqn
+        attributes(where: {required: {eq: true}}, limit: 10) {
+          items { name }
+          totalCount
+        }
+      }
+      totalCount
+    }
+  }
+}'
+```
+
 ## Containment Navigation
 
 Navigate into contained elements using connection fields:
@@ -341,7 +489,39 @@ judo_cli graphql '{
 }'
 ```
 
-For detailed tracing documentation, see [Tracing](../tracing/README.md).
+## Query Before Mutate Pattern
+
+Before modifying the model, always query first to understand the current state and verify element existence.
+
+### Workflow: Query → Analyze → Mutate → Save
+
+```bash
+# 1. Query to find the element and check current state
+judo_cli query esm EntityType --where "name=Customer" --select fqn,name,createable,updateable,deleteable
+
+# 2. Verify the FQN exists before updating
+judo_cli graphql '{
+  esm { resolve(fqn: "{{ model.namespace }}::entities::Customer") { fqn type } }
+}'
+
+# 3. Mutate based on findings
+judo_cli update -f {{ model.namespace }}::entities::Customer --set deleteable=true
+
+# 4. Verify the change
+judo_cli query esm EntityType --where "name=Customer" --select fqn,deleteable
+
+# 5. Save changes
+judo_cli save
+```
+
+### Key Principles
+
+- **Always query first**: Understand structure before modifying
+- **Verify FQN exists**: Check with `resolve()` before update/delete
+- **Review current values**: Know what you're changing
+- **Dry-run mutations**: Use `--dry-run` before actual changes
+
+For detailed tracing documentation, see [Tracing](tracing.md).
 
 ## Schema Introspection
 
@@ -433,4 +613,5 @@ judo_cli graphql '{ esm { count(type: "EntityType") } }' --verbose
 3. **Use pagination for large results**: Add `limit` to queries
 4. **Use case-insensitive operators**: `icontains`, `istartsWith` for flexible searches
 5. **Use variables for dynamic queries**: Avoid string interpolation
-6. **Trace for debugging**: Understand model transformations
+6. **Use nested pagination/filtering**: Filter at each level for efficient queries
+7. **Trace for debugging**: Understand model transformations

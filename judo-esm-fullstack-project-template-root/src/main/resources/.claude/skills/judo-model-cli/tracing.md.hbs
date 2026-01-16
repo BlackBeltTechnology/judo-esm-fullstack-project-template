@@ -1,7 +1,5 @@
 # Cross-Model Tracing
 
-**[◄ Back to Model Skill](../SKILL.md)**
-
 This document covers the ESM→PSM→ASM→RDBMS transformation pipeline and cross-model tracing.
 
 ## Transformation Pipeline
@@ -49,10 +47,25 @@ judo_cli transform --skip ui
 
 | Option | Description |
 |--------|-------------|
-| `rdbms` | Skip RDBMS model generation |
-| `liquibase` | Skip Liquibase changelog generation |
-| `keycloak` | Skip Keycloak configuration |
-| `ui` | Skip UI model generation |
+| `esm2psm` | Skip ESM to PSM transformation |
+| `psm2asm` | Skip PSM to ASM transformation |
+| `psm2measure` | Skip PSM to Measure transformation |
+| `asm2expression` | Skip ASM to Expression transformation |
+| `asm2script` | Skip ASM to Script transformation |
+| `script2operation` | Skip Script to Operation transformation |
+| `rdbms` | Skip ASM to RDBMS transformation |
+| `keycloak` | Skip ASM to Keycloak transformation |
+| `liquibase` | Skip RDBMS to Liquibase transformation |
+
+### Database Dialect
+
+```bash
+# PostgreSQL (default)
+judo_cli transform
+
+# HSQLDB
+judo_cli transform --db hsqldb
+```
 
 ## Validation
 
@@ -257,7 +270,7 @@ judo_cli graphql '{
 When a transformation produces unexpected results, trace the element:
 
 ```bash
-judo_cli -v graphql '{
+judo_cli graphql '{
   trace {
     backward(fqn: "{{ model.namespace }}::entities::ProblemEntity", sourceModel: "rdbms", targetModel: "esm") {
       targetFqn
@@ -391,6 +404,17 @@ This reads as:
 - `asm/.../EntityClass` - ASM transformation produced EntityClass
 - `.../Table` - RDBMS transformation produced Table
 
+## Trace Models
+
+### How Tracing Works
+
+During transformation, trace models are generated:
+- `project-esm2psm.model` - ESM to PSM mappings
+- `project-psm2asm.model` - PSM to ASM mappings
+- `project-asm2rdbms_postgresql.model` - ASM to RDBMS mappings
+
+These trace models enable bidirectional navigation.
+
 ## Troubleshooting
 
 ### Trace Returns Null or Empty
@@ -437,3 +461,34 @@ judo_cli server stop --force
 4. **Use backward tracing for lineage**: Trace where an element came from
 5. **Full transform before deployment**: Don't skip in production
 6. **Check derived models**: Verify transformations are correct
+
+### Trace Before Modify Pattern
+
+Before making significant ESM changes, use forward tracing to understand the impact on derived models:
+
+```bash
+# 1. Trace to see what will be affected
+judo_cli graphql '{
+  trace {
+    forward(fqn: "{{ model.namespace }}::entities::Customer", sourceModel: "esm", targetModel: "rdbms") {
+      derivedElements { fqn element { _type } }
+    }
+  }
+}'
+
+# 2. Make ESM change
+judo_cli update -f {{ model.namespace }}::entities::Customer --set deleteable=true
+judo_cli save
+
+# 3. Re-transform (skip heavy steps during dev)
+judo_cli transform --skip liquibase
+
+# 4. Verify derived elements updated correctly
+judo_cli graphql '{
+  trace {
+    forward(fqn: "{{ model.namespace }}::entities::Customer", sourceModel: "esm", targetModel: "rdbms") {
+      derivedElements { fqn element { _type } }
+    }
+  }
+}'
+```
