@@ -45,12 +45,12 @@ A data-holding attribute within an EntityType.
 ```bash
 # Create basic entity
 judo_cli create -t EntityType \
-  --ns {{ model.namespace }}::entities \
+  --ns {{ model.name }}::entities \
   -n Customer
 
 # Create with CRUD flags
 judo_cli create -t EntityType \
-  --ns {{ model.namespace }}::entities \
+  --ns {{ model.name }}::entities \
   -n Order \
   --set createable=true \
   --set updateable=true \
@@ -58,19 +58,19 @@ judo_cli create -t EntityType \
 
 # Create abstract entity (for inheritance)
 judo_cli create -t EntityType \
-  --ns {{ model.namespace }}::entities \
+  --ns {{ model.name }}::entities \
   -n BaseEntity \
   --set abstract=true
 
 # Create stored attribute
 judo_cli create -t DataMember \
-  --ns {{ model.namespace }}::entities::Customer \
+  --ns {{ model.name }}::entities::Customer \
   -n name \
   --set required=true
 
 # Create identifier attribute
 judo_cli create -t DataMember \
-  --ns {{ model.namespace }}::entities::Customer \
+  --ns {{ model.name }}::entities::Customer \
   -n customerCode \
   --set required=true \
   --set identifier=true
@@ -81,7 +81,7 @@ judo_cli create -t DataMember \
 ```bash
 # 1. Create the entity (dry-run first)
 judo_cli create -t EntityType \
-  --ns {{ model.namespace }}::entities \
+  --ns {{ model.name }}::entities \
   -n Product \
   --set createable=true \
   --set updateable=true \
@@ -90,7 +90,7 @@ judo_cli create -t EntityType \
 
 # 2. Execute if dry-run passes
 judo_cli create -t EntityType \
-  --ns {{ model.namespace }}::entities \
+  --ns {{ model.name }}::entities \
   -n Product \
   --set createable=true \
   --set updateable=true \
@@ -98,12 +98,12 @@ judo_cli create -t EntityType \
 
 # 3. Add attributes
 judo_cli create -t DataMember \
-  --ns {{ model.namespace }}::entities::Product \
+  --ns {{ model.name }}::entities::Product \
   -n name \
   --set required=true
 
 judo_cli create -t DataMember \
-  --ns {{ model.namespace }}::entities::Product \
+  --ns {{ model.name }}::entities::Product \
   -n sku \
   --set required=true \
   --set identifier=true
@@ -116,21 +116,21 @@ judo_cli save
 
 ```bash
 # Update CRUD flags
-judo_cli update -f {{ model.namespace }}::entities::Product \
+judo_cli update -f {{ model.name }}::entities::Product \
   --set deleteable=false
 
 # Rename an entity
-judo_cli update -f {{ model.namespace }}::entities::Product \
+judo_cli update -f {{ model.name }}::entities::Product \
   -n Item
 
 # Update multiple attributes
-judo_cli update -f {{ model.namespace }}::entities::Customer \
+judo_cli update -f {{ model.name }}::entities::Customer \
   --set createable=true \
   --set updateable=true \
   --set deleteable=false
 
 # Unset (clear) an attribute
-judo_cli update -f {{ model.namespace }}::entities::Customer \
+judo_cli update -f {{ model.name }}::entities::Customer \
   --unset description
 ```
 
@@ -159,24 +159,24 @@ Represents a predefined set of values (e.g., OrderStatus, PaymentMethod).
 ```bash
 # Create enum type
 judo_cli create -t EnumType \
-  --ns {{ model.namespace }}::types \
+  --ns {{ model.name }}::types \
   -n OrderStatus
 
 # Add enum members
 judo_cli create -t EnumMember \
-  --ns {{ model.namespace }}::types::OrderStatus \
+  --ns {{ model.name }}::types::OrderStatus \
   -n PENDING
 
 judo_cli create -t EnumMember \
-  --ns {{ model.namespace }}::types::OrderStatus \
+  --ns {{ model.name }}::types::OrderStatus \
   -n PROCESSING
 
 judo_cli create -t EnumMember \
-  --ns {{ model.namespace }}::types::OrderStatus \
+  --ns {{ model.name }}::types::OrderStatus \
   -n COMPLETED
 
 judo_cli create -t EnumMember \
-  --ns {{ model.namespace }}::types::OrderStatus \
+  --ns {{ model.name }}::types::OrderStatus \
   -n CANCELLED
 ```
 
@@ -271,12 +271,12 @@ Standalone data container with no underlying entity.
 ```bash
 # Create unmapped TO (for operation input)
 judo_cli create -t UnmappedTransferObjectType \
-  --ns {{ model.namespace }}::services \
+  --ns {{ model.name }}::services \
   -n CreateOrderInput
 
 # Create mapped TO (entity projection)
 judo_cli create -t MappedTransferObjectType \
-  --ns {{ model.namespace }}::services \
+  --ns {{ model.name }}::services \
   -n CustomerListTO
 ```
 
@@ -344,12 +344,12 @@ Filter data based on logged-in user using `!getVariable()`:
 
 ```jql
 # Filter by actor's email
-{{ model.namespace }}::SalesPerson!filter(
+{{ model.name }}::SalesPerson!filter(
   sp | sp.email == String!getVariable("ACTOR", "email")
 )!any()
 
 # Filter by JWT claim
-{{ model.namespace }}::User!filter(
+{{ model.name }}::User!filter(
   u | u.username == String!getVariable("PRINCIPAL", "preferred_username")
 )!any()
 ```
@@ -371,10 +371,10 @@ When setting attributes via `--set` or GraphQL mutations, values are converted b
 
 ```bash
 # CLI
-judo_cli update -f {{ model.namespace }}::entities::Person --set name="John Doe"
+judo_cli update -f {{ model.name }}::entities::Person --set name="John Doe"
 
 # GraphQL
-judo_cli graphql 'mutation { update(fqn: "{{ model.namespace }}::entities::Person", input: {name: "John Doe"}) { success } }'
+judo_cli graphql 'mutation { update(fqn: "{{ model.name }}::entities::Person", input: {name: "John Doe"}) { success } }'
 ```
 
 ### Boolean Attributes
@@ -383,8 +383,8 @@ Common boolean attributes: `createable`, `updateable`, `deleteable`, `abstract`,
 
 ```bash
 # CLI
-judo_cli update -f {{ model.namespace }}::entities::Person --set createable=true
-judo_cli update -f {{ model.namespace }}::entities::Person --set abstract=false
+judo_cli update -f {{ model.name }}::entities::Person --set createable=true
+judo_cli update -f {{ model.name }}::entities::Person --set abstract=false
 ```
 
 ### Integer Attributes
@@ -393,7 +393,7 @@ Common integer attributes: `lowerBound`, `upperBound`, `maxLength`, `precision`,
 
 ```bash
 # CLI
-judo_cli update -f {{ model.namespace }}::types::String50 --set maxLength=50
+judo_cli update -f {{ model.name }}::types::String50 --set maxLength=50
 ```
 
 ### Enum Attributes
@@ -406,7 +406,7 @@ judo_cli update -f {{ model.namespace }}::types::String50 --set maxLength=50
 
 ```bash
 # CLI
-judo_cli update -f {{ model.namespace }}::entities::Person::status --set memberType=STORED
+judo_cli update -f {{ model.name }}::entities::Person::status --set memberType=STORED
 ```
 
 ### Reference Attributes
@@ -415,7 +415,7 @@ References to other model elements are set using the target element's FQN.
 
 ```bash
 # CLI
-judo_cli update -f {{ model.namespace }}::entities::Person::address --set dataType={{ model.namespace }}::types::AddressType
+judo_cli update -f {{ model.name }}::entities::Person::address --set dataType={{ model.name }}::types::AddressType
 ```
 
 ---
@@ -433,7 +433,7 @@ The create mutation uses typed slots (`entityType`, `dataMember`, `enumType`, et
 judo_cli graphql 'mutation {
   create(input: {
     entityType: {
-      container: "{{ model.namespace }}::entities",
+      container: "{{ model.name }}::entities",
       name: "Customer",
       createable: true,
       updateable: true
@@ -445,7 +445,7 @@ judo_cli graphql 'mutation {
 judo_cli graphql 'mutation {
   create(input: {
     dataMember: {
-      container: "{{ model.namespace }}::entities::Customer",
+      container: "{{ model.name }}::entities::Customer",
       name: "email",
       required: true,
       identifier: false
@@ -456,13 +456,13 @@ judo_cli graphql 'mutation {
 # Create an EnumType and EnumMember
 judo_cli graphql 'mutation {
   create(input: {
-    enumType: { container: "{{ model.namespace }}::types", name: "OrderStatus" }
+    enumType: { container: "{{ model.name }}::types", name: "OrderStatus" }
   }) { success fqn }
 }'
 
 judo_cli graphql 'mutation {
   create(input: {
-    enumMember: { container: "{{ model.namespace }}::types::OrderStatus", name: "PENDING" }
+    enumMember: { container: "{{ model.name }}::types::OrderStatus", name: "PENDING" }
   }) { success fqn }
 }'
 ```
@@ -472,14 +472,14 @@ judo_cli graphql 'mutation {
 ```bash
 # Update single attribute
 judo_cli graphql 'mutation {
-  update(fqn: "{{ model.namespace }}::entities::Customer", input: {
+  update(fqn: "{{ model.name }}::entities::Customer", input: {
     deleteable: false
   }) { success fqn message }
 }'
 
 # Update multiple attributes
 judo_cli graphql 'mutation {
-  update(fqn: "{{ model.namespace }}::entities::Customer", input: {
+  update(fqn: "{{ model.name }}::entities::Customer", input: {
     createable: true,
     updateable: true,
     deleteable: false,
@@ -493,14 +493,14 @@ judo_cli graphql 'mutation {
 ```bash
 # Normal delete (fails if referenced)
 judo_cli graphql 'mutation {
-  delete(fqn: "{{ model.namespace }}::entities::TempEntity") {
+  delete(fqn: "{{ model.name }}::entities::TempEntity") {
     success deletedFqn message
   }
 }'
 
 # Force delete (ignores references)
 judo_cli graphql 'mutation {
-  delete(fqn: "{{ model.namespace }}::entities::TempEntity", force: true) {
+  delete(fqn: "{{ model.name }}::entities::TempEntity", force: true) {
     success deletedFqn message
   }
 }'

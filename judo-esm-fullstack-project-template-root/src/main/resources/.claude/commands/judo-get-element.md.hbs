@@ -6,7 +6,7 @@ Get a specific model element by name or FQN.
 
 **Examples:**
 - `/get-element Customer` - Get entity by name
-- `/get-element "{{ model.namespace }}::entities::Customer"` - Get by FQN
+- `/get-element "{{ model.name }}::entities::Customer"` - Get by FQN
 - `/get-element Customer "name,attributes,relations"` - Get with specific fields
 
 ---
@@ -47,7 +47,7 @@ judo_cli graphql '{
 ```bash
 judo_cli graphql '{
   esm {
-    entitytypes(where: {fqn: {eq: "{{ model.namespace }}::entities::Customer"}}) {
+    entitytypes(where: {fqn: {eq: "{{ model.name }}::entities::Customer"}}) {
       items {
         fqn
         name
@@ -74,7 +74,7 @@ judo_cli graphql '{
 # Search by namespace
 judo_cli graphql '{
   esm {
-    entitytypes(where: {fqn: {startsWith: "{{ model.namespace }}::entities"}}) {
+    entitytypes(where: {fqn: {startsWith: "{{ model.name }}::entities"}}) {
       items { fqn name }
     }
   }
@@ -149,7 +149,7 @@ judo_cli graphql '{
 # Forward trace - find all PSM elements derived from ESM entity
 judo_cli graphql '{
   trace {
-    forward(fqn: "{{ model.namespace }}::entities::Customer", sourceModel: "esm", targetModel: "psm") {
+    forward(fqn: "{{ model.name }}::entities::Customer", sourceModel: "esm", targetModel: "psm") {
       derivedElements {
         fqn
         element {
@@ -167,7 +167,7 @@ judo_cli graphql '{
 ```bash
 judo_cli graphql '{
   trace {
-    forward(fqn: "{{ model.namespace }}::entities::Customer", sourceModel: "esm", targetModel: "rdbms") {
+    forward(fqn: "{{ model.name }}::entities::Customer", sourceModel: "esm", targetModel: "rdbms") {
       derivedElements {
         fqn
         element { _type }

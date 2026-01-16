@@ -54,7 +54,7 @@ Every delegation prompt should follow this structure:
 **Required in prompt:**
 - Operation type: `query`, `create`, `update`, `delete`, or `transform`
 - Element type: `EntityType`, `DataMember`, `EnumType`, `EnumMember`, `RelationMember`, etc.
-- Namespace path: `{{ model.namespace }}::entities::EntityName`
+- Namespace path: `{{ model.name }}::entities::EntityName`
 - For queries: `--select` fields and `--where` conditions
 - For creates: attribute values and constraints
 - Always request `--dry-run` first for mutations
@@ -65,14 +65,14 @@ Every delegation prompt should follow this structure:
 Create a new enum OrderStatus with members PENDING, PROCESSING, SHIPPED, DELIVERED
 
 ## Technical Details
-- Namespace: {{ model.namespace }}::types
+- Namespace: {{ model.name }}::types
 - Enum name: OrderStatus
 - Members: PENDING (ordinal 0), PROCESSING (1), SHIPPED (2), DELIVERED (3)
 
 ## Commands to Execute
-1. judo_cli create -t EnumType --ns {{ model.namespace }}::types -n OrderStatus --dry-run
-2. If dry-run OK: judo_cli create -t EnumType --ns {{ model.namespace }}::types -n OrderStatus
-3. judo_cli create -t EnumMember --ns {{ model.namespace }}::types::OrderStatus -n PENDING --dry-run
+1. judo_cli create -t EnumType --ns {{ model.name }}::types -n OrderStatus --dry-run
+2. If dry-run OK: judo_cli create -t EnumType --ns {{ model.name }}::types -n OrderStatus
+3. judo_cli create -t EnumMember --ns {{ model.name }}::types::OrderStatus -n PENDING --dry-run
 4. Continue for each member...
 5. judo_cli save
 6. judo_cli transform

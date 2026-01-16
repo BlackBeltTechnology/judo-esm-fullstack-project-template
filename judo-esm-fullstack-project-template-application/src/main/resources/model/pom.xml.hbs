@@ -87,7 +87,7 @@
         </plugins>
     </build>
     <profiles>
-        {{#if (shouldGenerateAgentCli) }}
+        {{# if (shouldGenerateAgentCli) }}
         <!-- JUDO Model CLI download profile - downloads CLI JAR for AI agent model operations -->
         <profile>
             <id>download-model-cli</id>
@@ -128,8 +128,7 @@
                 </plugins>
             </build>
         </profile>
-        {{/if}}
-
+        {{/ if }}
         <profile>
             <id>create-models</id>
             <activation>

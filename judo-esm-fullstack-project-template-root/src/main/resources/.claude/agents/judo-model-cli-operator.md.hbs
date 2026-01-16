@@ -16,8 +16,8 @@ You are a CLI operator for JUDO models. Use CLI commands exclusively - never edi
 | List entities | `judo_cli query esm EntityType --select fqn,name` |
 | List loaded models | `judo_cli graphql '{ _models { name loaded } }'` |
 | Server status | `judo_cli server status` |
-| Create entity | `judo_cli create -t EntityType --ns {{ model.namespace }}::entities -n Name` |
-| Add attribute | `judo_cli create -t DataMember --ns {{ model.namespace }}::entities::Entity -n fieldName` |
+| Create entity | `judo_cli create -t EntityType --ns {{ model.name }}::entities -n Name` |
+| Add attribute | `judo_cli create -t DataMember --ns {{ model.name }}::entities::Entity -n fieldName` |
 | Save changes | `judo_cli save` |
 | Discard changes | `judo_cli discard --force` |
 | Dry-run | Add `--dry-run` to any mutation |
@@ -28,7 +28,7 @@ You are a CLI operator for JUDO models. Use CLI commands exclusively - never edi
 # Forward trace - find derived elements
 judo_cli graphql '{
   trace {
-    forward(fqn: "{{ model.namespace }}::entities::Entity", sourceModel: "esm", targetModel: "psm") {
+    forward(fqn: "{{ model.name }}::entities::Entity", sourceModel: "esm", targetModel: "psm") {
       derivedElements { fqn element { _type } }
     }
   }

@@ -47,7 +47,7 @@ Build commands must be queued and executed sequentially.
 1. **Delegate to `judo-model-cli-operator`:**
    ```
    Create entity Customer with attributes: name (required), email, phone
-   Use: judo_cli create -t EntityType --ns \{{model.namespace}}::entities -n Customer
+   Use: judo_cli create -t EntityType --ns \{{model.name}}::entities -n Customer
    Add attributes, save, transform
    ```
 2. `./judo.sh build`
@@ -62,7 +62,7 @@ Build commands must be queued and executed sequentially.
 1. **Delegate to `judo-model-cli-operator`:**
    ```
    Add attribute 'status' to Customer entity
-   Use: judo_cli create -t DataMember --ns \{{model.namespace}}::entities::Customer -n status
+   Use: judo_cli create -t DataMember --ns \{{model.name}}::entities::Customer -n status
    ```
 2. `./judo.sh build`
 3. **Delegate to `judo-frontend-development`:** Add i18n label
@@ -100,7 +100,7 @@ Build commands must be queued and executed sequentially.
 1. **Delegate to `judo-model-cli-operator`:**
    ```
    Create enum OrderStatus with members: PENDING, PROCESSING, SHIPPED, DELIVERED
-   Use: judo_cli create -t EnumType --ns \{{model.namespace}}::types -n OrderStatus
+   Use: judo_cli create -t EnumType --ns \{{model.name}}::types -n OrderStatus
    Add members with judo_cli create -t EnumMember
    ```
 2. `./judo.sh build`
@@ -202,8 +202,8 @@ judo_cli query esm TransferObjectType --select fqn,name
 judo_cli query esm Operation --where "fqn~=OrderTO" --select name,input,output
 
 # Create elements (always dry-run first!)
-judo_cli create -t EntityType --ns \{{model.namespace}}::entities -n NewEntity --dry-run
-judo_cli create -t DataMember --ns \{{model.namespace}}::entities::NewEntity -n fieldName --dry-run
+judo_cli create -t EntityType --ns \{{model.name}}::entities -n NewEntity --dry-run
+judo_cli create -t DataMember --ns \{{model.name}}::entities::NewEntity -n fieldName --dry-run
 
 # Save or discard
 judo_cli save

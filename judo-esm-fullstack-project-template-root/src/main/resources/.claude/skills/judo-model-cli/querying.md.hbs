@@ -19,7 +19,7 @@ judo_cli query esm EntityType --select fqn,name
 judo_cli query esm EntityType --where "name=Customer" --select fqn,name
 
 # Pattern matching
-judo_cli query esm EntityType --where "fqn~={{ model.namespace }}::entities" --select name
+judo_cli query esm EntityType --where "fqn~={{ model.name }}::entities" --select name
 ```
 
 ### GraphQL Syntax
@@ -112,7 +112,7 @@ judo_cli graphql '{
 # FQN prefix
 judo_cli graphql '{
   esm {
-    entitytypes(where: {fqn: {startsWith: "{{ model.namespace }}::entities"}}) {
+    entitytypes(where: {fqn: {startsWith: "{{ model.name }}::entities"}}) {
       items { fqn name }
     }
   }
@@ -192,7 +192,7 @@ judo_cli graphql '{
     entitytypes(where: {
       abstract: {eq: false},
       createable: {eq: true},
-      fqn: {startsWith: "{{ model.namespace }}::"}
+      fqn: {startsWith: "{{ model.name }}::"}
     }) {
       items { fqn name }
     }
@@ -459,7 +459,7 @@ Trace element transformations using the trace API:
 # Forward trace - find all PSM elements derived from ESM entity
 judo_cli graphql '{
   trace {
-    forward(fqn: "{{ model.namespace }}::entities::Customer", sourceModel: "esm", targetModel: "psm") {
+    forward(fqn: "{{ model.name }}::entities::Customer", sourceModel: "esm", targetModel: "psm") {
       sourceFqn
       derivedElements {
         fqn
@@ -476,7 +476,7 @@ judo_cli graphql '{
 # Backward trace - extract transformation history
 judo_cli graphql '{
   trace {
-    backward(fqn: "{{ model.namespace }}::entities::Customer", sourceModel: "rdbms", targetModel: "esm") {
+    backward(fqn: "{{ model.name }}::entities::Customer", sourceModel: "rdbms", targetModel: "esm") {
       targetFqn
       hops {
         modelType
@@ -501,11 +501,11 @@ judo_cli query esm EntityType --where "name=Customer" --select fqn,name,createab
 
 # 2. Verify the FQN exists before updating
 judo_cli graphql '{
-  esm { resolve(fqn: "{{ model.namespace }}::entities::Customer") { fqn type } }
+  esm { resolve(fqn: "{{ model.name }}::entities::Customer") { fqn type } }
 }'
 
 # 3. Mutate based on findings
-judo_cli update -f {{ model.namespace }}::entities::Customer --set deleteable=true
+judo_cli update -f {{ model.name }}::entities::Customer --set deleteable=true
 
 # 4. Verify the change
 judo_cli query esm EntityType --where "name=Customer" --select fqn,deleteable

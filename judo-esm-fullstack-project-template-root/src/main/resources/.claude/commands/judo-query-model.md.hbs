@@ -110,7 +110,7 @@ judo_cli graphql '{
 ```bash
 judo_cli graphql '{
   esm {
-    entitytypes(where: {fqn: {startsWith: "{{ model.namespace }}::entities"}}) {
+    entitytypes(where: {fqn: {startsWith: "{{ model.name }}::entities"}}) {
       items { fqn name }
     }
   }
@@ -155,7 +155,7 @@ judo_cli graphql '{
 # Forward trace - find all PSM elements derived from ESM entity
 judo_cli graphql '{
   trace {
-    forward(fqn: "{{ model.namespace }}::entities::Customer", sourceModel: "esm", targetModel: "psm") {
+    forward(fqn: "{{ model.name }}::entities::Customer", sourceModel: "esm", targetModel: "psm") {
       derivedElements {
         fqn
         element { _type modelType }

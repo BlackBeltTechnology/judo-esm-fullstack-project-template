@@ -57,7 +57,7 @@ source ./judo.sh
 
 # 1. Dry-run first
 judo_cli create -t EntityType \
-  --ns {{ model.namespace }}::entities \
+  --ns {{ model.name }}::entities \
   -n <EntityName> \
   --set createable=true \
   --set updateable=true \
@@ -66,7 +66,7 @@ judo_cli create -t EntityType \
 
 # 2. If valid, create the entity
 judo_cli create -t EntityType \
-  --ns {{ model.namespace }}::entities \
+  --ns {{ model.name }}::entities \
   -n <EntityName> \
   --set createable=true \
   --set updateable=true \
@@ -74,12 +74,12 @@ judo_cli create -t EntityType \
 
 # 3. Add attributes
 judo_cli create -t DataMember \
-  --ns {{ model.namespace }}::entities::<EntityName> \
+  --ns {{ model.name }}::entities::<EntityName> \
   -n name \
   --set required=true
 
 judo_cli create -t DataMember \
-  --ns {{ model.namespace }}::entities::<EntityName> \
+  --ns {{ model.name }}::entities::<EntityName> \
   -n description
 
 # 4. Verify

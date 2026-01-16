@@ -77,7 +77,7 @@ This project uses a 3-level skill system located in `.claude/skills/`. Subagents
 ```bash
 source ./judo.sh
 judo_cli query esm EntityType --select fqn,name
-judo_cli create -t EntityType --ns {{ model.namespace }}::entities -n NewEntity --dry-run
+judo_cli create -t EntityType --ns {{ model.name }}::entities -n NewEntity --dry-run
 judo_cli save
 ```
 

@@ -54,9 +54,9 @@ judo_cli graphql '{ _models { name loaded } }'
 
 1. **CLI Commands** - Direct commands for simple operations:
    ```bash
-   judo_cli create -t EntityType --ns {{ model.namespace }}::entities -n Customer
-   judo_cli update -f {{ model.namespace }}::entities::Customer --set createable=true
-   judo_cli delete -f {{ model.namespace }}::entities::Customer --yes
+   judo_cli create -t EntityType --ns {{ model.name }}::entities -n Customer
+   judo_cli update -f {{ model.name }}::entities::Customer --set createable=true
+   judo_cli delete -f {{ model.name }}::entities::Customer --yes
    ```
 
 2. **GraphQL Mutations** - For complex or batch operations:
@@ -64,7 +64,7 @@ judo_cli graphql '{ _models { name loaded } }'
    judo_cli graphql 'mutation {
      create(input: {
        entityType: {
-         container: "{{ model.namespace }}::entities",
+         container: "{{ model.name }}::entities",
          name: "Order",
          createable: true
        }
@@ -103,7 +103,7 @@ source ./judo.sh
 judo_cli query esm EntityType --select fqn,name
 
 # Create entity
-judo_cli create -t EntityType --ns {{ model.namespace }}::entities -n Customer --dry-run
+judo_cli create -t EntityType --ns {{ model.name }}::entities -n Customer --dry-run
 
 # Save changes
 judo_cli save
