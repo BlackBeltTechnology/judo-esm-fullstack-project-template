@@ -22,7 +22,7 @@ This script will:
 1. Extract all entities from the ESM model (`model/{{ lowerCase model.name }}.model`)
 2. Extract database schema from Liquibase changelog
 3. Generate `docs/entity-reference.md` with entity details
-4. Generate `agent-docs/domain/er-diagram.md` with Mermaid ER diagram
+4. Generate `docs/er-diagram.md` with Mermaid ER diagram
 
 ### What Gets Generated
 
@@ -42,7 +42,7 @@ This script will:
 ### Output
 
 After running, inform the user:
-1. Where the files were generated (`agent-docs/domain/`)
+1. Where the files were generated (`docs/`)
 2. Summary of what was created (number of entities, relationships, etc.)
 3. Suggest they can view the files to see the results
 
@@ -59,7 +59,7 @@ After successful generation:
 
 Generated files:
 - docs/entity-reference.md
-- agent-docs/domain/er-diagram.md
+- docs/er-diagram.md
 
 Summary:
 - X entities documented
@@ -69,4 +69,4 @@ Summary:
 You can view these files to see the complete domain model documentation.
 ```
 
-**Documentation:** See `agent-docs/tooling-guide.md` for more information.
+**Documentation:** See `agent-docs/domain/README.md` for more information.

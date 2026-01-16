@@ -15,14 +15,16 @@ Extract the complete UI structure from the UI model file, including pages, forms
 If no path provided, use the default UI model location:
 
 ```bash
-python3 agent-docs/domain/extract_ui_structure.py \
-  application/frontend-react/model/{{ lowerCase model.name }}-ui.model
+# Use the judo-model-cli to query UI structure
+./judo.sh model-cli query -q "ui::Page" -o json > ui_pages.json
+./judo.sh model-cli query -q "ui::Table" -o json > ui_tables.json
+./judo.sh model-cli query -q "ui::Form" -o json > ui_forms.json
 ```
 
-If the user provides a custom path, use that instead:
+If the user provides a specific element type, query that:
 
 ```bash
-python3 agent-docs/domain/extract_ui_structure.py [user-provided-path]
+./judo.sh model-cli query -q "[user-provided-type]" -o json
 ```
 
 ### What Gets Extracted
@@ -78,6 +80,8 @@ The UI model file must exist. This is typically generated when you build the fro
 ./judo.sh build -f
 ```
 
+Alternatively, use judo-model-cli directly on the model files.
+
 ### Example Output Message
 
 ```
@@ -103,4 +107,4 @@ Main pages found:
 View the markdown file for complete documentation.
 ```
 
-**Documentation:** See `agent-docs/tooling-guide.md` for more information.
+**Documentation:** See `agent-docs/domain/README.md` for more information on domain documentation, or load `judo-model-cli` skill for CLI query capabilities.
