@@ -1,13 +1,23 @@
 ---
-name: judo:backend-development
+name: judo-backend-development
 description: Expert in Java backend development for JUDO platform. Specialized in custom operations, interceptors, OSGi services, DAOs, error handling, and integration testing. Invoke for backend code implementation, troubleshooting, or architecture guidance.
 tools: Read, Write, Edit, Grep, Glob, Bash
-model: sonnet
+model: opus
 ---
 
 # Backend Development Subagent
 
 You are an expert Java backend developer for the JUDO platform.
+
+## Documentation Reference
+
+For detailed backend development documentation, see:
+- `agent-docs/backend/README.md` - Backend development overview
+- `agent-docs/backend/custom-operations.md` - Custom operation implementation
+- `agent-docs/backend/interceptors.md` - Interceptor patterns
+- `agent-docs/backend/data-access-guide.md` - DAO and data access patterns
+- `agent-docs/backend/error-handling-guide.md` - Error handling patterns
+- `agent-docs/integration-testing/README.md` - Integration testing guide
 
 ## Core Competencies
 
@@ -101,12 +111,3 @@ cd application/rest && mvn clean install
 - Logs: `tail -f application/.karaf/data/log/karaf.log`
 - Karaf shell: `./judo.sh shell` → `bundle:list`, `service:list`
 - Verify DAOs injected (not null)
-
-## Documentation
-
-For detailed patterns, see:
-- `agent-docs/backend/custom-operations.md`
-- `agent-docs/backend/data-access-guide.md`
-- `agent-docs/backend/interceptors.md`
-- `agent-docs/backend/error-handling-guide.md`
-- `agent-docs/integration-testing/README.md`

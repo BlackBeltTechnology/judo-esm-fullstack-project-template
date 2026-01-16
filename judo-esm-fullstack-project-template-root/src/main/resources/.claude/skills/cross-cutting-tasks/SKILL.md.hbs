@@ -1,10 +1,11 @@
 ---
-description: Find the right documentation for common JUDO development tasks. Use when starting a new feature, finding which docs to read, or understanding task dependencies across model/backend/frontend. (project)
+name: judo-cross-cutting-tasks
+description: Task chains for multi-layer JUDO development (model→backend→frontend). Use when adding fields, entities, relations, enums, validations, custom buttons, or understanding which layers need changes for a feature.
 ---
 
 # Cross-Cutting Tasks Skill
 
-Navigate documentation for common development tasks that span multiple layers (model, backend, frontend).
+Navigate documentation and delegate to specialized agents for common development tasks that span multiple layers (model, backend, frontend).
 
 ## When to Use
 
@@ -12,6 +13,21 @@ Navigate documentation for common development tasks that span multiple layers (m
 - Finding which documentation to read for a task
 - Understanding dependencies across model/backend/frontend layers
 - Planning multi-layer changes
+- Delegating work to specialized agents
+
+## Available Agents
+
+| Agent | Skills | Use For |
+|-------|--------|---------|
+| `judo-model-cli-operator` | judo-model-cli | **First choice for model work:** CLI queries, mutations, tracing, transformations |
+| `judo-model-development` | judo-model, judo-model-cli | Entity design guidance, model architecture decisions |
+| `judo-backend-development` | judo-backend, judo-model | Custom operations, interceptors, DAOs |
+| `judo-frontend-development` | judo-frontend | Hooks, theming, i18n |
+| `judo-integration-testing` | judo-integration-testing, judo-model | Backend integration tests |
+| `judo-e2e-testing` | judo-e2e-testing | Playwright browser tests |
+| `judo-deployment` | judo-deployment | Build, deploy, troubleshoot |
+
+**CLI-First Principle:** For any model changes, delegate to `judo-model-cli-operator` first. It can query, create, update, and trace model elements programmatically.
 
 ## Critical Build Constraint
 
@@ -21,77 +37,231 @@ When parallelizing tasks, only parallelize work that doesn't require builds.
 Build commands must be queued and executed sequentially.
 ```
 
-## Common Task Chains
+## Common Task Chains with Agent Delegation
 
-### Add a New Field to an Entity
+### Add a New Entity (CLI-Driven)
 
-**Chain:** Model -> Backend (optional) -> Frontend
+**Chain:** CLI → Model Build → Backend → Frontend
+**Agents:** `judo-model-cli-operator` → `judo-backend-development` → `judo-frontend-development`
 
-1. Edit model in Judo Designer - add attribute to transfer object
+1. **Delegate to `judo-model-cli-operator`:**
+   ```
+   Create entity Customer with attributes: name (required), email, phone
+   Use: judo_cli create -t EntityType --ns \{{model.namespace}}::entities -n Customer
+   Add attributes, save, transform
+   ```
 2. `./judo.sh build`
-3. Add i18n label in `public/i18n/*/application.json`
-4. (Optional) Add backend computation if needed
+3. **Delegate to `judo-backend-development`:** Implement custom operations if needed
+4. **Delegate to `judo-frontend-development`:** Add i18n labels
+
+### Add a New Field to an Entity (CLI-Driven)
+
+**Chain:** CLI → Model Build → Frontend
+**Agents:** `judo-model-cli-operator` → `judo-frontend-development`
+
+1. **Delegate to `judo-model-cli-operator`:**
+   ```
+   Add attribute 'status' to Customer entity
+   Use: judo_cli create -t DataMember --ns \{{model.namespace}}::entities::Customer -n status
+   ```
+2. `./judo.sh build`
+3. **Delegate to `judo-frontend-development`:** Add i18n label
 
 ### Add Validation to a Field
 
-**Chain:** Model (constraints) -> Backend (interceptor) -> Frontend (display)
+**Chain:** Model (constraints) → Backend (interceptor) → Frontend (display)
+**Agents:** `judo-model-cli-operator` or Designer → `judo-backend-development`
 
-1. Add constraint in ESM model (required, regex, etc.)
-2. (Optional) Custom validation in `Custom*ServiceImpl.validate*()`
+1. Add constraint in ESM model (via Designer or CLI for simple required/regex)
+2. **Delegate to `judo-backend-development`:** Custom validation in interceptor
 3. Frontend automatically displays validation errors from backend
 
 ### Add a Custom Button/Action
 
-**Chain:** Model (UI) -> Frontend (hook) -> Backend (operation)
+**Chain:** Model (UI) → Backend (operation) → Frontend (hook)
+**Agents:** Designer → `judo-backend-development` → `judo-frontend-development`
 
-1. Add operation to transfer object in ESM
-2. Implement `Custom{Entity}ServiceImpl.operationName()`
+1. Add operation to transfer object in Judo Designer
+2. **Delegate to `judo-backend-development`:**
+   ```
+   Implement SubmitOrder operation for OrderTO
+   - Validate order status
+   - Update database
+   - Return updated order
+   ```
 3. `./judo.sh build`
-4. (Optional) Customize action behavior via hook
+4. **Delegate to `judo-frontend-development`:** (Optional) Customize action behavior via hook
 
-### Add a New Entity
+### Add an Enum/Dropdown (CLI-Driven)
 
-**Chain:** Model -> Database -> Backend -> Frontend
+**Chain:** CLI → Model Build → Frontend (i18n)
+**Agents:** `judo-model-cli-operator` → `judo-frontend-development`
 
-1. Create Entity and TransferObject in Judo Designer
-2. Add access point to actor
-3. `./judo.sh build`
-4. Review generated Liquibase migration
-5. Add all i18n labels
+1. **Delegate to `judo-model-cli-operator`:**
+   ```
+   Create enum OrderStatus with members: PENDING, PROCESSING, SHIPPED, DELIVERED
+   Use: judo_cli create -t EnumType --ns \{{model.namespace}}::types -n OrderStatus
+   Add members with judo_cli create -t EnumMember
+   ```
+2. `./judo.sh build`
+3. **Delegate to `judo-frontend-development`:** Add labels in i18n files
 
-### Add an Enum/Dropdown
+### Add a Relation Between Entities (CLI-Driven)
 
-**Chain:** Model -> Frontend (i18n)
+**Chain:** CLI → Model Build → Frontend
+**Agents:** `judo-model-cli-operator` → `judo-frontend-development`
 
-1. Create EnumerationType with members in Judo Designer
-2. Use enum as attribute type
-3. `./judo.sh build`
-4. Add labels: `enumerations.{EnumName}.{VALUE}` in i18n files
-
-### Add a Relation Between Entities
-
-**Chain:** Model -> Backend (optional) -> Frontend
-
-1. Add relation member in ESM (aggregation/composition)
-2. Set CRUD flags (createable, updateable, deleteable)
-3. `./judo.sh build`
-4. Add i18n labels for relation
+1. **Delegate to `judo-model-cli-operator`:**
+   ```
+   Add relation: Customer has many Orders
+   Query existing entities, create TwoWayRelationMember
+   ```
+2. `./judo.sh build`
+3. **Delegate to `judo-frontend-development`:** Add i18n labels for relation
 
 ### Customize Table Display
 
 **Chain:** Frontend hooks only
+**Agents:** `judo-frontend-development`
 
-1. Create hook in `src/custom/hooks/`
-2. Implement `tableRowHighlighting` or `columnCustomization`
-3. Register in `application-customizer.tsx`
+1. **Delegate to `judo-frontend-development`:**
+   ```
+   Add row highlighting for expired items in OrderTable
+   - Create useHighlightExpired hook
+   - Register in application-customizer.tsx
+   - Target component: OrderTable
+   ```
+
+### Write Integration Tests
+
+**Chain:** Integration tests only
+**Agents:** `judo-integration-testing`
+
+1. **Delegate to `judo-integration-testing`:**
+   ```
+   Create tests for CreateOrder operation
+   - Test success scenario with valid input
+   - Test validation error with missing required fields
+   - Test business rule: cannot create order for inactive customer
+   ```
+
+### Write E2E Tests
+
+**Chain:** E2E tests only (requires running backend)
+**Agents:** `judo-e2e-testing`
+
+1. Ensure E2E generation enabled: `generateE2eModule=true`
+2. Build project: `./judo.sh build`
+3. Start backend: `./judo.sh start`
+4. **Delegate to `judo-e2e-testing`:**
+   ```
+   Create E2E test for Order CRUD workflow
+   - Navigate to Orders table
+   - Create new order with test data
+   - Verify order appears in table
+   - Edit order, verify changes
+   - Delete order, verify removal
+   ```
+
+### Explore/Query Model (CLI-Only)
+
+**Chain:** CLI queries only (no modifications)
+**Agents:** `judo-model-cli-operator`
+
+1. **Delegate to `judo-model-cli-operator`:**
+   ```
+   Explore the data model structure:
+   - List all entities: judo_cli query esm EntityType --select fqn,name
+   - Find Customer attributes: judo_cli query esm DataMember --where "fqn~=Customer"
+   - Find Order relations: judo_cli query esm RelationMember --where "fqn~=Order"
+   - List all TransferObjects: judo_cli query esm TransferObjectType --select fqn,name
+   ```
+
+### Trace Model Element (CLI-Only)
+
+**Chain:** CLI trace only
+**Agents:** `judo-model-cli-operator`
+
+1. **Delegate to `judo-model-cli-operator`:**
+   ```
+   Trace an element through transformations:
+   - Find source: judo_cli query esm EntityType --where "name=Customer" --select xmiid,fqn
+   - Trace to ASM: judo_cli trace --from-xmiid <xmiid> --to asm
+   - Trace to UI: judo_cli trace --from-xmiid <xmiid> --to ui
+   ```
+
+## CLI Operator Quick Reference
+
+The `judo-model-cli-operator` agent handles all CLI operations:
+
+```bash
+# Query existing model
+judo_cli query esm EntityType --select fqn,name
+judo_cli query esm DataMember --where "fqn~=Customer" --select name,required
+judo_cli query esm TransferObjectType --select fqn,name
+judo_cli query esm Operation --where "fqn~=OrderTO" --select name,input,output
+
+# Create elements (always dry-run first!)
+judo_cli create -t EntityType --ns \{{model.namespace}}::entities -n NewEntity --dry-run
+judo_cli create -t DataMember --ns \{{model.namespace}}::entities::NewEntity -n fieldName --dry-run
+
+# Save or discard
+judo_cli save
+judo_cli discard --force
+
+# Transform after changes
+judo_cli transform
+```
+
+### Query Model Before Making Changes
+
+**Always query first** to understand existing structure:
+
+```bash
+# Before adding a field to Customer
+judo_cli query esm DataMember --where "fqn~=Customer" --select name,dataType,required
+
+# Before creating a relation
+judo_cli query esm EntityType --select fqn,name | grep -i order
+judo_cli query esm EntityType --select fqn,name | grep -i customer
+
+# Find all operations on a TransferObject
+judo_cli query esm Operation --where "fqn~=OrderTO" --select name,input,output
+```
 
 ## Decision Trees
+
+### Should I Use CLI or Judo Designer?
+
+```
+Need to query/explore model structure?
+-> Yes: Use judo-model-cli-operator (query commands)
+
+Simple structural change (entity, attribute, enum)?
+-> Yes: Use judo-model-cli-operator for speed
+-> No: Complex UI/relationship changes?
+   -> Yes: Use Judo Designer
+   -> No: Need to trace element through layers?
+      -> Yes: Use judo-model-cli-operator (trace commands)
+```
+
+### CLI Operation Decision
+
+```
+What do you need?
+├── Explore model: query esm <Type> --select/--where
+├── Create element: create -t <Type> --ns <namespace> -n <name> --dry-run
+├── Modify element: update (after query to find xmiid)
+├── Delete element: delete --xmiid <id> --dry-run
+├── Apply changes: save → transform
+└── Trace element: trace --from-xmiid <id> --to <target>
+```
 
 ### Should I Modify the Model or Add a Hook?
 
 ```
 Is it structural (new field/relation/entity)?
--> Yes: Modify ESM model
+-> Yes: Modify ESM model (Designer or CLI)
 -> No: Is it behavioral?
    -> Runs on server: Backend interceptor/operation
    -> Runs on client: Frontend hook
@@ -101,7 +271,7 @@ Is it structural (new field/relation/entity)?
 
 ```
 Required field?
--> Yes: ESM constraint (required="true")
+-> Yes: ESM constraint (required="true") via Designer or CLI
 -> No: Cross-field validation?
    -> Yes: Backend interceptor
    -> No: Server data needed?
@@ -109,15 +279,19 @@ Required field?
       -> No: Frontend validation hook
 ```
 
-### Write E2E Tests for a Feature
+## Parallel Delegation Pattern
 
-**Chain:** E2E tests only (requires running backend)
+When implementing features with multiple independent tasks:
 
-1. Ensure E2E generation enabled: `generateE2eModule=true` in `generator-parameter.properties`
-2. Build project: `./judo.sh build`
-3. Start backend: `./judo.sh start`
-4. Create test in `application/e2e/{actor}/playwright/tests/`
-5. Run tests: `cd application/e2e/{actor}/playwright && pnpm test`
+```
+# Parallel: Code changes (no builds)
+Task 1 (judo-backend-development): Implement Operation1 - DO NOT BUILD
+Task 2 (judo-backend-development): Implement Operation2 - DO NOT BUILD
+Task 3 (judo-frontend-development): Implement Hook1 - DO NOT BUILD
+
+# Sequential: Builds (after all coding)
+./judo.sh build  # One build handles all changes
+```
 
 ## File Locations Quick Reference
 
@@ -131,14 +305,3 @@ Required field?
 | Integration Tests | `application/app/src/test/java/` |
 | E2E Tests | `application/e2e/{actor}/playwright/tests/` |
 | Database Migrations | `application/schema/migration/` |
-
-## Load Full Documentation
-
-```bash
-cat agent-docs/cross-cutting-index.md
-```
-
-## See Also
-
-- [Cross-Cutting Index](../../agent-docs/cross-cutting-index.md)
-- [Agent Delegation Guide](../../agent-docs/agent-delegation-guide.md)

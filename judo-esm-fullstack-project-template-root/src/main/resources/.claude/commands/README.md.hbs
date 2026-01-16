@@ -133,7 +133,7 @@ This directory contains custom slash commands that make working with the {{ lowe
 ## Command Categories
 
 ### Model Interrogation
-These commands use the Model Interrogator tool (`agent-docs/model/model_interrogator.py`) to query JUDO model files.
+These commands use the Model Interrogator tool to query JUDO model files. See `judo-model-cli` skill for details.
 
 - **Fast queries** - Use `model/{{ lowerCase model.name }}.model` (no build required)
 - **Full queries** - Use `application/model/target/generated-resources/model` (requires build)
@@ -158,13 +158,11 @@ These commands wrap `judo.sh` for building and running the application.
 
 The commands use these underlying tools:
 
-| Tool | Location | Language |
-|------|----------|----------|
-| Model Interrogator | `agent-docs/model/model_interrogator.py` | Python |
-| Domain Docs Generator | `agent-docs/domain/generate-domain-docs.py` | Python |
-| UI Extractor | `agent-docs/domain/extract_ui_structure.py` | Python |
-| Diagram Generator | `agent-docs/domain/diagram_generator.py` | Python |
-| Build Script | `judo.sh` | Bash |
+| Tool | Skill | Description |
+|------|-------|-------------|
+| Model CLI | `judo-model-cli` | Query and mutate JUDO models |
+| Domain Docs | `judo-domain` | Domain documentation generation |
+| Build Script | `judo-deployment` | Build and deployment operations |
 
 ## Prerequisites
 
@@ -181,12 +179,12 @@ The commands use these underlying tools:
 
 ## Documentation
 
-For detailed information about each command, see:
+For detailed information about each command, load the relevant skill:
 
-- **Model Interrogator**: Load `model-interrogator` skill for quick reference, or see `agent-docs/model/model-interrogator-tool.md`
-- **Tooling Guide**: `agent-docs/tooling-guide.md`
-- **Build Process**: `agent-docs/deployment/build-process.md`
-- **Local Development**: `agent-docs/deployment/local-development.md`
+- **Model Interrogator**: `judo-model-cli` skill
+- **Build Process**: `judo-deployment` skill
+- **Backend Development**: `judo-backend` skill
+- **Frontend Development**: `judo-frontend` skill
 
 ## Tips & Tricks
 
@@ -250,12 +248,12 @@ If a command doesn't work:
 2. Verify filename: `command-name.md` (lowercase, hyphenated)
 3. Restart Claude Code if needed
 
-### Python Errors
+### CLI Errors
 
-If Python commands fail:
-1. Check Python version: `python3 --version` (need 3.8+)
-2. Verify script exists: `ls agent-docs/model/model_interrogator.py`
-3. Check permissions: `chmod +x agent-docs/model/model_interrogator.py`
+If CLI commands fail:
+1. Source the environment: `source ./judo.sh`
+2. Check server status: `judo_cli server status`
+3. See `judo-model-cli` skill for troubleshooting
 
 ### Build Errors
 
@@ -311,4 +309,4 @@ These commands were created for:
 
 **Last Updated**: 2025-01-10
 
-For questions or issues, see project documentation in `AGENTS.md` and `agent-docs/`.
+For questions or issues, see project documentation in `AGENTS.md` and load the relevant skill.

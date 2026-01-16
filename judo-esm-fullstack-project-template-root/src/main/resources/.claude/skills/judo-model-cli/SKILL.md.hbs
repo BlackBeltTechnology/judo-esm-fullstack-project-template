@@ -1,0 +1,233 @@
+---
+name: judo-model-cli
+description: JUDO Model CLI operations for querying, mutating, and tracing model transformations. Use when running CLI commands, GraphQL queries, creating entities/attributes, or debugging model transformation pipelines.
+---
+
+# Model CLI Skill
+
+Command-line interface operations for JUDO model manipulation and introspection.
+
+## Overview
+
+This skill covers the JUDO Model CLI for querying, mutating, and tracing model elements across the transformation pipeline.
+
+## Prerequisites
+
+**JAR Location:** `application/model/target/judo-cli.jar`
+
+The CLI JAR is downloaded automatically during Maven build. To ensure it's available:
+
+```bash
+# Option 1: Run any Maven phase (downloads JAR during validate phase)
+mvn validate -f application/model
+
+# Option 2: Full build (includes JAR download)
+./judo.sh build
+```
+
+**Setup:** Source the helper script before using CLI commands:
+
+```bash
+source ./judo.sh
+```
+
+This defines the `judo_cli` function that wraps the JAR invocation with the correct model path.
+
+## Core Concepts
+
+The JUDO Model CLI operates on a **client-server model**. The CLI client connects to a JUDO server via an **eager socket**, maintaining a persistent connection. Models are loaded **lazily** on-demand when first queried.
+
+**Model Discovery** automatically detects and loads models:
+- **ESM** (Entity Structure Model): Domain entities and relationships - loads at server startup
+- **PSM** (Platform Specific Model): Platform-specific transformations - loads on first query
+- **ASM** (Application Structure Model): Application views - loads on first query
+- **RDBMS**: Database schema - loads on first query
+- **UI**: User interface model - loads on first query
+
+```bash
+# Check server status and loaded models
+judo_cli server status
+judo_cli graphql '{ _models { name loaded } }'
+```
+
+## Two Ways to Mutate
+
+1. **CLI Commands** - Direct commands for simple operations:
+   ```bash
+   judo_cli create -t EntityType --ns {{ model.namespace }}::entities -n Customer
+   judo_cli update -f {{ model.namespace }}::entities::Customer --set createable=true
+   judo_cli delete -f {{ model.namespace }}::entities::Customer --yes
+   ```
+
+2. **GraphQL Mutations** - For complex or batch operations:
+   ```bash
+   judo_cli graphql 'mutation {
+     create(input: {
+       entityType: {
+         container: "{{ model.namespace }}::entities",
+         name: "Order",
+         createable: true
+       }
+     }) { success fqn message }
+   }'
+   ```
+
+**When to use which:**
+- **CLI**: Simple single-element CRUD, quick scripting
+- **GraphQL**: Batch operations, complex validation, structured responses
+
+## State Management
+
+All changes are **in-memory** until explicitly saved. A `.model.dirty` file indicates pending modifications.
+
+```bash
+# Check dirty state
+judo_cli server status    # Shows: {"dirty": true, "pendingChanges": 3}
+
+# Save changes to disk
+judo_cli save
+
+# Discard all pending changes
+judo_cli discard --force
+```
+
+**Important**: The dirty state survives server restarts. Always `save` or `discard --force` to clear it.
+
+### Quick Start
+
+```bash
+# Source the helper
+source ./judo.sh
+
+# List entities
+judo_cli query esm EntityType --select fqn,name
+
+# Create entity
+judo_cli create -t EntityType --ns {{ model.namespace }}::entities -n Customer --dry-run
+
+# Save changes
+judo_cli save
+```
+
+### Core Documentation
+
+| Topic | File |
+|-------|------|
+| Query Patterns | [querying.md](querying.md) |
+| Mutation Patterns | [mutations.md](mutations.md) |
+| Cross-Model Tracing | [tracing.md](tracing.md) |
+
+## CLI Commands Reference
+
+### Query Commands
+
+```bash
+# Simple query
+judo_cli query <model> <type> [--select fields] [--where filter]
+
+# GraphQL query
+judo_cli graphql '<query>'
+
+# Examples
+judo_cli query esm EntityType --select fqn,name
+judo_cli query esm EntityType --where "name=Customer"
+```
+
+### Mutation Commands
+
+```bash
+# Create element
+judo_cli create -t <Type> --ns <namespace> -n <name> [--set key=value] [--dry-run]
+
+# Update element
+judo_cli update -f <fqn> --set key=value
+
+# Update with rename
+judo_cli update -f <fqn> -n <new-name>
+
+# Unset attribute
+judo_cli update -f <fqn> --unset <attribute>
+
+# Delete element
+judo_cli delete -f <fqn> [--yes] [--force]
+
+# Save/discard changes
+judo_cli save
+judo_cli discard --force
+```
+
+### Transform Commands
+
+```bash
+# Full transformation
+judo_cli transform
+
+# Skip specific steps
+judo_cli transform --skip rdbms,liquibase
+
+# Database dialect (PostgreSQL is default)
+judo_cli transform --db hsqldb
+
+# Validate only
+judo_cli validate
+```
+
+### Server Commands
+
+```bash
+# Check server status
+judo_cli server status
+judo_cli server status --json
+
+# Stop server
+judo_cli server stop
+judo_cli server stop --force
+
+# Custom idle timeout (minutes, 0 = no timeout)
+judo_cli --idle-timeout 60 graphql '{ _models { name } }'
+
+# Load derived models from custom directory (useful for testing)
+judo_cli --load-from /path/to/derived/models graphql '{ _models { name loaded } }'
+```
+
+### Server Options
+
+| Option | Description |
+|--------|-------------|
+| `--load-from <DIR>` | Load derived models from custom directory instead of default location |
+| `--db <provider>` | Database provider for RDBMS model (postgresql, hsqldb) |
+| `--idle-timeout <MIN>` | Server idle timeout in minutes (0 = disabled, default: 15) |
+| `-v, --verbose` | Enable verbose (DEBUG) logging |
+| `-q, --quiet` | Suppress log output (for piping) |
+
+## Key Principles
+
+1. **Always dry-run first**: Add `--dry-run` to any mutation before executing
+2. **Save or discard**: `judo_cli save` or `judo_cli discard --force`
+3. **Never edit XML directly**: Use CLI for all model mutations
+4. **Skip heavy steps during dev**: `--skip rdbms,liquibase` for faster iteration
+
+## Query Patterns
+
+See [querying.md](querying.md) for comprehensive query documentation including:
+- GraphQL query syntax
+- Filter operators (StringFilter, BooleanFilter, IntFilter, EnumFilter)
+- Containment navigation and nested collection pagination/filtering
+- Cross-model queries
+
+## Mutation Patterns
+
+See [mutations.md](mutations.md) for comprehensive mutation documentation including:
+- Entity structure (EntityType, DataMember)
+- Enumerations (EnumType, EnumMember)
+- Relationships (TwoWayRelationMember, OneWayRelationMember)
+- Transfer objects
+- Operations and access control
+
+## Tracing
+
+See [tracing.md](tracing.md) for transformation pipeline documentation including:
+- ESM → PSM → ASM → RDBMS transformation
+- Forward and backward tracing
+- XMI ID composition
+- Debugging transformation issues

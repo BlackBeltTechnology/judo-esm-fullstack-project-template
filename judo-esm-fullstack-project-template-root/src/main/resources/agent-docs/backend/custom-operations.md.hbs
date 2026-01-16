@@ -95,12 +95,12 @@ graph LR
     Model["ESM Model<br/>{{ lowerCase model.name }}.model"] --> Generator[JUDO Generator]
     Generator --> Default[".default Files<br/>(generated)"]
     Generator --> Interface["Operation Interfaces<br/>(generated)"]
-    
+
     Default -.->|reference| Custom["Custom Implementation<br/>(you write)"]
     Interface --> Custom
-    
+
     Custom --> OSGi[OSGi Component<br/>@Component]
-    
+
     style Default fill:#e1f5ff
     style Custom fill:#c8e6c9
     style Model fill:#fff3e0
@@ -218,9 +218,9 @@ public class ToggleStatusCustomImplementation implements ToggleStatus {
 
             // Business rule validation after toggle
             if (!thiss.getStatus()) {
-                Boolean activeEntitiesWithAtLeastManagementPermission = 
+                Boolean activeEntitiesWithAtLeastManagementPermission =
                     accessValidationDao.queryActiveEntitiesWithAtLeastManagementPermission().orElse(false);
-                Boolean activeEntitiesWithAtLeastAdminPermission = 
+                Boolean activeEntitiesWithAtLeastAdminPermission =
                     accessValidationDao.queryActiveEntitiesWithAtLeastAdminPermission().orElse(false);
 
                 if (!(activeEntitiesWithAtLeastManagementPermission && activeEntitiesWithAtLeastAdminPermission)) {
@@ -278,12 +278,12 @@ public class ValidateEntityCustomImplementation implements ValidateEntity {
                                             .maskedBy(ChildEntityMask.childEntityMask().withIsDefault())
                                             .selectList();
         Optional<ChildEntity> defaultChild = parentEntityDao.queryDefaultChild(parentEntity, ChildEntityMask.childEntityMask());
-        
+
         // Update default flag on each child entity
         for (ChildEntity childEntity : childEntities) {
-            boolean sameAsDefault = defaultChild.isPresent() 
+            boolean sameAsDefault = defaultChild.isPresent()
                 && childEntity.identifier().getIdentifier().equals(defaultChild.get().identifier().getIdentifier());
-            
+
             if (sameAsDefault) {
                 if (!childEntity.getIsDefault()) {
                     childEntity.setIsDefault(true);
@@ -523,19 +523,19 @@ class CustomOperationTest {
             YourCustomImplementation.class,
             fixture.getInjector()
         );
-        
+
         // Get DAOs for verification
         EntityDao entityDao = fixture.getInjector().getInstance(EntityDao.class);
-        
+
         // Create input (replace with your input type)
         CustomOperationInput input = CustomOperationInputForCreate.builder()
             .withFieldOne("value1")
             .withFieldTwo("value2")
             .build();
-        
+
         // Execute custom operation
         Result result = customOp.accept(input);
-        
+
         // Verify results
         assertNotNull(result);
         assertEquals("value1", result.getFieldOne());
@@ -599,10 +599,10 @@ void testValidationFailure(JudoRuntimeFixture fixture) {
 void testIdempotency(JudoRuntimeFixture fixture) {
     operation.run();
     long countAfterFirst = dao.countAll();
-    
+
     operation.run(); // Run again
     long countAfterSecond = dao.countAll();
-    
+
     assertEquals(countAfterFirst, countAfterSecond);
 }
 ```
@@ -640,7 +640,7 @@ For comprehensive integration testing documentation, including:
 - Advanced patterns (CSV imports, batch operations)
 - Troubleshooting guide
 
-**See**: [Integration Testing Guide](../integration-testing/README.md)
+**See**: {{{docLink "../integration-testing/README.md" "Integration Testing Guide" "backend"}}}
 
 ---
 
@@ -650,4 +650,4 @@ For comprehensive integration testing documentation, including:
 - [Type System Guide](type-system-guide.md) - For understanding the Service vs. Entity layer types.
 - [Patterns and Best Practices](patterns-and-best-practices.md) - For other common backend patterns and utilities.
 - [Interceptors](interceptors.md) - For implementing cross-cutting concerns.
-- [Integration Testing](../integration-testing/README.md) - For how to test your custom operations.
+- {{{docLink "../integration-testing/README.md" "Integration Testing" "backend"}}} - For how to test your custom operations.

@@ -30,6 +30,8 @@ import java.io.File;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static java.util.Arrays.stream;
@@ -161,6 +163,97 @@ public class EsmProjectHelper extends StaticMethodValueResolver {
 
     public static String keycloakThemeFolder(Model model, String projectPostfix) {
         return model.getName().toLowerCase() + (projectPostfix != null ? projectPostfix : "") + "-theme";
+    }
+
+    /**
+     * Generates a documentation link that transforms based on the output context.
+     * 
+     * When enableAgentCli=false: always returns standard markdown link
+     * When enableAgentCli=true AND currentSkill is provided: transforms cross-skill references to skill text references
+     * When generating to agent-docs (currentSkill is null/empty/"agent-docs"): returns standard markdown link
+     * 
+     * @param targetPath The relative path to the target document (e.g., "../frontend/README.md")
+     * @param linkText The text to display for the link
+     * @param currentSkill The current skill context (e.g., "backend") or null/empty for agent-docs output
+     * @return Formatted link or skill reference
+     */
+    public static String docLink(String targetPath, String linkText, String currentSkill) {
+        // If CLI is not enabled, always output standard markdown link
+        if (!StoredVariableHelper.shouldGenerateAgentCli()) {
+            return "[" + linkText + "](" + targetPath + ")";
+        }
+        
+        // If no skill context provided, output standard markdown link (agent-docs mode)
+        if (currentSkill == null || currentSkill.isEmpty() || "agent-docs".equals(currentSkill)) {
+            return "[" + linkText + "](" + targetPath + ")";
+        }
+        
+        // Skills mode - check if this is a cross-skill reference
+        if (isCrossSkillReference(targetPath)) {
+            String targetSkill = extractSkillFromPath(targetPath);
+            if (targetSkill != null && !targetSkill.equals(currentSkill)) {
+                return linkText + " (see `judo-" + targetSkill + "-docs` skill)";
+            }
+        }
+        
+        // Local reference within same skill - return standard markdown link
+        return "[" + linkText + "](" + targetPath + ")";
+    }
+    
+    /**
+     * Version for agent-docs output (no skill context).
+     * Use this when generating agent-docs where all links should be standard markdown.
+     */
+    public static String docLinkSimple(String targetPath, String linkText) {
+        return "[" + linkText + "](" + targetPath + ")";
+    }
+    
+    /**
+     * Checks if a path is a cross-skill reference (exits the current directory).
+     */
+    private static boolean isCrossSkillReference(String path) {
+        if (path == null) {
+            return false;
+        }
+        // Cross-skill refs start with ../ and go to a different top-level directory
+        return path.startsWith("../") && countParentTraversals(path) >= 1;
+    }
+    
+    /**
+     * Counts the number of parent directory traversals (../) at the start of a path.
+     */
+    private static int countParentTraversals(String path) {
+        int count = 0;
+        String[] parts = path.split("/");
+        for (String part : parts) {
+            if ("..".equals(part)) {
+                count++;
+            } else {
+                break;
+            }
+        }
+        return count;
+    }
+    
+    /**
+     * Extracts the target skill name from a relative path.
+     * For example: "../frontend/README.md" returns "frontend"
+     *              "../integration-testing/README.md" returns "integration-testing"
+     */
+    private static String extractSkillFromPath(String path) {
+        if (path == null || !path.startsWith("../")) {
+            return null;
+        }
+        
+        String[] parts = path.split("/");
+        int parentCount = countParentTraversals(path);
+        
+        // The skill directory is right after the parent traversals
+        if (parts.length > parentCount) {
+            return parts[parentCount];
+        }
+        
+        return null;
     }
 
 }

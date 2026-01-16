@@ -17,7 +17,7 @@ Keep this managed block so 'openspec update' can refresh the instructions.
 
 <!-- OPENSPEC:END -->
 
-# Agent Instructions for \{{ lowerCase model.name \}}
+# Agent Instructions for {{ lowerCase model.name }}
 
 This document provides project context and essential patterns for AI coding assistants.
 
@@ -26,14 +26,14 @@ This document provides project context and essential patterns for AI coding assi
 ⚠️ **For any feature implementation, you MUST follow this sequence. Do NOT skip steps.**
 
 ```
-1. MODEL    → Design entities (if needed) → User applies in Judo Designer → ./judo.sh build
+1. MODEL    → Design entities (if needed) → Use CLI for mutations or Judo Designer → ./judo.sh build
 2. BACKEND  → Implement custom operations → mvn clean install -pl application/app
 3. TEST     → Write integration tests → mvn test -Dtest=TestName → All tests MUST pass
 4. FRONTEND → Add hooks (if needed) → pnpm run build
 ```
 
 **Gates:**
-- After MODEL: User confirms changes applied, build succeeds
+- After MODEL: Changes saved and build succeeds
 - After BACKEND: Code compiles without errors
 - After TEST: **All tests pass** (no skipping!)
 - After FRONTEND: Build succeeds
@@ -44,143 +44,58 @@ This document provides project context and essential patterns for AI coding assi
 
 ---
 
-## Parallel Execution
+## Skill System (Context Loading)
 
-> **IMPORTANT**: When delegating to specialized agents, each agent runs in **isolated context** without access to conversation history. Task prompts must be **fully self-contained**. See [Agent Delegation Guide](agent-docs/agent-delegation-guide.md) for complete templates.
+This project uses a 3-level skill system located in `.claude/skills/`. Subagents auto-load relevant skills via metadata headers.
 
-Phases are sequential, but tasks **within phases** can run in parallel:
+1. **Level 1: Metadata** - `SKILL.md` header (loaded at startup)
+2. **Level 2: Instructions** - `SKILL.md` body (loaded when triggered)
+3. **Level 3: Resources** - Other files in the skill folder (loaded as needed)
 
-| Mode | When to Use | How |
-|------|-------------|-----|
-| `claude-task` | Claude Code | Multiple Task() in single message |
-| `sequential` | Any LLM | Tasks executed one-by-one |
-| `external` | CI/CD, scripts | `./scripts/parallel-implement.sh <change-id>` |
+### Core Skills
 
-**For Claude Code parallel execution:**
-```
-# In a SINGLE message, launch multiple Task() calls:
-Task(judo:backend-development, "Implement Operation1...")
-Task(judo:backend-development, "Implement Operation2...")
-Task(judo:backend-development, "Implement Operation3...")
-# Wait for all, then run gate command
-```
-
-**For external orchestration (any LLM):**
-```bash
-./scripts/parallel-implement.sh <change-id> --llm "claude"
-./scripts/parallel-implement.sh <change-id> --llm "ollama run codellama"
-./scripts/parallel-implement.sh <change-id> --llm "sgpt"
-```
-
-**Mark parallelizable tasks in tasks.md:**
-```markdown
-## 2. Backend Implementation
-<!-- PARALLEL: true -->
-<!-- GATE: mvn clean install -pl application/app -->
-- [ ] 2.1 CreateEntityCustomImplementation | interface: CreateEntity.default
-- [ ] 2.2 UpdateEntityCustomImplementation | interface: UpdateEntity.default
-```
+| Skill | Purpose |
+|-------|---------|
+| `judo-model` | ESM model development, CLI queries, and mutations |
+| `judo-backend` | Java backend patterns, custom operations, and DAOs |
+| `judo-frontend` | React development, hooks, and UI patterns |
+| `judo-integration-testing` | Integration test infrastructure and patterns |
+| `judo-e2e-testing` | Playwright E2E testing and helpers |
+| `judo-deployment` | Build system, Karaf, and operations |
 
 ---
 
 ## Quick Reference Patterns
- 
-> **Looking for code snippets?** 
-> Load **[agent-docs/cheat-sheet.md](agent-docs/cheat-sheet.md)** for high-density code patterns (Backend Operations, Interceptors, Hooks, Tests, Build Commands).
 
-> [!TIP]
-> **Don't Know What to Load?**
->
-> Check **[agent-docs/context-requirements.md](agent-docs/context-requirements.md)** for a flat lookup table.
-> Find your task → See exactly which files are REQUIRED vs OPTIONAL.
+> **Looking for code snippets?**
+> Load the relevant skill for high-density code patterns.
 
-## Context Loading by Task Type
+### Model Tasks (CLI)
 
-**⚠️ CRITICAL**: Always load the specified files BEFORE starting work. Missing context leads to errors.
+**NEVER edit `/model/{{ lowerCase model.name }}.model` XML directly!**
 
-### Backend Development Tasks
-
-**Implementing Custom Operation:**
-```
-1. LOAD: agent-docs/cheat-sheet.md (REQUIRED - OSGi pattern)
-2. LOAD: agent-docs/backend/custom-operations.md (REQUIRED - workflow)
-3. READ: .default file for interface signature
-4. START: Implementation
+```bash
+source ./judo.sh
+judo_cli query esm EntityType --select fqn,name
+judo_cli create -t EntityType --ns {{ model.namespace }}::entities -n NewEntity --dry-run
+judo_cli save
 ```
 
-**Implementing Interceptor:**
-```
-1. LOAD: agent-docs/cheat-sheet.md (REQUIRED - registration pattern)
-2. LOAD: agent-docs/backend/interceptors.md (REQUIRED - operation FQNs)
-3. START: Implementation
-```
-
-**Complex DAO Queries:**
-```
-1. LOAD: agent-docs/cheat-sheet.md (basic pattern)
-2. LOAD: agent-docs/backend/data-access-guide.md (REQUIRED - masks, filters)
-3. START: Implementation
-```
-
-### Frontend Development Tasks
-
-**Implementing Table Hook:**
-```
-1. LOAD: agent-docs/cheat-sheet.md (REQUIRED - registration pattern)
-2. LOAD: agent-docs/frontend/hooks/table-hooks.md (REQUIRED - hook types)
-3. START: Implementation
-```
-
-**Any Hook Type:**
-```
-1. LOAD: agent-docs/cheat-sheet.md (registration)
-2. LOAD: agent-docs/frontend/hooks/[SPECIFIC_TYPE].md (REQUIRED)
-   - table-hooks.md (row highlighting, custom columns)
-   - action-hooks.md (form actions, flows)
-   - ui-hooks.md (AppBar, Hero, Footer)
-   - validation-hooks.md (field validation)
-3. START: Implementation
-```
-
-### Testing Tasks
-
-**Writing Integration Tests:**
-```
-1. LOAD: agent-docs/cheat-sheet.md (REQUIRED - @JudoTest pattern)
-2. LOAD: agent-docs/integration-testing/README.md (deep dive)
-3. START: Writing tests
-```
-
-### Model Tasks
-
-**Adding/Modifying Entities:**
-```
-1. LOAD: agent-docs/model/README.md (REQUIRED - Judo Designer workflow)
-2. START: Creating specifications
-```
-
-**Working with Enums:**
-```
-1. LOAD: agent-docs/model/README.md (workflow)
-2. LOAD: agent-docs/model/enum-mapping.md (REQUIRED - i18n keys)
-3. START: Implementation
-```
-
-### Additional Resources (On-Demand)
-
-| When You Need | Then Load |
-|---------------|------------|
-| Type system errors (Service vs Entity) | `agent-docs/backend/type-system-guide.md` |
-| MUI theme customization | `agent-docs/frontend/theming.md` |
-| Model transformation details | `agent-docs/model/transformation-pipeline.md` |
-| Database schema migration | `agent-docs/database/schema-evolution.md` |
-| Error handling patterns | `agent-docs/backend/error-handling-guide.md` |
+For detailed patterns, see `.claude/skills/judo-model/`.
 
 ---
 
 ## Project Overview
 
 This is a model-driven application built on the JUDO platform.
+
+### Security & Permissions
+
+CLI-only subagents (like `judo-model-cli-operator`) are restricted to specific Bash commands for security. These rules are defined in `.claude/settings.local.json`:
+
+- `Bash(source ./judo.sh)` - Setup CLI environment
+- `Bash(java -jar */judo-model-cli-*.jar *)` - Direct CLI execution
+- `Bash(./judo.sh *)` - Helper script execution
 
 ### Tech Stack
 - **Backend**: JUDO Platform v2.0.1, Apache Karaf v4.4.7, Java 21, PostgreSQL
@@ -201,7 +116,10 @@ application/
 ## Critical Rules
 
 ### Model Changes
-⚠️ **NEVER edit `/model/\{{ lowerCase model.name \}}.model` directly** - Use Judo Designer only.
+⚠️ **NEVER edit `/model/{{ lowerCase model.name }}.model` XML directly** - Use CLI for mutations or Judo Designer for visual editing.
+- Use `judo_cli` for queries and programmatic mutations
+- Always run `judo_cli save` after CLI mutations
+- For tracing, see `.claude/skills/judo-model/tracing/`
 
 ### .default Files
 ⚠️ **`.default` files are READ-ONLY blueprints** - Create NEW files, don't rename.
