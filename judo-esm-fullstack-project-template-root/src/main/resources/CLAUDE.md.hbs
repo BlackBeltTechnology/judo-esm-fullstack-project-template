@@ -29,10 +29,27 @@ Keep this managed block so 'openspec update' can refresh the instructions.
 - Domain context (entities and business capabilities)
 - Important constraints and dependencies
 - Quick reference for build and deployment
+{{#if (shouldGenerateAgentCli) }}
+- Links to skills for detailed development guides
+{{else}}
 - Links to detailed development guides in `agent-docs/`
+{{/if}}
 
 After reading `AGENTS.md`, load the appropriate detailed guide based on your task:
-- Backend Java work → `@docs/backend/README.md`
-- Frontend React work → `@docs/frontend/README.md`
-- Model changes → `@docs/model/README.md`
-- Build/deploy tasks → `@docs/deployment/README.md`
+{{#if (shouldGenerateAgentCli) }}
+- Backend Java work → load the `judo-backend-docs` skill
+- Frontend React work → load the `judo-frontend-docs` skill
+- Model changes → load the `judo-model-docs` skill
+- Build/deploy tasks → load the `judo-deployment-docs` skill
+- Integration tests → load the `judo-integration-testing-docs` skill
+- E2E tests → load the `judo-e2e-testing-docs` skill
+- Domain context → load the `judo-domain-docs` skill
+{{else}}
+- Backend Java work → `@agent-docs/backend/README.md`
+- Frontend React work → `@agent-docs/frontend/README.md`
+- Model changes → `@agent-docs/model/README.md`
+- Build/deploy tasks → `@agent-docs/deployment/README.md`
+- Integration tests → `@agent-docs/integration-testing/README.md`
+- E2E tests → `@agent-docs/e2e-testing/README.md`
+- Domain context → `@agent-docs/domain/README.md`
+{{/if}}

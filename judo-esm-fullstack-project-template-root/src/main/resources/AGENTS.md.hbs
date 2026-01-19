@@ -44,24 +44,40 @@ This document provides project context and essential patterns for AI coding assi
 
 ---
 
+{{#if (shouldGenerateAgentCli) }}
 ## Skill System (Context Loading)
 
-This project uses a 3-level skill system located in `.claude/skills/`. Subagents auto-load relevant skills via metadata headers.
-
-1. **Level 1: Metadata** - `SKILL.md` header (loaded at startup)
-2. **Level 2: Instructions** - `SKILL.md` body (loaded when triggered)
-3. **Level 3: Resources** - Other files in the skill folder (loaded as needed)
+This project uses a skill system located in `.claude/skills/`. Subagents auto-load relevant skills via metadata headers.
 
 ### Core Skills
 
 | Skill | Purpose |
 |-------|---------|
-| `judo-model` | ESM model development, CLI queries, and mutations |
-| `judo-backend` | Java backend patterns, custom operations, and DAOs |
-| `judo-frontend` | React development, hooks, and UI patterns |
-| `judo-integration-testing` | Integration test infrastructure and patterns |
-| `judo-e2e-testing` | Playwright E2E testing and helpers |
-| `judo-deployment` | Build system, Karaf, and operations |
+| `judo-model-docs` | ESM model development and CLI operations |
+| `judo-backend-docs` | Java backend patterns, custom operations, and DAOs |
+| `judo-frontend-docs` | React development, hooks, and UI patterns |
+| `judo-integration-testing-docs` | Integration test infrastructure and patterns |
+| `judo-e2e-testing-docs` | Playwright E2E testing and helpers |
+| `judo-deployment-docs` | Build system, Karaf, and operations |
+| `judo-domain-docs` | Domain context and business capabilities |
+| `judo-model-cli` | CLI-specific commands and tracing |
+{{else}}
+## Documentation System
+
+This project provides comprehensive documentation in `agent-docs/` for AI assistants.
+
+### Documentation Structure
+
+| Guide | Location | Purpose |
+|-------|----------|---------|
+| Backend | `agent-docs/backend/` | Custom operations, interceptors, DAOs |
+| Frontend | `agent-docs/frontend/` | React hooks, theming, UI patterns |
+| Model | `agent-docs/model/` | ESM model, CLI queries and mutations |
+| Integration Testing | `agent-docs/integration-testing/` | Test infrastructure and patterns |
+| E2E Testing | `agent-docs/e2e-testing/` | Playwright testing and helpers |
+| Deployment | `agent-docs/deployment/` | Build system, Karaf, operations |
+| Domain | `agent-docs/domain/` | Domain context and business capabilities |
+{{/if}}
 
 ---
 
@@ -72,7 +88,7 @@ This project uses a 3-level skill system located in `.claude/skills/`. Subagents
 
 ### Model Tasks (CLI)
 
-**NEVER edit `/model/{{ lowerCase model.name }}.model` XML directly!**
+**NEVER edit `/model/{{ lowerCase model.name }}.model` XML directly!** Use the JUDO Model CLI instead.
 
 ```bash
 source ./judo.sh
@@ -81,7 +97,11 @@ judo_cli create -t EntityType --ns {{ model.name }}::entities -n NewEntity --dry
 judo_cli save
 ```
 
-For detailed patterns, see `.claude/skills/judo-model/`.
+{{#if (shouldGenerateAgentCli) }}
+For detailed CLI patterns, load the `judo-model-docs` skill.
+{{else}}
+For detailed CLI patterns, see `agent-docs/model/`.
+{{/if}}
 
 ---
 
@@ -116,10 +136,26 @@ application/
 ## Critical Rules
 
 ### Model Changes
-⚠️ **NEVER edit `/model/{{ lowerCase model.name }}.model` XML directly** - Use CLI for mutations or Judo Designer for visual editing.
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ ⛔ CRITICAL: NEVER EDIT .model FILES DIRECTLY                               │
+│                                                                             │
+│ The `/model/*.model` XML files are managed exclusively by the JUDO Model   │
+│ CLI. Direct edits WILL BE OVERWRITTEN and may corrupt the model.           │
+│                                                                             │
+│ ✅ ALWAYS use: JUDO Model CLI (`judo_cli`) for ALL model changes           │
+│ ❌ NEVER: Edit XML directly, even for "simple" changes                     │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
 - Use `judo_cli` for queries and programmatic mutations
 - Always run `judo_cli save` after CLI mutations
-- For tracing, see `.claude/skills/judo-model/tracing/`
+{{#if (shouldGenerateAgentCli) }}
+- For detailed CLI patterns, load the `judo-model-docs` skill
+{{else}}
+- For detailed CLI patterns, see `agent-docs/model/`
+{{/if}}
 
 ### .default Files
 ⚠️ **`.default` files are READ-ONLY blueprints** - Create NEW files, don't rename.
