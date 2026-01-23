@@ -1,61 +1,18 @@
 # Technical Documentation
 
-This directory contains all technical documentation for the JUDO framework, organized by domain. Each subdirectory maps to a Claude skill for subagent knowledge loading.
-
-## Documentation Pipeline
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    Documentation Pipeline                    │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│  1. Write/Edit agent-docs                                   │
-│     └── Edit README.md with YAML frontmatter for metadata   │
-│     └── See header-template.md for format reference         │
-│                                                             │
-│  2. Run sync script                                         │
-│     └── python sync-agent-docs-to-skills.py                 │
-│     └── Copies README.md to SKILL.md                        │
-│     └── Copies other .md files verbatim                     │
-│     └── Transforms file references for skills               │
-│                                                             │
-│  3. CLI-specific content (manual)                           │
-│     └── Edit .claude/skills/judo-model-cli/ directly        │
-│     └── These are NEVER overwritten by sync script          │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
-```
+This directory contains all technical documentation for the JUDO framework, organized by domain. AI assistants should reference these files directly when working on domain-specific tasks.
 
 ## Directory Structure
 
-Each directory maps 1:1 to a Claude skill (with `-docs` suffix):
-
-| Directory | Skill | Purpose |
-|-----------|-------|---------|
-| `backend/` | `judo-backend-docs` | Java backend development, custom operations, interceptors |
-| `frontend/` | `judo-frontend-docs` | React frontend development, hooks, theming |
-| `model/` | `judo-model-docs` | ESM model development, metamodel reference |
-| `domain/` | `judo-domain-docs` | Domain documentation generation |
-| `deployment/` | `judo-deployment-docs` | Build, configuration, deployment |
-| `integration-testing/` | `judo-integration-testing-docs` | Backend integration tests |
-| `e2e-testing/` | `judo-e2e-testing-docs` | Playwright E2E tests |
-
-## YAML Frontmatter
-
-Each README.md includes YAML frontmatter with skill metadata:
-
-```yaml
----
-name: judo-backend-docs
-description: Backend development patterns for JUDO applications including custom operations, interceptors, data access. Use when implementing backend Java/OSGi logic.
----
-
-# Backend Development Guide
-
-Content here...
-```
-
-See `header-template.md` for all available metadata fields.
+| Directory | Purpose |
+|-----------|---------|
+| `backend/` | Java backend development, custom operations, interceptors |
+| `frontend/` | React frontend development, hooks, theming |
+| `model/` | ESM model development, metamodel reference |
+| `domain/` | Domain documentation generation |
+| `deployment/` | Build, configuration, deployment |
+| `integration-testing/` | Backend integration tests |
+| `e2e-testing/` | Playwright E2E tests |
 
 ## Documentation Modules
 
@@ -67,10 +24,17 @@ See `header-template.md` for all available metadata fields.
 - **integration-testing**: Integration testing with judo-runtime-core-testkit.
 - **e2e-testing**: End-to-end testing with Playwright.
 
-## CLI-Only Content
+## Usage
 
-CLI-specific documentation lives only in `.claude/skills/` and is never synced from agent-docs:
+AI assistants should read the relevant README.md in each subdirectory for detailed guidance:
 
-- `.claude/skills/judo-model-cli/` - CLI query, mutation, and tracing documentation
+```
+agent-docs/backend/README.md     → Backend development guide
+agent-docs/frontend/README.md    → Frontend development guide
+agent-docs/model/README.md       → Model development guide
+agent-docs/deployment/README.md  → Deployment guide
+```
 
-This skill is standalone and not generated from agent-docs.
+## CLI Documentation
+
+For JUDO Model CLI commands (queries, mutations, tracing), see the `judo-model-cli` skill in `.claude/skills/judo-model-cli/`.

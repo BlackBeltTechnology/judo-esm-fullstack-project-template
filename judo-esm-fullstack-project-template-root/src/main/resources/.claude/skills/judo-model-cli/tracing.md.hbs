@@ -1,85 +1,44 @@
 # Cross-Model Tracing
 
-This document covers the ESM→PSM→ASM→RDBMS transformation pipeline and cross-model tracing.
+This guide covers how to trace elements across JUDO model transformations.
+
+## Overview
+
+Cross-model tracing allows you to:
+- Find the RDBMS table for an ESM entity
+- Find the PSM entity for an ESM entity
+- Trace any element through the transformation chain
+- Navigate between source and target model elements
 
 ## Transformation Pipeline
 
 ```
-ESM (Entity Structure Model)
-  ↓ transform
-PSM (Platform Specific Model)
-  ↓ transform
-ASM (Application Structure Model)
-  ↓ transform
-RDBMS (Database Schema)
-  ↓ transform
-UI (User Interface Model)
+ESM ──────► PSM ──────► ASM ──────► RDBMS ──────► Liquibase
+             │           │
+             │           ├──► Expression
+             │           ├──► Script ──► Operation
+             │           └──► Keycloak
+             │
+             └──► Measure
 ```
 
-## CLI Commands
+### Transformation Details
 
-### Full Transformation
-
-```bash
-# Run complete transformation
-judo_cli transform
-
-# With verbose output
-judo_cli transform --verbose
-```
-
-### Partial Transformation
-
-Skip specific steps for faster iteration:
-
-```bash
-# Skip database-related steps
-judo_cli transform --skip rdbms,keycloak,liquibase
-
-# Skip only liquibase (database migration)
-judo_cli transform --skip liquibase
-
-# Skip UI generation
-judo_cli transform --skip ui
-```
-
-### Available Skip Options
-
-| Option | Description |
-|--------|-------------|
-| `esm2psm` | Skip ESM to PSM transformation |
-| `psm2asm` | Skip PSM to ASM transformation |
-| `psm2measure` | Skip PSM to Measure transformation |
-| `asm2expression` | Skip ASM to Expression transformation |
-| `asm2script` | Skip ASM to Script transformation |
-| `script2operation` | Skip Script to Operation transformation |
-| `rdbms` | Skip ASM to RDBMS transformation |
-| `keycloak` | Skip ASM to Keycloak transformation |
-| `liquibase` | Skip RDBMS to Liquibase transformation |
-
-### Database Dialect
-
-```bash
-# PostgreSQL (default)
-judo_cli transform
-
-# HSQLDB
-judo_cli transform --db hsqldb
-```
-
-## Validation
-
-```bash
-# Validate model without transforming
-judo_cli validate
-
-# Validate with verbose output
-judo_cli validate --verbose
-```
+| Transformation | Description |
+|----------------|-------------|
+| **ESM to PSM** | Resolves inheritance hierarchies, applies platform-specific mappings, generates transfer objects |
+| **PSM to ASM** | Creates EClasses and EPackages, generates runtime structures |
+| **PSM to Measure** | Extracts measurement units and derived units |
+| **ASM to Expression** | Generates expression metamodel for query/derived expressions |
+| **ASM to Script** | Generates scripting metamodel for operation implementations |
+| **Script to Operation** | Transforms scripts to executable runtime operations |
+| **ASM to RDBMS** | Generates database schema model (tables, columns, foreign keys, indexes) |
+| **ASM to Keycloak** | Generates Keycloak configuration (realm, clients, roles) |
+| **RDBMS to Liquibase** | Generates database migration scripts |
 
 ## Trace API
 
-The trace API provides two main operations for navigating across model transformations:
+The trace API provides two main operations:
 
 | Operation | Description |
 |-----------|-------------|
@@ -95,7 +54,7 @@ The `forward` operation finds all elements in a target model that were derived f
 ```bash
 judo_cli graphql '{
   trace {
-    forward(fqn: "{{ model.name }}::entities::Customer", sourceModel: "esm", targetModel: "psm") {
+    forward(fqn: "{{ model.name }}::entities::Person", sourceModel: "esm", targetModel: "psm") {
       sourceFqn
       sourceModelType
       targetModelType
@@ -118,22 +77,22 @@ Output:
   "data": {
     "trace": {
       "forward": {
-        "sourceFqn": "{{ model.name }}::entities::Customer",
+        "sourceFqn": "{{ model.name }}::entities::Person",
         "sourceModelType": "esm",
         "targetModelType": "psm",
         "derivedElements": [
           {
-            "fqn": "{{ model.name }}::entities::Customer",
+            "fqn": "{{ model.name }}::entities::Person",
             "element": {
-              "fqn": "{{ model.name }}::entities::Customer",
+              "fqn": "{{ model.name }}::entities::Person",
               "_type": "EntityType",
               "modelType": "psm"
             }
           },
           {
-            "fqn": "{{ model.name }}::entities::Customer._refreshInstance...",
+            "fqn": "{{ model.name }}::entities::Person._refreshInstance...",
             "element": {
-              "fqn": "{{ model.name }}::entities::Customer._refreshInstance...",
+              "fqn": "{{ model.name }}::entities::Person._refreshInstance...",
               "_type": "BoundOperation",
               "modelType": "psm"
             }
@@ -197,7 +156,7 @@ The `backward` operation traces an element backward through the transformation p
 ```bash
 judo_cli graphql '{
   trace {
-    backward(fqn: "{{ model.name }}::entities::Customer", sourceModel: "rdbms", targetModel: "esm") {
+    backward(fqn: "{{ model.name }}::entities::Person", sourceModel: "rdbms", targetModel: "esm") {
       targetFqn
       targetModelType
       hops {
@@ -237,7 +196,7 @@ Each hop contains:
 ```bash
 judo_cli graphql '{
   trace {
-    forward(fqn: "{{ model.name }}::entities::Customer", sourceModel: "esm", targetModel: "rdbms") {
+    forward(fqn: "{{ model.name }}::entities::Person", sourceModel: "esm", targetModel: "rdbms") {
       derivedElements {
         fqn
         element { _type }
@@ -270,7 +229,7 @@ judo_cli graphql '{
 When a transformation produces unexpected results, trace the element:
 
 ```bash
-judo_cli graphql '{
+judo_cli -v graphql '{
   trace {
     backward(fqn: "{{ model.name }}::entities::ProblemEntity", sourceModel: "rdbms", targetModel: "esm") {
       targetFqn
@@ -282,6 +241,81 @@ judo_cli graphql '{
     }
   }
 }'
+```
+
+### Understanding XMI ID Composition
+
+The composite xmi:id format reveals the transformation path:
+
+```
+(asm/(psm/(esm/_M-aBQArKEe602_7YsQhzNw)/EntityType)/EntityClass)/Table
+```
+
+This reads as:
+- `esm/_M-aBQArKEe602_7YsQhzNw` - Original ESM element
+- `psm/.../EntityType` - PSM transformation produced EntityType
+- `asm/.../EntityClass` - ASM transformation produced EntityClass
+- `.../Table` - RDBMS transformation produced Table
+
+## Transform Commands
+
+### Full Transformation
+
+```bash
+# Run complete transformation
+judo_cli transform
+
+# With verbose output
+judo_cli transform --verbose
+```
+
+### Partial Transformation
+
+Skip specific steps for faster iteration:
+
+```bash
+# Skip database-related steps
+judo_cli transform --skip rdbms,keycloak,liquibase
+
+# Skip only liquibase (database migration)
+judo_cli transform --skip liquibase
+
+# Skip UI generation
+judo_cli transform --skip ui
+```
+
+### Available Skip Options
+
+| Option | Description |
+|--------|-------------|
+| `esm2psm` | Skip ESM to PSM transformation |
+| `psm2asm` | Skip PSM to ASM transformation |
+| `psm2measure` | Skip PSM to Measure transformation |
+| `asm2expression` | Skip ASM to Expression transformation |
+| `asm2script` | Skip ASM to Script transformation |
+| `script2operation` | Skip Script to Operation transformation |
+| `rdbms` | Skip ASM to RDBMS transformation |
+| `keycloak` | Skip ASM to Keycloak transformation |
+| `liquibase` | Skip RDBMS to Liquibase transformation |
+
+### Database Dialect
+
+```bash
+# PostgreSQL (default)
+judo_cli transform
+
+# HSQLDB
+judo_cli transform --db hsqldb
+```
+
+## Validation
+
+```bash
+# Validate model without transforming
+judo_cli validate
+
+# Validate with verbose output
+judo_cli validate --verbose
 ```
 
 ## Query Derived Models
@@ -344,6 +378,30 @@ judo_cli graphql '{
 }'
 ```
 
+## Trace Models
+
+### How Tracing Works
+
+During transformation, trace models are generated:
+- `{{ model.name }}-esm2psm.model` - ESM to PSM mappings
+- `{{ model.name }}-psm2asm.model` - PSM to ASM mappings
+- `{{ model.name }}-asm2rdbms_postgresql.model` - ASM to RDBMS mappings
+
+These trace models enable bidirectional navigation.
+
+### Trace Model Location
+
+```
+application/model/target/generated-resources/model/
+├── {{ model.name }}-esm.model
+├── {{ model.name }}-psm.model
+├── {{ model.name }}-asm.model
+├── {{ model.name }}-rdbms_postgresql.model
+├── {{ model.name }}-esm2psm.model          # Trace model
+├── {{ model.name }}-psm2asm.model          # Trace model
+└── {{ model.name }}-asm2rdbms_postgresql.model  # Trace model
+```
+
 ## Transformation Workflow
 
 ### After ESM Changes
@@ -390,31 +448,6 @@ judo_cli transform
 judo_cli graphql '{ _models { name loaded } }'
 ```
 
-## XMI ID Composition
-
-The composite xmi:id format reveals the transformation path:
-
-```
-(asm/(psm/(esm/_M-aBQArKEe602_7YsQhzNw)/EntityType)/EntityClass)/Table
-```
-
-This reads as:
-- `esm/_M-aBQArKEe602_7YsQhzNw` - Original ESM element
-- `psm/.../EntityType` - PSM transformation produced EntityType
-- `asm/.../EntityClass` - ASM transformation produced EntityClass
-- `.../Table` - RDBMS transformation produced Table
-
-## Trace Models
-
-### How Tracing Works
-
-During transformation, trace models are generated:
-- `project-esm2psm.model` - ESM to PSM mappings
-- `project-psm2asm.model` - PSM to ASM mappings
-- `project-asm2rdbms_postgresql.model` - ASM to RDBMS mappings
-
-These trace models enable bidirectional navigation.
-
 ## Troubleshooting
 
 ### Trace Returns Null or Empty
@@ -431,7 +464,7 @@ These trace models enable bidirectional navigation.
 ```bash
 # Verify element exists
 judo_cli graphql '{
-  esm { resolve(fqn: "{{ model.name }}::entities::Customer") { fqn type } }
+  esm { resolve(fqn: "{{ model.name }}::entities::Person") { fqn type } }
 }'
 
 # Ensure target model is loaded first
@@ -449,9 +482,35 @@ judo_cli server stop --force
 **Problem**: `Invalid FQN format`
 
 **Solution**: Use correct FQN format for each model:
-- ESM: `\{{ model.name }}::entities::Customer`
-- ASM: `\{{ lowerCase model.name }}.entities.Customer`
-- RDBMS: `\{{ model.name }}::entities::Customer`
+- ESM: `{{ model.name }}::entities::Person`
+- ASM: `{{ lowerCase model.name }}.entities.Person`
+- RDBMS: `{{ model.name }}::entities::Person`
+
+### Transformation Fails
+
+**Problem**: Transformation exits with error
+
+**Solution**:
+```bash
+# Run with verbose logging
+judo_cli -v transform
+
+# Run sequential for clearer error messages
+judo_cli transform --sequential
+```
+
+### Generated Models Not Loading
+
+**Problem**: Queries return null after transformation
+
+**Solution**:
+```bash
+# Restart server to pick up new models
+judo_cli server stop --force
+
+# Re-run query
+judo_cli graphql '{ _models { name } }'
+```
 
 ## Best Practices
 

@@ -108,31 +108,31 @@ After creating the file, tell the user:
    - Find the endpoint in generated REST documentation
    - Use curl or Postman to invoke the operation
 
-4. **Write integration tests:** See `judo-integration-testing` skill
+4. **Write integration tests:** See `judo-integration-testing-docs` skill
 
 ## Important Considerations
 
 ### Data Access
 - Always use DAOs to fetch/modify data
-- Use masks to optimize queries (see `judo-backend` skill)
-- Understand Service vs Entity layer types (see `judo-backend` skill)
+- Use masks to optimize queries (see `judo-backend-docs` skill)
+- Understand Service vs Entity layer types (see `judo-backend-docs` skill)
 
 ### Error Handling
 - Use `BusinessError` for validation failures (user-facing)
 - Throw exceptions for system errors
 - Always include i18n message keys
-- See `judo-backend` skill
+- See `judo-backend-docs` skill
 
 ### Internationalization
 - Use i18n keys for all user-facing messages
 - Format: `entity.operation.error.reason`
-- See `judo-backend` skill
+- See `judo-backend-docs` skill
 
 ### OSGi Best Practices
 - Always use `@Component` for service registration
 - Use `@Reference` for dependency injection (not constructor injection)
 - Service will auto-register with Karaf
-- See `judo-backend` skill
+- See `judo-backend-docs` skill
 
 ## Examples
 
@@ -187,8 +187,8 @@ public UserType execute(GetUserInput input) {
 
 ## See Also
 
-- `judo-backend` skill - Custom operations, DAOs, masks, type system, error handling, patterns
-- `judo-integration-testing` skill - Integration test patterns
+- `judo-backend-docs` skill - Custom operations, DAOs, masks, type system, error handling, patterns
+- `judo-integration-testing-docs` skill - Integration test patterns
 
 ---
 

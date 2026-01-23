@@ -1,21 +1,539 @@
-# Mutation Patterns
+# Model Mutations
 
-This document covers mutation patterns for the JUDO Model CLI, including Entity Structure, Enumerations, Relationships, Transfer Objects, Operations, and Access Control.
+This guide covers how to create, update, and delete ESM model elements using the CLI.
 
-## Table of Contents
+## Overview
 
-- [Entity Structure](#entity-structure)
-- [Enumerations](#enumerations)
-- [Relationships](#relationships)
-- [Transfer Objects](#transfer-objects)
-- [Operations](#operations)
-- [Access Control](#access-control)
+The CLI supports CRUD operations on ESM (Entity Structure Model) elements:
 
----
+| Command | Description |
+|---------|-------------|
+| `create` | Create new ESM elements |
+| `update` | Update existing ESM elements |
+| `delete` | Delete ESM elements |
+| `save` | Persist in-memory changes to file |
+| `discard` | Revert in-memory changes |
+
+## Creating Elements
+
+### Basic Create
+
+```bash
+judo_cli create \
+  -t EntityType \
+  --ns {{ model.name }}::entities \
+  -n Customer
+```
+
+### Create with Attributes
+
+```bash
+judo_cli create \
+  -t EntityType \
+  --ns {{ model.name }}::entities \
+  -n Customer \
+  --set createable=true \
+  --set updateable=true \
+  --set deleteable=false
+```
+
+### Create with Description
+
+```bash
+judo_cli create \
+  -t EntityType \
+  --ns {{ model.name }}::entities \
+  -n Customer \
+  -d "Represents a customer in the system"
+```
+
+### Dry-Run Mode
+
+Validate creation without making changes:
+
+```bash
+judo_cli create \
+  -t EntityType \
+  --ns {{ model.name }}::entities \
+  -n Customer \
+  --dry-run
+```
+
+Output:
+```
+Dry-run: Would create {{ model.name }}::entities::Customer (EntityType)
+Validation: PASSED
+```
+
+### Quiet Mode
+
+Only output the FQN (useful for scripting):
+
+```bash
+FQN=$(judo_cli create \
+  -t EntityType \
+  --ns {{ model.name }}::entities \
+  -n Customer \
+  --quiet)
+
+echo "Created: $FQN"
+# Output: Created: {{ model.name }}::entities::Customer
+```
+
+## Updating Elements
+
+### Update by FQN
+
+```bash
+judo_cli update \
+  -f {{ model.name }}::entities::Customer \
+  --set createable=false
+```
+
+### Update Multiple Attributes
+
+```bash
+judo_cli update \
+  -f {{ model.name }}::entities::Customer \
+  --set createable=true \
+  --set updateable=true \
+  --set deleteable=true
+```
+
+### Rename Element
+
+```bash
+judo_cli update \
+  -f {{ model.name }}::entities::Customer \
+  -n Client
+```
+
+After renaming, the element's FQN becomes `{{ model.name }}::entities::Client`.
+
+### Update Description
+
+```bash
+judo_cli update \
+  -f {{ model.name }}::entities::Customer \
+  -d "Updated description for customer entity"
+```
+
+### Unset Attributes
+
+Clear attribute values:
+
+```bash
+judo_cli update \
+  -f {{ model.name }}::entities::Customer \
+  --unset description
+```
+
+### Dry-Run Update
+
+```bash
+judo_cli update \
+  -f {{ model.name }}::entities::Customer \
+  --set createable=false \
+  --dry-run
+```
+
+## Deleting Elements
+
+### Delete by FQN
+
+```bash
+judo_cli delete \
+  -f {{ model.name }}::entities::Customer
+```
+
+This prompts for confirmation.
+
+### Skip Confirmation
+
+```bash
+judo_cli delete \
+  -f {{ model.name }}::entities::Customer \
+  --yes
+```
+
+### Force Delete
+
+Delete even if element is referenced:
+
+```bash
+judo_cli delete \
+  -f {{ model.name }}::entities::Customer \
+  --force
+```
+
+### Dry-Run Delete
+
+```bash
+judo_cli delete \
+  -f {{ model.name }}::entities::Customer \
+  --dry-run
+```
+
+## Saving Changes
+
+### Save to Original File
+
+```bash
+judo_cli save
+```
+
+This:
+1. Writes the in-memory model to the original file
+2. Clears the dirty state
+3. Removes the `.model.dirty` file
+
+### Verify Before Save
+
+```bash
+# Check dirty state
+judo_cli server status
+
+# Output:
+{
+  "dirty": true,
+  "pendingChanges": 3
+}
+
+# Save changes
+judo_cli save
+```
+
+## Discarding Changes
+
+### Discard with Confirmation
+
+```bash
+judo_cli discard
+```
+
+This prompts for confirmation before discarding.
+
+### Force Discard
+
+```bash
+judo_cli discard --force
+```
+
+This:
+1. Reloads the model from the original file
+2. Clears all in-memory modifications
+3. Removes the `.model.dirty` file
+
+## Dirty State Management
+
+### Check Dirty State
+
+```bash
+judo_cli server status --json
+```
+
+Output:
+```json
+{
+  "server": "running",
+  "dirty": true,
+  "pendingChanges": 5
+}
+```
+
+### Dirty File Location
+
+When modifications are made, a dirty file is created:
+
+```
+model/
+├── {{ model.name }}.model           # Original model
+└── .{{ model.name }}.model.dirty    # Dirty state indicator
+```
+
+### Dirty State Persistence
+
+The dirty state survives:
+- Server restarts
+- Client disconnections
+- System reboots
+
+The only ways to clear dirty state:
+1. `save` - Persist changes
+2. `discard --force` - Revert changes
+
+## Element Types
+
+### Supported Types for Create
+
+| Type | Description |
+|------|-------------|
+| `EntityType` | Domain entity |
+| `DataMember` | Entity attribute |
+| `EnumType` | Enumeration type |
+| `EnumMember` | Enumeration value |
+| `UnmappedTransferObjectType` | DTO type |
+| `MappedTransferObjectType` | Mapped DTO |
+
+### Create Examples
+
+```bash
+# Create entity type
+judo_cli create -t EntityType --ns {{ model.name }}::entities -n Person
+
+# Create enum type
+judo_cli create -t EnumType --ns {{ model.name }}::types -n Status
+
+# Create enum member
+judo_cli create -t EnumMember --ns {{ model.name }}::types::Status -n ACTIVE
+```
+
+## Attribute Types for Mutations
+
+When setting attributes via `--set` or GraphQL mutations, values are converted based on the attribute's data type:
+
+### String Attributes
+
+String values are passed directly. Use quotes for values with spaces.
+
+```bash
+# CLI
+judo_cli update -f {{ model.name }}::entities::Person --set name="John Doe"
+judo_cli update -f {{ model.name }}::entities::Person --set documentation="A person entity"
+
+# GraphQL
+judo_cli graphql 'mutation { update(fqn: "{{ model.name }}::entities::Person", input: {name: "John Doe"}) { success } }'
+```
+
+### Boolean Attributes
+
+Boolean values: `true` or `false` (case-insensitive).
+
+```bash
+# CLI
+judo_cli update -f {{ model.name }}::entities::Person --set createable=true
+judo_cli update -f {{ model.name }}::entities::Person --set abstract=false
+
+# GraphQL
+judo_cli graphql 'mutation { update(fqn: "{{ model.name }}::entities::Person", input: {createable: true}) { success } }'
+```
+
+**Common boolean attributes:**
+- `createable`, `updateable`, `deleteable` - CRUD permissions
+- `abstract` - Whether the type is abstract
+- `queryable` - Whether the type is queryable
+- `required` - Whether an attribute is required
+- `identifier` - Whether an attribute is an identifier
+
+### Integer Attributes
+
+Integer values are passed as numbers.
+
+```bash
+# CLI
+judo_cli update -f {{ model.name }}::types::String50 --set maxLength=50
+judo_cli update -f {{ model.name }}::entities::Person::age --set lowerBound=0
+
+# GraphQL
+judo_cli graphql 'mutation { update(fqn: "{{ model.name }}::entities::Person::name", input: {lowerBound: 1, upperBound: 1}) { success } }'
+```
+
+**Common integer attributes:**
+- `lowerBound`, `upperBound` - Cardinality (0..1, 1..*, etc.)
+- `maxLength` - Maximum string length
+- `precision`, `scale` - Numeric precision and scale
+
+### Enum Attributes
+
+Enum values are passed as strings matching the enum literal name (case-insensitive).
+
+```bash
+# CLI
+judo_cli update -f {{ model.name }}::entities::Person::status --set memberType=STORED
+judo_cli update -f {{ model.name }}::entities::Person::orders --set relationKind=AGGREGATION
+
+# GraphQL
+judo_cli graphql 'mutation { update(fqn: "{{ model.name }}::entities::Person::status", input: {memberType: "STORED"}) { success } }'
+```
+
+**Common enum attributes:**
+
+| Attribute | Valid Values | Description |
+|-----------|--------------|-------------|
+| `memberType` | `STORED`, `DERIVED`, `MAPPED`, `TRANSIENT` | How the attribute is stored |
+| `relationKind` | `ASSOCIATION`, `AGGREGATION`, `COMPOSITION` | Relationship semantics |
+| `operationType` | `INSTANCE`, `STATIC` | Operation binding type |
+
+### Reference Attributes
+
+References to other model elements are set using the target element's FQN.
+
+```bash
+# CLI
+judo_cli update -f {{ model.name }}::entities::Person::address --set dataType={{ model.name }}::types::AddressType
+
+# GraphQL
+judo_cli graphql 'mutation { update(fqn: "{{ model.name }}::entities::Person::address", input: {dataType: "{{ model.name }}::types::AddressType"}) { success } }'
+```
+
+### Multiple Attributes
+
+Set multiple attributes in one operation:
+
+```bash
+# CLI with multiple --set
+judo_cli update -f {{ model.name }}::entities::Person \
+  --set createable=true \
+  --set updateable=true \
+  --set deleteable=false \
+  --set abstract=false
+
+# GraphQL with multiple fields
+judo_cli graphql 'mutation {
+  update(fqn: "{{ model.name }}::entities::Person", input: {
+    createable: true,
+    updateable: true,
+    deleteable: false
+  }) { success fqn message }
+}'
+```
+
+## Using GraphQL Mutations Directly
+
+While the CLI commands provide a convenient interface, you can also use GraphQL mutations directly for more control.
+
+### Create Mutation (Input Container Pattern)
+
+The create mutation uses the **Input Container Pattern** where the type is specified via a typed slot:
+
+```bash
+# Create an EntityType
+judo_cli graphql 'mutation {
+  create(input: {
+    entityType: {
+      container: "{{ model.name }}::entities",
+      name: "Customer",
+      createable: true,
+      updateable: true
+    }
+  }) { success fqn type message }
+}'
+
+# Create a DataMember
+judo_cli graphql 'mutation {
+  create(input: {
+    dataMember: {
+      container: "{{ model.name }}::entities::Customer",
+      name: "email",
+      lowerBound: 0,
+      upperBound: 1
+    }
+  }) { success fqn type message }
+}'
+
+# Create an EnumType
+judo_cli graphql 'mutation {
+  create(input: {
+    enumType: {
+      container: "{{ model.name }}::types",
+      name: "OrderStatus"
+    }
+  }) { success fqn type message }
+}'
+```
+
+**Key points:**
+- Use camelCase slot names: `entityType`, `dataMember`, `enumType`, `enumMember`, etc.
+- The `container` field specifies the parent namespace FQN
+- The `name` field is required for all types
+- Provide exactly ONE type slot per mutation
+
+### Update Mutation
+
+```bash
+judo_cli graphql 'mutation {
+  update(fqn: "{{ model.name }}::entities::Customer", input: {
+    createable: false,
+    description: "Updated customer entity"
+  }) { success fqn type message }
+}'
+```
+
+### Delete Mutation
+
+```bash
+# Delete with confirmation (fails if referenced)
+judo_cli graphql 'mutation {
+  delete(fqn: "{{ model.name }}::entities::Customer") {
+    success deletedFqn message
+  }
+}'
+
+# Force delete (ignores references)
+judo_cli graphql 'mutation {
+  delete(fqn: "{{ model.name }}::entities::Customer", force: true) {
+    success deletedFqn message
+  }
+}'
+```
+
+## Workflow Examples
+
+### Create and Save Workflow
+
+```bash
+# 1. Create element
+judo_cli create -t EntityType --ns {{ model.name }}::entities -n Customer
+
+# 2. Verify creation
+judo_cli graphql '{
+  esm { entitytypes(where: {name: {eq: "Customer"}}) { items { fqn } } }
+}'
+
+# 3. Save changes
+judo_cli save
+```
+
+### Update and Verify Workflow
+
+```bash
+# 1. Check current state
+judo_cli graphql '{
+  esm { entitytypes(where: {name: {eq: "Customer"}}) { items { fqn createable } } }
+}'
+
+# 2. Update element
+judo_cli update -f {{ model.name }}::entities::Customer --set createable=true
+
+# 3. Verify update
+judo_cli graphql '{
+  esm { entitytypes(where: {name: {eq: "Customer"}}) { items { fqn createable } } }
+}'
+
+# 4. Save or discard
+judo_cli save
+# or
+judo_cli discard --force
+```
+
+### Scripted Batch Operations
+
+```bash
+#!/bin/bash
+
+# Create multiple entities
+for entity in Customer Order Product; do
+  judo_cli create -t EntityType --ns {{ model.name }}::entities -n $entity --quiet
+done
+
+# Verify
+judo_cli graphql '{ esm { count(type: "EntityType") } }'
+
+# Save all changes
+judo_cli save
+```
 
 ## Entity Structure
-
-The core persistent business objects with their own lifecycle and identity.
 
 ### EntityType
 
@@ -39,42 +557,6 @@ A data-holding attribute within an EntityType.
 | `memberType` | Enum | STORED, DERIVED, MAPPED, TRANSIENT |
 | `lowerBound` | Integer | Minimum cardinality (0 or 1) |
 | `upperBound` | Integer | Maximum cardinality (1 for single, -1 for many) |
-
-### CLI Examples
-
-```bash
-# Create basic entity
-judo_cli create -t EntityType \
-  --ns {{ model.name }}::entities \
-  -n Customer
-
-# Create with CRUD flags
-judo_cli create -t EntityType \
-  --ns {{ model.name }}::entities \
-  -n Order \
-  --set createable=true \
-  --set updateable=true \
-  --set deleteable=true
-
-# Create abstract entity (for inheritance)
-judo_cli create -t EntityType \
-  --ns {{ model.name }}::entities \
-  -n BaseEntity \
-  --set abstract=true
-
-# Create stored attribute
-judo_cli create -t DataMember \
-  --ns {{ model.name }}::entities::Customer \
-  -n name \
-  --set required=true
-
-# Create identifier attribute
-judo_cli create -t DataMember \
-  --ns {{ model.name }}::entities::Customer \
-  -n customerCode \
-  --set required=true \
-  --set identifier=true
-```
 
 ### Complete Entity Creation Workflow
 
@@ -112,33 +594,7 @@ judo_cli create -t DataMember \
 judo_cli save
 ```
 
-### Update Entity Properties
-
-```bash
-# Update CRUD flags
-judo_cli update -f {{ model.name }}::entities::Product \
-  --set deleteable=false
-
-# Rename an entity
-judo_cli update -f {{ model.name }}::entities::Product \
-  -n Item
-
-# Update multiple attributes
-judo_cli update -f {{ model.name }}::entities::Customer \
-  --set createable=true \
-  --set updateable=true \
-  --set deleteable=false
-
-# Unset (clear) an attribute
-judo_cli update -f {{ model.name }}::entities::Customer \
-  --unset description
-```
-
----
-
 ## Enumerations
-
-Represents a predefined set of values (e.g., OrderStatus, PaymentMethod).
 
 ### EnumType
 
@@ -189,11 +645,7 @@ In expressions, reference enum members as `EnumTypeName#MEMBER_NAME`.
 self.status == OrderStatus#PENDING
 ```
 
----
-
 ## Relationships
-
-Covering `TwoWayRelationMember` and `OneWayRelationMember`.
 
 ### TwoWayRelationMember
 
@@ -225,38 +677,7 @@ Unidirectional relationship where target has no knowledge of source.
 - `0..*`: Optional collection (lowerBound=0, upperBound=-1)
 - `1..*`: Required collection (lowerBound=1, upperBound=-1)
 
-### Common Relationship Patterns
-
-#### One-to-Many (Customer → Orders)
-
-```
-Customer (1) ←→ (*) Order
-- Customer.orders: collection of Order
-- Order.customer: single Customer (required)
-```
-
-#### Many-to-Many (Product ↔ Category)
-
-```
-Product (*) ←→ (*) Category
-- Product.categories: collection of Category
-- Category.products: collection of Product
-- One side marked as primary=true
-```
-
-#### Composition (Order → OrderLines)
-
-```
-Order (1) ◆→ (*) OrderLine
-- Order.lines: collection of OrderLine (composition)
-- OrderLine.order: single Order
-```
-
----
-
 ## Transfer Objects
-
-TransferObjectType patterns for the service layer.
 
 ### MappedTransferObjectType
 
@@ -280,243 +701,60 @@ judo_cli create -t MappedTransferObjectType \
   -n CustomerListTO
 ```
 
-### Purpose-Built TO Pattern
+## Best Practices
 
-- **ListTO**: Minimal fields for table display.
-- **DetailTO**: Full fields for form/detail view.
-- **InputTO**: Fields for create/update operations.
-
----
-
-## Operations
-
-Represents a callable action on a TransferObjectType.
-
-### Key Attributes
-
-| Attribute | Type | Description |
-|-----------|------|-------------|
-| `name` | String | Operation name |
-| `operationType` | Enum | INSTANCE or STATIC |
-| `input` | TransferObjectType | Input parameter type |
-| `output` | TransferObjectType | Output/return type |
-| `faults` | TransferObjectType[] | Exception types |
-| `implementation` | String | Custom implementation class |
-
-### OperationType Values
-
-- **INSTANCE**: Operates on a specific instance (has `self` context)
-- **STATIC**: Class-level operation (no instance context)
-
-### Operation Patterns
-
-- **CRUD Operations**: Auto-generated for entities with CRUD flags (`create`, `update`, `delete`, `refresh`).
-- **Custom Instance Operations**: e.g., `order.submit()`.
-- **Static Operations**: e.g., `Order.createFromTemplate(templateId)`.
-
----
-
-## Access Control
-
-Defines ActorType, Access rules, and claims-based security.
-
-### ActorType
-
-Represents a user role or persona (e.g., Manager, Admin).
-
-### Access
-
-Defines how an ActorType can access a TransferObjectType.
-
-- **DIRECT**: Full access to all instances.
-- **DERIVED**: Filtered access based on expression.
-
-### CLI Examples
+### Always Use Dry-Run First
 
 ```bash
-# List all actors
-judo_cli query esm ActorType --select fqn,name,realm
+# Test the operation
+judo_cli create -t EntityType --ns {{ model.name }}::entities -n Test --dry-run
+
+# If successful, run for real
+judo_cli create -t EntityType --ns {{ model.name }}::entities -n Test
 ```
 
-### User-Specific Data Pattern
-
-Filter data based on logged-in user using `!getVariable()`:
-
-```jql
-# Filter by actor's email
-{{ model.name }}::SalesPerson!filter(
-  sp | sp.email == String!getVariable("ACTOR", "email")
-)!any()
-
-# Filter by JWT claim
-{{ model.name }}::User!filter(
-  u | u.username == String!getVariable("PRINCIPAL", "preferred_username")
-)!any()
-```
-
-### Best Practices
-
-1. **Use DERIVED for user-specific data**: Filter by current user
-2. **Use PRINCIPAL for JWT claims**: External identity provider data
-3. **Use ACTOR for persisted user data**: Database user record
-4. **Define minimal accesses**: Only expose what's needed
-
----
-
-## Attribute Types Reference
-
-When setting attributes via `--set` or GraphQL mutations, values are converted based on the attribute's data type:
-
-### String Attributes
+### Save Frequently
 
 ```bash
-# CLI
-judo_cli update -f {{ model.name }}::entities::Person --set name="John Doe"
-
-# GraphQL
-judo_cli graphql 'mutation { update(fqn: "{{ model.name }}::entities::Person", input: {name: "John Doe"}) { success } }'
+# After each logical unit of work
+judo_cli save
 ```
 
-### Boolean Attributes
-
-Common boolean attributes: `createable`, `updateable`, `deleteable`, `abstract`, `queryable`, `required`, `identifier`
+### Check Dirty State Before Operations
 
 ```bash
-# CLI
-judo_cli update -f {{ model.name }}::entities::Person --set createable=true
-judo_cli update -f {{ model.name }}::entities::Person --set abstract=false
+# Before making changes, check current state
+judo_cli server status
 ```
 
-### Integer Attributes
-
-Common integer attributes: `lowerBound`, `upperBound`, `maxLength`, `precision`, `scale`
+### Use Quiet Mode for Scripts
 
 ```bash
-# CLI
-judo_cli update -f {{ model.name }}::types::String50 --set maxLength=50
+FQN=$(judo_cli create ... --quiet)
+if [ -n "$FQN" ]; then
+  echo "Created: $FQN"
+else
+  echo "Creation failed"
+  exit 1
+fi
 ```
 
-### Enum Attributes
+## Troubleshooting
 
-| Attribute | Valid Values | Description |
-|-----------|--------------|-------------|
-| `memberType` | `STORED`, `DERIVED`, `MAPPED`, `TRANSIENT` | How the attribute is stored |
-| `relationKind` | `ASSOCIATION`, `AGGREGATION`, `COMPOSITION` | Relationship semantics |
-| `operationType` | `INSTANCE`, `STATIC` | Operation binding type |
+### Namespace Not Found
 
-```bash
-# CLI
-judo_cli update -f {{ model.name }}::entities::Person::status --set memberType=STORED
-```
+**Problem**: `Namespace '{{ model.name }}::entities' not found`
 
-### Reference Attributes
+**Solution**: Create the namespace hierarchy first or use existing namespace.
 
-References to other model elements are set using the target element's FQN.
+### Element Already Exists
 
-```bash
-# CLI
-judo_cli update -f {{ model.name }}::entities::Person::address --set dataType={{ model.name }}::types::AddressType
-```
+**Problem**: `Element '{{ model.name }}::Customer' already exists`
 
----
+**Solution**: Use `update` instead of `create`, or delete first.
 
-## GraphQL Mutations
+### Cannot Delete Referenced Element
 
-For complex or batch operations, use GraphQL mutations directly instead of CLI commands.
+**Problem**: `Cannot delete: element is referenced by X elements`
 
-### Create Mutation (Input Container Pattern)
-
-The create mutation uses typed slots (`entityType`, `dataMember`, `enumType`, etc.):
-
-```bash
-# Create an EntityType
-judo_cli graphql 'mutation {
-  create(input: {
-    entityType: {
-      container: "{{ model.name }}::entities",
-      name: "Customer",
-      createable: true,
-      updateable: true
-    }
-  }) { success fqn type message }
-}'
-
-# Create a DataMember
-judo_cli graphql 'mutation {
-  create(input: {
-    dataMember: {
-      container: "{{ model.name }}::entities::Customer",
-      name: "email",
-      required: true,
-      identifier: false
-    }
-  }) { success fqn type message }
-}'
-
-# Create an EnumType and EnumMember
-judo_cli graphql 'mutation {
-  create(input: {
-    enumType: { container: "{{ model.name }}::types", name: "OrderStatus" }
-  }) { success fqn }
-}'
-
-judo_cli graphql 'mutation {
-  create(input: {
-    enumMember: { container: "{{ model.name }}::types::OrderStatus", name: "PENDING" }
-  }) { success fqn }
-}'
-```
-
-### Update Mutation
-
-```bash
-# Update single attribute
-judo_cli graphql 'mutation {
-  update(fqn: "{{ model.name }}::entities::Customer", input: {
-    deleteable: false
-  }) { success fqn message }
-}'
-
-# Update multiple attributes
-judo_cli graphql 'mutation {
-  update(fqn: "{{ model.name }}::entities::Customer", input: {
-    createable: true,
-    updateable: true,
-    deleteable: false,
-    description: "Customer entity for CRM"
-  }) { success fqn message }
-}'
-```
-
-### Delete Mutation
-
-```bash
-# Normal delete (fails if referenced)
-judo_cli graphql 'mutation {
-  delete(fqn: "{{ model.name }}::entities::TempEntity") {
-    success deletedFqn message
-  }
-}'
-
-# Force delete (ignores references)
-judo_cli graphql 'mutation {
-  delete(fqn: "{{ model.name }}::entities::TempEntity", force: true) {
-    success deletedFqn message
-  }
-}'
-```
-
-### CLI vs GraphQL Decision Tree
-
-```
-When to use CLI commands:
-├── Single element create/update/delete
-├── Quick scripting and prototyping
-└── Simple attribute changes
-
-When to use GraphQL mutations:
-├── Batch operations (multiple creates in sequence)
-├── Need structured response (success, fqn, message)
-├── Complex validation or conditional logic
-└── Integration with GraphQL tooling
-```
+**Solution**: Use `--force` or remove references first.

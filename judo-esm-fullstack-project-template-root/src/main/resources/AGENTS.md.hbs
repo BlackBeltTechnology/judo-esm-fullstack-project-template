@@ -44,24 +44,6 @@ This document provides project context and essential patterns for AI coding assi
 
 ---
 
-{{#if (shouldGenerateAgentCli) }}
-## Skill System (Context Loading)
-
-This project uses a skill system located in `.claude/skills/`. Subagents auto-load relevant skills via metadata headers.
-
-### Core Skills
-
-| Skill | Purpose |
-|-------|---------|
-| `judo-model-docs` | ESM model development and CLI operations |
-| `judo-backend-docs` | Java backend patterns, custom operations, and DAOs |
-| `judo-frontend-docs` | React development, hooks, and UI patterns |
-| `judo-integration-testing-docs` | Integration test infrastructure and patterns |
-| `judo-e2e-testing-docs` | Playwright E2E testing and helpers |
-| `judo-deployment-docs` | Build system, Karaf, and operations |
-| `judo-domain-docs` | Domain context and business capabilities |
-| `judo-model-cli` | CLI-specific commands and tracing |
-{{else}}
 ## Documentation System
 
 This project provides comprehensive documentation in `agent-docs/` for AI assistants.
@@ -77,7 +59,6 @@ This project provides comprehensive documentation in `agent-docs/` for AI assist
 | E2E Testing | `agent-docs/e2e-testing/` | Playwright testing and helpers |
 | Deployment | `agent-docs/deployment/` | Build system, Karaf, operations |
 | Domain | `agent-docs/domain/` | Domain context and business capabilities |
-{{/if}}
 
 ---
 
@@ -97,11 +78,7 @@ judo_cli create -t EntityType --ns {{ model.name }}::entities -n NewEntity --dry
 judo_cli save
 ```
 
-{{#if (shouldGenerateAgentCli) }}
-For detailed CLI patterns, load the `judo-model-docs` skill.
-{{else}}
 For detailed CLI patterns, see `agent-docs/model/`.
-{{/if}}
 
 ---
 
@@ -151,11 +128,7 @@ application/
 
 - Use `judo_cli` for queries and programmatic mutations
 - Always run `judo_cli save` after CLI mutations
-{{#if (shouldGenerateAgentCli) }}
-- For detailed CLI patterns, load the `judo-model-docs` skill
-{{else}}
 - For detailed CLI patterns, see `agent-docs/model/`
-{{/if}}
 
 ### .default Files
 ⚠️ **`.default` files are READ-ONLY blueprints** - Create NEW files, don't rename.

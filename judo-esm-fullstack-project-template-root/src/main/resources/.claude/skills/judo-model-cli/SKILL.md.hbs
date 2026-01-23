@@ -33,14 +33,46 @@ source ./judo.sh
 
 This defines the `judo_cli` function that wraps the JAR invocation with the correct model path.
 
-## Core Concepts
+## Server Architecture
 
-The JUDO Model CLI operates on a **client-server model**. The CLI client connects to a JUDO server via an **eager socket**, maintaining a persistent connection. Models are loaded **lazily** on-demand when first queried.
+The CLI uses a **client-server architecture** for optimal performance:
 
-**Model Discovery** automatically detects and loads models:
-- **ESM** (Entity Structure Model): Domain entities and relationships - loads at server startup
-- **PSM** (Platform Specific Model): Platform-specific transformations - loads on first query
-- **ASM** (Application Structure Model): Application views - loads on first query
+```
+┌─────────────────┐       ┌─────────────────────────────────────┐
+│  judo_cli       │       │  JudoModelServer (Server)           │
+│  (Client)       │◄─────►│  - Holds models in memory           │
+│                 │  IPC  │  - Executes commands                │
+│  Thin wrapper   │       │  - Manages sessions                 │
+│  Forwards cmds  │       │  - Watches for file changes         │
+└─────────────────┘       └─────────────────────────────────────┘
+```
+
+### How It Works
+
+1. **First Command**: When you run a CLI command, the client checks if a server is running
+2. **Eager Socket Start**: If no server exists, one is spawned immediately with socket open
+3. **Lazy Model Loading**: ESM loads quickly (~0.5s), other models load on-demand when queried
+4. **Command Execution**: The client forwards your command to the server via IPC
+5. **Model Waiting**: Commands wait for required models to be ready before executing
+6. **Idle Timeout**: After 15 minutes of inactivity, the server shuts down
+
+### Performance Benefits
+
+| Operation | Cold Start | With Server |
+|-----------|------------|-------------|
+| Simple ESM query | ~2s | ~0.1s |
+| PSM/ASM query (first) | varies | ~0.5s + model load |
+| Complex query | ~2-3s | ~0.2s |
+| Transformation | ~10-15s | ~8-12s |
+
+## Model Discovery
+
+The CLI uses **intelligent model discovery** based on the source ESM model path.
+
+**Model Loading States:**
+- **ESM** (Entity Structure Model): Loads at server startup (~0.5s)
+- **PSM** (Platform Specific Model): Loads on first query
+- **ASM** (Application Structure Model): Loads on first query
 - **RDBMS**: Database schema - loads on first query
 - **UI**: User interface model - loads on first query
 
@@ -93,23 +125,26 @@ judo_cli discard --force
 
 **Important**: The dirty state survives server restarts. Always `save` or `discard --force` to clear it.
 
-### Quick Start
+## Quick Reference Card
 
-```bash
-# Source the helper
-source ./judo.sh
+| Task | Command |
+|------|---------|
+| List loaded models | `judo_cli graphql '{ _models { name } }'` |
+| Count entity types | `judo_cli graphql '{ esm { count(type: "EntityType") } }'` |
+| List entities | `judo_cli query esm EntityType --select fqn,name` |
+| Filter entities | `judo_cli graphql '{ esm { entitytypes(where: {name: {eq: "Person"}}) { items { fqn } } } }'` |
+| Create element | `judo_cli create -t EntityType --ns {{ model.name }}::entities -n Customer` |
+| Update element | `judo_cli update -f {{ model.name }}::entities::Customer --set createable=true` |
+| Delete element | `judo_cli delete -f {{ model.name }}::entities::Customer --yes` |
+| Run transformation | `judo_cli transform` |
+| Skip RDBMS | `judo_cli transform --skip rdbms,keycloak,liquibase` |
+| Validate model | `judo_cli validate` |
+| Save changes | `judo_cli save` |
+| Discard changes | `judo_cli discard --force` |
+| Check server status | `judo_cli server status` |
+| Stop server | `judo_cli server stop --force` |
 
-# List entities
-judo_cli query esm EntityType --select fqn,name
-
-# Create entity
-judo_cli create -t EntityType --ns {{ model.name }}::entities -n Customer --dry-run
-
-# Save changes
-judo_cli save
-```
-
-### Core Documentation
+## Core Documentation
 
 | Topic | File |
 |-------|------|
@@ -206,6 +241,52 @@ judo_cli --load-from /path/to/derived/models graphql '{ _models { name loaded } 
 2. **Save or discard**: `judo_cli save` or `judo_cli discard --force`
 3. **Never edit XML directly**: Use CLI for all model mutations
 4. **Skip heavy steps during dev**: `--skip rdbms,liquibase` for faster iteration
+
+## Using jq with Query Output
+
+The CLI outputs JSON which can be processed with `jq` for filtering, transformation, and extraction.
+
+> **Important**: Use `-q` (quiet) flag and redirect stderr (`2>/dev/null`) when piping to jq to suppress log messages.
+
+### Basic jq Examples
+
+```bash
+# Extract just the items array
+judo_cli -q graphql '{ esm { entitytypes { items { fqn name } } } }' 2>/dev/null \
+  | jq '.data.esm.entitytypes.items'
+
+# Get only FQNs as a flat list
+judo_cli -q graphql '{ esm { entitytypes { items { fqn } } } }' 2>/dev/null \
+  | jq -r '.data.esm.entitytypes.items[].fqn'
+
+# Count results
+judo_cli -q graphql '{ esm { entitytypes { items { fqn } } } }' 2>/dev/null \
+  | jq '.data.esm.entitytypes.items | length'
+```
+
+### Filtering with jq
+
+```bash
+# Find elements with specific attribute value
+judo_cli -q graphql '{ esm { entitytypes { items { fqn name createable } } } }' 2>/dev/null \
+  | jq '.data.esm.entitytypes.items[] | select(.createable == true)'
+
+# Find elements where name contains substring
+judo_cli -q graphql '{ esm { entitytypes { items { fqn name } } } }' 2>/dev/null \
+  | jq '.data.esm.entitytypes.items[] | select(.name | contains("User"))'
+```
+
+### Transforming Output
+
+```bash
+# Create custom output format
+judo_cli -q graphql '{ esm { entitytypes { items { fqn name } } } }' 2>/dev/null \
+  | jq -r '.data.esm.entitytypes.items[] | "\(.name): \(.fqn)"'
+
+# Export to CSV
+judo_cli -q graphql '{ esm { entitytypes { items { fqn name createable } } } }' 2>/dev/null \
+  | jq -r '.data.esm.entitytypes.items[] | [.fqn, .name, .createable] | @csv'
+```
 
 ## Query Patterns
 
