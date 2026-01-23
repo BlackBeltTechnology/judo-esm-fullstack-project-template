@@ -1,6 +1,6 @@
 # Add Entity to Model
 
-Generate a template for adding a new entity using Judo Designer.
+Generate a template for adding a new entity to the model.
 
 **Usage:** `/judo-model-entity <EntityName>`
 
@@ -8,7 +8,7 @@ Generate a template for adding a new entity using Judo Designer.
 
 ## Task
 
-Help the user design a new entity:
+Help the user design and create a new entity:
 
 ### 1. Gather Requirements
 
@@ -46,17 +46,67 @@ Help the user design a new entity:
 | `0..*` | Optional many | Campaign → participants |
 | `1..*` | Required many | Order → items |
 
-### 4. Judo Designer Instructions
+### 4. Create Entity (CLI)
 
-**NEVER edit `model/{{ lowerCase model.name }}.model` directly!**
+**NEVER edit `model/{{ lowerCase model.name }}.model` XML directly!**
 
+Use the CLI to create the entity:
+
+```bash
+source ./judo.sh
+
+# 1. Dry-run first
+judo_cli create -t EntityType \
+  --ns {{ model.name }}::entities \
+  -n <EntityName> \
+  --set createable=true \
+  --set updateable=true \
+  --set deleteable=true \
+  --dry-run
+
+# 2. If valid, create the entity
+judo_cli create -t EntityType \
+  --ns {{ model.name }}::entities \
+  -n <EntityName> \
+  --set createable=true \
+  --set updateable=true \
+  --set deleteable=true
+
+# 3. Add attributes
+judo_cli create -t DataMember \
+  --ns {{ model.name }}::entities::<EntityName> \
+  -n name \
+  --set required=true
+
+judo_cli create -t DataMember \
+  --ns {{ model.name }}::entities::<EntityName> \
+  -n description
+
+# 4. Verify
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {name: {eq: "<EntityName>"}}) {
+      items {
+        fqn
+        createable updateable deleteable
+        attributes { items { name required } }
+      }
+    }
+  }
+}'
+
+# 5. Save changes
+judo_cli save
+```
+
+### Alternative: Judo Designer (Visual)
+
+For complex entities with relationships, use the visual editor:
 1. Open Judo Designer
 2. File → Open → `model/{{ lowerCase model.name }}.model`
 3. Right-click package → New → Entity Type
-4. Set name and CRUD flags
-5. Add attributes: Right-click → New → Data Member
-6. Add relationships: Right-click → New → Relation Member
-7. Save model
+4. Add attributes and relationships visually
+5. Save model
 
 ### 5. After Model Changes
 
@@ -73,11 +123,18 @@ cd ../..
 ### 6. Verify
 
 ```bash
-python3 agent-docs/model/model_interrogator.py \
-  application/model/target/generated-resources/model \
-  query esm:structure:EntityType \
-  --where name=<EntityName> \
-  --select name,createable,updateable,deleteable
+source ./judo.sh
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {name: {eq: "<EntityName>"}}) {
+      items {
+        fqn name
+        createable updateable deleteable
+        attributes { items { name required dataType { name } } }
+      }
+    }
+  }
+}'
 ```
 
 ## Impact Warning
@@ -91,6 +148,4 @@ Custom code may need updates after regeneration.
 
 ## Documentation
 
-For detailed patterns, see:
-- `agent-docs/model/README.md`
-- `agent-docs/model/transformation-pipeline.md`
+For detailed patterns, see the `judo-model-docs` skill in `mutations/` subfolder.

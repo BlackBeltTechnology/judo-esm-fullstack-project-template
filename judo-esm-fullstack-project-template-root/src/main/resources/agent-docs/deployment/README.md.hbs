@@ -36,7 +36,7 @@ The \{{ lowerCase model.name \}} project uses a sophisticated build system orche
 > **Important**: A full `./judo.sh build` for the complete project can take **several minutes** (5-15+ minutes depending on hardware). When running in automated environments or background processes, ensure appropriate timeouts are configured. Never run multiple concurrent builds as they will conflict.
 
 > **Critical for AI Agents**: The `judo.sh` script uses **mvnd (Maven Daemon)** which requires a stable PTY (pseudo-terminal) environment. When running `judo.sh` commands from automated/background processes:
-> 
+>
 > 1. **Always use `screen` or `tmux`** to provide a stable terminal session
 > 2. **Check for availability first** - if neither `screen` nor `tmux` is installed, **terminate the task and notify the user**
 > 3. Running without a session manager will cause `StaleAddressException` errors due to daemon communication failures
@@ -45,13 +45,13 @@ The \{{ lowerCase model.name \}} project uses a sophisticated build system orche
 > ```bash
 > # Check if screen or tmux is available
 > command -v screen || command -v tmux || { echo "ERROR: screen or tmux required for judo.sh"; exit 1; }
-> 
+>
 > # Start build in detached screen session
 > screen -dmS judo-build bash -c './judo.sh build 2>&1 | tee /tmp/judo-build.log'
-> 
+>
 > # Monitor progress
 > tail -f /tmp/judo-build.log
-> 
+>
 > # Or check screen output directly
 > screen -r judo-build
 > ```
@@ -91,7 +91,7 @@ Production deployment guide:
 - Production best practices
 - Monitoring and debugging
 
-### [Application Configuration](../configuration/application-config.md)
+### {{{docLink "../configuration/application-config.md" "Application Configuration" "deployment"}}}
 Configuration for different environments:
 - Environment variables
 - `judo-karaf.env` file

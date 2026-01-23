@@ -1,11 +1,6 @@
-# Create Custom Backend Operation
-
-Create a custom backend operation implementation for a JUDO service operation.
-
-**Usage:** `/judo-backend-operation <OperationName>`
-
-**Source Documentation:** [agent-docs/backend/custom-operations.md](../../agent-docs/backend/custom-operations.md)
-
+---
+allowed-tools: Bash(git add:*), Bash(git status:*), Bash(git commit:*)
+description: Create Custom Backend Operation
 ---
 
 ## Task
@@ -113,31 +108,31 @@ After creating the file, tell the user:
    - Find the endpoint in generated REST documentation
    - Use curl or Postman to invoke the operation
 
-4. **Write integration tests:** See [agent-docs/integration-testing/README.md](../../agent-docs/integration-testing/README.md)
+4. **Write integration tests:** See `judo-integration-testing-docs` skill
 
 ## Important Considerations
 
 ### Data Access
 - Always use DAOs to fetch/modify data
-- Use masks to optimize queries (see [agent-docs/backend/data-access-guide.md](../../agent-docs/backend/data-access-guide.md))
-- Understand Service vs Entity layer types (see [agent-docs/backend/type-system-guide.md](../../agent-docs/backend/type-system-guide.md))
+- Use masks to optimize queries (see `judo-backend-docs` skill)
+- Understand Service vs Entity layer types (see `judo-backend-docs` skill)
 
 ### Error Handling
 - Use `BusinessError` for validation failures (user-facing)
 - Throw exceptions for system errors
 - Always include i18n message keys
-- See [agent-docs/backend/error-handling-guide.md](../../agent-docs/backend/error-handling-guide.md)
+- See `judo-backend-docs` skill
 
 ### Internationalization
 - Use i18n keys for all user-facing messages
 - Format: `entity.operation.error.reason`
-- See [agent-docs/backend/internationalization-guide.md](../../agent-docs/backend/internationalization-guide.md)
+- See `judo-backend-docs` skill
 
 ### OSGi Best Practices
 - Always use `@Component` for service registration
 - Use `@Reference` for dependency injection (not constructor injection)
 - Service will auto-register with Karaf
-- See [agent-docs/backend/patterns-and-best-practices.md](../../agent-docs/backend/patterns-and-best-practices.md)
+- See `judo-backend-docs` skill
 
 ## Examples
 
@@ -192,12 +187,8 @@ public UserType execute(GetUserInput input) {
 
 ## See Also
 
-- [Custom Operations Guide](../../agent-docs/backend/custom-operations.md) - Complete reference
-- [Data Access Guide](../../agent-docs/backend/data-access-guide.md) - DAOs and masks
-- [Type System Guide](../../agent-docs/backend/type-system-guide.md) - Service vs Entity layers
-- [Error Handling Guide](../../agent-docs/backend/error-handling-guide.md) - Error patterns
-- [Testing Guide](../../agent-docs/backend/testing-guide.md) - Unit and integration tests
-- [Patterns & Best Practices](../../agent-docs/backend/patterns-and-best-practices.md) - Common patterns
+- `judo-backend-docs` skill - Custom operations, DAOs, masks, type system, error handling, patterns
+- `judo-integration-testing-docs` skill - Integration test patterns
 
 ---
 

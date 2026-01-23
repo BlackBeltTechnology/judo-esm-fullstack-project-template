@@ -38,7 +38,7 @@ graph TB
         [ENTITY_1_1]
         [ENTITY_1_2]
     end
-    
+
     subgraph [CONTEXT_2_NAME] [Context 2 Description]
         [ENTITY_2_1]
         [ENTITY_2_2]
@@ -78,9 +78,9 @@ For each context, describe:
 
 ## [ENTITY_NAME]
 
-**Package**: `[PACKAGE_PATH]`  
+**Package**: `[PACKAGE_PATH]`
 **Database Table**: `[TABLE]`
-**Context**: [CONTEXT_NAME]  
+**Context**: [CONTEXT_NAME]
 **Purpose**: [DESCRIPTION]
 
 **Extraction Sources**:
@@ -157,7 +157,7 @@ Text → Text/CLOB
 erDiagram
     [TABLE_1] ||--o{ [TABLE_2] : "[FK_COLUMN]"
     [TABLE_1] }o--o{ [TABLE_3] : "[JUNCTION_TABLE]"
-    
+
     [TABLE_1] {
         UUID ID PK
         TEXT TYPE
@@ -326,11 +326,11 @@ agent-docs/domain/
 
 ### Bash Script Example
 
-A template Bash script for automating documentation generation is available at `[generate-domain-docs.sh](./generate-domain-docs.sh)`. This script provides a basic structure for calling extraction and generation tools.
+A template Bash script for automating documentation generation is available at [generate-domain-docs.sh](./generate-domain-docs.sh). This script provides a basic structure for calling extraction and generation tools.
 
 ### Python Script Example
 
-A more comprehensive Python script for automating documentation generation is available at `[generate-domain-docs.py](./generate-domain-docs.py)`. This script provides functions for parsing the ESM and Liquibase files and generating Markdown documentation.
+A more comprehensive Python script for automating documentation generation is available at [generate-domain-docs.py](./generate-domain-docs.py). This script provides functions for parsing the ESM and Liquibase files and generating Markdown documentation.
 
 ---
 

@@ -51,7 +51,7 @@ The frontend then uses these values via `hiddenBy`/`enabledBy` expressions:
 
 ```xml
 <!-- ESM: Relation hidden when canManageUsers is false -->
-<relations name="users" target="_UserInfo" 
+<relations name="users" target="_UserInfo"
   hiddenBy="not self.canManageUsers"/>
 ```
 
@@ -88,7 +88,7 @@ import { useNavigate } from 'react-router-dom';
 
 export const RedirectServiceHook = () => {
   const navigate = useNavigate();
-  
+
   return (path: string, params?: any) => {
     // Custom redirect logic
     console.log('Redirecting to:', path, params);
@@ -117,22 +117,22 @@ context.registerService(
 ```typescript
 export const RedirectServiceHook = () => {
   const navigate = useNavigate();
-  
+
   return (path: string, params?: any) => {
     // Build query string from params
     const queryParams = new URLSearchParams();
-    
+
     if (params?.filter) {
       queryParams.set('filter', JSON.stringify(params.filter));
     }
-    
+
     if (params?.tab) {
       queryParams.set('tab', params.tab);
     }
-    
+
     const queryString = queryParams.toString();
     const fullPath = queryString ? `${path}?${queryString}` : path;
-    
+
     navigate(fullPath, { state: params });
   };
 };
@@ -146,22 +146,22 @@ import { usePrincipal } from '~/custom/hooks/usePrincipal';
 export const RedirectServiceHook = () => {
   const navigate = useNavigate();
   const principal = usePrincipal();
-  
+
   return (path: string, params?: any) => {
     // Check if user is authenticated
     if (!principal) {
-      navigate('/login', { 
-        state: { returnUrl: path } 
+      navigate('/login', {
+        state: { returnUrl: path }
       });
       return;
     }
-    
+
     // Check if user has access to path
     if (path.includes('/admin') && !principal.roles?.includes('ADMIN')) {
       navigate('/unauthorized');
       return;
     }
-    
+
     navigate(path, { state: params });
   };
 };
@@ -172,7 +172,7 @@ export const RedirectServiceHook = () => {
 ```typescript
 export const RedirectServiceHook = () => {
   const navigate = useNavigate();
-  
+
   return (path: string, params?: any) => {
     // Track navigation client-side
     console.log('Navigation:', {
@@ -180,11 +180,11 @@ export const RedirectServiceHook = () => {
       to: path,
       params,
     });
-    
+
     // ℹ️ NOTE: If you need server-side tracking, implement a custom
     // operation in your backend and call it via context.actions.getAction()
     // Do NOT use direct fetch() calls
-    
+
     navigate(path, { state: params });
   };
 };
@@ -204,9 +204,9 @@ import { FC } from 'react';
 import { AccessFilterComponentProps } from '~/generated';
 import { Alert, Container } from '@mui/material';
 
-export const AdminAccessFilter: FC<AccessFilterComponentProps> = ({ 
-  principal, 
-  children 
+export const AdminAccessFilter: FC<AccessFilterComponentProps> = ({
+  principal,
+  children
 }) => {
   // Check if user has admin role
   if (!principal?.roles?.includes('ADMIN')) {
@@ -218,7 +218,7 @@ export const AdminAccessFilter: FC<AccessFilterComponentProps> = ({
       </Container>
     );
   }
-  
+
   return <>{children}</>;
 };
 ```
@@ -242,13 +242,13 @@ context.registerService<FC<AccessFilterComponentProps>>(
 #### Permission-Based Access
 
 ```typescript
-export const PermissionAccessFilter: FC<AccessFilterComponentProps> = ({ 
-  principal, 
+export const PermissionAccessFilter: FC<AccessFilterComponentProps> = ({
+  principal,
   children,
-  requiredPermission 
+  requiredPermission
 }) => {
   const hasPermission = principal?.permissions?.includes(requiredPermission);
-  
+
   if (!hasPermission) {
     return (
       <Container>
@@ -260,7 +260,7 @@ export const PermissionAccessFilter: FC<AccessFilterComponentProps> = ({
       </Container>
     );
   }
-  
+
   return <>{children}</>;
 };
 
@@ -268,7 +268,7 @@ export const PermissionAccessFilter: FC<AccessFilterComponentProps> = ({
 context.registerService<FC<AccessFilterComponentProps>>(
   ACCESS_FILTER_COMPONENT_INTERFACE_KEY,
   PermissionAccessFilter,
-  { 
+  {
     component: 'ServiceCampaignsPage',
     requiredPermission: 'campaigns:view'
   }
@@ -281,13 +281,13 @@ context.registerService<FC<AccessFilterComponentProps>>(
 // ℹ️ NOTE: Feature flags should be managed through your backend model
 // and accessed via principal permissions or metadata, not external API calls
 
-export const FeatureFlagAccessFilter: FC<AccessFilterComponentProps> = ({ 
-  principal, 
-  children 
+export const FeatureFlagAccessFilter: FC<AccessFilterComponentProps> = ({
+  principal,
+  children
 }) => {
   // ✅ CORRECT: Check feature flags from principal metadata
   const canAccessAdvancedFeatures = principal?.metadata?.features?.advancedReporting === true;
-  
+
   if (!canAccessAdvancedFeatures) {
     return (
       <Container>
@@ -297,7 +297,7 @@ export const FeatureFlagAccessFilter: FC<AccessFilterComponentProps> = ({
       </Container>
     );
   }
-  
+
   return <>{children}</>;
 };
 ```
@@ -305,14 +305,14 @@ export const FeatureFlagAccessFilter: FC<AccessFilterComponentProps> = ({
 #### Time-Based Access
 
 ```typescript
-export const TimeBasedAccessFilter: FC<AccessFilterComponentProps> = ({ 
-  principal, 
+export const TimeBasedAccessFilter: FC<AccessFilterComponentProps> = ({
+  principal,
   children,
-  allowedHours 
+  allowedHours
 }) => {
   const currentHour = new Date().getHours();
   const isAllowed = allowedHours.includes(currentHour);
-  
+
   if (!isAllowed) {
     return (
       <Container>
@@ -322,7 +322,7 @@ export const TimeBasedAccessFilter: FC<AccessFilterComponentProps> = ({
       </Container>
     );
   }
-  
+
   return <>{children}</>;
 };
 
@@ -330,7 +330,7 @@ export const TimeBasedAccessFilter: FC<AccessFilterComponentProps> = ({
 context.registerService<FC<AccessFilterComponentProps>>(
   ACCESS_FILTER_COMPONENT_INTERFACE_KEY,
   TimeBasedAccessFilter,
-  { 
+  {
     component: 'ServiceReportsPage',
     allowedHours: [9, 10, 11, 12, 13, 14, 15, 16, 17]
   }
@@ -342,16 +342,16 @@ context.registerService<FC<AccessFilterComponentProps>>(
 ```typescript
 // ℹ️ NOTE: For complex async access checks, implement a custom
 // operation in your backend and call it on page load
-export const AsyncAccessFilter: FC<AccessFilterComponentProps> = ({ 
-  principal, 
-  children 
+export const AsyncAccessFilter: FC<AccessFilterComponentProps> = ({
+  principal,
+  children
 }) => {
   // ✅ CORRECT: Access control should primarily be based on principal
   // data (roles, permissions) already loaded in the session
-  
+
   // Simple role-based check (synchronous)
   const hasRequiredRole = principal?.roles?.includes('CAMPAIGN_MANAGER');
-  
+
   if (!hasRequiredRole) {
     return (
       <Container>
@@ -361,7 +361,7 @@ export const AsyncAccessFilter: FC<AccessFilterComponentProps> = ({
       </Container>
     );
   }
-  
+
   return <>{children}</>;
 };
 
@@ -380,7 +380,7 @@ export const pageContainerHook: ViewPageContainerHook = (data, editMode, storeDi
         context.navigate('/error');
       });
   }, []);
-  
+
   return {};
 };
 ```
@@ -400,7 +400,7 @@ import { useNavigate } from 'react-router-dom';
 
 export const useHotkeys = () => {
   const navigate = useNavigate();
-  
+
   useEffect(() => {
     const handleKeyPress = (event: KeyboardEvent) => {
       // Ctrl+N: New campaign
@@ -408,22 +408,22 @@ export const useHotkeys = () => {
         event.preventDefault();
         navigate('/campaigns/create');
       }
-      
+
       // Ctrl+Shift+S: Search
       if (event.ctrlKey && event.shiftKey && event.key === 's') {
         event.preventDefault();
         openSearchDialog();
       }
-      
+
       // Ctrl+H: Home
       if (event.ctrlKey && event.key === 'h') {
         event.preventDefault();
         navigate('/');
       }
     };
-    
+
     window.addEventListener('keydown', handleKeyPress);
-    
+
     return () => {
       window.removeEventListener('keydown', handleKeyPress);
     };
@@ -453,7 +453,7 @@ export const applicationCustomizer: ApplicationCustomizer = {
 ```typescript
 export const useContextualHotkeys = (context: string) => {
   const navigate = useNavigate();
-  
+
   useEffect(() => {
     const handleKeyPress = (event: KeyboardEvent) => {
       if (context === 'entity-list') {
@@ -462,21 +462,21 @@ export const useContextualHotkeys = (context: string) => {
           event.preventDefault();
           navigate('/entities/create');
         }
-        
+
         // E: Export (when on entity list)
         if (event.key === 'e' && !event.ctrlKey) {
           event.preventDefault();
           exportEntities();
         }
       }
-      
+
       if (context === 'entity-view') {
         // E: Edit entity (when viewing entity)
         if (event.key === 'e' && !event.ctrlKey) {
           event.preventDefault();
           navigate('edit');
         }
-        
+
         // D: Delete entity
         if (event.key === 'd' && !event.ctrlKey) {
           event.preventDefault();
@@ -484,7 +484,7 @@ export const useContextualHotkeys = (context: string) => {
         }
       }
     };
-    
+
     window.addEventListener('keydown', handleKeyPress);
     return () => window.removeEventListener('keydown', handleKeyPress);
   }, [context, navigate]);
@@ -501,19 +501,19 @@ export const EntityList: FC = () => {
 
 ```typescript
 import { useState } from 'react';
-import { 
-  Dialog, 
-  DialogTitle, 
-  DialogContent, 
-  List, 
-  ListItem, 
+import {
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  List,
+  ListItem,
   ListItemText,
   Chip
 } from '@mui/material';
 
 export const HotkeyHelp: FC = () => {
   const [open, setOpen] = useState(false);
-  
+
   useEffect(() => {
     const handleKeyPress = (event: KeyboardEvent) => {
       // ?: Show hotkey help
@@ -522,18 +522,18 @@ export const HotkeyHelp: FC = () => {
         setOpen(true);
       }
     };
-    
+
     window.addEventListener('keydown', handleKeyPress);
     return () => window.removeEventListener('keydown', handleKeyPress);
   }, []);
-  
+
   const hotkeys = [
     { key: 'Ctrl+N', description: 'Create new entity' },
     { key: 'Ctrl+Shift+S', description: 'Search' },
     { key: 'Ctrl+H', description: 'Go to home' },
     { key: '?', description: 'Show this help' },
   ];
-  
+
   return (
     <Dialog open={open} onClose={() => setOpen(false)}>
       <DialogTitle>Keyboard Shortcuts</DialogTitle>
@@ -568,19 +568,19 @@ export const navigationHook: NavigationInterceptorHook = ({ stringifyPath }) => 
   decorateNavigation: (to) => {
     // Add campaign filter to all navigations
     const currentCampaign = localStorage.getItem('selectedCampaign');
-    
+
     if (currentCampaign && typeof to === 'string') {
       return `${to}?campaign=${currentCampaign}`;
     }
-    
+
     return to;
   },
-  
+
   onBeforeInitialLoad: () => {
     // Initialize campaign selection from URL
     const params = new URLSearchParams(window.location.search);
     const campaign = params.get('campaign');
-    
+
     if (campaign) {
       localStorage.setItem('selectedCampaign', campaign);
     }
@@ -597,22 +597,22 @@ export const navigationHook: NavigationInterceptorHook = ({ stringifyPath }) => 
   const hasUnsavedChanges = () => {
     return localStorage.getItem('formDirty') === 'true';
   };
-  
+
   return {
     beforeNavigate: (to) => {
       if (hasUnsavedChanges()) {
         const confirmed = window.confirm(
           'You have unsaved changes. Do you want to leave?'
         );
-        
+
         if (!confirmed) {
           return false; // Cancel navigation
         }
-        
+
         // Clear dirty flag
         localStorage.removeItem('formDirty');
       }
-      
+
       return true; // Allow navigation
     },
   };
@@ -630,10 +630,10 @@ export const navigationHook: NavigationInterceptorHook = ({ stringifyPath }) => 
   beforeNavigate: async (to) => {
     // Session validation is handled by the framework
     // You can add custom logic here if needed, but avoid direct API calls
-    
+
     // Example: Log navigation for debugging
     console.log('Navigating to:', to);
-    
+
     return true; // Allow navigation
   },
 });
@@ -645,7 +645,7 @@ export const pageHook: ViewPageContainerHook = (data, editMode, storeDiff, conte
     // User not authenticated - framework will handle redirect
     console.warn('No principal found');
   }
-  
+
   return {};
 };
 ```
@@ -663,19 +663,19 @@ import { useJudoNavigation } from '~/generated';
 
 export const QuickActions: FC = () => {
   const navigation = useJudoNavigation();
-  
+
   const goToNewCampaign = () => {
     navigation.navigate('ServiceCampaignCreate', {
       prefill: { status: 'DRAFT' }
     });
   };
-  
+
   const goToReports = () => {
     navigation.navigate('ServiceReportsTable', {
       filter: { year: 2025 }
     });
   };
-  
+
   return (
     <Box>
       <Button onClick={goToNewCampaign}>New Campaign</Button>
@@ -716,9 +716,9 @@ const navigateToEntity = (entityId: string, action?: string) => {
     edit: 'ServiceEntityEdit',
     delete: 'ServiceEntityDelete',
   };
-  
+
   const route = action ? routes[action] : routes.view;
-  
+
   navigation.navigate(route, {
     id: entityId,
   });
@@ -781,7 +781,7 @@ echo "src/custom/components/AccessFilter.tsx" >> .generator-ignore
 
 ```typescript
 // src/custom/application-customizer.tsx
-import { 
+import {
   ApplicationCustomizer,
   BundleContext,
   REDIRECT_SERVICE_HOOK_INTERFACE_KEY,
@@ -797,7 +797,7 @@ export class DefaultApplicationCustomizer implements ApplicationCustomizer {
       REDIRECT_SERVICE_HOOK_INTERFACE_KEY,
       RedirectServiceHook
     );
-    
+
     // Register access filter
     context.registerService<FC<AccessFilterComponentProps>>(
       ACCESS_FILTER_COMPONENT_INTERFACE_KEY,
@@ -854,7 +854,7 @@ navigate(path);
 
 ## Related Documentation
 
-- [Hook System Overview](./README.md)
+- {{{localHubLink "Hook System Overview" "frontend-hooks"}}}
 - [Data Hooks](./data-hooks.md)
 - [Action Hooks](./action-hooks.md)
-- [Development Workflow](../development-workflow.md)
+- {{{docLink "../development-workflow.md" "Development Workflow" "frontend"}}}
