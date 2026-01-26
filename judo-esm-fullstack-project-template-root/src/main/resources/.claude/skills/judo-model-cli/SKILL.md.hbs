@@ -1,21 +1,27 @@
 ---
 name: judo-model-cli
-description: JUDO Model CLI operations for querying, mutating, and tracing model transformations. Use when running CLI commands, GraphQL queries, creating entities/attributes, or debugging model transformation pipelines.
+description: JUDO Model CLI for querying, mutating, transforming, and tracing models. Use when running CLI commands, GraphQL queries/mutations, creating entities/attributes, or debugging model transformation pipelines.
 ---
 
 # Model CLI Skill
 
-Command-line interface operations for JUDO model manipulation and introspection.
+Command-line interface for JUDO model manipulation, introspection, and transformation.
 
 ## Overview
 
-This skill covers the JUDO Model CLI for querying, mutating, and tracing model elements across the transformation pipeline.
+This skill covers the JUDO Model CLI for:
+- **Querying** models via GraphQL (ESM, PSM, ASM, RDBMS, UI)
+- **Mutating** ESM elements via GraphQL mutations
+- **Transforming** ESM through the Tatami pipeline
+- **Tracing** elements across model transformations
+
+All operations use the unified `graphql` command for queries and mutations. For help with any command: `judo_cli <command> --help`.
 
 ## Prerequisites
 
 **JAR Location:** `application/model/target/judo-cli.jar`
 
-The CLI JAR is downloaded automatically during Maven build. To ensure it's available:
+The CLI JAR is downloaded automatically during Maven build:
 
 ```bash
 # Option 1: Run any Maven phase (downloads JAR during validate phase)
@@ -33,9 +39,95 @@ source ./judo.sh
 
 This defines the `judo_cli` function that wraps the JAR invocation with the correct model path.
 
+## ESM Model Architecture
+
+### Two-Layer Architecture
+
+JUDO follows a two-layer architecture:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    SERVICE LAYER (DTOs)                          │
+│  TransferObjectType → What clients see and manipulate            │
+│  - MappedTransferObjectType: Linked to entity via Mapping        │
+│  - UnmappedTransferObjectType: Standalone data container         │
+└─────────────────────────────────────────────────────────────────┘
+                              ↕ Mapping
+┌─────────────────────────────────────────────────────────────────┐
+│                    DOMAIN LAYER (Entities)                       │
+│  EntityType → Persistent business objects                        │
+│  - Backed by database tables                                     │
+│  - Contains business logic and constraints                       │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Core Element Types
+
+| Element | Description | Package |
+|---------|-------------|---------|
+| `EntityType` | Domain entity, backed by DB table | `structure` |
+| `DataMember` | Attribute holding primitive data | `structure` |
+| `RelationMember` | Link to another entity/TO | `structure` |
+| `TransferObjectType` | Service layer DTO | `structure` |
+| `Operation` | Business logic method | `operation` |
+| `ActorType` | User/role with access permissions | `accesspoint` |
+| `Access` | Entry point to data for actor | `accesspoint` |
+
+### MemberType Constraints
+
+| MemberType | EntityType | MappedTO | UnmappedTO | Description |
+|------------|------------|----------|------------|-------------|
+| `STORED` | ✓ | ✗ | ✗ | Persisted in database |
+| `DERIVED` | ✓ | ✓ | ✓ | Calculated via JQL expression |
+| `MAPPED` | ✗ | ✓ | ✗ | Bound to entity attribute |
+| `TRANSIENT` | ✗ | ✓ | ✓ | Runtime-only, not persisted |
+
+### Relationship Types
+
+- **ASSOCIATION**: Simple link between independent objects
+- **COMPOSITION**: Strong ownership - child destroyed with parent
+- **AGGREGATION**: Weaker "part-of" - child can exist independently
+
+### Cardinality Patterns
+
+| Pattern | Lower | Upper | Meaning |
+|---------|-------|-------|---------|
+| `0..1` | 0 | 1 | Optional single |
+| `1..1` | 1 | 1 | Required single |
+| `0..*` | 0 | -1 | Optional collection |
+| `1..*` | 1 | -1 | Required collection |
+
+## Tatami Transformation Pipeline
+
+The CLI runs the Tatami transformation pipeline to generate derived models:
+
+```
+ESM ──────► PSM ──────► ASM ──────► RDBMS ──────► Liquibase
+             │           │
+             │           ├──► Expression
+             │           ├──► Script ──► Operation
+             │           └──► Keycloak
+             │
+             └──► Measure
+```
+
+| Model | Description | Generated From |
+|-------|-------------|----------------|
+| **ESM** | Entity Structure Model - source domain model | Source (you write) |
+| **PSM** | Platform Specific Model - resolved inheritance | ESM |
+| **ASM** | Abstract Syntax Model - EMF Ecore | PSM |
+| **RDBMS** | Database schema (tables, columns, FK) | ASM |
+| **UI** | User interface definitions | ESM |
+| **Measure** | Units of measurement | PSM |
+| **Expression** | Query/derived expressions | ASM |
+| **Keycloak** | Authentication/authorization | ASM |
+| **Liquibase** | Database migrations | RDBMS |
+
+See [transform.md](transform.md) for detailed transformation documentation.
+
 ## Server Architecture
 
-The CLI uses a **client-server architecture** for optimal performance:
+The CLI uses a **client-server architecture** with **eager socket, lazy models**:
 
 ```
 ┌─────────────────┐       ┌─────────────────────────────────────┐
@@ -49,11 +141,11 @@ The CLI uses a **client-server architecture** for optimal performance:
 
 ### How It Works
 
-1. **First Command**: When you run a CLI command, the client checks if a server is running
-2. **Eager Socket Start**: If no server exists, one is spawned immediately with socket open
-3. **Lazy Model Loading**: ESM loads quickly (~0.5s), other models load on-demand when queried
-4. **Command Execution**: The client forwards your command to the server via IPC
-5. **Model Waiting**: Commands wait for required models to be ready before executing
+1. **First Command**: Client checks if a server is running
+2. **Eager Socket Start**: Server spawns immediately with socket open (before models load)
+3. **Lazy Model Loading**: ESM loads quickly (~0.5s), other models load on-demand
+4. **Command Execution**: Client forwards command to server via IPC
+5. **Model Waiting**: Commands wait for required models to be ready
 6. **Idle Timeout**: After 15 minutes of inactivity, the server shuts down
 
 ### Performance Benefits
@@ -65,62 +157,64 @@ The CLI uses a **client-server architecture** for optimal performance:
 | Complex query | ~2-3s | ~0.2s |
 | Transformation | ~10-15s | ~8-12s |
 
-## Model Discovery
+### Model Loading States
 
-The CLI uses **intelligent model discovery** based on the source ESM model path.
+Check server status with `judo_cli -v server status`:
 
-**Model Loading States:**
-- **ESM** (Entity Structure Model): Loads at server startup (~0.5s)
-- **PSM** (Platform Specific Model): Loads on first query
-- **ASM** (Application Structure Model): Loads on first query
-- **RDBMS**: Database schema - loads on first query
-- **UI**: User interface model - loads on first query
-
-```bash
-# Check server status and loaded models
-judo_cli server status
-judo_cli graphql '{ _models { name loaded } }'
-```
-
-## Two Ways to Mutate
-
-1. **CLI Commands** - Direct commands for simple operations:
-   ```bash
-   judo_cli create -t EntityType --ns {{ model.name }}::entities -n Customer
-   judo_cli update -f {{ model.name }}::entities::Customer --set createable=true
-   judo_cli delete -f {{ model.name }}::entities::Customer --yes
-   ```
-
-2. **GraphQL Mutations** - For complex or batch operations:
-   ```bash
-   judo_cli graphql 'mutation {
-     create(input: {
-       entityType: {
-         container: "{{ model.name }}::entities",
-         name: "Order",
-         createable: true
-       }
-     }) { success fqn message }
-   }'
-   ```
-
-**When to use which:**
-- **CLI**: Simple single-element CRUD, quick scripting
-- **GraphQL**: Batch operations, complex validation, structured responses
+| Icon | Status | Description |
+|------|--------|-------------|
+| ✓ | `loaded` | Model is fully loaded and available |
+| ⟳ | `loading` | Model is loading in background |
+| ○ | `pending` | Loading hasn't started yet |
+| ? | `registered` | Schema registered (no loader) |
 
 ## State Management
 
 All changes are **in-memory** until explicitly saved. A `.model.dirty` file indicates pending modifications.
 
-```bash
-# Check dirty state
-judo_cli server status    # Shows: {"dirty": true, "pendingChanges": 3}
+### Critical Workflow: Dirty ESM + Transform
 
-# Save changes to disk
+**IMPORTANT**: Use `transform --load` to transform and automatically load the new derived models while preserving your ESM changes:
+
+```bash
+# 1. Make ESM changes via GraphQL mutation (in-memory only)
+judo_cli graphql 'mutation {
+  create(input: {
+    entityType: { container: "{{ model.name }}::entities", name: "NewEntity" }
+  }) { success fqn }
+}'
+
+# 2. Transform and load derived models in one step (uses dirty ESM)
+judo_cli transform --skip liquibase --load
+
+# 3. Now you have consistent state:
+#    - ESM: dirty (has NewEntity in memory)
+#    - PSM/ASM/RDBMS: transformed from dirty ESM (loaded from cli-generated/)
+
+# 4. Query the newly transformed PSM (validates transformation worked)
+judo_cli graphql '{ psm { entitytypes(where: {name: {eq: "NewEntity"}}) { items { fqn } } } }'
+
+# 5. ONLY save when you've verified everything is correct
 judo_cli save
 
-# Discard all pending changes
+# 6. Reset to official Maven build when done experimenting
+judo_cli discard --derived --force
+```
+
+### State Commands
+
+```bash
+# Check dirty state
+judo_cli -v server status    # Shows "Unsaved Changes: YES/no"
+
+# Save changes to disk (ONLY after validation!)
+judo_cli save
+
+# Discard pending ESM changes (reloads ESM from file)
 judo_cli discard --force
+
+# Reset derived models to official Maven build output (generated-resources/model/)
+judo_cli discard --derived --force
 ```
 
 **Important**: The dirty state survives server restarts. Always `save` or `discard --force` to clear it.
@@ -129,126 +223,32 @@ judo_cli discard --force
 
 | Task | Command |
 |------|---------|
-| List loaded models | `judo_cli graphql '{ _models { name } }'` |
+| **Queries** | |
+| List loaded models | `judo_cli graphql '{ _models { name loaded } }'` |
 | Count entity types | `judo_cli graphql '{ esm { count(type: "EntityType") } }'` |
-| List entities | `judo_cli query esm EntityType --select fqn,name` |
+| List entities | `judo_cli graphql '{ esm { entitytypes { items { fqn name } } } }'` |
 | Filter entities | `judo_cli graphql '{ esm { entitytypes(where: {name: {eq: "Person"}}) { items { fqn } } } }'` |
-| Create element | `judo_cli create -t EntityType --ns {{ model.name }}::entities -n Customer` |
-| Update element | `judo_cli update -f {{ model.name }}::entities::Customer --set createable=true` |
-| Delete element | `judo_cli delete -f {{ model.name }}::entities::Customer --yes` |
-| Run transformation | `judo_cli transform` |
-| Skip RDBMS | `judo_cli transform --skip rdbms,keycloak,liquibase` |
-| Validate model | `judo_cli validate` |
+| **Mutations** | |
+| Create element | `judo_cli graphql 'mutation { create(input: { entityType: { container: "{{ model.name }}::entities", name: "Customer" } }) { success fqn } }'` |
+| Update element | `judo_cli graphql 'mutation { update(fqn: "{{ model.name }}::entities::Customer", input: { createable: true }) { success } }'` |
+| Delete element | `judo_cli graphql 'mutation { delete(fqn: "{{ model.name }}::entities::Customer", force: true) { success } }'` |
+| **Transform & Validate** | |
+| Transform and load | `judo_cli transform --load` |
+| Skip heavy steps | `judo_cli transform --skip rdbms,keycloak,liquibase --load` |
+| Validate ESM | `judo_cli validate` |
+| Validate all models | `judo_cli validate --all` |
+| **State Management** | |
 | Save changes | `judo_cli save` |
-| Discard changes | `judo_cli discard --force` |
-| Check server status | `judo_cli server status` |
+| Discard ESM changes | `judo_cli discard --force` |
+| Reset to official build | `judo_cli discard --derived --force` |
+| Check server status | `judo_cli -v server status` |
 | Stop server | `judo_cli server stop --force` |
-
-## Core Documentation
-
-| Topic | File |
-|-------|------|
-| Query Patterns | [querying.md](querying.md) |
-| Mutation Patterns | [mutations.md](mutations.md) |
-| Cross-Model Tracing | [tracing.md](tracing.md) |
-
-## CLI Commands Reference
-
-### Query Commands
-
-```bash
-# Simple query
-judo_cli query <model> <type> [--select fields] [--where filter]
-
-# GraphQL query
-judo_cli graphql '<query>'
-
-# Examples
-judo_cli query esm EntityType --select fqn,name
-judo_cli query esm EntityType --where "name=Customer"
-```
-
-### Mutation Commands
-
-```bash
-# Create element
-judo_cli create -t <Type> --ns <namespace> -n <name> [--set key=value] [--dry-run]
-
-# Update element
-judo_cli update -f <fqn> --set key=value
-
-# Update with rename
-judo_cli update -f <fqn> -n <new-name>
-
-# Unset attribute
-judo_cli update -f <fqn> --unset <attribute>
-
-# Delete element
-judo_cli delete -f <fqn> [--yes] [--force]
-
-# Save/discard changes
-judo_cli save
-judo_cli discard --force
-```
-
-### Transform Commands
-
-```bash
-# Full transformation
-judo_cli transform
-
-# Skip specific steps
-judo_cli transform --skip rdbms,liquibase
-
-# Database dialect (PostgreSQL is default)
-judo_cli transform --db hsqldb
-
-# Validate only
-judo_cli validate
-```
-
-### Server Commands
-
-```bash
-# Check server status
-judo_cli server status
-judo_cli server status --json
-
-# Stop server
-judo_cli server stop
-judo_cli server stop --force
-
-# Custom idle timeout (minutes, 0 = no timeout)
-judo_cli --idle-timeout 60 graphql '{ _models { name } }'
-
-# Load derived models from custom directory (useful for testing)
-judo_cli --load-from /path/to/derived/models graphql '{ _models { name loaded } }'
-```
-
-### Server Options
-
-| Option | Description |
-|--------|-------------|
-| `--load-from <DIR>` | Load derived models from custom directory instead of default location |
-| `--db <provider>` | Database provider for RDBMS model (postgresql, hsqldb) |
-| `--idle-timeout <MIN>` | Server idle timeout in minutes (0 = disabled, default: 15) |
-| `-v, --verbose` | Enable verbose (DEBUG) logging |
-| `-q, --quiet` | Suppress log output (for piping) |
-
-## Key Principles
-
-1. **Always dry-run first**: Add `--dry-run` to any mutation before executing
-2. **Save or discard**: `judo_cli save` or `judo_cli discard --force`
-3. **Never edit XML directly**: Use CLI for all model mutations
-4. **Skip heavy steps during dev**: `--skip rdbms,liquibase` for faster iteration
 
 ## Using jq with Query Output
 
-The CLI outputs JSON which can be processed with `jq` for filtering, transformation, and extraction.
+The CLI outputs JSON which can be processed with `jq`:
 
-> **Important**: Use `-q` (quiet) flag and redirect stderr (`2>/dev/null`) when piping to jq to suppress log messages.
-
-### Basic jq Examples
+> **Important**: Use `-q` (quiet) flag and redirect stderr (`2>/dev/null`) when piping to jq.
 
 ```bash
 # Extract just the items array
@@ -259,56 +259,160 @@ judo_cli -q graphql '{ esm { entitytypes { items { fqn name } } } }' 2>/dev/null
 judo_cli -q graphql '{ esm { entitytypes { items { fqn } } } }' 2>/dev/null \
   | jq -r '.data.esm.entitytypes.items[].fqn'
 
-# Count results
-judo_cli -q graphql '{ esm { entitytypes { items { fqn } } } }' 2>/dev/null \
-  | jq '.data.esm.entitytypes.items | length'
-```
-
-### Filtering with jq
-
-```bash
-# Find elements with specific attribute value
+# Filter with jq
 judo_cli -q graphql '{ esm { entitytypes { items { fqn name createable } } } }' 2>/dev/null \
   | jq '.data.esm.entitytypes.items[] | select(.createable == true)'
-
-# Find elements where name contains substring
-judo_cli -q graphql '{ esm { entitytypes { items { fqn name } } } }' 2>/dev/null \
-  | jq '.data.esm.entitytypes.items[] | select(.name | contains("User"))'
-```
-
-### Transforming Output
-
-```bash
-# Create custom output format
-judo_cli -q graphql '{ esm { entitytypes { items { fqn name } } } }' 2>/dev/null \
-  | jq -r '.data.esm.entitytypes.items[] | "\(.name): \(.fqn)"'
 
 # Export to CSV
 judo_cli -q graphql '{ esm { entitytypes { items { fqn name createable } } } }' 2>/dev/null \
   | jq -r '.data.esm.entitytypes.items[] | [.fqn, .name, .createable] | @csv'
+
+# Group by field value
+judo_cli -q graphql '{ esm { datamembers { items { name _type } } } }' 2>/dev/null \
+  | jq '.data.esm.datamembers.items | group_by(._type) | map({type: .[0]._type, count: length})'
 ```
 
-## Query Patterns
+## Detailed Documentation
 
-See [querying.md](querying.md) for comprehensive query documentation including:
-- GraphQL query syntax
-- Filter operators (StringFilter, BooleanFilter, IntFilter, EnumFilter)
-- Containment navigation and nested collection pagination/filtering
-- Cross-model queries
+| Topic | File |
+|-------|------|
+| Query Patterns | [querying.md](querying.md) |
+| GraphQL Mutations | [mutations.md](mutations.md) |
+| Transformations | [transform.md](transform.md) |
+| Cross-Model Tracing | [tracing.md](tracing.md) |
 
-## Mutation Patterns
+## Global Options
 
-See [mutations.md](mutations.md) for comprehensive mutation documentation including:
-- Entity structure (EntityType, DataMember)
-- Enumerations (EnumType, EnumMember)
-- Relationships (TwoWayRelationMember, OneWayRelationMember)
-- Transfer objects
-- Operations and access control
+| Option | Description |
+|--------|-------------|
+| `-m, --model-path` | Path to source ESM model file |
+| `--db` | Database provider (postgresql, hsqldb) |
+| `-v, --verbose` | Enable debug logging |
+| `-q, --quiet` | Suppress log output |
+| `-h, --help` | Show help message |
+| `-V, --version` | Show version |
+| `--idle-timeout` | Server idle timeout in minutes |
 
-## Tracing
+## Key Principles
 
-See [tracing.md](tracing.md) for transformation pipeline documentation including:
-- ESM → PSM → ASM → RDBMS transformation
-- Forward and backward tracing
-- XMI ID composition
-- Debugging transformation issues
+1. **Use GraphQL for all operations**: Both queries and mutations use the `graphql` command
+2. **Never edit XML directly**: Use CLI for all model mutations
+3. **NEVER save blindly**: Always validate with transform --load → query first
+4. **Skip heavy steps during dev**: `--skip rdbms,liquibase` for faster iteration
+5. **Use transform --load**: Transforms and loads derived models in one step (preserves ESM)
+
+## Development Workflow
+
+### Safe Model Development Workflow
+
+```bash
+# 1. Make ESM changes via GraphQL mutation (creates dirty state)
+judo_cli graphql 'mutation {
+  create(input: {
+    entityType: {
+      container: "{{ model.name }}::entities",
+      name: "NewEntity",
+      createable: true,
+      updateable: true
+    }
+  }) { success fqn }
+}'
+
+# 2. Transform and load in one step (skip heavy steps during dev)
+judo_cli transform --skip liquibase --load
+
+# 3. Now you have consistent state:
+#    - ESM: dirty (has NewEntity in memory)
+#    - PSM/ASM/RDBMS: transformed from dirty ESM (loaded from cli-generated/)
+
+# 4. Verify derived models with query
+judo_cli graphql '{ psm { entitytypes(where: {name: {eq: "NewEntity"}}) { items { fqn } } } }'
+
+# 5. Trace to RDBMS to verify table generation
+judo_cli graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::NewEntity", sourceModel: "esm", targetModel: "rdbms") {
+      derivedElements { fqn element { _type } }
+    }
+  }
+}'
+
+# 6. ONLY after everything looks correct, save
+judo_cli save
+
+# 7. Reset to official Maven build when done
+judo_cli discard --derived --force
+```
+
+### CI/CD Workflow
+
+```bash
+#!/bin/bash
+set -e
+
+# Validate first
+judo_cli validate --all --strict
+
+# Transform with validation
+judo_cli transform --validate
+
+echo "Build complete"
+```
+
+## Troubleshooting
+
+### Generated Models Not Loading
+
+**Problem**: Queries return null after transformation
+
+**Solution**: Use `--load` flag to automatically load transformed models:
+```bash
+# Transform and load in one step
+judo_cli transform --load
+
+# Re-run query
+judo_cli graphql '{ _models { name loaded } }'
+```
+
+To reset to official Maven build:
+```bash
+judo_cli discard --derived --force
+```
+
+### Transformation Fails
+
+**Problem**: Transformation exits with error
+
+**Solution**:
+```bash
+# Run with verbose logging
+judo_cli -v transform
+
+# Run sequential for clearer error messages
+judo_cli transform --sequential
+```
+
+### Server Not Responding
+
+```bash
+# Force stop and restart
+judo_cli server stop --force
+
+# Next command will start fresh server
+judo_cli graphql '{ _models { name } }'
+```
+
+### Dirty State Persists After Restart
+
+**Problem**: Server shows "Unsaved Changes: YES" even after restart
+
+**Solution**: Dirty state is stored in `.model.dirty` file - must save or discard:
+```bash
+judo_cli discard --force  # Revert changes
+# OR
+judo_cli save  # Persist changes (only if validated!)
+```
+
+## Related Skills
+
+- `judo-model-docs` - ESM metamodel reference documentation

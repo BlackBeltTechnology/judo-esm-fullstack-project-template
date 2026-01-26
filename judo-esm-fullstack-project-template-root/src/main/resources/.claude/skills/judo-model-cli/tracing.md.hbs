@@ -9,8 +9,11 @@ Cross-model tracing allows you to:
 - Find the PSM entity for an ESM entity
 - Trace any element through the transformation chain
 - Navigate between source and target model elements
+- Debug transformation issues
 
 ## Transformation Pipeline
+
+The Tatami transformation pipeline generates derived models:
 
 ```
 ESM ──────► PSM ──────► ASM ──────► RDBMS ──────► Liquibase
@@ -189,6 +192,31 @@ Each hop contains:
 - `xmiId` - XMI ID at this hop
 - `element` - Resolved element with fqn, _type, modelType
 
+## XMI ID Traceability
+
+### Understanding Composite XMI IDs
+
+The composite xmi:id format reveals the transformation path:
+
+```
+(asm/(psm/(esm/_M-aBQArKEe602_7YsQhzNw)/EntityType)/EntityClass)/Table
+```
+
+This reads as:
+- `esm/_M-aBQArKEe602_7YsQhzNw` - Original ESM element
+- `psm/.../EntityType` - PSM transformation produced EntityType
+- `asm/.../EntityClass` - ASM transformation produced EntityClass
+- `.../Table` - RDBMS transformation produced Table
+
+### XMI ID Format by Model
+
+| Model | XMI ID Format Example |
+|-------|----------------------|
+| ESM | `_M-aBQArKEe602_7YsQhzNw` |
+| PSM | `(esm/_M-aBQArKEe602_7YsQhzNw)/EntityType` |
+| ASM | `(psm/(esm/_M-aBQArKEe602_7YsQhzNw)/EntityType)/EntityClass` |
+| RDBMS | `(asm/(psm/(esm/_M-aBQArKEe602_7YsQhzNw)/EntityType)/EntityClass)/Table` |
+
 ## Use Cases
 
 ### Find Database Tables for Entity
@@ -243,79 +271,17 @@ judo_cli -v graphql '{
 }'
 ```
 
-### Understanding XMI ID Composition
-
-The composite xmi:id format reveals the transformation path:
-
-```
-(asm/(psm/(esm/_M-aBQArKEe602_7YsQhzNw)/EntityType)/EntityClass)/Table
-```
-
-This reads as:
-- `esm/_M-aBQArKEe602_7YsQhzNw` - Original ESM element
-- `psm/.../EntityType` - PSM transformation produced EntityType
-- `asm/.../EntityClass` - ASM transformation produced EntityClass
-- `.../Table` - RDBMS transformation produced Table
-
-## Transform Commands
-
-### Full Transformation
+### Verify Entity Generated RDBMS Table
 
 ```bash
-# Run complete transformation
-judo_cli transform
-
-# With verbose output
-judo_cli transform --verbose
-```
-
-### Partial Transformation
-
-Skip specific steps for faster iteration:
-
-```bash
-# Skip database-related steps
-judo_cli transform --skip rdbms,keycloak,liquibase
-
-# Skip only liquibase (database migration)
-judo_cli transform --skip liquibase
-
-# Skip UI generation
-judo_cli transform --skip ui
-```
-
-### Available Skip Options
-
-| Option | Description |
-|--------|-------------|
-| `esm2psm` | Skip ESM to PSM transformation |
-| `psm2asm` | Skip PSM to ASM transformation |
-| `psm2measure` | Skip PSM to Measure transformation |
-| `asm2expression` | Skip ASM to Expression transformation |
-| `asm2script` | Skip ASM to Script transformation |
-| `script2operation` | Skip Script to Operation transformation |
-| `rdbms` | Skip ASM to RDBMS transformation |
-| `keycloak` | Skip ASM to Keycloak transformation |
-| `liquibase` | Skip RDBMS to Liquibase transformation |
-
-### Database Dialect
-
-```bash
-# PostgreSQL (default)
-judo_cli transform
-
-# HSQLDB
-judo_cli transform --db hsqldb
-```
-
-## Validation
-
-```bash
-# Validate model without transforming
-judo_cli validate
-
-# Validate with verbose output
-judo_cli validate --verbose
+# Check if entity transformation created expected table
+judo_cli -q graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::Customer", sourceModel: "esm", targetModel: "rdbms") {
+      derivedElements { fqn element { _type } }
+    }
+  }
+}' 2>/dev/null | jq '.data.trace.forward.derivedElements[] | select(.element._type == "RdbmsTable")'
 ```
 
 ## Query Derived Models
@@ -392,7 +358,7 @@ These trace models enable bidirectional navigation.
 ### Trace Model Location
 
 ```
-application/model/target/generated-resources/model/
+application/model/target/cli-generated/
 ├── {{ model.name }}-esm.model
 ├── {{ model.name }}-psm.model
 ├── {{ model.name }}-asm.model
@@ -404,17 +370,29 @@ application/model/target/generated-resources/model/
 
 ## Transformation Workflow
 
-### After ESM Changes
+### Safe Development Workflow (Dirty ESM + Transform)
+
+**IMPORTANT**: Always reload derived models after transformation to query consistent state:
 
 ```bash
-# 1. Make ESM changes
-judo_cli create -t EntityType --ns {{ model.name }}::entities -n NewEntity
-judo_cli save
+# 1. Make ESM changes (in-memory, creates dirty state)
+judo_cli graphql 'mutation {
+  create(input: {
+    entityType: { container: "{{ model.name }}::entities", name: "NewEntity" }
+  }) { success fqn }
+}'
 
 # 2. Run transformation (skip heavy steps during dev)
 judo_cli transform --skip liquibase
 
-# 3. Verify derived models with forward trace
+# 3. Reload ONLY derived models (preserves dirty ESM) - NO SERVER RESTART NEEDED!
+judo_cli discard --derived --force
+
+# 4. Now you have consistent state:
+#    - ESM: dirty (has NewEntity in memory)
+#    - PSM/ASM/RDBMS: transformed from dirty ESM
+
+# 5. Verify with forward trace to RDBMS
 judo_cli graphql '{
   trace {
     forward(fqn: "{{ model.name }}::entities::NewEntity", sourceModel: "esm", targetModel: "rdbms") {
@@ -422,30 +400,97 @@ judo_cli graphql '{
     }
   }
 }'
+
+# 6. ONLY save when everything is verified
+judo_cli save
 ```
 
-### Development Iteration
-
-Fast iteration during development:
+### Custom Output Directory Workflow
 
 ```bash
-# Quick transform (no DB changes)
-judo_cli transform --skip rdbms,keycloak,liquibase
+# Transform to custom directory and auto-load
+judo_cli transform -o /tmp/cli-generated --load
 
-# Validate only
-judo_cli validate
+# Now trace works - ESM and derived models are consistent
+judo_cli graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::NewEntity", sourceModel: "esm", targetModel: "psm") {
+      derivedElements { fqn }
+    }
+  }
+}'
+
+# Reset to official Maven build when done
+judo_cli discard --derived --force
 ```
 
-### Full Deployment
+### Trace Before Modify Pattern
 
-Complete transformation for deployment:
+Before making significant ESM changes, use forward tracing to understand the impact on derived models:
 
 ```bash
-# Full transform
-judo_cli transform
+# 1. Trace to see what will be affected
+judo_cli graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::Customer", sourceModel: "esm", targetModel: "rdbms") {
+      derivedElements { fqn element { _type } }
+    }
+  }
+}'
 
-# Verify all models generated
-judo_cli graphql '{ _models { name loaded } }'
+# 2. Make ESM change (creates dirty state)
+judo_cli graphql 'mutation {
+  update(fqn: "{{ model.name }}::entities::Customer", input: { deleteable: true }) { success }
+}'
+
+# 3. Re-transform (skip heavy steps during dev)
+judo_cli transform --skip liquibase
+
+# 4. Reload ONLY derived models (preserves dirty ESM)
+judo_cli discard --derived --force
+
+# 5. Verify derived elements updated correctly
+judo_cli graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::Customer", sourceModel: "esm", targetModel: "rdbms") {
+      derivedElements { fqn element { _type } }
+    }
+  }
+}'
+
+# 6. Save only after verification
+judo_cli save
+```
+
+## Using jq with Trace Results
+
+```bash
+# Extract just derived FQNs
+judo_cli -q graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::Person", sourceModel: "esm", targetModel: "rdbms") {
+      derivedElements { fqn element { _type } }
+    }
+  }
+}' 2>/dev/null | jq -r '.data.trace.forward.derivedElements[].fqn'
+
+# Filter by type
+judo_cli -q graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::Person", sourceModel: "esm", targetModel: "rdbms") {
+      derivedElements { fqn element { _type } }
+    }
+  }
+}' 2>/dev/null | jq '.data.trace.forward.derivedElements[] | select(.element._type == "RdbmsTable")'
+
+# Count derived elements by type
+judo_cli -q graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::Person", sourceModel: "esm", targetModel: "rdbms") {
+      derivedElements { element { _type } }
+    }
+  }
+}' 2>/dev/null | jq '.data.trace.forward.derivedElements | group_by(.element._type) | map({type: .[0].element._type, count: length})'
 ```
 
 ## Troubleshooting
@@ -459,12 +504,13 @@ judo_cli graphql '{ _models { name loaded } }'
 2. Trace models not generated
 3. Element excluded from transformation
 4. Target model not loaded (loads on first query)
+5. Models not reloaded after transformation
 
 **Solution**:
 ```bash
 # Verify element exists
 judo_cli graphql '{
-  esm { resolve(fqn: "{{ model.name }}::entities::Person") { fqn type } }
+  esm { entitytypes(where: {fqn: {eq: "{{ model.name }}::entities::Person"}}) { items { fqn } totalCount } }
 }'
 
 # Ensure target model is loaded first
@@ -473,8 +519,17 @@ judo_cli graphql '{ psm { entitytypes { totalCount } } }'
 # Re-run transformation to regenerate traces
 judo_cli transform
 
-# Restart server to load new trace models
-judo_cli server stop --force
+# Reload derived models (NO server restart needed!)
+judo_cli discard --derived --force
+
+# Try trace again
+judo_cli graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::Person", sourceModel: "esm", targetModel: "psm") {
+      derivedElements { fqn }
+    }
+  }
+}'
 ```
 
 ### Invalid FQN Format
@@ -505,49 +560,20 @@ judo_cli transform --sequential
 
 **Solution**:
 ```bash
-# Restart server to pick up new models
-judo_cli server stop --force
+# Reload derived models (preserves ESM state) without restarting server
+judo_cli discard --derived --force
 
 # Re-run query
-judo_cli graphql '{ _models { name } }'
+judo_cli graphql '{ _models { name loaded } }'
 ```
 
 ## Best Practices
 
 1. **Skip heavy steps during development**: Use `--skip rdbms,liquibase`
-2. **Validate before transforming**: Catch errors early
-3. **Use forward tracing for debugging**: Understand what elements are derived
-4. **Use backward tracing for lineage**: Trace where an element came from
-5. **Full transform before deployment**: Don't skip in production
-6. **Check derived models**: Verify transformations are correct
-
-### Trace Before Modify Pattern
-
-Before making significant ESM changes, use forward tracing to understand the impact on derived models:
-
-```bash
-# 1. Trace to see what will be affected
-judo_cli graphql '{
-  trace {
-    forward(fqn: "{{ model.name }}::entities::Customer", sourceModel: "esm", targetModel: "rdbms") {
-      derivedElements { fqn element { _type } }
-    }
-  }
-}'
-
-# 2. Make ESM change
-judo_cli update -f {{ model.name }}::entities::Customer --set deleteable=true
-judo_cli save
-
-# 3. Re-transform (skip heavy steps during dev)
-judo_cli transform --skip liquibase
-
-# 4. Verify derived elements updated correctly
-judo_cli graphql '{
-  trace {
-    forward(fqn: "{{ model.name }}::entities::Customer", sourceModel: "esm", targetModel: "rdbms") {
-      derivedElements { fqn element { _type } }
-    }
-  }
-}'
-```
+2. **Always reload derived after transform**: `judo_cli discard --derived --force` (preserves ESM state)
+3. **Validate before transforming**: Catch errors early
+4. **Use forward tracing for debugging**: Understand what elements are derived
+5. **Use backward tracing for lineage**: Trace where an element came from
+6. **Never save before verifying**: Query derived models and trace first
+7. **Full transform before deployment**: Don't skip in production
+8. **Check derived models**: Verify transformations are correct

@@ -134,14 +134,9 @@ templates:
     actorTypeBased: false
 
   # Claude agents - Domain-specific agents for development tasks
-  - name: .claude/agents/judo-agent-documentation.md
-    pathExpression: "'.claude/agents/judo-agent-documentation.md'"
-    templateName: .claude/agents/judo-agent-documentation.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/agents/judo-backend-development.md
-    pathExpression: "'.claude/agents/judo-backend-development.md'"
-    templateName: .claude/agents/judo-backend-development.md.hbs
+  - name: .claude/agents/judo-backend-developer.md
+    pathExpression: "'.claude/agents/judo-backend-developer.md'"
+    templateName: .claude/agents/judo-backend-developer.md.hbs
     actorTypeBased: false
 
   - name: .claude/agents/judo-deployment.md
@@ -154,9 +149,9 @@ templates:
     templateName: .claude/agents/judo-e2e-testing.md.hbs
     actorTypeBased: false
 
-  - name: .claude/agents/judo-frontend-development.md
-    pathExpression: "'.claude/agents/judo-frontend-development.md'"
-    templateName: .claude/agents/judo-frontend-development.md.hbs
+  - name: .claude/agents/judo-frontend-developer.md
+    pathExpression: "'.claude/agents/judo-frontend-developer.md'"
+    templateName: .claude/agents/judo-frontend-developer.md.hbs
     actorTypeBased: false
 
   - name: .claude/agents/judo-integration-testing.md
@@ -164,15 +159,10 @@ templates:
     templateName: .claude/agents/judo-integration-testing.md.hbs
     actorTypeBased: false
 
-  - name: .claude/agents/judo-model-development.md
-    pathExpression: "'.claude/agents/judo-model-development.md'"
-    templateName: .claude/agents/judo-model-development.md.hbs
-    actorTypeBased: false
-
   # CLI-only agent (only when enableAgentCli=true)
-  - name: .claude/agents/judo-model-cli-operator.md
-    pathExpression: "'.claude/agents/judo-model-cli-operator.md'"
-    templateName: .claude/agents/judo-model-cli-operator.md.hbs
+  - name: .claude/agents/judo-model-designer.md
+    pathExpression: "'.claude/agents/judo-model-designer.md'"
+    templateName: .claude/agents/judo-model-designer.md.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
@@ -185,26 +175,6 @@ templates:
   - name: .claude/commands/judo-backend-operation.md
     pathExpression: "'.claude/commands/judo-backend-operation.md'"
     templateName: .claude/commands/judo-backend-operation.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-build.md
-    pathExpression: "'.claude/commands/judo-build.md'"
-    templateName: .claude/commands/judo-build.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-clean.md
-    pathExpression: "'.claude/commands/judo-clean.md'"
-    templateName: .claude/commands/judo-clean.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-debug-backend.md
-    pathExpression: "'.claude/commands/judo-debug-backend.md'"
-    templateName: .claude/commands/judo-debug-backend.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-debug-frontend.md
-    pathExpression: "'.claude/commands/judo-debug-frontend.md'"
-    templateName: .claude/commands/judo-debug-frontend.md.hbs
     actorTypeBased: false
 
   - name: .claude/commands/judo-extract-ui.md
@@ -227,11 +197,6 @@ templates:
     templateName: .claude/commands/judo-generate-docs.md.hbs
     actorTypeBased: false
 
-  - name: .claude/commands/judo-get-element.md
-    pathExpression: "'.claude/commands/judo-get-element.md'"
-    templateName: .claude/commands/judo-get-element.md.hbs
-    actorTypeBased: false
-
   - name: .claude/commands/judo-implement-feature.md
     pathExpression: "'.claude/commands/judo-implement-feature.md'"
     templateName: .claude/commands/judo-implement-feature.md.hbs
@@ -240,11 +205,6 @@ templates:
   - name: .claude/commands/judo-integration-test.md
     pathExpression: "'.claude/commands/judo-integration-test.md'"
     templateName: .claude/commands/judo-integration-test.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-list-entities.md
-    pathExpression: "'.claude/commands/judo-list-entities.md'"
-    templateName: .claude/commands/judo-list-entities.md.hbs
     actorTypeBased: false
 
   - name: .claude/commands/judo-model-entity.md
@@ -262,19 +222,9 @@ templates:
     templateName: .claude/commands/judo-query-model.md.hbs
     actorTypeBased: false
 
-  - name: .claude/commands/judo-start.md
-    pathExpression: "'.claude/commands/judo-start.md'"
-    templateName: .claude/commands/judo-start.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-status.md
-    pathExpression: "'.claude/commands/judo-status.md'"
-    templateName: .claude/commands/judo-status.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-stop.md
-    pathExpression: "'.claude/commands/judo-stop.md'"
-    templateName: .claude/commands/judo-stop.md.hbs
+  - name: .claude/commands/judo-validate-implementation.md
+    pathExpression: "'.claude/commands/judo-validate-implementation.md'"
+    templateName: .claude/commands/judo-validate-implementation.md.hbs
     actorTypeBased: false
 
   - name: .claude/commands/judo-validate-implementation.md
@@ -326,6 +276,38 @@ templates:
   - name: .claude/skills/judo-model-cli/tracing.md
     pathExpression: "'.claude/skills/judo-model-cli/tracing.md'"
     templateName: .claude/skills/judo-model-cli/tracing.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # judo-model-cli transform (flat file)
+  - name: .claude/skills/judo-model-cli/transform.md
+    pathExpression: "'.claude/skills/judo-model-cli/transform.md'"
+    templateName: .claude/skills/judo-model-cli/transform.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # judo-model-cli-readonly skill (read-only version without mutations)
+  - name: .claude/skills/judo-model-cli-readonly/SKILL.md
+    pathExpression: "'.claude/skills/judo-model-cli-readonly/SKILL.md'"
+    templateName: .claude/skills/judo-model-cli-readonly/SKILL.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/skills/judo-model-cli-readonly/querying.md
+    pathExpression: "'.claude/skills/judo-model-cli-readonly/querying.md'"
+    templateName: .claude/skills/judo-model-cli-readonly/querying.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/skills/judo-model-cli-readonly/transform.md
+    pathExpression: "'.claude/skills/judo-model-cli-readonly/transform.md'"
+    templateName: .claude/skills/judo-model-cli-readonly/transform.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/skills/judo-model-cli-readonly/tracing.md
+    pathExpression: "'.claude/skills/judo-model-cli-readonly/tracing.md'"
+    templateName: .claude/skills/judo-model-cli-readonly/tracing.md.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 

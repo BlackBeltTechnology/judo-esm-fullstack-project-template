@@ -780,6 +780,43 @@ judo_cli -q graphql '{ esm { entitytypes { items { fqn name createable updateabl
   | jq '.data.esm.entitytypes.items[] | select(.createable == true and .updateable == false)'
 ```
 
+## Querying After Transformation
+
+**IMPORTANT**: After running `transform`, reload derived models to query the new PSM/ASM/RDBMS while preserving your ESM changes:
+
+```bash
+# 1. Run transformation
+judo_cli transform --skip liquibase
+
+# 2. Reload ONLY derived models (preserves ESM state) - NO SERVER RESTART NEEDED!
+judo_cli discard --derived --force
+
+# 3. Now you have consistent state:
+#    - ESM: preserved (including any dirty changes)
+#    - PSM/ASM/RDBMS: newly transformed
+
+# 4. Query the new PSM/ASM/RDBMS models
+judo_cli graphql '{ psm { entitytypes(where: {name: {eq: "NewEntity"}}) { items { fqn } } } }'
+
+# 5. Check which models are loaded
+judo_cli graphql '{ _models { name loaded } }'
+```
+
+### Custom Output Directory
+
+If you transformed to a custom directory:
+
+```bash
+# Transform to custom directory and auto-load
+judo_cli transform -o /tmp/cli-generated --load
+
+# Now query works
+judo_cli graphql '{ psm { count(type: "EntityType") } }'
+
+# Reset to official Maven build when done
+judo_cli discard --derived --force
+```
+
 ## Troubleshooting
 
 ### Query Returns Null
@@ -789,10 +826,29 @@ judo_cli -q graphql '{ esm { entitytypes { items { fqn name createable updateabl
 **Solution**:
 ```bash
 # Check which models are loaded
-judo_cli graphql '{ _models { name } }'
+judo_cli graphql '{ _models { name loaded } }'
 
-# Build models if needed
+# If derived models show loaded=false, reload them (preserves ESM state)
+judo_cli discard --derived --force
+
+# Or build models if needed
 ./judo.sh build
+```
+
+### Derived Models Return Null After Transform
+
+**Problem**: Queries to PSM/ASM/RDBMS return null after transformation
+
+**Solution**:
+```bash
+# Reload derived models (preserves ESM state, no server restart needed!)
+judo_cli discard --derived --force
+
+# Verify models are loaded
+judo_cli graphql '{ _models { name loaded } }'
+
+# Now query works
+judo_cli graphql '{ psm { count(type: "EntityType") } }'
 ```
 
 ### Unknown Field Error
@@ -814,3 +870,9 @@ grep -A 20 "type EntityType" schema.graphql
 - Ensure quotes are properly escaped in shell
 - Use single quotes for query string
 - Use `--file` for complex queries
+
+## Related Documentation
+
+- [mutations.md](mutations.md) - Creating and updating model elements
+- [transform.md](transform.md) - Running transformations
+- [tracing.md](tracing.md) - Cross-model tracing
