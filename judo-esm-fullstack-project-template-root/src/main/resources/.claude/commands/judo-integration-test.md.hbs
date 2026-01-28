@@ -1,113 +1,59 @@
-# Create Integration Test
-
-Create an integration test for JUDO custom operations using the testkit.
-
-**Usage:** `/judo-integration-test <TestName>`
-
 ---
+name: judo-integration-test
+description: Create an integration test for JUDO custom operations. Delegates to judo-integration-testing agent for test creation.
+argument-hint: <TestName> [entity]
+disable-model-invocation: false
+user-invocable: true
+allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
+model: inherit
+context: fork
+agent: judo-integration-testing
+---
+# Purpose
 
-## Task
+Create an integration test for JUDO custom operations using the @JudoTest framework. All test creation is delegated to the judo-integration-testing agent.
 
-Help the user create an integration test:
+## Variables
 
-### 1. Determine Test Scope
+- `${CLAUDE_COMMAND_ARG}`: The test name and optional entity
+- Task context: `{ task: "create-test", name: "${CLAUDE_COMMAND_ARG}" }`
 
-Ask what to test:
-- Custom Operation
-- Interceptor
-- Validator
-- CRUD Operations
-- Workflow
+## Workflow
 
-### 2. Test Template
+1. **Validate operation** - Run execution-guard.py to check prerequisites
+2. **Gather requirements** - Agent asks what to test (operation, entity, test scenarios)
+3. **Delegate to agent** - Call judo-integration-testing with create-test task context
+4. **Create test** - Agent creates Java test class with @JudoTest annotations
+5. **Report results** - Present test file location and how to run tests
 
-**Location:** `application/app/src/test/java/[GENERATED_PACKAGE]/app/service/<entity>/`
+### Task Mapping
 
-```java
-package [GENERATED_PACKAGE].app.service.<entity>;
+| User Request | Agent Task | Description |
+|--------------|------------|-------------|
+| test name | `{ task: "create-test", name: "<TestName>" }` | Create new integration test |
+| for entity | `{ task: "create-test", name: "<TestName>", entity: "<Entity>" }` | Test for specific entity |
 
-import hu.blackbelt.judo.psm.generator.sdk.core.test.api.JudoTest;
-import hu.blackbelt.judo.psm.generator.sdk.core.test.util.ReferenceInjector;
-import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.*;
-import static org.junit.jupiter.api.Assertions.*;
+## Examples
 
-@Slf4j
-@JudoTest
-@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class <TestName> {
-
-    private <Entity> testEntity;
-    private <Entity>Dao <entity>Dao;
-    private <Service>Service <service>Service;
-
-    @BeforeEach
-    void setUp() {
-        ReferenceInjector.inject(this);
-        testEntity = <entity>Dao.create();
-        testEntity.setName("Test");
-    }
-
-    @AfterEach
-    void tearDown() {
-        if (testEntity != null && <entity>Dao.existsById(testEntity.getId())) {
-            <entity>Dao.delete(testEntity);
-        }
-    }
-
-    @Test
-    @Order(1)
-    void testCreate_Success() {
-        assertNotNull(testEntity.getId());
-    }
-
-    @Test
-    @Order(2)
-    void testValidation_Error() {
-        assertThrows(BusinessError.class, () -> {
-            <service>Service.operation(invalidInput);
-        });
-    }
-}
+**Create a basic integration test:**
+```
+/judo-integration-test CreateUserTest
 ```
 
-### 3. Key Patterns
-
-**@JudoTest** - Required annotation, enables OSGi injection
-
-**ReferenceInjector** - Injects DAOs/services by field name:
-```java
-private UserDao userDao;  // Field name must match
-@BeforeEach void setUp() { ReferenceInjector.inject(this); }
+**Create test for specific entity:**
+```
+/judo-integration-test OrderOperationTest for OrderEntity
 ```
 
-**Masks for relationships:**
-```java
-CampaignMask mask = CampaignMask.builder()
-    .allAttributes()
-    .participants(UserMask.builder().allAttributes().build())
-    .build();
-Campaign c = campaignDao.getById(id, mask).orElseThrow();
-```
+## Report
 
-### 4. Run Tests
+Report test creation results including:
 
-```bash
-mvn test -Dtest=<TestName>                    # Single class
-mvn test -Dtest=<TestName>#testCreate_Success # Single method
-mvn test                                       # All tests
-```
+- **Test name and scope** - What was created
+- **File location** - Path to the test file
+- **Test methods** - List of test cases (@Test methods)
+- **How to run** - Maven command to execute tests
 
-### 5. Best Practices
+**For testing patterns, see:** Use Skill(judo-integration-testing-docs)
 
-- Each test creates/cleans own data
-- Use `test<What>_<Condition>` naming
-- Arrange-Act-Assert structure
-- Always cleanup in @AfterEach
-
-## Documentation
-
-For detailed patterns, see:
-- `agent-docs/integration-testing/README.md`
-- `agent-docs/integration-testing/best-practices.md`
-- `agent-docs/integration-testing/advanced-patterns.md`
+**For best practices, see:** Use Skill(judo-integration-testing-docs/best-practices.md)

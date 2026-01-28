@@ -1,3 +1,13 @@
+---
+name: judo-domain-docs
+description: Domain model documentation guide. Covers domain overview, entity reference, and diagram generation for model-driven applications.
+disable-model-invocation: false
+user-invocable: false
+model: inherit
+context: fork
+agent: general-purpose
+---
+
 # Domain Model Guide
 
 This guide provides a comprehensive overview of the application's domain model, organized by layer and bounded context.
@@ -172,11 +182,11 @@ Update the domain documentation when:
 
 ## Additional Resources
 
-- **[Tooling Guide](../tooling-guide.md)**: A guide to the custom tools for working with JUDO models.
-- **[Model Development Guide](../model/README.md)**: For information on editing the ESM model with the Judo Designer.
-- **[Backend Guides](../backend/)**: For backend development guides.
-- **[Frontend Guides](../frontend/)**: For frontend development guides.
-- **[Database Guide](../database/schema-evolution.md)**: For information on database migrations.
+- **{{{docLink "../deployment/tooling-guide.md" "Tooling Guide" "domain"}}}**: A guide to the custom tools for working with JUDO models.
+- **{{{docLink "../model/README.md" "Model Development Guide" "domain"}}}**: For information on editing the ESM model with the Judo Designer.
+- **{{{docLink "../backend/README.md" "Backend Guides" "domain"}}}**: For backend development guides.
+- **{{{docLink "../frontend/README.md" "Frontend Guides" "domain"}}}**: For frontend development guides.
+- **{{{docLink "../deployment/schema-evolution.md" "Database/Schema Evolution Guide" "domain"}}}**: For information on database migrations.
 - **Tests:** `/tests/test_model_interrogator.py`
 - **Documentation:** `/tests/README.md`
 - **Quick Start:** `/tests/QUICK_START.md`
@@ -340,17 +350,17 @@ Model changes must be made using the **Judo Designer** modeling tool. When propo
 ### Backend Development
 - Implement custom operations in `/application/app/`
 - Use interceptors for cross-cutting concerns
-- Follow patterns in `@agent-docs/backend/`
+- Follow patterns in {{{docLink "../backend/README.md" "Backend Guide" "domain"}}}
 
 ### Frontend Development
 - Customize with hooks in `src/custom/`
 - Never edit generated React components
-- Follow patterns in `@agent-docs/frontend/`
+- Follow patterns in {{{docLink "../frontend/README.md" "Frontend Guide" "domain"}}}
 
 ## Development Tools
 
-### Model Interrogator
-Python-based CLI tool for querying JUDO model files with GraphQL-like syntax. See [Model Interrogator Tool](#model-interrogator-tool) section above for details.
+### JUDO Model CLI
+Java-based CLI tool for querying and mutating ESM model files. Load the `judo-model-cli` skill for detailed commands and patterns.
 
 ### Diagram Generator
 
@@ -395,12 +405,10 @@ The generated file, `generated-diagrams.md`, will be placed in this directory.
 ## Additional Resources
 
 - **AGENTS.md** - Complete project overview and quick start
-- **model_interrogator.py** - Model querying tool
-- **tests/** - Model interrogator test suite and documentation
 - **../model/README.md** - Model editing with Judo Designer
 - **../backend/** - Backend development guides
 - **../frontend/** - Frontend development guides
-- **../database/schema-evolution.md** - Database migrations
+- **../deployment/schema-evolution.md** - Database migrations
 
 ## Version Information
 

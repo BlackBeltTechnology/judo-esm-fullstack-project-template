@@ -1,0 +1,106 @@
+---
+name: Judo Agent Documenter
+description: Manage agent documentation, skills, commands, and agents. Use when creating, updating, or removing any agent-related files. Handles local updates and template repository synchronization.
+---
+
+# Agent Documenter Skill
+
+## Scope
+
+Files and directories managed by this skill:
+
+| Path | Description |
+|------|-------------|
+| `.claude/skills/judo-*-docs/` | Documentation skills (loadable) |
+| `.claude/agents/*.md` | Agent definitions |
+| `.claude/skills/*/SKILL.md` | Skill definitions |
+| `.claude/commands/*.md` | Slash commands |
+| `AGENTS.md` | Project context |
+| `CLAUDE.md` | Claude Code entry |
+| `GEMINI.md` | Gemini CLI entry |
+| `openspec/project.md` | Project standards |
+| `scripts/sync_gemini.sh` | Gemini sync script |
+
+## When to Use
+
+- Creating/modifying documentation skills in `.claude/skills/judo-*-docs/`
+- Adding/modifying agents, skills, or commands
+- Updating entry point files
+- Syncing changes to template repository
+
+## Workflow
+
+1. Make local changes
+2. Sync to template (if changes apply to all JUDO projects)
+3. Update `fullstack-project.yaml` if new files added
+4. Build: `mvn clean install`
+5. Push (repo is in /tmp!)
+
+## Template Sync
+
+```bash
+TEMP_DIR="/tmp/judo-template-sync"
+TEMPLATE_DIR="$TEMP_DIR/judo-esm-fullstack-project-template-root/src/main/resources"
+BRANCH="feature/JNG-6340_AddAgenticIntructions"
+
+# Clone or update
+cd "$TEMP_DIR" 2>/dev/null || git clone git@github.com:BlackBeltTechnology/judo-esm-fullstack-project-template.git "$TEMP_DIR"
+git checkout "$BRANCH" && git pull origin "$BRANCH"
+
+# Copy files, rename to .hbs, escape Handlebars, replace project names
+# Build: mvn clean install
+# Commit and PUSH!
+```
+
+## Handlebars Escaping (CRITICAL)
+
+Template engine processes ALL double-braces. Escape with backslash: `\{{` and `\}}`
+
+```bash
+sed -i '' 's/\{\{/\\{{/g' "$TEMPLATE_FILE"
+sed -i '' 's/\}\}/\\}}/g' "$TEMPLATE_FILE"
+```
+
+## Project Name Substitution
+
+| Project Value | Template Expression |
+|---------------|---------------------|
+| `kopogtato` | `\{{ lowerCase model.name \}}` |
+| `Kopogtato` | `\{{ model.name \}}` |
+
+**Note:** Don't substitute in files documenting the substitution - escape those instead.
+
+## fullstack-project.yaml Format
+
+`pathExpression` is Spring EL - requires `"'path'"` format.
+
+**For CLI-enabled projects (skills):**
+```yaml
+  - name: .claude/skills/judo-new-topic-docs/SKILL.md
+    pathExpression: "'.claude/skills/judo-new-topic-docs/SKILL.md'"
+    templateName: agent-docs/new-topic/README.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+```
+
+**For raw agent-docs (always generated):**
+```yaml
+  - name: agent-docs/new-topic/README.md
+    pathExpression: "'agent-docs/new-topic/README.md'"
+    templateName: agent-docs/new-topic/README.md.hbs
+    actorTypeBased: false
+```
+
+## GEMINI.md Sync
+
+Run after modifying skills or agents:
+
+```bash
+./scripts/sync_gemini.sh
+```
+
+Verify: `gemini` -> `/memory show`
+
+## Detailed Docs
+
+- Skill: `judo-domain-docs` (for documentation patterns)
