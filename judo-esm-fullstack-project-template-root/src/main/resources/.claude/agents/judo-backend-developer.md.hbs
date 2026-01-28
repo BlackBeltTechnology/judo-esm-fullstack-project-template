@@ -5,21 +5,6 @@ tools: Read, Write, Edit, Grep, Glob, Bash
 model: inherit
 permissionMode: default
 skills: judo-backend-docs, judo-model-cli-readonly
-hooks:
-  PreToolUse:
-    - matcher: "*"
-      hooks:
-        - type: command
-          command: "python3 .claude/hooks/guards/execution-guard.py"
-  PostToolUse:
-    - matcher: "*"
-      hooks:
-        - type: command
-          command: "python3 .claude/hooks/logging/agent-logger.py --session-id ${CLAUDE_SESSION_ID}"
-  SubagentStop:
-    - hooks:
-        - type: command
-          command: "python3 .claude/hooks/decisions/format-agent-decision.py"
 ---
 
 # Backend Developer Subagent

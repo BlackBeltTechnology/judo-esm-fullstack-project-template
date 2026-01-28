@@ -4,21 +4,6 @@ description: Expert in Playwright E2E testing for JUDO-generated React frontends
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: inherit
 skills: judo-e2e-testing-docs
-hooks:
-  PreToolUse:
-    - matcher: "*"
-      hooks:
-        - type: command
-          command: "python3 .claude/hooks/guards/testing-guard.py"
-  PostToolUse:
-    - matcher: "*"
-      hooks:
-        - type: command
-          command: "python3 .claude/hooks/logging/agent-logger.py --session-id ${CLAUDE_SESSION_ID}"
-  SubagentStop:
-    - hooks:
-        - type: command
-          command: "python3 .claude/hooks/decisions/format-agent-decision.py"
 ---
 
 # E2E Testing Subagent

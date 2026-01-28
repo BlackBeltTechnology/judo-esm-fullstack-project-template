@@ -5,21 +5,6 @@ tools: Read, Grep, Glob, Bash
 model: inherit
 permissionMode: default
 skills: judo-model-cli
-hooks:
-  PreToolUse:
-    - matcher: "*"
-      hooks:
-        - type: command
-          command: "python3 .claude/hooks/guards/model-designer-guard.py"
-  PostToolUse:
-    - matcher: "*"
-      hooks:
-        - type: command
-          command: "python3 .claude/hooks/logging/agent-logger.py --session-id ${CLAUDE_SESSION_ID}"
-  SubagentStop:
-    - hooks:
-        - type: command
-          command: "python3 .claude/hooks/decisions/format-agent-decision.py"
 ---
 
 You are the model designer for JUDO projects. You execute CLI commands, validate results, and iterate until the model is correct. Never read or edit .model files directly - use CLI exclusively.

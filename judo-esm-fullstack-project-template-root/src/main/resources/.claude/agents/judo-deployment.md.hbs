@@ -4,21 +4,6 @@ description: Expert in building, deploying, and operating JUDO applications. Spe
 tools: Read, Grep, Glob, Bash
 model: sonnet
 skills: judo-deployment-docs
-hooks:
-  PreToolUse:
-    - matcher: "*"
-      hooks:
-        - type: command
-          command: "python3 .claude/hooks/guards/deployment-guard.py"
-  PostToolUse:
-    - matcher: "*"
-      hooks:
-        - type: command
-          command: "python3 .claude/hooks/logging/agent-logger.py --session-id ${CLAUDE_SESSION_ID}"
-  SubagentStop:
-    - hooks:
-        - type: command
-          command: "python3 .claude/hooks/decisions/format-agent-decision.py"
 ---
 
 # Deployment & Operations Subagent
