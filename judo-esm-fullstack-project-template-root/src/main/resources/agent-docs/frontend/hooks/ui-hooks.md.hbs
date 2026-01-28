@@ -20,12 +20,12 @@ import { Notifications as NotificationsIcon } from '@mui/icons-material';
 
 export const NotificationBell: FC = () => {
   const notificationCount = 4; // Replace with actual logic
-  
+
   const handleClick = () => {
     // Open notifications panel
     console.log('Open notifications');
   };
-  
+
   return (
     <IconButton color="inherit" onClick={handleClick}>
       <Badge badgeContent={notificationCount} color="error">
@@ -61,25 +61,25 @@ import { usePrincipal } from '~/custom/hooks/usePrincipal';
 export const UserProfileMenu: FC = () => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const principal = usePrincipal();
-  
+
   const handleClick = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
   };
-  
+
   const handleClose = () => {
     setAnchorEl(null);
   };
-  
+
   const handleLogout = () => {
     // Implement logout logic
     handleClose();
   };
-  
+
   return (
     <>
       <IconButton onClick={handleClick} color="inherit">
-        <Avatar 
-          src={principal?.avatar} 
+        <Avatar
+          src={principal?.avatar}
           alt={principal?.name}
           sx=\{{ width: 32, height: 32 }}
         />
@@ -119,14 +119,14 @@ import { Brightness4, Brightness7 } from '@mui/icons-material';
 
 export const ThemeToggle: FC = () => {
   const [darkMode, setDarkMode] = useState(false);
-  
+
   const toggleTheme = () => {
     setDarkMode(!darkMode);
     // Implement theme switching logic
     // Update theme context or local storage
     localStorage.setItem('theme', darkMode ? 'light' : 'dark');
   };
-  
+
   return (
     <IconButton onClick={toggleTheme} color="inherit">
       {darkMode ? <Brightness7 /> : <Brightness4 />}
@@ -140,30 +140,30 @@ export const ThemeToggle: FC = () => {
 ```typescript
 // src/custom/components/QuickSearch.tsx
 import { FC, useState } from 'react';
-import { 
-  IconButton, 
-  Dialog, 
-  DialogContent, 
-  TextField, 
-  List, 
-  ListItem, 
-  ListItemText 
+import {
+  IconButton,
+  Dialog,
+  DialogContent,
+  TextField,
+  List,
+  ListItem,
+  ListItemText
 } from '@mui/material';
 import { Search as SearchIcon } from '@mui/icons-material';
 
 export const QuickSearch: FC = () => {
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  
+
   const handleOpen = () => setOpen(true);
   const handleClose = () => setOpen(false);
-  
+
   const searchResults = [
     // Replace with actual search logic
     { id: '1', title: 'Campaign A', type: 'campaign' },
     { id: '2', title: 'Event B', type: 'event' },
   ];
-  
+
   return (
     <>
       <IconButton color="inherit" onClick={handleOpen}>
@@ -181,9 +181,9 @@ export const QuickSearch: FC = () => {
           <List>
             {searchResults.map(result => (
               <ListItem key={result.id} button>
-                <ListItemText 
-                  primary={result.title} 
-                  secondary={result.type} 
+                <ListItemText
+                  primary={result.title}
+                  secondary={result.type}
                 />
               </ListItem>
             ))}
@@ -306,10 +306,10 @@ export const CustomHero: FC = () => {
           [Description of your application's purpose and benefits]
         </Typography>
         <Box sx=\{{ mt: 4 }}>
-          <Button 
-            variant="contained" 
-            size="large" 
-            sx=\{{ 
+          <Button
+            variant="contained"
+            size="large"
+            sx=\{{
               mr: 2,
               backgroundColor: 'white',
               color: 'primary.main',
@@ -320,8 +320,8 @@ export const CustomHero: FC = () => {
           >
             Get Started
           </Button>
-          <Button 
-            variant="outlined" 
+          <Button
+            variant="outlined"
             size="large"
             sx=\{{
               borderColor: 'white',
@@ -379,7 +379,7 @@ import { Box, Typography, Link, Container } from '@mui/material';
 
 export const CustomFooter: FC = () => {
   const currentYear = new Date().getFullYear();
-  
+
   return (
     <Box
       component="footer"
@@ -445,10 +445,10 @@ export const customMenuHook: MenuItemsCustomizerHook = () => (menuItems) => {
       { label: 'Performance Report', path: '/reports/performance' },
     ]
   };
-  
+
   // Insert after specific item
   const insertIndex = menuItems.findIndex(item => item.label === 'Entities');
-  
+
   return [
     ...menuItems.slice(0, insertIndex + 1),
     reportsItem,
@@ -462,7 +462,7 @@ export const customMenuHook: MenuItemsCustomizerHook = () => (menuItems) => {
 ```typescript
 export const customMenuHook: MenuItemsCustomizerHook = () => (menuItems) => {
   // Remove specific items
-  return menuItems.filter(item => 
+  return menuItems.filter(item =>
     item.label !== 'Debug' && item.label !== 'Admin'
   );
 };
@@ -474,14 +474,14 @@ export const customMenuHook: MenuItemsCustomizerHook = () => (menuItems) => {
 export const customMenuHook: MenuItemsCustomizerHook = () => (menuItems) => {
   // Define custom order
   const order = ['Dashboard', 'Entities', 'Items', 'Reports', 'Settings'];
-  
+
   return menuItems.sort((a, b) => {
     const aIndex = order.indexOf(a.label);
     const bIndex = order.indexOf(b.label);
-    
+
     if (aIndex === -1) return 1;
     if (bIndex === -1) return -1;
-    
+
     return aIndex - bIndex;
   });
 };
@@ -494,20 +494,20 @@ import { usePrincipal } from '~/custom/hooks/usePrincipal';
 
 export const customMenuHook: MenuItemsCustomizerHook = () => (menuItems) => {
   const principal = usePrincipal();
-  
+
   // Filter menu based on roles
   return menuItems.filter(item => {
     // Admin-only items
     if (item.label === 'Users' || item.label === 'Settings') {
       return principal?.roles?.includes('ADMIN');
     }
-    
+
     // Manager-only items
     if (item.label === 'Reports') {
-      return principal?.roles?.includes('MANAGER') || 
+      return principal?.roles?.includes('MANAGER') ||
              principal?.roles?.includes('ADMIN');
     }
-    
+
     // Default: show item
     return true;
   });
@@ -559,11 +559,11 @@ export const MegaComponent: FC = () => {
 // ✅ Good
 export const UserMenu: FC = () => {
   const principal = usePrincipal();
-  
+
   if (!principal) {
     return <CircularProgress size={24} />;
   }
-  
+
   return <Avatar src={principal.avatar} />;
 };
 ```
@@ -585,7 +585,7 @@ import { useMediaQuery, useTheme } from '@mui/material';
 export const ResponsiveMenu: FC = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  
+
   return isMobile ? <MobileMenu /> : <DesktopMenu />;
 };
 ```
@@ -609,7 +609,7 @@ export class DefaultApplicationCustomizer implements ApplicationCustomizer {
       APPBAR_COMPONENTS_INTERFACE_KEY,
       [NotificationBell, ThemeToggle, UserProfileMenu]
     );
-    
+
     // Register menu customizer
     context.registerService(
       MENU_ITEMS_CUSTOMIZER_HOOK_INTERFACE_KEY,
@@ -625,21 +625,21 @@ export const applicationCustomizer: ApplicationCustomizer = {
     title: '[Your Application Name]',
     subtitle: '[Application Purpose]',
   },
-  
+
   // Logo configuration
   logo: {
     src: '/images/logo.svg',
     alt: '[Your Application Name]',
     width: '200px',
   },
-  
+
   // AppBar components
   appBarComponents: [
     NotificationBell,
     ThemeToggle,
     UserProfileMenu,
   ],
-  
+
   // Footer component
   footerComponent: CustomFooter,
 };
@@ -688,8 +688,8 @@ context.registerService<MenuItemsCustomizerHook>(
 
 ## Related Documentation
 
-- [Hook System Overview](./README.md)
+- {{{localHubLink "Hook System Overview" "frontend-hooks"}}}
 - [Data Hooks](./data-hooks.md)
 - [Table Hooks](./table-hooks.md)
-- [Theming](../theming.md)
-- [Development Workflow](../development-workflow.md)
+- {{{docLink "../theming.md" "Theming" "frontend"}}}
+- {{{docLink "../development-workflow.md" "Development Workflow" "frontend"}}}

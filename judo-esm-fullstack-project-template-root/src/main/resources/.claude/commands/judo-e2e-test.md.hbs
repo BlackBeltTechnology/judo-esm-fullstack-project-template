@@ -1,0 +1,65 @@
+---
+name: judo-e2e-test
+description: Create Playwright E2E tests for JUDO-generated React frontends. Delegates to judo-e2e-testing agent for test creation.
+argument-hint: <TestName> [entity]
+disable-model-invocation: false
+user-invocable: true
+allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
+model: inherit
+context: fork
+agent: judo-e2e-testing
+---
+# Purpose
+
+Create Playwright E2E tests for JUDO-generated React frontends. All test creation is delegated to the judo-e2e-testing agent.
+
+## Variables
+
+- `${CLAUDE_COMMAND_ARG}`: Test name and optional entity
+- Task context: `{ task: "create-test", name: "${CLAUDE_COMMAND_ARG}" }`
+
+## Workflow
+
+1. **Validate operation** - Run testing-guard.py to check prerequisites
+2. **Gather requirements** - Agent asks for test scenario (CRUD, operation, etc.)
+3. **Delegate to agent** - Call judo-e2e-testing with create-test task context
+4. **Create test** - Agent creates Playwright test file with helpers
+5. **Report results** - Present test file location and how to run
+
+### Task Mapping
+
+| User Request | Agent Task | Description |
+|--------------|------------|-------------|
+| test name | `{ task: "create-test", name: "<TestName>" }` | Create new E2E test |
+| for entity | `{ task: "create-test", name: "<TestName>", entity: "<Entity>" }` | Test for specific entity |
+
+## Examples
+
+**Create a basic E2E test:**
+```
+/judo-e2e-test CreateUserTest
+```
+
+**Create CRUD test for entity:**
+```
+/judo-e2e-test OrderCrudTest for Order
+```
+
+**Create operation test:**
+```
+/judo-e2e-test CalculateTotalTest for OrderEntity
+```
+
+## Report
+
+Report E2E test creation results including:
+
+- **Test name and scope** - What was created
+- **File location** - Path to the test file
+- **Test scenarios** - List of test cases (@Test methods)
+- **How to run** - Playwright command to execute tests
+- **Prerequisites** - Backend must be running
+
+**For E2E testing patterns, see:** Use Skill(judo-e2e-testing-docs)
+
+**For testing best practices, see:** Use Skill(judo-e2e-testing-docs/testing-patterns.md)

@@ -1,208 +1,62 @@
-# Create Custom Backend Operation
-
-Create a custom backend operation implementation for a JUDO service operation.
-
-**Usage:** `/judo-backend-operation <OperationName>`
-
-**Source Documentation:** [agent-docs/backend/custom-operations.md](../../agent-docs/backend/custom-operations.md)
-
 ---
+name: judo-backend-operation
+description: Create a custom backend operation implementation. Delegates to judo-backend-developer agent for all backend implementation tasks.
+argument-hint: <OperationName>
+disable-model-invocation: false
+user-invocable: true
+allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
+model: inherit
+context: fork
+agent: judo-backend-developer
+---
+# Purpose
 
-## Task
+Create a custom backend operation implementation for a JUDO service operation. All implementation tasks are delegated to the judo-backend-developer agent.
 
-You are helping the user create a custom backend operation implementation. Follow these steps:
+## Variables
 
-### Step 1: Understand the Operation
+- `${CLAUDE_COMMAND_ARG}`: The operation name to create
+- Task context: `{ task: "custom-operation", name: "${CLAUDE_COMMAND_ARG}" }`
 
-1. Ask the user which entity/service the operation belongs to
-2. Ask for the operation name if not provided
-3. Confirm the operation signature (parameters, return type)
+## Workflow
 
-### Step 2: Locate the .default File
+1. **Validate operation** - Run execution-guard.py to check prerequisites
+2. **Gather requirements** - Agent queries user for operation details (entity, parameters, return type)
+3. **Locate .default file** - Agent finds the generated reference implementation
+4. **Delegate to agent** - Call judo-backend-developer with custom-operation task context
+5. **Create implementation** - Agent creates Java class with @Component/@Reference
+6. **Report results** - Present created file location and next steps
 
-**CRITICAL**: Check for the `.default` file first - it's a READ-ONLY blueprint showing the generated implementation.
+### Task Mapping
 
-```bash
-find application/app/src/main/java -name "*<OperationName>*.default"
-```
-
-If found, read it to understand:
-- Method signature
-- DAO injections needed
-- Default behavior
-- OSGi annotations
-
-### Step 3: Determine Implementation Location
-
-Custom implementations go in:
-```
-application/app/src/main/java/<package>/operations/<OperationName>Impl.java
-```
-
-Package follows pattern: `[GENERATED_PACKAGE].app.service.<entity>.impl`
-
-### Step 4: Create the Implementation
-
-Generate a Java class with:
-
-**Required elements:**
-- Extends the generated operation interface
-- `@Component` annotation for OSGi service registration
-- `@Reference` annotations for DAO injections
-- Proper exception handling (BusinessError for validation, throw exceptions for errors)
-- Logging statements for debugging
-
-**Template structure:**
-```java
-package [GENERATED_PACKAGE].app.service.<entity>.impl;
-
-import lombok.extern.slf4j.Slf4j;
-import org.osgi.service.component.annotations.Component;
-import org.osgi.service.component.annotations.Reference;
-// ... other imports
-
-@Slf4j
-@Component
-public class <OperationName>Impl implements <OperationName> {
-
-    @Reference
-    private <Entity>Dao <entity>Dao;
-
-    @Override
-    public <ReturnType> execute(<Parameters>) {
-        log.info("Executing <OperationName> with params: {}", ...);
-
-        // 1. Validate input
-
-        // 2. Fetch data with masks if needed
-
-        // 3. Perform business logic
-
-        // 4. Return result or throw BusinessError
-
-        log.info("Completed <OperationName>");
-        return result;
-    }
-}
-```
-
-### Step 5: Add to .generator-ignore
-
-If you created a custom implementation that replaces a `.default` file, add the `.default` file path to `.generator-ignore`:
-
-```bash
-echo "application/app/src/main/java/<package>/operations/<OperationName>.java.default" >> .generator-ignore
-```
-
-### Step 6: Provide Next Steps
-
-After creating the file, tell the user:
-
-1. **Test the operation:**
-   ```bash
-   # Build and hot-deploy
-   mvn clean install -pl application/app -DskipTests
-   ```
-
-2. **Check Karaf logs:**
-   ```bash
-   tail -f application/.karaf/data/log/karaf.log
-   ```
-
-3. **Test via REST API:**
-   - Find the endpoint in generated REST documentation
-   - Use curl or Postman to invoke the operation
-
-4. **Write integration tests:** See [agent-docs/integration-testing/README.md](../../agent-docs/integration-testing/README.md)
-
-## Important Considerations
-
-### Data Access
-- Always use DAOs to fetch/modify data
-- Use masks to optimize queries (see [agent-docs/backend/data-access-guide.md](../../agent-docs/backend/data-access-guide.md))
-- Understand Service vs Entity layer types (see [agent-docs/backend/type-system-guide.md](../../agent-docs/backend/type-system-guide.md))
-
-### Error Handling
-- Use `BusinessError` for validation failures (user-facing)
-- Throw exceptions for system errors
-- Always include i18n message keys
-- See [agent-docs/backend/error-handling-guide.md](../../agent-docs/backend/error-handling-guide.md)
-
-### Internationalization
-- Use i18n keys for all user-facing messages
-- Format: `entity.operation.error.reason`
-- See [agent-docs/backend/internationalization-guide.md](../../agent-docs/backend/internationalization-guide.md)
-
-### OSGi Best Practices
-- Always use `@Component` for service registration
-- Use `@Reference` for dependency injection (not constructor injection)
-- Service will auto-register with Karaf
-- See [agent-docs/backend/patterns-and-best-practices.md](../../agent-docs/backend/patterns-and-best-practices.md)
+| User Request | Agent Task | Description |
+|--------------|------------|-------------|
+| operation name | `{ task: "custom-operation", name: "<OperationName>" }` | Create new custom operation |
+| with entity | `{ task: "custom-operation", name: "<OpName>", entity: "<EntityName>" }` | Create operation for entity |
 
 ## Examples
 
-### Simple CRUD Operation
-```java
-@Override
-public CreateAddressType execute(CreateAddressInput input) {
-    log.info("Creating address for user: {}", input.getUser());
-
-    // Create entity
-    Address address = addressDao.create();
-    address.setStreet(input.getStreet());
-    address.setCity(input.getCity());
-
-    // Return service layer representation
-    return addressMapper.mapToService(address);
-}
+**Create a new operation:**
+```
+/judo-backend-operation CreateOrder
 ```
 
-### Validation Example
-```java
-@Override
-public void execute(ValidateUserInput input) {
-    if (input.getEmail() == null || !input.getEmail().contains("@")) {
-        throw new BusinessError("user.validate.error.invalidEmail");
-    }
-
-    // Check for duplicates
-    if (userDao.query(UserMask.builder().email(input.getEmail()).build()).count() > 0) {
-        throw new BusinessError("user.validate.error.emailExists");
-    }
-}
+**Create operation for specific entity:**
+```
+/judo-backend-operation CalculateTotal for OrderEntity
 ```
 
-### Using DAOs with Masks
-```java
-@Override
-public UserType execute(GetUserInput input) {
-    // Define mask to optimize query
-    UserMask mask = UserMask.builder()
-        .allAttributes()
-        .address(AddressMask.builder().allAttributes().build())
-        .build();
+## Report
 
-    // Fetch with mask
-    User user = userDao.getById(input.getId(), mask)
-        .orElseThrow(() -> new BusinessError("user.notFound"));
+Report operation creation results including:
 
-    return userMapper.mapToService(user);
-}
-```
+- **Operation name and entity** - What was created
+- **File location** - Path to the implementation file
+- **Key elements** - DAO injections, annotations used
+- **Next steps** - Build command, test instructions
 
-## See Also
+**For backend patterns, see:** Use Skill(judo-backend-docs)
 
-- [Custom Operations Guide](../../agent-docs/backend/custom-operations.md) - Complete reference
-- [Data Access Guide](../../agent-docs/backend/data-access-guide.md) - DAOs and masks
-- [Type System Guide](../../agent-docs/backend/type-system-guide.md) - Service vs Entity layers
-- [Error Handling Guide](../../agent-docs/backend/error-handling-guide.md) - Error patterns
-- [Testing Guide](../../agent-docs/backend/testing-guide.md) - Unit and integration tests
-- [Patterns & Best Practices](../../agent-docs/backend/patterns-and-best-practices.md) - Common patterns
+**For data access patterns, see:** Use Skill(judo-backend-docs/data-access-guide.md)
 
----
-
-**Related Commands:**
-- `/query-model` - Query the model for operation details
-- `/get-element` - Get operation definition by xmi:id
-- `/integration-test` - Create integration test for the operation
-- `/debug-backend` - Debug operation execution
+**For error handling, see:** Use Skill(judo-backend-docs/error-handling-guide.md)
