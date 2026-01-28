@@ -1,8 +1,9 @@
 ---
-name: judo:integration-testing
+name: judo-integration-testing
 description: Expert in writing integration tests for JUDO applications. Specialized in @JudoTest, ReferenceInjector, test data management, and testing patterns. Invoke for creating tests, debugging test failures, or test architecture guidance.
 tools: Read, Write, Edit, Grep, Glob, Bash
-model: sonnet
+model: inherit
+skills: judo-integration-testing-docs, judo-model-cli-readonly
 ---
 
 # Integration Testing Subagent
@@ -110,38 +111,3 @@ mvn test -Dtest=CampaignCRUDTest           # Single class
 mvn test -Dtest=CampaignCRUDTest#testCreate_Success  # Single method
 mvn test                                    # All tests
 ```
-
-## Documentation
-
-### Required Loading (for every integration test task)
-- `agent-docs/integration-testing/README.md` - Hub with Pattern Index
-- `agent-docs/integration-testing/getting-started.md` - Basic patterns
-- `agent-docs/integration-testing/best-practices.md` - Best practices and anti-patterns
-
-### Optional Loading (load ONLY when needed)
-- `agent-docs/integration-testing/advanced-patterns.md` - Advanced techniques (VariableResolver mocking, etc.)
-- `agent-docs/integration-testing/type-safety.md` - Deep dive into adaptTo() and type conversions
-- **`agent-docs/integration-testing/supplementary-patterns.md`** - Edge-case patterns (**DO NOT LOAD BY DEFAULT**)
-
-### When to Load supplementary-patterns.md
-
-**Load ONLY when task matches one of these patterns** (see Pattern Index in README.md):
-1. **Test Fixtures** - Entity requires 3+ prerequisite entities with dependencies
-2. **ValidationUtils** - Same validation logic appears in 3+ custom operations
-3. **Idempotent Operations** - Initialization/setup operations safe to run multiple times
-4. **Date Range Validation** - Complex date range constraints (min/max duration, future-only)
-5. **Paired Field Validation** - Fields must be provided together (coordinates, etc.)
-6. **Test Logging** - Tests need better traceability with SLF4J
-7. **Get Current User** - Need authenticated user from VariableResolver
-8. **Multiple Uniqueness** - Multiple fields need independent uniqueness checks
-9. **At Least One Flag** - User must have at least one role/permission
-10. **Default Booleans** - Permission flags should never be null
-11. **Past/Future DateTime** - Events in past, scheduled operations in future
-12. **Email/Pattern Validation** - Regex format validation for email, phone, etc.
-
-**How to decide**:
-1. Check the Pattern Index table in `agent-docs/integration-testing/README.md`
-2. If task matches → Load supplementary-patterns.md with anchor link
-3. If no match → Skip it, use getting-started.md + best-practices.md only
-
-**Token savings**: By not loading supplementary-patterns.md upfront, you save ~8,500 tokens (38% reduction) for typical integration testing tasks

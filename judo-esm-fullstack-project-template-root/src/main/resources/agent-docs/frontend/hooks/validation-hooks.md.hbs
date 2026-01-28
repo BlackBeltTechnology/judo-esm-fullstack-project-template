@@ -61,12 +61,12 @@ export const entityFormHook: ViewEntityFormContainerHook = (data, editMode, stor
         maxDate: formData.toDate ? new Date(formData.toDate) : undefined,
       };
     },
-    
+
     // To date validation
     getToDateValidationProps: (formData) => {
       return {
-        minDate: formData.fromDate 
-          ? new Date(formData.fromDate) 
+        minDate: formData.fromDate
+          ? new Date(formData.fromDate)
           : new Date(),
         shouldDisableDate: (date) => {
           // To date must be at least 7 days after from date
@@ -92,11 +92,11 @@ export const itemFormHook: ViewItemFormContainerHook = (data, editMode, storeDif
     getDateFieldValidationProps: (formData) => {
       if (formData.entity) {
         return {
-          minDate: formData.entity.fromDate 
-            ? new Date(formData.entity.fromDate) 
+          minDate: formData.entity.fromDate
+            ? new Date(formData.entity.fromDate)
             : undefined,
-          maxDate: formData.entity.toDate 
-            ? new Date(formData.entity.toDate) 
+          maxDate: formData.entity.toDate
+            ? new Date(formData.entity.toDate)
             : undefined,
           shouldDisableDate: (date) => {
             // Disable weekends if entity requires weekdays only
@@ -122,18 +122,18 @@ export const formHook: ViewFormContainerHook = (data, editMode, storeDiff) => {
     const day = date.getDay();
     // Not weekend
     if (day === 0 || day === 6) return false;
-    
+
     // Check if it's a holiday
     const holidays = [
       '2025-01-01', // New Year
       '2025-12-25', // Christmas
       // Add more holidays
     ];
-    
+
     const dateStr = date.toISOString().split('T')[0];
     return !holidays.includes(dateStr);
   };
-  
+
   return {
     getDeadlineDateValidationProps: (formData) => {
       return {
@@ -205,7 +205,7 @@ export const applicationCustomizer: ApplicationCustomizer = {
         if (!value) {
           return 'Email is required';
         }
-        
+
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!emailRegex.test(value)) {
           return 'Invalid email address';
@@ -224,15 +224,15 @@ export const applicationCustomizer: ApplicationCustomizer = {
     'ServiceContactForm': {
       phone: (value) => {
         if (!value) return; // Optional field
-        
+
         // Remove spaces and dashes
         const cleaned = value.replace(/[\s-]/g, '');
-        
+
         // Check if it's all digits
         if (!/^\d+$/.test(cleaned)) {
           return 'Phone number must contain only digits';
         }
-        
+
         // Check length (example: 10 digits)
         if (cleaned.length !== 10) {
           return 'Phone number must be 10 digits';
@@ -251,7 +251,7 @@ export const applicationCustomizer: ApplicationCustomizer = {
     'ServiceWebsiteForm': {
       url: (value) => {
         if (!value) return; // Optional
-        
+
         try {
           new URL(value);
         } catch {
@@ -273,35 +273,35 @@ export const applicationCustomizer: ApplicationCustomizer = {
         if (!value) {
           return 'Amount is required';
         }
-        
+
         const numValue = parseFloat(value);
-        
+
         if (isNaN(numValue)) {
           return 'Amount must be a number';
         }
-        
+
         if (numValue < 0) {
           return 'Amount cannot be negative';
         }
-        
+
         if (numValue > 1000000) {
           return 'Amount cannot exceed $1,000,000';
         }
       },
-      
+
       quantity: (value) => {
         if (!value) return; // Optional
-        
+
         const numValue = parseInt(value, 10);
-        
+
         if (isNaN(numValue)) {
           return 'Must be a whole number';
         }
-        
+
         if (numValue < 1) {
           return 'Must be at least 1';
         }
-        
+
         if (numValue > 10000) {
           return 'Maximum 10,000';
         }
@@ -323,14 +323,14 @@ export const entityFormHook: ViewEntityFormContainerHook = (data, editMode, stor
           return 'Amount is required for active entities';
         }
       }
-      
+
       // To date required for non-DRAFT entities
       if (fieldName === 'toDate' && formData.statusField !== 'DRAFT') {
         if (!value) {
           return 'To date is required';
         }
       }
-      
+
       // Details required if entity is public
       if (fieldName === 'details' && formData.isPublic) {
         if (!value || value.length < 50) {
@@ -359,11 +359,11 @@ export const campaignFormHook: ViewCampaignFormContainerHook = (data, editMode, 
       if (!title || title.length < 3) {
         return 'Title must be at least 3 characters';
       }
-      
+
       try {
         // ✅ CORRECT: Call custom validation operation via context actions
         const result = await context.actions.getAction('validateTitle')({ title });
-        
+
         if (result.data?.exists) {
           return 'Campaign title already exists';
         }
@@ -388,16 +388,16 @@ export const campaignFormHook: ViewCampaignFormContainerHook = (data, editMode, 
   const checkTitleAvailability = debounce(async (title: string) => {
     return await context.actions.getAction('validateTitle')({ title });
   }, 500);
-  
+
   return {
     validateTitle: async (title: string) => {
       if (!title || title.length < 3) {
         return 'Title must be at least 3 characters';
       }
-      
+
       try {
         const result = await checkTitleAvailability(title);
-        
+
         if (result.data?.exists) {
           return 'This campaign title is already taken';
         }
@@ -418,18 +418,18 @@ export const addressFormHook: ViewAddressFormContainerHook = (data, editMode, st
       if (!fullAddress) {
         return 'Address is required';
       }
-      
+
       try {
         // ✅ CORRECT: Use custom validation operation
-        const result = await context.actions.getAction('validateAddress')({ 
+        const result = await context.actions.getAction('validateAddress')({
           fullAddress,
-          settlementId: data.settlement?.__identifier 
+          settlementId: data.settlement?.__identifier
         });
-        
+
         if (!result.data?.isValid) {
           return result.data?.message || 'Address validation failed';
         }
-        
+
         if (result.data?.qualityScore === 'LOW') {
           return 'Address is too vague. Please provide more details.';
         }
@@ -455,17 +455,17 @@ export const entityFormHook: ViewEntityFormContainerHook = (data, editMode, stor
   return {
     validateForm: (formData) => {
       const errors: Record<string, string> = {};
-      
+
       // From date must be before to date
       if (formData.fromDate && formData.toDate) {
         const from = new Date(formData.fromDate);
         const to = new Date(formData.toDate);
-        
+
         if (from >= to) {
           errors.toDate = 'To date must be after from date';
         }
       }
-      
+
       return errors;
     }
   };
@@ -481,20 +481,20 @@ export const entityFormHook: ViewEntityFormContainerHook = (data, editMode, stor
   return {
     validateForm: (formData) => {
       const errors: Record<string, string> = {};
-      
+
       // Check amount per unit
       if (formData.amount && formData.quantity) {
         const costPerUnit = formData.amount / formData.quantity;
-        
+
         if (costPerUnit < 10) {
           errors.amount = 'Amount too low: minimum $10 per unit';
         }
-        
+
         if (costPerUnit > 1000) {
           errors.amount = 'Amount too high: maximum $1,000 per unit';
         }
       }
-      
+
       return errors;
     }
   };
@@ -508,31 +508,31 @@ export const userFormHook: ViewUserFormContainerHook = (data, editMode, storeDif
   return {
     validateForm: (formData) => {
       const errors: Record<string, string> = {};
-      
+
       // Password strength
       if (formData.password) {
         if (formData.password.length < 8) {
           errors.password = 'Password must be at least 8 characters';
         }
-        
+
         if (!/[A-Z]/.test(formData.password)) {
           errors.password = 'Password must contain an uppercase letter';
         }
-        
+
         if (!/[a-z]/.test(formData.password)) {
           errors.password = 'Password must contain a lowercase letter';
         }
-        
+
         if (!/[0-9]/.test(formData.password)) {
           errors.password = 'Password must contain a number';
         }
       }
-      
+
       // Password confirmation
       if (formData.password !== formData.confirmPassword) {
         errors.confirmPassword = 'Passwords do not match';
       }
-      
+
       return errors;
     }
   };
@@ -556,11 +556,11 @@ export const entityFormHook: ViewEntityFormContainerHook = (data, editMode, stor
         if (value.length < 3) {
           return { error: 'Title too short' };
         }
-        
+
         if (value.length > 100) {
           return { error: 'Title too long' };
         }
-        
+
         return { error: null };
       }
     }
@@ -579,14 +579,14 @@ export const entityFormHook: ViewEntityFormContainerHook = (data, editMode, stor
       if (fieldName === 'details') {
         const length = value?.length || 0;
         const maxLength = 500;
-        
+
         if (length > maxLength) {
           return {
             error: `Details are too long (${length}/${maxLength})`,
             value: value.substring(0, maxLength), // Truncate
           };
         }
-        
+
         return {
           helperText: `${length}/${maxLength} characters`,
         };
@@ -663,49 +663,49 @@ export const campaignFormHook: ViewCampaignFormContainerHook = (data, editMode, 
   const checkTitleAvailability = debounce(async (title: string) => {
     return await context.actions.getAction('validateTitle')({ title });
   }, 500);
-  
+
   return {
     // Date validation
     getFromDateValidationProps: (formData) => ({
       minDate: new Date(),
       maxDate: formData.toDate ? new Date(formData.toDate) : undefined,
     }),
-    
+
     getToDateValidationProps: (formData) => ({
-      minDate: formData.fromDate 
-        ? new Date(formData.fromDate) 
+      minDate: formData.fromDate
+        ? new Date(formData.fromDate)
         : new Date(),
     }),
-    
+
     // Field validation
     validateTitle: async (title: string) => {
       if (!title || title.length < 3) {
         return 'Title must be at least 3 characters';
       }
-      
+
       if (title.length > 100) {
         return 'Title must be less than 100 characters';
       }
-      
+
       const { exists } = await checkTitleAvailability(title);
       if (exists) {
         return 'Entity title already exists';
       }
     },
-    
+
     // Cross-field validation
     validateForm: (formData) => {
       const errors: Record<string, string> = {};
-      
+
       if (formData.fromDate && formData.toDate) {
         const from = new Date(formData.fromDate);
         const to = new Date(formData.toDate);
-        
+
         if (from >= to) {
           errors.toDate = 'To date must be after from date';
         }
       }
-      
+
       return errors;
     },
   };
@@ -747,7 +747,7 @@ throw new Error('Error message');
 
 ## Related Documentation
 
-- [Hook System Overview](./README.md)
+- {{{localHubLink "Hook System Overview" "frontend-hooks"}}}
 - [Action Hooks](./action-hooks.md)
 - [Data Hooks](./data-hooks.md)
-- [Development Workflow](../development-workflow.md)
+- {{{docLink "../development-workflow.md" "Development Workflow" "frontend"}}}

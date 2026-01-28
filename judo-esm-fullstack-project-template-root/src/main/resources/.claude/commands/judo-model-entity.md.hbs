@@ -1,96 +1,99 @@
-# Add Entity to Model
-
-Generate a template for adding a new entity using Judo Designer.
-
-**Usage:** `/judo-model-entity <EntityName>`
-
 ---
+name: judo-model-entity
+description: Create a new entity in the JUDO model using Judo Designer. Delegates to judo-model-designer agent.
+argument-hint: [EntityName]
+disable-model-invocation: false
+user-invocable: true
+allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
+model: inherit
+context: fork
+agent: judo-model-designer
+---
+# Purpose
 
-## Task
+Create a new entity in the JUDO model by delegating to the judo-model-designer agent. The agent will help design the entity structure and guide you through using Judo Designer.
 
-Help the user design a new entity:
+## Variables
 
-### 1. Gather Requirements
+- `$ARGUMENTS`: Entity name and optional attributes/relations
+- Task context: `{ task: "create-entity", name: "...", attributes: [...], relations: [...] }`
 
-- **Entity Name** - PascalCase, singular (e.g., `Product`)
-- **Attributes** - Fields with types (String, Integer, Numeric, Boolean, Date, Timestamp, Enum)
-- **Relationships** - Connections to other entities with cardinality
-- **CRUD Flags** - Createable, Updateable, Deleteable
+## Workflow
 
-### 2. Generate Entity Template
+1. **Validate operation** - Run model-designer-guard.py to verify CLI and Judo Designer availability
+2. **Parse entity name** - Extract entity name from command argument
+3. **Gather entity details** - Collect attributes, relationships, and CRUD flags
+4. **Delegate to agent** - Call judo-model-designer with create-entity task context
+5. **Generate entity template** - Agent provides guidance for Judo Designer
 
-```markdown
-# Entity: <EntityName>
+### Entity Definition
 
-## Attributes
-| Name | Type | Required | Description |
-|------|------|----------|-------------|
-| name | String | Yes | |
-| description | String | No | |
+| User Request | Agent Task | Description |
+|--------------|------------|-------------|
+| Basic entity | `{ task: "create-entity", name: "$ARGUMENTS" }` | Create entity with name only |
+| With attributes | `{ task: "create-entity", name: "...", attributes: [...] }` | Include attribute definitions |
+| With relations | `{ task: "create-entity", name: "...", relations: [...] }` | Include relationship definitions |
 
-## Relationships
-| Name | Target | Cardinality | Description |
-|------|--------|-------------|-------------|
-| owner | User | 1..1 | Required owner |
-| items | Item | 0..* | Optional items |
+### Attribute Syntax
 
-## CRUD: Createable, Updateable, Deleteable
+```
+--attribute "name:Type"           # Simple attribute
+--attribute "name:Type:required"  # Required attribute
+--attribute "description:String:false"  # Optional attribute
 ```
 
-### 3. Cardinality Guide
+**Supported Types:** String, Integer, Numeric, Boolean, Date, Timestamp, Enum
 
-| Cardinality | Meaning | Example |
-|-------------|---------|---------|
-| `0..1` | Optional single | Campaign → logo |
-| `1..1` | Required single | OrderItem → order |
-| `0..*` | Optional many | Campaign → participants |
-| `1..*` | Required many | Order → items |
+### Relationship Syntax
 
-### 4. Judo Designer Instructions
-
-**NEVER edit `model/{{ lowerCase model.name }}.model` directly!**
-
-1. Open Judo Designer
-2. File → Open → `model/{{ lowerCase model.name }}.model`
-3. Right-click package → New → Entity Type
-4. Set name and CRUD flags
-5. Add attributes: Right-click → New → Data Member
-6. Add relationships: Right-click → New → Relation Member
-7. Save model
-
-### 5. After Model Changes
-
-```bash
-./judo.sh build                    # Full regeneration
-
-cd application/schema
-mvn clean install -P update-schema  # Database migration
-
-cd ../..
-./judo.sh start                    # Start application
+```
+--relation "name:Target:0..1"     # Optional single
+--relation "name:Target:1..1"     # Required single
+--relation "items:Item:0..*"      # Optional many
+--relation "orderItems:Order:1..*" # Required many
 ```
 
-### 6. Verify
+### CRUD Flags
 
-```bash
-python3 agent-docs/model/model_interrogator.py \
-  application/model/target/generated-resources/model \
-  query esm:structure:EntityType \
-  --where name=<EntityName> \
-  --select name,createable,updateable,deleteable
+| Flag | Meaning |
+|------|---------|
+| Createable | Users can create new entities |
+| Updateable | Users can modify entities |
+| Deleteable | Users can remove entities |
+
+## Examples
+
+**Create a simple entity:**
+```
+/judo-model-entity Product
 ```
 
-## Impact Warning
+**Create entity with attributes:**
+```
+/judo-model-entity Product --attribute "name:String:true" --attribute "price:Numeric:false" --attribute "inStock:Boolean:true"
+```
 
-Adding an entity regenerates:
-- Backend: SDK, DAO, REST endpoints
-- Frontend: UI components, forms, tables
-- Database: Liquibase migrations
+**Create entity with relationships:**
+```
+/judo-model-entity Order --attribute "orderDate:Date:true" --relation "customer:Customer:1..1" --relation "items:OrderItem:0..*"
+```
 
-Custom code may need updates after regeneration.
+**Full entity definition:**
+```
+/judo-model-entity Product --attribute "name:String:true" --attribute "sku:String:true" --attribute "price:Numeric:false" --attribute "inStock:Boolean:true" --relation "category:Category:0..1" --relation "tags:Tag:0..*"
+```
 
-## Documentation
+## Report
 
-For detailed patterns, see:
-- `agent-docs/model/README.md`
-- `agent-docs/model/transformation-pipeline.md`
+Report entity creation results including:
+
+- **Entity summary** - Name, attributes, relationships, CRUD flags
+- **Attribute details** - Name, type, required status for each
+- **Relationship details** - Name, target, cardinality for each
+- **Judo Designer steps** - Specific instructions for creating the entity
+- **Generated files** - What will be regenerated after model changes
+- **Next steps** - Build and verification commands
+
+**For model documentation, see:** Use Skill(judo-model-docs)
+
+**For entity patterns, see:** `agent-docs/model/esm_metamodel/structure.md`
