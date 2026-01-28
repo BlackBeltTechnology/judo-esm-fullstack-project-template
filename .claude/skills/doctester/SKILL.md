@@ -30,31 +30,35 @@ mvn clean install -DskipTests
 
 ### Step 2: Prepare Target Project
 
-1. **Update versions** - Edit `/home/botond/mlszksz-platform/judo-version.properties` to use SNAPSHOT versions for templates being tested:
-   ```properties
-   # Fullstack template (always update when testing template changes)
-   judo-esm-fullstack-project-template-version=1.0.0-SNAPSHOT
-
-   # Model CLI (update when testing judo-model-cli changes)
-   judo-model-cli-version=1.1.0-SNAPSHOT
-   ```
-
-2. **Remove residual files** - Check for orphaned files from previous generation and delete them:
-   ```bash
-   # List files that exist but are no longer in fullstack-project.yaml
-   cat .generated-files | cut -d',' -f1 | while read f; do
-     grep -q "pathExpression.*$f" /path/to/fullstack-project.yaml || echo "ORPHAN: $f"
-   done
-   ```
+**Remove residual files** - Check for orphaned files from previous generation and delete them:
+```bash
+cd /path/to/target-project
+# List files that exist but are no longer in fullstack-project.yaml
+cat .generated-files | cut -d',' -f1 | while read f; do
+  grep -q "pathExpression.*$f" /path/to/fullstack-project.yaml || echo "ORPHAN: $f"
+done
+```
 
 ### Step 3: Generate
 
-Run the generator in the target project:
+Run the generator with SNAPSHOT version override (no need to edit properties files):
 
 ```bash
 cd /path/to/target-project
-./judo.sh generate-root
+
+# Basic: Override fullstack template version
+./judo.sh generate-root -Djudo-esm-fullstack-project-template-version=1.0.0-SNAPSHOT
+
+# Full: Also override model CLI version (when testing judo-model-cli changes)
+./judo.sh generate-root \
+  -Djudo-esm-fullstack-project-template-version=1.0.0-SNAPSHOT \
+  -Djudo-model-cli-version=1.1.0-SNAPSHOT
 ```
+
+**Note**: Using `-D` command-line overrides is preferred over editing `judo-version.properties` because:
+- No risk of accidentally committing SNAPSHOT versions
+- No need to remember to revert changes
+- Clear which versions are being tested in the command itself
 
 ### Step 4: Validate
 

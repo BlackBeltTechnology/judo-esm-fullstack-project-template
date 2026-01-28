@@ -229,6 +229,16 @@ templates:
     templateName: .claude/commands/judo-validate-implementation.md.hbs
     actorTypeBased: false
 
+  - name: .claude/commands/judo-implement-feature.md
+    pathExpression: "'.claude/commands/judo-implement-feature.md'"
+    templateName: .claude/commands/judo-implement-feature.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-parallel-implement.md
+    pathExpression: "'.claude/commands/judo-parallel-implement.md'"
+    templateName: .claude/commands/judo-parallel-implement.md.hbs
+    actorTypeBased: false
+
   # Claude skills (only generated when enableAgentCli=true)
   - name: .claude/skills/judo-judo-agent-documenter/SKILL.md
     pathExpression: "'.claude/skills/judo-agent-documenter/SKILL.md'"
@@ -427,12 +437,6 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
-  - name: .claude/skills/judo-deployment-docs/openspec-install-instruction.md
-    pathExpression: "'.claude/skills/judo-deployment-docs/openspec-install-instruction.md'"
-    templateName: agent-docs/deployment/openspec-install-instruction.md.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
   - name: .claude/skills/judo-deployment-docs/production.md
     pathExpression: "'.claude/skills/judo-deployment-docs/production.md'"
     templateName: agent-docs/deployment/production.md.hbs
@@ -448,25 +452,6 @@ templates:
   - name: .claude/skills/judo-deployment-docs/tooling-guide.md
     pathExpression: "'.claude/skills/judo-deployment-docs/tooling-guide.md'"
     templateName: agent-docs/deployment/tooling-guide.md.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
-  # Domain skill sibling files
-  - name: .claude/skills/judo-domain-docs/document-structure.md
-    pathExpression: "'.claude/skills/judo-domain-docs/document-structure.md'"
-    templateName: agent-docs/domain/document-structure.md.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
-  - name: .claude/skills/judo-domain-docs/domain-documentation-template.md
-    pathExpression: "'.claude/skills/judo-domain-docs/domain-documentation-template.md'"
-    templateName: agent-docs/domain/domain-documentation-template.md.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
-  - name: .claude/skills/judo-domain-docs/generated-diagrams.md
-    pathExpression: "'.claude/skills/judo-domain-docs/generated-diagrams.md'"
-    templateName: agent-docs/domain/generated-diagrams.md.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
@@ -811,11 +796,6 @@ templates:
     templateName: agent-docs/deployment/local-development.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/deployment/openspec-install-instruction.md
-    pathExpression: "'agent-docs/deployment/openspec-install-instruction.md'"
-    templateName: agent-docs/deployment/openspec-install-instruction.md.hbs
-    actorTypeBased: false
-
   - name: agent-docs/deployment/production.md
     pathExpression: "'agent-docs/deployment/production.md'"
     templateName: agent-docs/deployment/production.md.hbs
@@ -840,21 +820,6 @@ templates:
   - name: agent-docs/domain/diagram_generator.py
     pathExpression: "'agent-docs/domain/diagram_generator.py'"
     templateName: agent-docs/domain/diagram_generator.py.hbs
-    actorTypeBased: false
-
-  - name: agent-docs/domain/document-structure.md
-    pathExpression: "'agent-docs/domain/document-structure.md'"
-    templateName: agent-docs/domain/document-structure.md.hbs
-    actorTypeBased: false
-
-  - name: agent-docs/domain/domain-documentation-template.md
-    pathExpression: "'agent-docs/domain/domain-documentation-template.md'"
-    templateName: agent-docs/domain/domain-documentation-template.md.hbs
-    actorTypeBased: false
-
-  - name: agent-docs/domain/generated-diagrams.md
-    pathExpression: "'agent-docs/domain/generated-diagrams.md'"
-    templateName: agent-docs/domain/generated-diagrams.md.hbs
     actorTypeBased: false
 
   - name: agent-docs/domain/generate-domain-docs.py
