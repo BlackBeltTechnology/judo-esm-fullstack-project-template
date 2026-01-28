@@ -14,8 +14,7 @@
       "mcp__gemini-cli__ask-gemini",
       "mcp__acp__Bash",
       "mcp__acp__Edit"
-    ],
-    "additionalDirectories": ["/home/botond/judo-ng/runtime/judo-model-cli"]
+    ]
   },
   "outputStyle": "Explanatory"
 }
