@@ -52,3 +52,139 @@ A declaration that maps a specific attribute on the `principal` TO to a standard
 | | `USERNAME` | The attribute represents the user's unique username. |
 | **`AccessType`**| `ALL` | The access grant applies to all instances (subject to `getterExpression`). |
 | | `DERIVED` | The access is derived from another source. |
+
+---
+
+## Behaviour Rules
+
+These rules define how accesspoint elements behave based on their context and attribute values.
+
+### ActorType Page Visibility
+
+| Page | Visible When |
+|------|--------------|
+| Actor | Always |
+| Realm | Always (different groups based on anonymous state) |
+| Theme | `kind = HUMAN` |
+
+### ActorType Attribute Rules
+
+| Attribute | Enabled When | Description |
+|-----------|--------------|-------------|
+| `principal` | Read-only | Display of linked TransferObjectType |
+| `kind` | Always | `HUMAN` or `SYSTEM` |
+| `isActiveExpression` | Always | JQL expression returning true if actor can login |
+| `anonymous` | `principal` is null OR `principal` is NOT mapped | Allow anonymous login |
+| `realm` | NOT `isEffectiveAnonymous()` | Keycloak realm identifier |
+| `managed` | `principal` is NOT null AND `principal` is mapped | System manages principal lifecycle |
+| `claims` | NOT `isEffectiveAnonymous()` | Identity claims list |
+
+**Theme Attributes (only when `kind = HUMAN`):**
+
+| Attribute | Description |
+|-----------|-------------|
+| `defaultLanguage` | LDML format (e.g., `en-US`) |
+| `applicationLogo` | Logo filename |
+| `applicationIcon` | Browser tab icon |
+| `applicationTitle` | Browser title and footer |
+| `applicationBackgroundImage` | Global background image |
+| `primaryColor` | Primary theme color (`#rrggbbaa`) |
+| `secondaryColor` | Secondary theme color |
+| `textPrimaryColor` | Primary text color |
+| `textSecondaryColor` | Secondary text color |
+| `backgroundColor` | Background color |
+| `subtitleColor` | Subtitle text color |
+| `paperBackgroundColor` | Paper/card background |
+| `menuOrientation` | `VERTICAL` or `HORIZONTAL` |
+
+### ActorKind Behaviour
+
+| ActorKind | UI Generation | Theme Page |
+|-----------|---------------|------------|
+| `HUMAN` | Yes | Visible |
+| `SYSTEM` | No | Hidden |
+
+### Access Page Visibility
+
+| Page | Visible When |
+|------|--------------|
+| Access | Always |
+| CRUD | Always |
+
+### Access Attribute Rules
+
+| Attribute | Enabled When | Description |
+|-----------|--------------|-------------|
+| `name` | Always | Access grant identifier |
+| `target` | Read-only | Display of target TransferObjectType |
+| `accessType` | Always | `ALL` or `DERIVED` |
+| `cardinality` | `accessType = DERIVED` | `0..1` or `0..*` |
+| `getterExpression` | `accessType = DERIVED` | JQL expression for filtering |
+
+### AccessType Behaviour
+
+| AccessType | Cardinality | GetterExpression |
+|------------|-------------|------------------|
+| `ALL` | Fixed to `0..*` (lower=0, upper=-1) | Disabled |
+| `DERIVED` | Configurable (`0..1` or `0..*`) | Enabled |
+
+**On AccessType change:**
+- When `ALL` is selected: automatically sets `lower = 0`, `upper = -1`
+- When `DERIVED` is selected: cardinality becomes editable
+
+### Access CRUD Rules
+
+| Attribute | Enabled When | Description |
+|-----------|--------------|-------------|
+| `createable` | `target` is NOT abstract | Allow creating instances |
+| `updateable` | Always | Allow modifying instances |
+| `deleteable` | Always | Allow deleting instances |
+| `exportable` | Always | Allow exporting instances |
+
+### Claim Attribute Rules
+
+| Attribute | Description |
+|-----------|-------------|
+| `attribute` | Required, selected from `principal.getAllAttributes()` |
+| `claimType` | Enum: `EMAIL`, `USERNAME`, `UNDEFINED` |
+
+**Claim Validation:**
+- `attribute` is NOT null (required for OK button)
+
+**Claim Candidates:**
+- Attributes are selected from the parent `ActorType.principal.getAllAttributes()`
+
+### Anonymous vs Authenticated Behaviour
+
+| State | Realm Group | Claims | Managed |
+|-------|-------------|--------|---------|
+| `isEffectiveAnonymous() = true` | AnonymousGroup shown | Hidden | Hidden |
+| `isEffectiveAnonymous() = false` | RealmGroup shown | Visible | Visible |
+
+**`isEffectiveAnonymous()` returns true when:**
+- `anonymous = true` explicitly set, OR
+- `principal` is null, OR
+- `principal` is NOT mapped
+
+### Visual Style Indicators
+
+| Condition | Visual Effect |
+|-----------|---------------|
+| `kind = SYSTEM` | System actor style |
+| `Access.target` is NOT mapped | Warning/error style |
+
+### Context Detection Reference
+
+| Check | True When |
+|-------|-----------|
+| Is Effective Anonymous | `anonymous = true` OR `principal` is null OR `principal` is NOT mapped |
+| Principal Is Mapped | `principal` is NOT null AND `principal.mapping` is NOT null |
+| Target Is Abstract | `Access.target.abstract = true` |
+
+---
+
+## Related Documentation
+
+- [Structure Package](./structure.md) - TransferObjectType and EntityType definitions
+- [UI Package](./ui.md) - MenuItem and navigation definitions
+- [Operation Package](./operation.md) - Operation access control

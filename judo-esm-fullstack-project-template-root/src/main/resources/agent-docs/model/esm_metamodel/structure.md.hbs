@@ -112,3 +112,121 @@ The abstract base for features that can act as data queries, defining a common s
 | :--- | :--- | :--- | :--- |
 | `input` | `TransferObjectType`| `[0..1]` | A reference to the TO that provides the input parameters for the query. |
 | `isQuery` | Boolean | `[1]` | A flag indicating that this feature represents a query. |
+
+---
+
+## Behaviour Rules
+
+These rules define how structural elements behave based on their context and attribute values.
+
+### MemberType Context Constraints
+
+The `memberType` attribute is constrained by the owner class type and mapping state.
+
+**Class Hierarchy:**
+- `Class` (abstract base)
+  - `EntityType` - persistent business object
+  - `TransferObjectType` - DTO, can be **mapped** (has `mapping` to entity) or **unmapped**
+
+#### DataMember Constraints
+
+| MemberType | EntityType | TO (mapped) | TO (unmapped) | Notes |
+|------------|------------|-------------|---------------|-------|
+| `STORED` | ✓ | ✗ | ✗ | Only entities persist to database |
+| `DERIVED` | ✓ | ✓ | ✓ | Calculated values allowed in all |
+| `MAPPED` | ✗ | ✓ | ✗ | Requires entity source to map from |
+| `TRANSIENT` | ✗ | ✓ | ✓ | Temporary values, not persisted |
+
+#### RelationMember Constraints
+
+**Relation Hierarchy:**
+- `RelationFeature` (abstract)
+  - `OneWayRelationMember` - unidirectional reference
+  - `TwoWayRelationMember` - bidirectional (has `partner`)
+
+| Relation Type | EntityType | TO (mapped) | TO (unmapped) | Notes |
+|---------------|------------|-------------|---------------|-------|
+| `TwoWayRelationMember` | ✓ | ✗ | ✗ | Requires partner on target entity |
+| `OneWayRelationMember` | ✓ | ✓ | ✓ | Simple reference |
+
+**OneWayRelationMember MemberType:**
+
+| MemberType | EntityType | TO (mapped) | TO (unmapped) | Notes |
+|------------|------------|-------------|---------------|-------|
+| `STORED` | ✓ | ✗ | ✗ | Persistent relation |
+| `DERIVED` | ✓ | ✓ | ✓ | Calculated relation |
+| `MAPPED` | ✗ | ✓ | ✗ | Projects relation from entity |
+| `TRANSIENT` | ✗ | ✓ | ✓ | Temporary relation |
+
+**Summary Constraints:**
+- `memberType = STORED` → owner is `EntityType`
+- `memberType = MAPPED` → owner is `TransferObjectType` AND `mapping` is not null
+- `memberType = TRANSIENT` → owner is `TransferObjectType`
+- `memberType = DERIVED` → valid in any `Class`
+- `TwoWayRelationMember` → owner is `EntityType`
+
+### DataMember Attribute Rules
+
+| Attribute | Available When | Description |
+|-----------|----------------|-------------|
+| `identifier` | Container is **EntityType** AND `memberType = STORED` | Natural key field |
+| `required` | Always | Field must have a value |
+| `defaultExpression` | `memberType = STORED` | Default value calculation |
+| `binding` | `memberType = MAPPED` | Source attribute from mapped entity |
+
+**Context Checks:**
+- **In EntityType**: Container's type is `EntityType`
+- **Read-only**: `memberType = MAPPED` AND binding source is read-only
+
+### RelationMember Rules
+
+#### TwoWayRelationMember
+
+| Attribute | Description |
+|-----------|-------------|
+| `partner` | Required - links to the opposite end of the relationship |
+| `primary` | In many-to-many, designates which side owns the relationship |
+| `reverseCascadeDelete` | Partner side also has cascade delete |
+
+#### RelationKind Behaviour
+
+| RelationKind | Visual Style | Cascade Behaviour |
+|--------------|--------------|-------------------|
+| `COMPOSITION` | Filled diamond | `relationKind = COMPOSITION` → parent deletion deletes children |
+| `AGGREGATION` | Empty diamond | `relationKind = AGGREGATION` → reference only, no cascade |
+| `ASSOCIATION` | Simple line | `relationKind = ASSOCIATION` → simple link, no ownership |
+
+**Note:** See [UI Visual Style Guide](./ui-visual-styleguide.md) for complete visual style rules.
+
+### TransferObjectType Rules
+
+| Attribute | Available When | Description |
+|-----------|----------------|-------------|
+| `mapping.filter` | `mapping` is NOT null | Filter expression for mapped entities |
+| CRUD page | `mapping` is NOT null | CRUD tab only shown for mapped TOs |
+
+**Context Checks:**
+- **Is Mapped**: `mapping` attribute is NOT null (has EntityType reference)
+- **Purify**: Removes invalid references after modifications
+
+### Context Detection Reference
+
+| Check | True When |
+|-------|-----------|
+| In EntityType | Element's container type is `EntityType` |
+| In TransferObjectType | Element's container type is `TransferObjectType` |
+| Is Mapped (TO) | `TransferObjectType.mapping` is NOT null |
+| Is Composition | `relationKind = COMPOSITION` |
+| Is Aggregation | `relationKind = AGGREGATION` |
+| Is Association | `relationKind = ASSOCIATION` |
+| Has Valid Binding | `memberType = MAPPED` AND `binding` references a valid source |
+| Is Read-Only | `memberType = MAPPED` AND source attribute cannot be modified |
+
+---
+
+## Related Documentation
+
+- [UI Visual Style Guide](./ui-visual-styleguide.md) - Visual indicators and styling rules
+- [UI Behaviour Rules](./ui-behaviour.md) - Conditional attributes and validation
+- [Operation Package](./operation.md) - Operation and method definitions
+- [Type Package](./type.md) - Data type definitions
