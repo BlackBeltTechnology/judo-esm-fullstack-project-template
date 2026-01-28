@@ -1,0 +1,165 @@
+# Transformations (Read-Only)
+
+This guide covers how to run the JUDO model transformation pipeline.
+
+> **Note**: This is the read-only skill. For complete transformation documentation, see the full `judo-model-cli` skill's [transform.md](../judo-model-cli/transform.md).
+
+## Transformation Pipeline
+
+```
+ESM ──────► PSM ──────► ASM ──────► RDBMS ──────► Liquibase
+             │           │
+             │           ├──► Expression
+             │           ├──► Script ──► Operation
+             │           └──► Keycloak
+             │
+             └──► Measure
+```
+
+## Basic Usage
+
+### Full Transformation
+
+```bash
+judo_cli transform --load
+```
+
+### Skip Heavy Steps
+
+```bash
+# Skip database-related steps (faster development)
+judo_cli transform --skip rdbms,keycloak,liquibase --load
+```
+
+### Custom Output Directory
+
+```bash
+judo_cli transform -o /tmp/cli-generated --load
+```
+
+## Critical Workflow: Transform --load → Query
+
+**IMPORTANT**: Use `transform --load` to transform and automatically load the new derived models:
+
+```bash
+# 1. Transform and load in one step
+judo_cli transform --skip liquibase --load
+
+# 2. Query the new PSM/ASM/RDBMS models
+judo_cli graphql '{ psm { count(type: "EntityType") } }'
+
+# 3. Verify with trace
+judo_cli graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::Person", sourceModel: "esm", targetModel: "rdbms") {
+      derivedElements { fqn element { _type } }
+    }
+  }
+}'
+
+# 4. Reset to official Maven build when done
+judo_cli discard --derived --force
+```
+
+### Custom Directory with Load
+
+```bash
+# Transform to custom directory and load
+judo_cli transform -o /tmp/cli-generated --load
+
+# Reset to official build when done
+judo_cli discard --derived --force
+```
+
+## Skip Options
+
+| Option | Description |
+|--------|-------------|
+| `esm2psm` | Skip ESM to PSM |
+| `psm2asm` | Skip PSM to ASM |
+| `psm2measure` | Skip PSM to Measure |
+| `rdbms` | Skip ASM to RDBMS |
+| `keycloak` | Skip ASM to Keycloak |
+| `liquibase` | Skip RDBMS to Liquibase |
+
+## Validation
+
+### Validate Before Transform
+
+```bash
+judo_cli validate
+```
+
+### Validate All Models
+
+```bash
+judo_cli validate --all
+```
+
+### Strict Mode
+
+```bash
+judo_cli validate --all --strict
+```
+
+## Execution Modes
+
+### Parallel (Default)
+
+```bash
+judo_cli transform
+```
+
+### Sequential (Debugging)
+
+```bash
+judo_cli transform --sequential
+```
+
+## Database Dialect
+
+```bash
+# PostgreSQL (default)
+judo_cli transform
+
+# HSQLDB
+judo_cli --db hsqldb transform
+```
+
+## Troubleshooting
+
+### Transformation Fails
+
+```bash
+# Run with verbose logging
+judo_cli -v transform
+
+# Run sequential for clearer errors
+judo_cli transform --sequential
+```
+
+### Generated Models Not Loading
+
+Use `--load` flag to automatically load transformed models:
+```bash
+# Transform and load in one step
+judo_cli transform --load
+
+# Verify
+judo_cli graphql '{ _models { name loaded } }'
+```
+
+## Performance
+
+| Mode | Time |
+|------|------|
+| Parallel | 8-12s |
+| Sequential | 15-25s |
+
+## Best Practices
+
+1. **Use transform --load**: Transforms and loads derived models in one step
+2. **Skip heavy steps during dev**: `--skip rdbms,liquibase --load`
+3. **Validate before transforming**: Catch errors early
+4. **Reset when done**: `judo_cli discard --derived --force` to reset to official Maven build
+5. **Use verbose mode for debugging**: `judo_cli -v transform`

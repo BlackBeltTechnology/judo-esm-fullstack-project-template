@@ -1,8 +1,24 @@
 ---
-name: judo:e2e-testing
+name: judo-e2e-testing
 description: Expert in Playwright E2E testing for JUDO-generated React frontends. Specialized in test patterns, helper utilities, table/form interactions, filtering, operations, and relation testing. Invoke for writing E2E tests, debugging test failures, or test architecture guidance.
 tools: Read, Write, Edit, Grep, Glob, Bash
-model: sonnet
+model: inherit
+skills: judo-e2e-testing-docs
+hooks:
+  PreToolUse:
+    - matcher: "*"
+      hooks:
+        - type: command
+          command: "python3 .claude/hooks/guards/testing-guard.py"
+  PostToolUse:
+    - matcher: "*"
+      hooks:
+        - type: command
+          command: "python3 .claude/hooks/logging/agent-logger.py --session-id ${CLAUDE_SESSION_ID}"
+  SubagentStop:
+    - hooks:
+        - type: command
+          command: "python3 .claude/hooks/decisions/format-agent-decision.py"
 ---
 
 # E2E Testing Subagent
@@ -48,9 +64,9 @@ application/e2e/{{ lowerCase model.name }}__[actor_fqn]/playwright/
 import { test, expect } from '@playwright/test';
 import { ApiHelper } from '../helpers/ApiHelper';
 import { TableHelper } from '../helpers/TableHelper';
-import { 
+import {
   navigateToAccess, createOnAccesList, fillPrimitiveField,
-  submitOnAccesListCreate, TEST_DATA_PREFIX 
+  submitOnAccesListCreate, TEST_DATA_PREFIX
 } from '../helpers/utils';
 import { faker } from '@faker-js/faker';
 
@@ -60,13 +76,13 @@ test.describe('Entity Tests', () => {
 
   test('Create entity', async ({ page }) => {
     const name = TEST_DATA_PREFIX + faker.string.alpha(10);
-    
+
     await apiHelper.gotoWithWait(page);
     await navigateToAccess(page, '󰵲 Entities');
     await createOnAccesList(page);
     await fillPrimitiveField(page, "Name *", name);
     await submitOnAccesListCreate(page);
-    
+
     await expect(tableHelper.getCell(tableHelper.getRow(page, 1), "name"))
       .toContainText(name);
   });
@@ -178,12 +194,3 @@ npx playwright test --debug
 - Add `await page.pause()` for breakpoints
 - Check `playwright-report/` for failure screenshots
 - Verify backend is running and accessible
-
-## Documentation
-
-For detailed patterns, see:
-- `agent-docs/e2e-test/README.md`
-- `agent-docs/e2e-test/writing-tests.md`
-- `agent-docs/e2e-test/helpers-reference.md`
-- `agent-docs/e2e-test/testing-patterns.md`
-- `agent-docs/e2e-test/troubleshooting.md`
