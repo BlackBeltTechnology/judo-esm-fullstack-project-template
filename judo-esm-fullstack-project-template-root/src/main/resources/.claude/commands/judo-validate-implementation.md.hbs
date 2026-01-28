@@ -1,7 +1,7 @@
 ---
 name: judo-validate-implementation
 description: Validate that an implementation follows best practices with proper tests and error handling.
-argument-hint: <feature or operation name>
+argument-hint: [name]
 disable-model-invocation: false
 user-invocable: true
 allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
@@ -15,8 +15,8 @@ Validate that an implementation follows best practices with proper tests, annota
 
 ## Variables
 
-- `${CLAUDE_COMMAND_ARG}`: Feature or operation name to validate
-- Task context: `{ task: "validate", name: "${CLAUDE_COMMAND_ARG}" }`
+- `$ARGUMENTS`: Feature or operation name to validate
+- Task context: `{ task: "validate", name: "$ARGUMENTS" }`
 
 ## Workflow
 

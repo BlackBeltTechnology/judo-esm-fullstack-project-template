@@ -1,7 +1,7 @@
 ---
 name: judo-backend-operation
 description: Create a custom backend operation implementation. Delegates to judo-backend-developer agent for all backend implementation tasks.
-argument-hint: <OperationName>
+argument-hint: [OperationName]
 disable-model-invocation: false
 user-invocable: true
 allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
@@ -15,8 +15,8 @@ Create a custom backend operation implementation for a JUDO service operation. A
 
 ## Variables
 
-- `${CLAUDE_COMMAND_ARG}`: The operation name to create
-- Task context: `{ task: "custom-operation", name: "${CLAUDE_COMMAND_ARG}" }`
+- `$ARGUMENTS`: The operation name to create
+- Task context: `{ task: "custom-operation", name: "$ARGUMENTS" }`
 
 ## Workflow
 

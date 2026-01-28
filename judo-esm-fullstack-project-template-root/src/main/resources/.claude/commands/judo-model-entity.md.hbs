@@ -1,7 +1,7 @@
 ---
 name: judo-model-entity
 description: Create a new entity in the JUDO model using Judo Designer. Delegates to judo-model-designer agent.
-argument-hint: <EntityName> [--attribute "<name>:<type>"] [--relation "<name>:<target>:<cardinality>"]
+argument-hint: [EntityName]
 disable-model-invocation: false
 user-invocable: true
 allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
@@ -15,7 +15,7 @@ Create a new entity in the JUDO model by delegating to the judo-model-designer a
 
 ## Variables
 
-- `${CLAUDE_COMMAND_ARG}`: Entity name and optional attributes/relations
+- `$ARGUMENTS`: Entity name and optional attributes/relations
 - Task context: `{ task: "create-entity", name: "...", attributes: [...], relations: [...] }`
 
 ## Workflow
@@ -30,7 +30,7 @@ Create a new entity in the JUDO model by delegating to the judo-model-designer a
 
 | User Request | Agent Task | Description |
 |--------------|------------|-------------|
-| Basic entity | `{ task: "create-entity", name: "${CLAUDE_COMMAND_ARG}" }` | Create entity with name only |
+| Basic entity | `{ task: "create-entity", name: "$ARGUMENTS" }` | Create entity with name only |
 | With attributes | `{ task: "create-entity", name: "...", attributes: [...] }` | Include attribute definitions |
 | With relations | `{ task: "create-entity", name: "...", relations: [...] }` | Include relationship definitions |
 

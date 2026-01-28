@@ -1,7 +1,7 @@
 ---
 name: judo-deploy
 description: Manage application deployment lifecycle including build, start, stop, status checks, and database cleaning.
-argument-hint: [build|start|stop|status|clean] [options]
+argument-hint: [action]
 disable-model-invocation: false
 user-invocable: true
 allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
@@ -15,8 +15,8 @@ Manage the complete deployment lifecycle of the {{ model.name }} application inc
 
 ## Variables
 
-- `${CLAUDE_COMMAND_ARG}`: The subcommand (build, start, stop, status, clean)
-- `${CLAUDE_COMMAND_OPTIONS}`: Optional flags for the subcommand
+- `$0`: The subcommand (build, start, stop, status, clean)
+- `$1`: Optional flags for the subcommand
 
 ## Workflow
 
@@ -29,11 +29,11 @@ Manage the complete deployment lifecycle of the {{ model.name }} application inc
 
 | User Request | Agent Task | Description |
 |--------------|------------|-------------|
-| `build` | `{ task: "build", options: "${CLAUDE_COMMAND_OPTIONS}" }` | Build project with hot deploy |
-| `start` | `{ task: "start", options: "${CLAUDE_COMMAND_OPTIONS}" }` | Start PostgreSQL, Keycloak, Karaf |
+| `build` | `{ task: "build", options: "$1" }` | Build project with hot deploy |
+| `start` | `{ task: "start", options: "$1" }` | Start PostgreSQL, Keycloak, Karaf |
 | `stop` | `{ task: "stop" }` | Gracefully stop all services |
 | `status` | `{ task: "status" }` | Verify service health |
-| `clean` | `{ task: "clean", scope: "${CLAUDE_COMMAND_OPTIONS}" }` | Clear database and caches |
+| `clean` | `{ task: "clean", scope: "$1" }` | Clear database and caches |
 
 ### Build Options
 

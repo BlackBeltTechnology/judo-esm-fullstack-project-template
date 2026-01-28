@@ -1,7 +1,7 @@
 ---
 name: judo-frontend-hook
 description: Create a custom React hook for extending generated frontend behavior. Delegates to judo-frontend-developer agent.
-argument-hint: <hookName>
+argument-hint: [hookName]
 disable-model-invocation: false
 user-invocable: true
 allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
@@ -15,8 +15,8 @@ Create a custom React hook for extending generated frontend behavior. All hook c
 
 ## Variables
 
-- `${CLAUDE_COMMAND_ARG}`: The hook name to create
-- Task context: `{ task: "create-hook", name: "${CLAUDE_COMMAND_ARG}", type: "<hook-type>" }`
+- `$ARGUMENTS`: The hook name to create
+- Task context: `{ task: "create-hook", name: "$ARGUMENTS", type: "<hook-type>" }`
 
 ## Workflow
 

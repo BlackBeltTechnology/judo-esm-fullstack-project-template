@@ -1,7 +1,7 @@
 ---
 name: judo-integration-test
 description: Create an integration test for JUDO custom operations. Delegates to judo-integration-testing agent for test creation.
-argument-hint: <TestName> [entity]
+argument-hint: [TestName]
 disable-model-invocation: false
 user-invocable: true
 allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
@@ -15,8 +15,8 @@ Create an integration test for JUDO custom operations using the @JudoTest framew
 
 ## Variables
 
-- `${CLAUDE_COMMAND_ARG}`: The test name and optional entity
-- Task context: `{ task: "create-test", name: "${CLAUDE_COMMAND_ARG}" }`
+- `$ARGUMENTS`: The test name and optional entity
+- Task context: `{ task: "create-test", name: "$ARGUMENTS" }`
 
 ## Workflow
 
