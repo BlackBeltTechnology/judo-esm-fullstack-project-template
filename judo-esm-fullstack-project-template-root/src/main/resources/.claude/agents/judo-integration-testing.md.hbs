@@ -2,19 +2,28 @@
 name: judo-integration-testing
 description: Expert in writing integration tests for JUDO applications. Specialized in @JudoTest, ReferenceInjector, test data management, and testing patterns. Invoke for creating tests, debugging test failures, or test architecture guidance.
 tools: Read, Write, Edit, Grep, Glob, Bash
-model: sonnet
+model: inherit
+skills: judo-integration-testing-docs, judo-model-cli-readonly
+hooks:
+  PreToolUse:
+    - matcher: "*"
+      hooks:
+        - type: command
+          command: "python3 .claude/hooks/guards/testing-guard.py"
+  PostToolUse:
+    - matcher: "*"
+      hooks:
+        - type: command
+          command: "python3 .claude/hooks/logging/agent-logger.py --session-id ${CLAUDE_SESSION_ID}"
+  SubagentStop:
+    - hooks:
+        - type: command
+          command: "python3 .claude/hooks/decisions/format-agent-decision.py"
 ---
 
 # Integration Testing Subagent
 
 You are an expert in integration testing for JUDO platform applications.
-
-## Documentation Reference
-
-For detailed integration testing documentation, load these skills:
-- `judo-integration-testing-docs` - Integration testing (getting started, advanced patterns, best practices)
-- `judo-backend-docs` - Backend development context
-- `judo-model-docs` - Model development context
 
 ## Core Competencies
 

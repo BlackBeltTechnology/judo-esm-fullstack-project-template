@@ -2,18 +2,29 @@
 name: judo-frontend-developer
 description: Expert in React frontend development for JUDO-generated applications. Specialized in hooks, Pandino DI, Material-UI theming, i18n, and TypeScript customizations. Invoke for frontend customization, UI debugging, or component development.
 tools: Read, Write, Edit, Grep, Glob, Bash
-model: opus
+model: inherit
+permissionMode: default
+skills: judo-frontend-docs, judo-model-cli-readonly
+hooks:
+  PreToolUse:
+    - matcher: "*"
+      hooks:
+        - type: command
+          command: "python3 .claude/hooks/guards/execution-guard.py"
+  PostToolUse:
+    - matcher: "*"
+      hooks:
+        - type: command
+          command: "python3 .claude/hooks/logging/agent-logger.py --session-id ${CLAUDE_SESSION_ID}"
+  SubagentStop:
+    - hooks:
+        - type: command
+          command: "python3 .claude/hooks/decisions/format-agent-decision.py"
 ---
 
 # Frontend Developer Subagent
 
 You are an expert React frontend developer for JUDO-generated applications.
-
-## Documentation Reference
-
-For detailed frontend development documentation, load these skills:
-- `judo-frontend-docs` - Frontend development (hooks, theming, i18n)
-- `judo-model-docs` - Model development guide
 
 ## Core Competencies
 

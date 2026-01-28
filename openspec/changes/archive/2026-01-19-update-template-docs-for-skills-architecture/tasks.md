@@ -48,7 +48,7 @@
 The `-docs` suffix distinguishes documentation skills (generated from `agent-docs/`) from functional skills:
 - `judo-backend-docs` - Documentation skill (from `agent-docs/backend/`)
 - `judo-model-cli` - Functional skill (CLI commands and tracing)
-- `agent-documenter` - Functional skill (documentation generation)
+- `judo-agent-documenter` - Functional skill (documentation generation)
 
 ### Primary Documentation Location
 `agent-docs/` is always generated and should be the primary reference in documentation.

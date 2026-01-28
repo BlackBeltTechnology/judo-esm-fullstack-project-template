@@ -17,141 +17,64 @@ Keep this managed block so 'openspec update' can refresh the instructions.
 
 <!-- OPENSPEC:END -->
 
-# Agent Instructions for {{ lowerCase model.name }}
-
-This document provides project context and essential patterns for AI coding assistants.
-
-## Mandatory Implementation Workflow
-
-⚠️ **For any feature implementation, you MUST follow this sequence. Do NOT skip steps.**
-
-```
-1. MODEL    → Design entities (if needed) → Use CLI for mutations or Judo Designer → ./judo.sh build
-2. BACKEND  → Implement custom operations → mvn clean install -pl application/app
-3. TEST     → Write integration tests → mvn test -Dtest=TestName → All tests MUST pass
-4. FRONTEND → Add hooks (if needed) → pnpm run build
-```
-
-**Gates:**
-- After MODEL: Changes saved and build succeeds
-- After BACKEND: Code compiles without errors
-- After TEST: **All tests pass** (no skipping!)
-- After FRONTEND: Build succeeds
-
-**Commands:**
-- `/judo-implement-feature` - Sequential workflow with OpenSpec integration
-- `/judo-parallel-implement` - Parallel execution (multi-mode support)
-
 ---
 
-## Documentation System
+# AI Assistant Integration Guide
 
-This project provides comprehensive documentation in `agent-docs/` for AI assistants.
+This document provides guidance for AI assistants working on JUDO projects, including subagent delegation patterns and model interaction rules.
 
-### Documentation Structure
+## Subagent Delegation
 
-| Guide | Location | Purpose |
-|-------|----------|---------|
-| Backend | `agent-docs/backend/` | Custom operations, interceptors, DAOs |
-| Frontend | `agent-docs/frontend/` | React hooks, theming, UI patterns |
-| Model | `agent-docs/model/` | ESM model, CLI queries and mutations |
-| Integration Testing | `agent-docs/integration-testing/` | Test infrastructure and patterns |
-| E2E Testing | `agent-docs/e2e-testing/` | Playwright testing and helpers |
-| Deployment | `agent-docs/deployment/` | Build system, Karaf, operations |
-| Domain | `agent-docs/domain/` | Domain context and business capabilities |
+JUDO projects include specialized AI subagents for different domains. **Always delegate work to the appropriate subagent** rather than implementing directly.
 
----
+### Available Subagents
 
-## Quick Reference Patterns
+| Subagent | Purpose | Use When |
+|----------|---------|----------|
+| `judo-model-designer` | ESM model queries and mutations via CLI | Need model information, entity definitions, relationships |
+| `judo-backend-developer` | Java backend implementation | Custom operations, interceptors, DAOs, integration tests |
+| `judo-frontend-developer` | React/TypeScript UI customization | Custom hooks, theming, i18n, form handling |
+| `judo-deployment` | Build and deployment operations | Build issues, Karaf/Docker troubleshooting, service management |
+| `judo-integration-testing` | Backend integration tests | @JudoTest patterns, DAO testing, service validation |
+| `judo-e2e-testing` | Playwright E2E tests | Browser automation, form/table interactions, CRUD workflows |
 
-> **Looking for code snippets?**
-> Load the relevant skill for high-density code patterns.
+## Critical Rule: Model Query Mandate
 
-### Model Tasks (CLI)
+### NEVER read `.model` XML files directly
 
-**NEVER edit `/model/{{ lowerCase model.name }}.model` XML directly!** Use the JUDO Model CLI instead.
+The ESM model files are large, complex XML documents. **Always use the `judo-model-designer` subagent** for model queries and mutations.
 
+**Correct pattern:**
 ```bash
-source ./judo.sh
+# Delegate to judo-model-designer for model queries
+judo_cli graphql '{ esm { entitytypes { items { fqn name } } } }'
 judo_cli query esm EntityType --select fqn,name
-judo_cli create -t EntityType --ns {{ model.name }}::entities -n NewEntity --dry-run
-judo_cli save
 ```
 
-For detailed CLI patterns, see `agent-docs/model/`.
-
----
-
-## Project Overview
-
-This is a model-driven application built on the JUDO platform.
-
-### Security & Permissions
-
-CLI-only subagents (like `judo-model-cli-operator`) are restricted to specific Bash commands for security. These rules are defined in `.claude/settings.local.json`:
-
-- `Bash(source ./judo.sh)` - Setup CLI environment
-- `Bash(java -jar */judo-model-cli-*.jar *)` - Direct CLI execution
-- `Bash(./judo.sh *)` - Helper script execution
-
-### Tech Stack
-- **Backend**: JUDO Platform v2.0.1, Apache Karaf v4.4.7, Java 21, PostgreSQL
-- **Frontend**: React 19, TypeScript, Vite, Material-UI v6, Pandino DI
-- **Build**: Maven, judo.sh orchestration, Docker
-
-### Project Structure
-```
-model/                      - ESM model (DO NOT EDIT DIRECTLY)
-application/
-  ├── app/                 - Custom operations (YOUR CODE HERE)
-  ├── interceptors/        - Request/response interceptors
-  ├── frontend-react/      - React app (customize via src/custom/)
-  ├── sdk/                 - Generated interfaces
-  └── karaf-offline/       - Runtime server
+**Incorrect patterns (PROHIBITED):**
+```bash
+cat model.model | grep -o '<EntityType [^>]*>'
+# Any manual XML parsing or file reading
 ```
 
-## Critical Rules
+### Delegation Examples
 
-### Model Changes
-
+**When you need model information:**
 ```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ ⛔ CRITICAL: NEVER EDIT .model FILES DIRECTLY                               │
-│                                                                             │
-│ The `/model/*.model` XML files are managed exclusively by the JUDO Model   │
-│ CLI. Direct edits WILL BE OVERWRITTEN and may corrupt the model.           │
-│                                                                             │
-│ ✅ ALWAYS use: JUDO Model CLI (`judo_cli`) for ALL model changes           │
-│ ❌ NEVER: Edit XML directly, even for "simple" changes                     │
-└─────────────────────────────────────────────────────────────────────────────┘
+❌ Don't: Read model.model XML file to find entities
+✅ Do: Delegate to judo-model-designer with a CLI query
 ```
 
-- Use `judo_cli` for queries and programmatic mutations
-- Always run `judo_cli save` after CLI mutations
-- For detailed CLI patterns, see `agent-docs/model/`
+**When you need backend implementation:**
+```
+❌ Don't: Write Java custom operation directly
+✅ Do: Delegate to judo-backend-developer subagent
+```
 
-### .default Files
-⚠️ **`.default` files are READ-ONLY blueprints** - Create NEW files, don't rename.
+**When you need frontend hooks:**
+```
+❌ Don't: Modify generated React components directly
+✅ Do: Delegate to judo-frontend-developer subagent
+```
 
-### Generated Code
-⚠️ **Never edit generated files** - They're overwritten on build.
-
-### Testing Requirement
-⚠️ **Every custom operation MUST have integration tests** - No exceptions.
-
-### Hot Deployment
-When Karaf is running, `mvn install` auto-deploys changes. No restart needed.
-
-## File Locations
-
-| Resource | Location |
-|----------|----------|
-| Custom operations | `application/app/src/main/java/.../custom/` |
-| Interceptors | `application/interceptors/src/main/java/` |
-| Frontend hooks | `application/frontend-react/.../src/custom/` |
-| Integration tests | `application/app/src/test/java/` |
-| Karaf logs | `application/.karaf/data/log/karaf.log` |
-
-## OpenSpec
-
-For proposals, specs, or architectural changes, read `openspec/AGENTS.md` first.
+See individual agent files in `.claude/agents/` for detailed guidance on each specialization.

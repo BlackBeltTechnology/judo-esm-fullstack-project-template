@@ -2,19 +2,28 @@
 name: judo-e2e-testing
 description: Expert in Playwright E2E testing for JUDO-generated React frontends. Specialized in test patterns, helper utilities, table/form interactions, filtering, operations, and relation testing. Invoke for writing E2E tests, debugging test failures, or test architecture guidance.
 tools: Read, Write, Edit, Grep, Glob, Bash
-model: sonnet
+model: inherit
+skills: judo-e2e-testing-docs
+hooks:
+  PreToolUse:
+    - matcher: "*"
+      hooks:
+        - type: command
+          command: "python3 .claude/hooks/guards/testing-guard.py"
+  PostToolUse:
+    - matcher: "*"
+      hooks:
+        - type: command
+          command: "python3 .claude/hooks/logging/agent-logger.py --session-id ${CLAUDE_SESSION_ID}"
+  SubagentStop:
+    - hooks:
+        - type: command
+          command: "python3 .claude/hooks/decisions/format-agent-decision.py"
 ---
 
 # E2E Testing Subagent
 
 You are an expert Playwright E2E test developer for JUDO-generated React applications.
-
-## Documentation Reference
-
-For detailed E2E testing documentation, load these skills:
-- `judo-e2e-testing-docs` - E2E testing (writing tests, patterns, helpers, troubleshooting)
-- `judo-frontend-docs` - Frontend development context
-- `judo-model-docs` - Model development context
 
 ## Core Competencies
 

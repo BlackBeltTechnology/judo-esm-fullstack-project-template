@@ -147,11 +147,11 @@ When `enableAgentCli=false`, NO skills are generated:
 - ❌ `judo-model-cli/` skill
 - ❌ `agent-delegation/` skill
 - ❌ `cross-cutting-tasks/` skill
-- ❌ `agent-documenter/` skill
+- ❌ `judo-agent-documenter/` skill
 
-### Revert agent-documenter to develop
+### Revert judo-agent-documenter to develop
 
-The `agent-documenter` skill will be reverted to its `develop` branch state (commit `840093c`), removing:
+The `judo-agent-documenter` skill will be reverted to its `develop` branch state (commit `840093c`), removing:
 - `scripts/sync-agent-docs-to-skills.py`
 - `header-template.md`
 - `templates.md`
@@ -259,7 +259,7 @@ project/
 │       ├── judo-model-cli/SKILL.md         # ✅ CLI-specific
 │       ├── agent-delegation/SKILL.md       # ✅ Claude orchestration
 │       ├── cross-cutting-tasks/SKILL.md    # ✅ Task chains
-│       └── agent-documenter/SKILL.md       # ✅ Reverted to develop
+│       └── judo-agent-documenter/SKILL.md       # ✅ Reverted to develop
 ├── model/target/judo-cli.jar               # ✅ Downloaded
 └── judo.sh                                 # CLI commands available
 ```
@@ -275,12 +275,12 @@ project/
 - `.claude/agents/*.md.hbs` - Create base versions (reference agent-docs)
 - `.claude/agents/*-cli.md.hbs` - Rename existing to CLI versions
 - `.claude/commands/*.md.hbs` - Create base/CLI variants as needed
-- `.claude/skills/agent-documenter/` - Revert to develop state
+- `.claude/skills/judo-agent-documenter/` - Revert to develop state
 
 ### Removed Files:
-- `.claude/skills/agent-documenter/scripts/sync-agent-docs-to-skills.py.hbs`
-- `.claude/skills/agent-documenter/header-template.md.hbs`
-- `.claude/skills/agent-documenter/templates.md.hbs`
+- `.claude/skills/judo-agent-documenter/scripts/sync-agent-docs-to-skills.py.hbs`
+- `.claude/skills/judo-agent-documenter/header-template.md.hbs`
+- `.claude/skills/judo-agent-documenter/templates.md.hbs`
 - `agent-docs/sync-agent-docs-to-skills.py` (generated output)
 - `agent-docs/header-template.md` (generated output)
 

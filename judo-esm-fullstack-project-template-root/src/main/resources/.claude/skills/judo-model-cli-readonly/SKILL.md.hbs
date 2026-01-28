@@ -53,9 +53,9 @@ ESM ──────► PSM ──────► ASM ──────► RD
 
 | Model | Description |
 |-------|-------------|
-| **ESM** | Entity Structure Model - source domain model |
+| **ESM** | Editor Specific Model - source domain model |
 | **PSM** | Platform Specific Model - resolved inheritance |
-| **ASM** | Abstract Syntax Model - EMF Ecore |
+| **ASM** | Architecture Specific Model - EMF Ecore |
 | **RDBMS** | Database schema (tables, columns, FK) |
 | **UI** | User interface definitions |
 
@@ -265,10 +265,18 @@ judo_cli validate --all --strict
 ## Key Principles
 
 1. **Use GraphQL for all queries**: The `graphql` command is the primary interface
-2. **Use transform --load**: Transforms and loads derived models in one step
-3. **Skip heavy steps during dev**: `--skip rdbms,liquibase --load` for faster iteration
-4. **Use forward tracing for debugging**: Understand what elements are derived
-5. **Use backward tracing for lineage**: Trace where an element came from
+2. **Never read .model files**: The XML files are huge and complex. Use CLI queries instead:
+   ```bash
+   # Good - query via CLI
+   judo_cli graphql '{ esm { entitytypes { items { fqn name } } } }'
+
+   # Bad - try to parse XML
+   cat model.model | grep -o '<EntityType [^>]*>'
+   ```
+3. **Use transform --load**: Transforms and loads derived models in one step
+4. **Skip heavy steps during dev**: `--skip rdbms,liquibase --load` for faster iteration
+5. **Use forward tracing for debugging**: Understand what elements are derived
+6. **Use backward tracing for lineage**: Trace where an element came from
 
 ## Troubleshooting
 

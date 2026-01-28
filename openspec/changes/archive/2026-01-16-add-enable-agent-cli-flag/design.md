@@ -182,9 +182,9 @@ When generating `agent-docs/backend/README.md`:
 - Subdirectories don't need special treatment
 - Preserves navigation and relative paths within skill
 
-### Decision 7: Revert agent-documenter to develop
+### Decision 7: Revert judo-agent-documenter to develop
 
-**Choice:** Remove sync-related files from agent-documenter skill, keep only core SKILL.md.
+**Choice:** Remove sync-related files from judo-agent-documenter skill, keep only core SKILL.md.
 
 **Rationale:**
 - Sync script no longer needed (Handlebars handles dual output)
@@ -229,7 +229,7 @@ When generating `agent-docs/backend/README.md`:
 5. Rename existing agent templates to `-cli.md.hbs`
 6. Create base command templates where needed
 7. Update `fullstack-project.yaml` with conditional expressions
-8. Revert `agent-documenter` to develop state
+8. Revert `judo-agent-documenter` to develop state
 9. Remove sync script template entries
 10. Build and test: `mvn clean install`
 
@@ -270,5 +270,5 @@ If issues discovered:
 - Existing `conditionExpression` usage in `fullstack-project.yaml`
 - `StoredVariableHelper.java` pattern for configuration flags
 - `EsmProjectHelper.java` for Handlebars helper patterns
-- develop branch commit `840093c` for agent-documenter original state
+- develop branch commit `840093c` for judo-agent-documenter original state
 - Claude Code skills documentation: https://code.claude.com/docs/en/skills

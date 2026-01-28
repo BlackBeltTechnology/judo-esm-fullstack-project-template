@@ -40,7 +40,7 @@ The template generator SHALL conditionally generate the `.claude/skills/` direct
 - **AND** `judo-model-cli/` skill SHALL be generated
 - **AND** `agent-delegation/` skill SHALL be generated
 - **AND** `cross-cutting-tasks/` skill SHALL be generated
-- **AND** `agent-documenter/` skill SHALL be generated
+- **AND** `judo-agent-documenter/` skill SHALL be generated
 
 ### Requirement: Skills Directory Structure
 The generated skills SHALL mirror the agent-docs structure with specific naming transformations.

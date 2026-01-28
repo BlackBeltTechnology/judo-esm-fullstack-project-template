@@ -113,9 +113,9 @@ ESM ──────► PSM ──────► ASM ──────► RD
 
 | Model | Description | Generated From |
 |-------|-------------|----------------|
-| **ESM** | Entity Structure Model - source domain model | Source (you write) |
+| **ESM** | Editor Specific Model - source domain model | Source (you write) |
 | **PSM** | Platform Specific Model - resolved inheritance | ESM |
-| **ASM** | Abstract Syntax Model - EMF Ecore | PSM |
+| **ASM** | Architecture Specific Model - EMF Ecore | PSM |
 | **RDBMS** | Database schema (tables, columns, FK) | ASM |
 | **UI** | User interface definitions | ESM |
 | **Measure** | Units of measurement | PSM |
@@ -296,10 +296,18 @@ judo_cli -q graphql '{ esm { datamembers { items { name _type } } } }' 2>/dev/nu
 ## Key Principles
 
 1. **Use GraphQL for all operations**: Both queries and mutations use the `graphql` command
-2. **Never edit XML directly**: Use CLI for all model mutations
-3. **NEVER save blindly**: Always validate with transform --load → query first
-4. **Skip heavy steps during dev**: `--skip rdbms,liquibase` for faster iteration
-5. **Use transform --load**: Transforms and loads derived models in one step (preserves ESM)
+2. **Never read .model files**: The XML files are huge and complex. Use CLI queries instead:
+   ```bash
+   # Good - query via CLI
+   judo_cli graphql '{ esm { entitytypes { items { fqn name } } } }'
+
+   # Bad - try to parse XML
+   cat model.model | grep -o '<EntityType [^>]*>'
+   ```
+3. **Never edit XML directly**: Use CLI for all model mutations
+4. **NEVER save blindly**: Always validate with transform --load → query first
+5. **Skip heavy steps during dev**: `--skip rdbms,liquibase` for faster iteration
+6. **Use transform --load**: Transforms and loads derived models in one step (preserves ESM)
 
 ## Development Workflow
 

@@ -49,9 +49,9 @@
 - [x] 4.2 Commands do not need CLI variants - they reference agent-docs directly
 - [ ] 4.3 Update command templates to use `{{docLink}}` where appropriate (deferred - low priority)
 
-## 5. Revert agent-documenter Skill
+## 5. Revert judo-agent-documenter Skill
 
-- [x] 5.1 Get develop version of `SKILL.md.hbs`: `git show develop:judo-esm-fullstack-project-template-root/src/main/resources/.claude/skills/agent-documenter/SKILL.md.hbs`
+- [x] 5.1 Get develop version of `SKILL.md.hbs`: `git show develop:judo-esm-fullstack-project-template-root/src/main/resources/.claude/skills/judo-agent-documenter/SKILL.md.hbs`
 - [x] 5.2 Replace current `SKILL.md.hbs` with develop version
 - [x] 5.3 Delete `scripts/sync-agent-docs-to-skills.py.hbs`
 - [x] 5.4 Delete `header-template.md.hbs`
@@ -66,7 +66,7 @@
   - CLI agents: `conditionExpression: "#shouldGenerateAgentCli()"`
 - [ ] 6.3 Add conditional command template entries (base vs CLI versions)
 - [x] 6.4 Add `conditionExpression: "#shouldGenerateAgentCli()"` to `judo-model-cli-operator.md` entry
-- [x] 6.5 Remove entries for deleted agent-documenter files:
+- [x] 6.5 Remove entries for deleted judo-agent-documenter files:
   - `sync-agent-docs-to-skills.py`
   - `header-template.md`
   - `templates.md`
@@ -135,7 +135,7 @@
 - **Agent templates**: Base versions (no skills: metadata) and CLI versions (with skills:) created
 - **fullstack-project.yaml (root)**: Conditional expressions added for all skills and agent variants
 - **fullstack-project.yaml (application)**: CLI JAR download wrapped in `{{#if (shouldGenerateAgentCli) }}`
-- **agent-documenter**: Reverted to develop state, sync script templates removed
+- **judo-agent-documenter**: Reverted to develop state, sync script templates removed
 - **Section 2 Complete**: All cross-directory links in agent-docs templates converted to `{{{docLink}}}` helper
   - Uses triple braces to prevent HTML escaping of backticks in skill references
   - Helper returns markdown links when `enableAgentCli=false` (default)

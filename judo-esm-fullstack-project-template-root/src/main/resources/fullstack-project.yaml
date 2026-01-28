@@ -167,87 +167,15 @@ templates:
     conditionExpression: "#shouldGenerateAgentCli()"
 
   # Claude commands
-  - name: .claude/commands/README.md
-    pathExpression: "'.claude/commands/README.md'"
-    templateName: .claude/commands/README.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-backend-operation.md
-    pathExpression: "'.claude/commands/judo-backend-operation.md'"
-    templateName: .claude/commands/judo-backend-operation.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-extract-ui.md
-    pathExpression: "'.claude/commands/judo-extract-ui.md'"
-    templateName: .claude/commands/judo-extract-ui.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-frontend-hook.md
-    pathExpression: "'.claude/commands/judo-frontend-hook.md'"
-    templateName: .claude/commands/judo-frontend-hook.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-generate-diagram.md
-    pathExpression: "'.claude/commands/judo-generate-diagram.md'"
-    templateName: .claude/commands/judo-generate-diagram.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-generate-docs.md
-    pathExpression: "'.claude/commands/judo-generate-docs.md'"
-    templateName: .claude/commands/judo-generate-docs.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-implement-feature.md
-    pathExpression: "'.claude/commands/judo-implement-feature.md'"
-    templateName: .claude/commands/judo-implement-feature.md.hbs
-    actorTypeBased: false
-
   - name: .claude/commands/judo-integration-test.md
     pathExpression: "'.claude/commands/judo-integration-test.md'"
     templateName: .claude/commands/judo-integration-test.md.hbs
     actorTypeBased: false
 
-  - name: .claude/commands/judo-model-entity.md
-    pathExpression: "'.claude/commands/judo-model-entity.md'"
-    templateName: .claude/commands/judo-model-entity.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-parallel-implement.md
-    pathExpression: "'.claude/commands/judo-parallel-implement.md'"
-    templateName: .claude/commands/judo-parallel-implement.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-query-model.md
-    pathExpression: "'.claude/commands/judo-query-model.md'"
-    templateName: .claude/commands/judo-query-model.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-validate-implementation.md
-    pathExpression: "'.claude/commands/judo-validate-implementation.md'"
-    templateName: .claude/commands/judo-validate-implementation.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-validate-implementation.md
-    pathExpression: "'.claude/commands/judo-validate-implementation.md'"
-    templateName: .claude/commands/judo-validate-implementation.md.hbs
-    actorTypeBased: false
-
   # Claude skills (only generated when enableAgentCli=true)
-  - name: .claude/skills/agent-delegation/SKILL.md
-    pathExpression: "'.claude/skills/agent-delegation/SKILL.md'"
-    templateName: .claude/skills/agent-delegation/SKILL.md.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
-  - name: .claude/skills/cross-cutting-tasks/SKILL.md
-    pathExpression: "'.claude/skills/cross-cutting-tasks/SKILL.md'"
-    templateName: .claude/skills/cross-cutting-tasks/SKILL.md.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
-  - name: .claude/skills/agent-documenter/SKILL.md
-    pathExpression: "'.claude/skills/agent-documenter/SKILL.md'"
-    templateName: .claude/skills/agent-documenter/SKILL.md.hbs
+  - name: .claude/skills/judo-judo-agent-documenter/SKILL.md
+    pathExpression: "'.claude/skills/judo-agent-documenter/SKILL.md'"
+    templateName: .claude/skills/judo-agent-documenter/SKILL.md.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 

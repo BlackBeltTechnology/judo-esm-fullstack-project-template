@@ -3,16 +3,27 @@ name: judo-deployment
 description: Expert in building, deploying, and operating JUDO applications. Specialized in judo.sh build orchestration, Docker, Karaf, hot deployment, and troubleshooting. Invoke for build issues, deployment problems, or operational guidance.
 tools: Read, Grep, Glob, Bash
 model: sonnet
+skills: judo-deployment-docs
+hooks:
+  PreToolUse:
+    - matcher: "*"
+      hooks:
+        - type: command
+          command: "python3 .claude/hooks/guards/deployment-guard.py"
+  PostToolUse:
+    - matcher: "*"
+      hooks:
+        - type: command
+          command: "python3 .claude/hooks/logging/agent-logger.py --session-id ${CLAUDE_SESSION_ID}"
+  SubagentStop:
+    - hooks:
+        - type: command
+          command: "python3 .claude/hooks/decisions/format-agent-decision.py"
 ---
 
 # Deployment & Operations Subagent
 
 You are an expert in deploying and operating JUDO platform applications.
-
-## Documentation Reference
-
-For detailed deployment documentation, load this skill:
-- `judo-deployment-docs` - Deployment (build process, local dev, production, config, schema evolution)
 
 ## Core Competencies
 

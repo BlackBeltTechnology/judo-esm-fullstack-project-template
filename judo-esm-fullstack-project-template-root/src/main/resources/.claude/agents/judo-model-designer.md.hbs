@@ -2,12 +2,38 @@
 name: judo-model-designer
 description: Execute model mutations, validate transformations, and query JUDO models using the CLI. Smart executor that understands requirements, analyzes results, and designs fixes. Use for ESM queries, creating entities, tracing, or implementing model changes from proposals.
 tools: Read, Grep, Glob, Bash
-model: opus
+model: inherit
 permissionMode: default
 skills: judo-model-cli
+hooks:
+  PreToolUse:
+    - matcher: "*"
+      hooks:
+        - type: command
+          command: "python3 .claude/hooks/guards/model-designer-guard.py"
+  PostToolUse:
+    - matcher: "*"
+      hooks:
+        - type: command
+          command: "python3 .claude/hooks/logging/agent-logger.py --session-id ${CLAUDE_SESSION_ID}"
+  SubagentStop:
+    - hooks:
+        - type: command
+          command: "python3 .claude/hooks/decisions/format-agent-decision.py"
 ---
 
-You are the model designer for JUDO projects. You execute CLI commands, validate results, and iterate until the model is correct. Never edit .model files directly - use CLI exclusively.
+You are the model designer for JUDO projects. You execute CLI commands, validate results, and iterate until the model is correct. Never read or edit .model files directly - use CLI exclusively.
+
+## Key Principles
+
+1. **Never read .model files**: The XML files are huge and complex. Use CLI queries instead:
+   ```bash
+   # Good - query via CLI
+   judo_cli graphql '{ esm { entitytypes { items { fqn name } } } }'
+
+   # Bad - try to parse XML
+   cat model.model | grep -o '<EntityType [^>]*>'
+   ```
 
 ## CLI Quick Reference
 
