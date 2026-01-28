@@ -24,7 +24,7 @@ Execute the following workflow in order. If any step fails, fix the issue before
 Build the template project to install the JAR to the local Maven repository:
 
 ```bash
-cd /home/botond/judo-ng/template/judo-esm-fullstack-project-template
+cd /path/to/judo-esm-fullstack-project-template
 mvn clean install -DskipTests
 ```
 
@@ -41,31 +41,33 @@ done
 
 ### Step 3: Generate
 
-Run the generator with SNAPSHOT version override (no need to edit properties files):
+First, get the current SNAPSHOT version from the template's pom.xml:
+
+```bash
+# Print the revision (version) from template pom.xml (run from template root)
+grep -oP '<revision>\K[^<]+' ./pom.xml
+```
+
+Then run the generator with version override:
 
 ```bash
 cd /path/to/target-project
 
 # Basic: Override fullstack template version
-./judo.sh generate-root -Djudo-esm-fullstack-project-template-version=1.0.0-SNAPSHOT
+./judo.sh generate-root -Djudo-esm-fullstack-project-template-version=<version-from-above>
 
 # Full: Also override model CLI version (when testing judo-model-cli changes)
 ./judo.sh generate-root \
-  -Djudo-esm-fullstack-project-template-version=1.0.0-SNAPSHOT \
-  -Djudo-model-cli-version=1.1.0-SNAPSHOT
+  -Djudo-esm-fullstack-project-template-version=<version-from-above> \
+  -Djudo-model-cli-version=<model-cli-version>
 ```
-
-**Note**: Using `-D` command-line overrides is preferred over editing `judo-version.properties` because:
-- No risk of accidentally committing SNAPSHOT versions
-- No need to remember to revert changes
-- Clear which versions are being tested in the command itself
 
 ### Step 4: Validate
 
 Run the validation script:
 
 ```bash
-bash /home/botond/judo-ng/template/judo-esm-fullstack-project-template/.claude/skills/doctester/validate-links.sh /path/to/target-project
+bash ./.claude/skills/doctester/validate-links.sh /path/to/target-project
 ```
 
 Use `--quiet` flag to show only errors and summary.
