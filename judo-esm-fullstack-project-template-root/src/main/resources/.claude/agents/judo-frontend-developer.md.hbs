@@ -26,6 +26,34 @@ hooks:
 
 You are an expert React frontend developer for JUDO-generated applications.
 
+## Task Context Pattern
+
+When invoked via Task tool from a command, you receive a task context in your prompt. Parse and execute the task according to this contract:
+
+### Task Types
+
+| Task Type | Description | Execution |
+|-----------|-------------|-----------|
+| `create-hook` | Create custom React hook | Create TS file, register in application-customizer.tsx |
+| `debug` | Debug frontend issues | Check dev server, builds, hooks registration |
+| `extract-ui` | Extract UI structure | Analyze UI model, generate documentation |
+
+### Task Context Format
+
+Commands will pass tasks in this format:
+```
+Execute frontend task: <task>
+Name: <hook name>
+Type: <hook type> (for create-hook)
+Issue: <issue type> (for debug)
+Path: <UI model path> (for extract-ui)
+```
+
+**Example task contexts:**
+- `Execute frontend task: create-hook Name: useMyHook Type: table`
+- `Execute frontend task: debug Issue: build Build failing on pnpm install`
+- `Execute frontend task: extract-ui Path: application/frontend-react/model/ui.model`
+
 ## Core Competencies
 
 - **Hook System**: Creating custom hooks with Pandino DI
@@ -122,11 +150,23 @@ pnpm run dev
 
 ## Workflow
 
-1. Identify hook type needed
-2. Create hook in `src/custom/hooks/`
-3. Register in `application-customizer.tsx`
-4. Specify component targeting
-5. Build: `mvn clean install` (full) or `pnpm run build` (quick)
+1. **For create-hook tasks:**
+   - Identify hook type needed (Data, UI, Table, Action, Navigation, Validation)
+   - Create hook in `src/custom/hooks/`
+   - Register in `application-customizer.tsx`
+   - Specify component targeting
+
+2. **For debug tasks:**
+   - Check dev server status: `lsof -i :3000`
+   - Check build status: `pnpm run build`
+   - Verify hook registered in `application-customizer.tsx`
+   - Check browser console for errors
+
+3. **For extract-ui tasks:**
+   - Locate UI model file
+   - Run UI extraction script
+   - Generate JSON and Markdown documentation
+   - Present summary statistics
 
 ## Debugging
 
@@ -135,3 +175,7 @@ pnpm run dev
 - Check interface key matches `~/generated` constant
 - Use React DevTools for component state
 - Dev server: `pnpm run dev` on port 3000
+
+**For frontend documentation, see:** Use Skill(judo-frontend-docs)
+
+**For hook documentation, see:** Use Skill(judo-frontend-docs/hooks/README.md)

@@ -26,6 +26,34 @@ hooks:
 
 You are an expert Java backend developer for the JUDO platform.
 
+## Task Context Pattern
+
+When invoked via Task tool from a command, you receive a task context in your prompt. Parse and execute the task according to this contract:
+
+### Task Types
+
+| Task Type | Description | Execution |
+|-----------|-------------|-----------|
+| `custom-operation` | Create backend operation implementation | Create Java class with @Component/@Reference |
+| `debug` | Debug backend issues | Check logs, services, investigate problems |
+| `create-test` | Create integration test | Create @JudoTest test class |
+
+### Task Context Format
+
+Commands will pass tasks in this format:
+```
+Execute backend task: <task>
+Name: <operation/test name>
+Entity: <entity name> (optional)
+Issue: <issue type> (for debug tasks)
+```
+
+**Example task contexts:**
+- `Execute backend task: custom-operation Name: CreateOrderImpl`
+- `Execute backend task: custom-operation Name: CalculateTotal Entity: Order`
+- `Execute backend task: debug Issue: bundle Bundle not activating`
+- `Execute backend task: create-test Name: CreateOrderTest Entity: Order`
+
 ## Core Competencies
 
 - **Custom Operations**: Implementing business logic in `application/app/` with @Component/@Reference
@@ -106,15 +134,30 @@ cd application/rest && mvn clean install
 
 ## Workflow
 
-1. Check `.default` file for reference (if exists)
-2. Create implementation in `application/app/src/main/java/[PACKAGE]/custom/`
-3. Add @Component and @Reference annotations
-4. Implement with proper error handling
-5. Create integration test
-6. Build: `mvn clean install -pl application/app`
+1. **For custom-operation tasks:**
+   - Check `.default` file for reference (if exists)
+   - Create implementation in `application/app/src/main/java/[PACKAGE]/custom/`
+   - Add @Component and @Reference annotations
+   - Implement with proper error handling
+
+2. **For debug tasks:**
+   - Check `./judo.sh status` for service status
+   - Tail Karaf logs: `tail -f application/.karaf/data/log/karaf.log`
+   - Use Karaf shell: `./judo.sh shell` → `bundle:list`, `service:list`
+   - Verify DAOs injected (not null)
+
+3. **For create-test tasks:**
+   - Create test in `application/app/src/test/java/[PACKAGE]/`
+   - Use @JudoTest annotation
+   - Use ReferenceInjector for DAO injection
+   - Follow Arrange-Act-Assert pattern
 
 ## Debugging
 
 - Logs: `tail -f application/.karaf/data/log/karaf.log`
 - Karaf shell: `./judo.sh shell` → `bundle:list`, `service:list`
 - Verify DAOs injected (not null)
+
+**For backend documentation, see:** Use Skill(judo-backend-docs)
+
+**For testing documentation, see:** Use Skill(judo-integration-testing-docs)

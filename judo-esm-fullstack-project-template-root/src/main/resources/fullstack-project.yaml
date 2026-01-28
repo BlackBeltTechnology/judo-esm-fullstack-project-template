@@ -166,10 +166,67 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
-  # Claude commands
+  # Claude commands (new workflow-based commands)
+  - name: .claude/commands/judo-deploy.md
+    pathExpression: "'.claude/commands/judo-deploy.md'"
+    templateName: .claude/commands/judo-deploy.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-query-model.md
+    pathExpression: "'.claude/commands/judo-query-model.md'"
+    templateName: .claude/commands/judo-query-model.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/commands/judo-model-entity.md
+    pathExpression: "'.claude/commands/judo-model-entity.md'"
+    templateName: .claude/commands/judo-model-entity.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/commands/judo-model-documentation.md
+    pathExpression: "'.claude/commands/judo-model-documentation.md'"
+    templateName: .claude/commands/judo-model-documentation.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-backend-operation.md
+    pathExpression: "'.claude/commands/judo-backend-operation.md'"
+    templateName: .claude/commands/judo-backend-operation.md.hbs
+    actorTypeBased: false
+
   - name: .claude/commands/judo-integration-test.md
     pathExpression: "'.claude/commands/judo-integration-test.md'"
     templateName: .claude/commands/judo-integration-test.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-debug-backend.md
+    pathExpression: "'.claude/commands/judo-debug-backend.md'"
+    templateName: .claude/commands/judo-debug-backend.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-frontend-hook.md
+    pathExpression: "'.claude/commands/judo-frontend-hook.md'"
+    templateName: .claude/commands/judo-frontend-hook.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-debug-frontend.md
+    pathExpression: "'.claude/commands/judo-debug-frontend.md'"
+    templateName: .claude/commands/judo-debug-frontend.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-extract-ui.md
+    pathExpression: "'.claude/commands/judo-extract-ui.md'"
+    templateName: .claude/commands/judo-extract-ui.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-e2e-test.md
+    pathExpression: "'.claude/commands/judo-e2e-test.md'"
+    templateName: .claude/commands/judo-e2e-test.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-validate-implementation.md
+    pathExpression: "'.claude/commands/judo-validate-implementation.md'"
+    templateName: .claude/commands/judo-validate-implementation.md.hbs
     actorTypeBased: false
 
   # Claude skills (only generated when enableAgentCli=true)

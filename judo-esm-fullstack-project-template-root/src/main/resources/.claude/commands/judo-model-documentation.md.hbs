@@ -1,0 +1,74 @@
+---
+name: judo-model-documentation
+description: Generate entity documentation and diagrams from the JUDO model. Delegates to judo-model-designer agent for documentation generation.
+argument-hint: [diagram|entity-docs|all] [options]
+disable-model-invocation: false
+user-invocable: true
+allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
+model: inherit
+context: fork
+agent: judo-model-designer
+---
+# Purpose
+
+Generate entity documentation and visual diagrams from the JUDO model. Documentation generation is delegated to the judo-model-designer agent.
+
+## Variables
+
+- `${CLAUDE_COMMAND_ARG}`: Documentation type (diagram, entity-docs, all)
+- Task context: `{ task: "generate-docs", type: "<type>", options: "${CLAUDE_COMMAND_OPTIONS}" }`
+
+## Workflow
+
+1. **Validate operation** - Run model-designer-guard.py to check CLI availability
+2. **Determine type** - Parse documentation type (diagram, entity-docs, or all)
+3. **Delegate to agent** - Call judo-model-designer with generate-docs task context
+4. **Generate documentation** - Agent runs documentation scripts
+5. **Report results** - Present output file locations and summary
+
+### Task Mapping
+
+| User Request | Agent Task | Description |
+|--------------|------------|-------------|
+| `diagram` | `{ task: "generate-docs", type: "diagram", options: "--skip-images" }` | Generate Mermaid diagrams |
+| `entity-docs` | `{ task: "generate-docs", type: "entity-docs" }` | Generate entity reference |
+| `all` | `{ task: "generate-docs", type: "all" }` | Generate all documentation |
+
+### Documentation Types
+
+| Type | Generates | Output |
+|------|-----------|--------|
+| **diagram** | Mermaid class diagrams and ER diagrams | `docs/generated-diagrams.md`, `docs/images/*.png` |
+| **entity-docs** | Entity reference with attributes and relationships | `docs/entity-reference.md`, `agent-docs/domain/er-diagram.md` |
+| **all** | Both diagrams and entity documentation | All of the above |
+
+## Examples
+
+**Generate all documentation:**
+```
+/judo-model-documentation all
+```
+
+**Generate diagrams only (Mermaid):**
+```
+/judo-model-documentation diagram
+/judo-model-documentation diagram --skip-images  # Faster, no PNG rendering
+```
+
+**Generate entity documentation:**
+```
+/judo-model-documentation entity-docs
+```
+
+## Report
+
+Report documentation generation results including:
+
+- **Documentation type** - What was generated
+- **Output files** - Paths to all generated files
+- **Summary statistics** - Number of entities, relationships, diagrams
+- **How to view** - Instructions for viewing diagrams and docs
+
+**For model documentation patterns, see:** Use Skill(judo-model-docs)
+
+**For domain documentation, see:** Use Skill(judo-domain-docs)

@@ -78,3 +78,78 @@ cat model.model | grep -o '<EntityType [^>]*>'
 ```
 
 See individual agent files in `.claude/agents/` for detailed guidance on each specialization.
+
+## Claude Commands
+
+JUDO projects include Claude commands for common development tasks. Commands use a workflow pattern that delegates to the appropriate domain subagent.
+
+### Available Commands
+
+| Command | Purpose | Delegates To |
+|---------|---------|--------------|
+| `/judo-deploy` | Build, start, stop, status, clean | `judo-deployment` |
+| `/judo-query-model` | Query model elements (CLI) | `judo-model-designer` |
+| `/judo-model-entity` | Create new entity in model | `judo-model-designer` |
+| `/judo-model-documentation` | Generate model documentation | `judo-model-designer` |
+| `/judo-backend-operation` | Custom backend operations | `judo-backend-developer` |
+| `/judo-integration-test` | Create integration tests | `judo-integration-testing` |
+| `/judo-debug-backend` | Debug backend issues | `judo-backend-developer` |
+| `/judo-frontend-hook` | Create frontend hooks | `judo-frontend-developer` |
+| `/judo-debug-frontend` | Debug frontend issues | `judo-frontend-developer` |
+| `/judo-extract-ui` | Extract UI patterns | `judo-frontend-developer` |
+| `/judo-e2e-test` | Create E2E tests | `judo-e2e-testing` |
+| `/judo-validate-implementation` | Validate implementation | (standalone) |
+| `/judo-implement-feature` | Multi-phase feature implementation | (orchestrator) |
+| `/judo-parallel-implement` | Parallel feature implementation | (orchestrator) |
+
+### Command Patterns
+
+**Lifecycle commands** (use `/judo-deploy`):
+- `/judo-deploy build` - Build the project
+- `/judo-deploy start` - Start services
+- `/judo-deploy stop` - Stop services
+- `/judo-deploy status` - Check service status
+- `/judo-deploy clean` - Clean database
+
+**Model commands** (require Agent CLI):
+- `/judo-query-model` - Query model via CLI
+- `/judo-model-entity <Name>` - Create new entity
+- `/judo-model-documentation` - Generate docs
+
+**Development commands**:
+- `/judo-backend-operation <name>` - Backend custom ops
+- `/judo-frontend-hook <name>` - Frontend hooks
+- `/judo-debug-backend` - Debug backend
+- `/judo-debug-frontend` - Debug frontend
+
+**Testing commands**:
+- `/judo-integration-test <name>` - Integration tests
+- `/judo-e2e-test <name>` - E2E tests
+- `/judo-validate-implementation` - Validate changes
+
+**Orchestrator commands**:
+- `/judo-implement-feature` - Multi-phase feature
+- `/judo-parallel-implement` - Parallel implementation
+
+### Deprecated Commands (Archived)
+
+The following commands have been replaced and are archived in `.claude/commands/.archive/`:
+- `/judo-build`, `/judo-start`, `/judo-stop`, `/judo-status`, `/judo-clean` → Use `/judo-deploy`
+- `/judo-get-element`, `/judo-list-entities` → Use `/judo-query-model`
+- `/judo-generate-diagram`, `/judo-generate-docs` → Use `/judo-model-documentation`
+
+### Command Structure
+
+Each command follows a consistent YAML structure:
+```yaml
+---
+name: command-name
+description: Brief description
+argument-hint: [args]
+user-invocable: true
+agent: target-subagent
+---
+# Purpose, Workflow, Examples, Report sections...
+```
+
+Commands delegate work to domain subagents, ensuring consistent patterns and proper separation of concerns.

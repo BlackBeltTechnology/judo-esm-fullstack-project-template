@@ -1,0 +1,59 @@
+---
+name: judo-extract-ui
+description: Extract and analyze UI component structure from the JUDO UI model. Delegates to judo-frontend-developer agent.
+argument-hint: [ui-model-path]
+disable-model-invocation: false
+user-invocable: true
+allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
+model: inherit
+context: fork
+agent: judo-frontend-developer
+---
+# Purpose
+
+Extract and analyze UI component structure from the JUDO UI model. UI analysis is delegated to the judo-frontend-developer agent.
+
+## Variables
+
+- `${CLAUDE_COMMAND_ARG}`: Optional UI model path
+- Task context: `{ task: "extract-ui", path: "${CLAUDE_COMMAND_ARG}" }`
+
+## Workflow
+
+1. **Validate operation** - Run deployment-guard.py to check prerequisites
+2. **Determine path** - Use default path or user-provided path
+3. **Delegate to agent** - Call judo-frontend-developer with extract-ui task context
+4. **Extract structure** - Agent analyzes UI model and generates documentation
+5. **Report results** - Present summary statistics and output file locations
+
+### Task Mapping
+
+| User Request | Agent Task | Description |
+|--------------|------------|-------------|
+| (no args) | `{ task: "extract-ui" }` | Use default UI model path |
+| custom path | `{ task: "extract-ui", path: "<path>" }` | Use user-provided path |
+
+## Examples
+
+**Extract with default path:**
+```
+/judo-extract-ui
+```
+
+**Extract with custom path:**
+```
+/judo-extract-ui /path/to/ui.model
+```
+
+## Report
+
+Report UI extraction results including:
+
+- **Summary statistics** - Number of pages, tables, forms, dialogs, navigation paths
+- **Output files** - Paths to JSON and Markdown output files
+- **Key findings** - List of main pages and UI patterns discovered
+- **Next steps** - How to use the extracted documentation
+
+**For frontend documentation, see:** Use Skill(judo-frontend-docs)
+
+**For UI patterns, see:** Use Skill(judo-frontend-docs/model-screen-layout.md)

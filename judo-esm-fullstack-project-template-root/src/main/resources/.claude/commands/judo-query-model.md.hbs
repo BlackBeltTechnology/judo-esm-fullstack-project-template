@@ -1,0 +1,80 @@
+---
+name: judo-query-model
+description: Query JUDO model elements using the CLI. Delegates to judo-model-designer agent for all model queries.
+argument-hint: [query-type] [select-fields] [where-clause]
+disable-model-invocation: false
+user-invocable: true
+allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
+model: inherit
+context: fork
+agent: judo-model-designer
+---
+# Purpose
+
+Query JUDO model elements (entities, attributes, relationships) using the judo-model-cli. All queries are delegated to the judo-model-designer agent which uses the CLI exclusively.
+
+## Variables
+
+- `${CLAUDE_COMMAND_ARG}`: Query arguments (query-type, select-fields, where-clause)
+- Task context: `{ task: "query", query: "...", select: "...", where: "..." }`
+
+## Workflow
+
+1. **Validate operation** - Run model-designer-guard.py to verify CLI availability
+2. **Parse query arguments** - Extract query type, fields, and filters from command
+3. **Delegate to agent** - Call judo-model-designer with query task context
+4. **Format results** - Present CLI output in readable format
+
+### Query Pattern
+
+| User Request | Agent Task | Description |
+|--------------|------------|-------------|
+| (no args) | `{ task: "query", query: "esm:structure:EntityType", select: "name,createable,updateable,deleteable" }` | List all entities |
+| entity query | `{ task: "query", query: "esm:structure:EntityType", select: "${CLAUDE_COMMAND_ARG}" }` | Query with custom fields |
+| attribute query | `{ task: "query", query: "esm:structure:DataMember", select: "${CLAUDE_COMMAND_ARG}" }` | Query attributes |
+| filtered query | `{ task: "query", query: "esm:structure:EntityType", select: "...", where: "name=Address" }` | Query with filter |
+
+## Examples
+
+**List all entities:**
+```
+/judo-query-model
+```
+
+**Query entities with specific fields:**
+```
+/judo-query-model "esm:structure:EntityType" "name,createable,updateable"
+```
+
+**Query with nested fields:**
+```
+/judo-query-model "esm:structure:EntityType" "name,attributes{name,required,dataType{name}}"
+```
+
+**Query with where clause:**
+```
+/judo-query-model "esm:structure:EntityType" "name,createable" "name=Address"
+```
+
+**Query attributes:**
+```
+/judo-query-model "esm:structure:DataMember" "name,required,dataType{name}"
+```
+
+**Query relationships:**
+```
+/judo-query-model "esm:structure:TwoWayRelationMember" "name,target,lower,upper"
+```
+
+## Report
+
+Report query results including:
+
+- **Query summary** - What was queried and from which model
+- **Result count** - Number of elements returned
+- **Formatted results** - Readable presentation of entities/attributes
+- **Next steps** - Suggestions for follow-up queries or model operations
+
+**For CLI patterns and available query types, see:** Use Skill(judo-model-cli)
+
+**For model documentation, see:** Use Skill(judo-model-docs)

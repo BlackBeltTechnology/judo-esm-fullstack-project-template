@@ -1,0 +1,72 @@
+---
+name: judo-debug-frontend
+description: Debug frontend issues including build errors, runtime problems, and hook issues. Delegates to judo-frontend-developer agent.
+argument-hint: [issue-type]
+disable-model-invocation: false
+user-invocable: true
+allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
+model: inherit
+context: fork
+agent: judo-frontend-developer
+---
+# Purpose
+
+Debug frontend issues including build errors, runtime problems, and hook issues. Troubleshooting is delegated to the judo-frontend-developer agent.
+
+## Variables
+
+- `${CLAUDE_COMMAND_ARG}`: Optional issue type (build, hook, runtime, etc.)
+- Task context: `{ task: "debug", area: "frontend", issue: "${CLAUDE_COMMAND_ARG}" }`
+
+## Workflow
+
+1. **Validate operation** - Run deployment-guard.py to check prerequisites
+2. **Gather issue info** - Agent asks for details about the frontend issue
+3. **Delegate to agent** - Call judo-frontend-developer with debug task context
+4. **Investigate** - Agent checks dev server, builds, hooks registration
+5. **Report findings** - Present diagnosis and remediation steps
+
+### Task Mapping
+
+| User Request | Agent Task | Description |
+|--------------|------------|-------------|
+| (no args) | `{ task: "debug", area: "frontend" }` | General frontend troubleshooting |
+| build issue | `{ task: "debug", area: "frontend", issue: "build" }` | Build failures |
+| hook issue | `{ task: "debug", area: "frontend", issue: "hook" }` | Hook registration problems |
+| runtime issue | `{ task: "debug", area: "frontend", issue: "runtime" }` | Runtime errors, blank page |
+
+## Examples
+
+**General frontend troubleshooting:**
+```
+/judo-debug-frontend
+```
+
+**Debug build issues:**
+```
+/judo-debug-frontend build
+```
+
+**Debug hook issues:**
+```
+/judo-debug-frontend hook
+```
+
+**Debug runtime issues:**
+```
+/judo-debug-frontend runtime
+```
+
+## Report
+
+Report debugging results including:
+
+- **Issue summary** - What problem was identified
+- **Root cause** - Why the issue occurred
+- **Investigation steps** - What was checked
+- **Remediation steps** - How to fix the issue
+- **Prevention** - How to avoid similar issues
+
+**For frontend debugging, see:** Use Skill(judo-frontend-docs/development-workflow.md)
+
+**For hook debugging, see:** Use Skill(judo-frontend-docs/hooks/README.md)
