@@ -1,6 +1,17 @@
 ---
 name: judo-model-cli
 description: JUDO Model CLI for querying, mutating, transforming, and tracing models. Use when running CLI commands, GraphQL queries/mutations, creating entities/attributes, or debugging model transformation pipelines.
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
+  PostToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
 ---
 
 # Model CLI Skill
@@ -15,29 +26,25 @@ This skill covers the JUDO Model CLI for:
 - **Transforming** ESM through the Tatami pipeline
 - **Tracing** elements across model transformations
 
-All operations use the unified `graphql` command for queries and mutations. For help with any command: `judo_cli <command> --help`.
+All operations use the unified `graphql` command for queries and mutations.
 
-## Prerequisites
+## CLI Invocation
 
 **JAR Location:** `application/model/target/judo-cli.jar`
+**Model Path:** `model/{{ model.name }}.model`
 
-The CLI JAR is downloaded automatically during Maven build:
-
-```bash
-# Option 1: Run any Maven phase (downloads JAR during validate phase)
-mvn validate -f application/model
-
-# Option 2: Full build (includes JAR download)
-./judo.sh build
-```
-
-**Setup:** Source the helper script before using CLI commands:
+**Standard invocation pattern:**
 
 ```bash
-source ./judo.sh
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model <command> [options]
 ```
 
-This defines the `judo_cli` function that wraps the JAR invocation with the correct model path.
+For help with any command:
+
+```bash
+java -jar application/model/target/judo-cli.jar --help
+java -jar application/model/target/judo-cli.jar graphql --help
+```
 
 ## ESM Model Architecture
 
@@ -131,8 +138,8 @@ The CLI uses a **client-server architecture** with **eager socket, lazy models**
 
 ```
 ┌─────────────────┐       ┌─────────────────────────────────────┐
-│  judo_cli       │       │  JudoModelServer (Server)           │
-│  (Client)       │◄─────►│  - Holds models in memory           │
+│  CLI Client     │       │  JudoModelServer (Server)           │
+│                 │◄─────►│  - Holds models in memory           │
 │                 │  IPC  │  - Executes commands                │
 │  Thin wrapper   │       │  - Manages sessions                 │
 │  Forwards cmds  │       │  - Watches for file changes         │
@@ -159,7 +166,11 @@ The CLI uses a **client-server architecture** with **eager socket, lazy models**
 
 ### Model Loading States
 
-Check server status with `judo_cli -v server status`:
+Check server status:
+
+```bash
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -v server status
+```
 
 | Icon | Status | Description |
 |------|--------|-------------|
@@ -178,43 +189,43 @@ All changes are **in-memory** until explicitly saved. A `.model.dirty` file indi
 
 ```bash
 # 1. Make ESM changes via GraphQL mutation (in-memory only)
-judo_cli graphql 'mutation {
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql 'mutation {
   create(input: {
     entityType: { container: "{{ model.name }}::entities", name: "NewEntity" }
   }) { success fqn }
 }'
 
 # 2. Transform and load derived models in one step (uses dirty ESM)
-judo_cli transform --skip liquibase --load
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --skip liquibase --load
 
 # 3. Now you have consistent state:
 #    - ESM: dirty (has NewEntity in memory)
 #    - PSM/ASM/RDBMS: transformed from dirty ESM (loaded from cli-generated/)
 
 # 4. Query the newly transformed PSM (validates transformation worked)
-judo_cli graphql '{ psm { entitytypes(where: {name: {eq: "NewEntity"}}) { items { fqn } } } }'
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ psm { entitytypes(where: {name: {eq: "NewEntity"}}) { items { fqn } } } }'
 
 # 5. ONLY save when you've verified everything is correct
-judo_cli save
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model save
 
 # 6. Reset to official Maven build when done experimenting
-judo_cli discard --derived --force
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force
 ```
 
 ### State Commands
 
 ```bash
 # Check dirty state
-judo_cli -v server status    # Shows "Unsaved Changes: YES/no"
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -v server status
 
 # Save changes to disk (ONLY after validation!)
-judo_cli save
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model save
 
 # Discard pending ESM changes (reloads ESM from file)
-judo_cli discard --force
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --force
 
 # Reset derived models to official Maven build output (generated-resources/model/)
-judo_cli discard --derived --force
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force
 ```
 
 **Important**: The dirty state survives server restarts. Always `save` or `discard --force` to clear it.
@@ -224,25 +235,25 @@ judo_cli discard --derived --force
 | Task | Command |
 |------|---------|
 | **Queries** | |
-| List loaded models | `judo_cli graphql '{ _models { name loaded } }'` |
-| Count entity types | `judo_cli graphql '{ esm { count(type: "EntityType") } }'` |
-| List entities | `judo_cli graphql '{ esm { entitytypes { items { fqn name } } } }'` |
-| Filter entities | `judo_cli graphql '{ esm { entitytypes(where: {name: {eq: "Person"}}) { items { fqn } } } }'` |
+| List loaded models | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ _models { name loaded } }'` |
+| Count entity types | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { count(type: "EntityType") } }'` |
+| List entities | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes { items { fqn name } } } }'` |
+| Filter entities | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes(where: {name: {eq: "Person"}}) { items { fqn } } } }'` |
 | **Mutations** | |
-| Create element | `judo_cli graphql 'mutation { create(input: { entityType: { container: "{{ model.name }}::entities", name: "Customer" } }) { success fqn } }'` |
-| Update element | `judo_cli graphql 'mutation { update(fqn: "{{ model.name }}::entities::Customer", input: { createable: true }) { success } }'` |
-| Delete element | `judo_cli graphql 'mutation { delete(fqn: "{{ model.name }}::entities::Customer", force: true) { success } }'` |
+| Create element | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql 'mutation { create(input: { entityType: { container: "{{ model.name }}::entities", name: "Customer" } }) { success fqn } }'` |
+| Update element | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql 'mutation { update(fqn: "{{ model.name }}::entities::Customer", input: { createable: true }) { success } }'` |
+| Delete element | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql 'mutation { delete(fqn: "{{ model.name }}::entities::Customer", force: true) { success } }'` |
 | **Transform & Validate** | |
-| Transform and load | `judo_cli transform --load` |
-| Skip heavy steps | `judo_cli transform --skip rdbms,keycloak,liquibase --load` |
-| Validate ESM | `judo_cli validate` |
-| Validate all models | `judo_cli validate --all` |
+| Transform and load | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --load` |
+| Skip heavy steps | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --skip rdbms,keycloak,liquibase --load` |
+| Validate ESM | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate` |
+| Validate all models | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate --all` |
 | **State Management** | |
-| Save changes | `judo_cli save` |
-| Discard ESM changes | `judo_cli discard --force` |
-| Reset to official build | `judo_cli discard --derived --force` |
-| Check server status | `judo_cli -v server status` |
-| Stop server | `judo_cli server stop --force` |
+| Save changes | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model save` |
+| Discard ESM changes | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --force` |
+| Reset to official build | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force` |
+| Check server status | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -v server status` |
+| Stop server | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model server stop --force` |
 
 ## Using jq with Query Output
 
@@ -252,23 +263,23 @@ The CLI outputs JSON which can be processed with `jq`:
 
 ```bash
 # Extract just the items array
-judo_cli -q graphql '{ esm { entitytypes { items { fqn name } } } }' 2>/dev/null \
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes { items { fqn name } } } }' 2>/dev/null \
   | jq '.data.esm.entitytypes.items'
 
 # Get only FQNs as a flat list
-judo_cli -q graphql '{ esm { entitytypes { items { fqn } } } }' 2>/dev/null \
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes { items { fqn } } } }' 2>/dev/null \
   | jq -r '.data.esm.entitytypes.items[].fqn'
 
 # Filter with jq
-judo_cli -q graphql '{ esm { entitytypes { items { fqn name createable } } } }' 2>/dev/null \
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes { items { fqn name createable } } } }' 2>/dev/null \
   | jq '.data.esm.entitytypes.items[] | select(.createable == true)'
 
 # Export to CSV
-judo_cli -q graphql '{ esm { entitytypes { items { fqn name createable } } } }' 2>/dev/null \
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes { items { fqn name createable } } } }' 2>/dev/null \
   | jq -r '.data.esm.entitytypes.items[] | [.fqn, .name, .createable] | @csv'
 
 # Group by field value
-judo_cli -q graphql '{ esm { datamembers { items { name _type } } } }' 2>/dev/null \
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { datamembers { items { name _type } } } }' 2>/dev/null \
   | jq '.data.esm.datamembers.items | group_by(._type) | map({type: .[0]._type, count: length})'
 ```
 
@@ -299,7 +310,7 @@ judo_cli -q graphql '{ esm { datamembers { items { name _type } } } }' 2>/dev/nu
 2. **Never read .model files**: The XML files are huge and complex. Use CLI queries instead:
    ```bash
    # Good - query via CLI
-   judo_cli graphql '{ esm { entitytypes { items { fqn name } } } }'
+   java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes { items { fqn name } } } }'
 
    # Bad - try to parse XML
    cat model.model | grep -o '<EntityType [^>]*>'
@@ -315,7 +326,7 @@ judo_cli -q graphql '{ esm { datamembers { items { name _type } } } }' 2>/dev/nu
 
 ```bash
 # 1. Make ESM changes via GraphQL mutation (creates dirty state)
-judo_cli graphql 'mutation {
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql 'mutation {
   create(input: {
     entityType: {
       container: "{{ model.name }}::entities",
@@ -327,17 +338,17 @@ judo_cli graphql 'mutation {
 }'
 
 # 2. Transform and load in one step (skip heavy steps during dev)
-judo_cli transform --skip liquibase --load
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --skip liquibase --load
 
 # 3. Now you have consistent state:
 #    - ESM: dirty (has NewEntity in memory)
 #    - PSM/ASM/RDBMS: transformed from dirty ESM (loaded from cli-generated/)
 
 # 4. Verify derived models with query
-judo_cli graphql '{ psm { entitytypes(where: {name: {eq: "NewEntity"}}) { items { fqn } } } }'
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ psm { entitytypes(where: {name: {eq: "NewEntity"}}) { items { fqn } } } }'
 
 # 5. Trace to RDBMS to verify table generation
-judo_cli graphql '{
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
   trace {
     forward(fqn: "{{ model.name }}::entities::NewEntity", sourceModel: "esm", targetModel: "rdbms") {
       derivedElements { fqn element { _type } }
@@ -346,10 +357,10 @@ judo_cli graphql '{
 }'
 
 # 6. ONLY after everything looks correct, save
-judo_cli save
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model save
 
 # 7. Reset to official Maven build when done
-judo_cli discard --derived --force
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force
 ```
 
 ### CI/CD Workflow
@@ -359,10 +370,10 @@ judo_cli discard --derived --force
 set -e
 
 # Validate first
-judo_cli validate --all --strict
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate --all --strict
 
 # Transform with validation
-judo_cli transform --validate
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --validate
 
 echo "Build complete"
 ```
@@ -376,15 +387,15 @@ echo "Build complete"
 **Solution**: Use `--load` flag to automatically load transformed models:
 ```bash
 # Transform and load in one step
-judo_cli transform --load
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --load
 
 # Re-run query
-judo_cli graphql '{ _models { name loaded } }'
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ _models { name loaded } }'
 ```
 
 To reset to official Maven build:
 ```bash
-judo_cli discard --derived --force
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force
 ```
 
 ### Transformation Fails
@@ -394,20 +405,20 @@ judo_cli discard --derived --force
 **Solution**:
 ```bash
 # Run with verbose logging
-judo_cli -v transform
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -v transform
 
 # Run sequential for clearer error messages
-judo_cli transform --sequential
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --sequential
 ```
 
 ### Server Not Responding
 
 ```bash
 # Force stop and restart
-judo_cli server stop --force
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model server stop --force
 
 # Next command will start fresh server
-judo_cli graphql '{ _models { name } }'
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ _models { name } }'
 ```
 
 ### Dirty State Persists After Restart
@@ -416,9 +427,9 @@ judo_cli graphql '{ _models { name } }'
 
 **Solution**: Dirty state is stored in `.model.dirty` file - must save or discard:
 ```bash
-judo_cli discard --force  # Revert changes
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --force  # Revert changes
 # OR
-judo_cli save  # Persist changes (only if validated!)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model save  # Persist changes (only if validated!)
 ```
 
 ## Related Skills

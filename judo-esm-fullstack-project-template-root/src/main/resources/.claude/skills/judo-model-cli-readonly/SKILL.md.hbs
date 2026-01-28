@@ -1,6 +1,17 @@
 ---
 name: judo-model-cli-readonly
 description: Read-only JUDO Model CLI for querying, transforming, and tracing models. Use for model introspection, transformation validation, and cross-model debugging WITHOUT model mutations.
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
+  PostToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
 ---
 
 # Model CLI Skill (Read-Only)
@@ -17,24 +28,15 @@ This skill covers the JUDO Model CLI for:
 
 **Note**: This skill does NOT include mutation operations. For creating, updating, or deleting model elements, use the full `judo-model-cli` skill.
 
-## Prerequisites
+## CLI Invocation
 
 **JAR Location:** `application/model/target/judo-cli.jar`
+**Model Path:** `model/{{ model.name }}.model`
 
-The CLI JAR is downloaded automatically during Maven build:
-
-```bash
-# Option 1: Run any Maven phase (downloads JAR during validate phase)
-mvn validate -f application/model
-
-# Option 2: Full build (includes JAR download)
-./judo.sh build
-```
-
-**Setup:** Source the helper script before using CLI commands:
+**Standard invocation pattern:**
 
 ```bash
-source ./judo.sh
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model <command> [options]
 ```
 
 ## Tatami Transformation Pipeline
@@ -64,21 +66,21 @@ ESM ──────► PSM ──────► ASM ──────► RD
 | Task | Command |
 |------|---------|
 | **Queries** | |
-| List loaded models | `judo_cli graphql '{ _models { name loaded } }'` |
-| Count entity types | `judo_cli graphql '{ esm { count(type: "EntityType") } }'` |
-| List entities | `judo_cli graphql '{ esm { entitytypes { items { fqn name } } } }'` |
-| Filter entities | `judo_cli graphql '{ esm { entitytypes(where: {name: {eq: "Person"}}) { items { fqn } } } }'` |
+| List loaded models | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ _models { name loaded } }'` |
+| Count entity types | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { count(type: "EntityType") } }'` |
+| List entities | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes { items { fqn name } } } }'` |
+| Filter entities | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes(where: {name: {eq: "Person"}}) { items { fqn } } } }'` |
 | **Transform & Validate** | |
-| Transform and load | `judo_cli transform --load` |
-| Skip heavy steps | `judo_cli transform --skip rdbms,keycloak,liquibase --load` |
-| Validate ESM | `judo_cli validate` |
-| Validate all models | `judo_cli validate --all` |
+| Transform and load | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --load` |
+| Skip heavy steps | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --skip rdbms,keycloak,liquibase --load` |
+| Validate ESM | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate` |
+| Validate all models | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate --all` |
 | **Model Reloading** | |
-| Reset to official build | `judo_cli discard --derived --force` |
-| Check server status | `judo_cli -v server status` |
+| Reset to official build | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force` |
+| Check server status | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -v server status` |
 | **Tracing** | |
-| Forward trace | `judo_cli graphql '{ trace { forward(fqn: "...", sourceModel: "esm", targetModel: "rdbms") { derivedElements { fqn } } } }'` |
-| Backward trace | `judo_cli graphql '{ trace { backward(fqn: "...", sourceModel: "rdbms", targetModel: "esm") { hops { modelType fqn } } } }'` |
+| Forward trace | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ trace { forward(fqn: "...", sourceModel: "esm", targetModel: "rdbms") { derivedElements { fqn } } } }'` |
+| Backward trace | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ trace { backward(fqn: "...", sourceModel: "rdbms", targetModel: "esm") { hops { modelType fqn } } } }'` |
 
 ## Critical Workflow: Transform and Load
 
@@ -86,13 +88,13 @@ ESM ──────► PSM ──────► ASM ──────► RD
 
 ```bash
 # 1. Transform and load in one step
-judo_cli transform --skip liquibase --load
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --skip liquibase --load
 
 # 2. Query the newly transformed PSM
-judo_cli graphql '{ psm { entitytypes { items { fqn } } } }'
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ psm { entitytypes { items { fqn } } } }'
 
 # 3. Verify with forward trace to RDBMS
-judo_cli graphql '{
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
   trace {
     forward(fqn: "{{ model.name }}::entities::Person", sourceModel: "esm", targetModel: "rdbms") {
       derivedElements { fqn element { _type } }
@@ -101,7 +103,7 @@ judo_cli graphql '{
 }'
 
 # 4. Reset to official Maven build when done
-judo_cli discard --derived --force
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force
 ```
 
 ## Querying Models
@@ -110,7 +112,7 @@ judo_cli discard --derived --force
 
 ```bash
 # List entity types
-judo_cli graphql '{
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
   esm {
     entitytypes(limit: 10) {
       items { fqn name createable }
@@ -120,7 +122,7 @@ judo_cli graphql '{
 }'
 
 # Filter by name
-judo_cli graphql '{
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
   esm {
     entitytypes(where: {name: {eq: "Person"}}) {
       items { fqn name }
@@ -129,7 +131,7 @@ judo_cli graphql '{
 }'
 
 # Cross-model query
-judo_cli graphql '{
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
   esm { count(type: "EntityType") }
   psm { count(type: "EntityType") }
   rdbms { count(type: "RdbmsTable") }
@@ -154,13 +156,13 @@ See [querying.md](querying.md) for complete filter reference.
 
 ```bash
 # Full transformation and load
-judo_cli transform --load
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --load
 
 # Skip heavy steps (faster development)
-judo_cli transform --skip rdbms,keycloak,liquibase --load
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --skip rdbms,keycloak,liquibase --load
 
 # Sequential (for debugging)
-judo_cli transform --sequential --load
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --sequential --load
 ```
 
 ### Skip Options
@@ -177,10 +179,10 @@ judo_cli transform --sequential --load
 
 ```bash
 # Transform to custom directory and load
-judo_cli transform -o /tmp/cli-generated --load
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform -o /tmp/cli-generated --load
 
 # Reset to official Maven build when done
-judo_cli discard --derived --force
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force
 ```
 
 See [transform.md](transform.md) for complete transformation documentation.
@@ -192,7 +194,7 @@ See [transform.md](transform.md) for complete transformation documentation.
 Find derived elements in target model:
 
 ```bash
-judo_cli graphql '{
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
   trace {
     forward(fqn: "{{ model.name }}::entities::Person", sourceModel: "esm", targetModel: "rdbms") {
       derivedElements {
@@ -209,7 +211,7 @@ judo_cli graphql '{
 Trace transformation history:
 
 ```bash
-judo_cli graphql '{
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
   trace {
     backward(fqn: "{{ model.name }}::entities::Person", sourceModel: "rdbms", targetModel: "esm") {
       targetFqn
@@ -229,15 +231,15 @@ See [tracing.md](tracing.md) for complete tracing documentation.
 
 ```bash
 # Extract just the items array
-judo_cli -q graphql '{ esm { entitytypes { items { fqn name } } } }' 2>/dev/null \
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes { items { fqn name } } } }' 2>/dev/null \
   | jq '.data.esm.entitytypes.items'
 
 # Get only FQNs as a flat list
-judo_cli -q graphql '{ esm { entitytypes { items { fqn } } } }' 2>/dev/null \
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes { items { fqn } } } }' 2>/dev/null \
   | jq -r '.data.esm.entitytypes.items[].fqn'
 
 # Filter with jq
-judo_cli -q graphql '{ esm { entitytypes { items { fqn name createable } } } }' 2>/dev/null \
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes { items { fqn name createable } } } }' 2>/dev/null \
   | jq '.data.esm.entitytypes.items[] | select(.createable == true)'
 ```
 
@@ -245,13 +247,13 @@ judo_cli -q graphql '{ esm { entitytypes { items { fqn name createable } } } }' 
 
 ```bash
 # Validate ESM
-judo_cli validate
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate
 
 # Validate all models
-judo_cli validate --all
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate --all
 
 # Strict mode (fail on warnings)
-judo_cli validate --all --strict
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate --all --strict
 ```
 
 ## Detailed Documentation
@@ -268,7 +270,7 @@ judo_cli validate --all --strict
 2. **Never read .model files**: The XML files are huge and complex. Use CLI queries instead:
    ```bash
    # Good - query via CLI
-   judo_cli graphql '{ esm { entitytypes { items { fqn name } } } }'
+   java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes { items { fqn name } } } }'
 
    # Bad - try to parse XML
    cat model.model | grep -o '<EntityType [^>]*>'
@@ -285,10 +287,10 @@ judo_cli validate --all --strict
 **Solution**: Use `--load` flag to automatically load transformed models:
 ```bash
 # Transform and load in one step
-judo_cli transform --load
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --load
 
 # Verify models loaded
-judo_cli graphql '{ _models { name loaded } }'
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ _models { name loaded } }'
 ```
 
 ### Transformation Fails
@@ -296,10 +298,10 @@ judo_cli graphql '{ _models { name loaded } }'
 **Solution**:
 ```bash
 # Run with verbose logging
-judo_cli -v transform
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -v transform
 
 # Run sequential for clearer errors
-judo_cli transform --sequential
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --sequential
 ```
 
 ### Trace Returns Empty
@@ -307,10 +309,10 @@ judo_cli transform --sequential
 **Solution**:
 ```bash
 # Ensure transformation has run with --load
-judo_cli transform --load
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --load
 
 # Try trace again
-judo_cli graphql '{ trace { forward(...) { ... } } }'
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ trace { forward(...) { ... } } }'
 ```
 
 ## Related Skills

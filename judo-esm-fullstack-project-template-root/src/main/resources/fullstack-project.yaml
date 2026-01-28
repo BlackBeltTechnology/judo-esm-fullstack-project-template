@@ -87,6 +87,14 @@ templates:
     templateName: .claude/settings.local.json.hbs
     actorTypeBased: false
 
+  # Claude hooks (only when enableAgentCli=true)
+  - name: .claude/hooks/cli-mermaid-hook.py
+    pathExpression: "'.claude/hooks/cli-mermaid-hook.py'"
+    templateName: .claude/hooks/cli-mermaid-hook.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   - name: agent-docs/model/esm_metamodel/ui-behaviour.md
     pathExpression: "'agent-docs/model/esm_metamodel/ui-behaviour.md'"
     templateName: agent-docs/model/esm_metamodel/ui-behaviour.md.hbs
@@ -170,6 +178,11 @@ templates:
   - name: .claude/commands/judo-deploy.md
     pathExpression: "'.claude/commands/judo-deploy.md'"
     templateName: .claude/commands/judo-deploy.md.hbs
+    actorTypeBased: false
+
+  - name: .claude/commands/judo-help.md
+    pathExpression: "'.claude/commands/judo-help.md'"
+    templateName: .claude/commands/judo-help.md.hbs
     actorTypeBased: false
 
   - name: .claude/commands/judo-query-model.md
