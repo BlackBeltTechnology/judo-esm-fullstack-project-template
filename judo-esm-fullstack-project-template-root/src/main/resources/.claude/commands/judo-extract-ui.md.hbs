@@ -1,106 +1,59 @@
-# Extract UI Structure
-
-Extract and analyze UI component structure from the JUDO UI model.
-
-**Usage:** `/judo-extract-ui [ui-model-path]`
-
 ---
+name: judo-extract-ui
+description: Extract and analyze UI component structure from the JUDO UI model. Delegates to judo-frontend-developer agent.
+argument-hint: [ui-model-path]
+disable-model-invocation: false
+user-invocable: true
+allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
+model: inherit
+context: fork
+agent: judo-frontend-developer
+---
+# Purpose
 
-## Task
+Extract and analyze UI component structure from the JUDO UI model. UI analysis is delegated to the judo-frontend-developer agent.
 
-Extract the complete UI structure from the UI model file, including pages, forms, tables, dialogs, and navigation flow.
+## Variables
 
-### Command
+- `${CLAUDE_COMMAND_ARG}`: Optional UI model path
+- Task context: `{ task: "extract-ui", path: "${CLAUDE_COMMAND_ARG}" }`
 
-If no path provided, use the default UI model location:
+## Workflow
 
-```bash
-python3 agent-docs/domain/extract_ui_structure.py \
-  application/frontend-react/model/{{ lowerCase model.name }}-ui.model
+1. **Validate operation** - Run deployment-guard.py to check prerequisites
+2. **Determine path** - Use default path or user-provided path
+3. **Delegate to agent** - Call judo-frontend-developer with extract-ui task context
+4. **Extract structure** - Agent analyzes UI model and generates documentation
+5. **Report results** - Present summary statistics and output file locations
+
+### Task Mapping
+
+| User Request | Agent Task | Description |
+|--------------|------------|-------------|
+| (no args) | `{ task: "extract-ui" }` | Use default UI model path |
+| custom path | `{ task: "extract-ui", path: "<path>" }` | Use user-provided path |
+
+## Examples
+
+**Extract with default path:**
+```
+/judo-extract-ui
 ```
 
-If the user provides a custom path, use that instead:
-
-```bash
-python3 agent-docs/domain/extract_ui_structure.py [user-provided-path]
+**Extract with custom path:**
+```
+/judo-extract-ui /path/to/ui.model
 ```
 
-### What Gets Extracted
+## Report
 
-The script analyzes and extracts:
+Report UI extraction results including:
 
-1. **Pages** - All UI pages with their components
-2. **Tables** - Table components with columns and actions
-3. **Forms** - Form components with input fields
-4. **Dialogs** - Modal dialogs and their content
-5. **Input Fields** - All input types (text, numeric, date, etc.)
-6. **Actions** - Buttons and action definitions
-7. **Navigation** - Navigation flow between pages
+- **Summary statistics** - Number of pages, tables, forms, dialogs, navigation paths
+- **Output files** - Paths to JSON and Markdown output files
+- **Key findings** - List of main pages and UI patterns discovered
+- **Next steps** - How to use the extracted documentation
 
-### Output Files
+**For frontend documentation, see:** Use Skill(judo-frontend-docs)
 
-The script generates two files in the same directory as the input model:
-
-1. **JSON File** (`*_ui_structure.json`)
-   - Machine-readable structured data
-   - Complete UI hierarchy
-   - Useful for programmatic analysis
-
-2. **Markdown File** (`*_ui_structure.md`)
-   - Human-readable documentation
-   - Formatted tables and lists
-   - Navigation flow diagram
-
-### Example Usage
-
-After running the command, present the user with:
-
-1. **Summary Statistics:**
-   - Number of pages found
-   - Number of tables
-   - Number of forms
-   - Number of dialogs
-   - Number of navigation paths
-
-2. **Output Locations:**
-   - Path to JSON file
-   - Path to Markdown file
-
-3. **Key Findings:**
-   - List of main pages
-   - Notable UI patterns discovered
-
-### Prerequisites
-
-The UI model file must exist. This is typically generated when you build the frontend:
-
-```bash
-./judo.sh build -f
-```
-
-### Example Output Message
-
-```
-✅ UI structure extracted successfully!
-
-Summary:
-- 15 pages
-- 8 tables
-- 12 forms
-- 5 dialogs
-- 23 navigation paths
-
-Output files:
-- application/frontend-react/model/{{ lowerCase model.name }}-ui_structure.json
-- application/frontend-react/model/{{ lowerCase model.name }}-ui_structure.md
-
-Main pages found:
-- UserDashboard
-- CampaignList
-- VotingEventManagement
-- ...
-
-View the markdown file for complete documentation.
-```
-
-**Documentation:** See `agent-docs/tooling-guide.md` for more information.
+**For UI patterns, see:** Use Skill(judo-frontend-docs/model-screen-layout.md)

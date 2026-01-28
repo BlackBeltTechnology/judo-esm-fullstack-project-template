@@ -37,17 +37,17 @@ public interface ApplicationI18n {
     String field_is_required();
     String invalid_format();
     String value_must_be_unique();
-    
+
     // Business error messages
     String operation_failed();
     String entity_not_found();
     String insufficient_permissions();
-    
+
     // Field-specific messages
     String primary_entity_is_required();
     String primary_entity_cannot_be_inactive();
     String status_change_failed();
-    
+
     // Validation with parameters
     String value_must_be_between(int min, int max);
     String field_exceeds_maximum_length(int maxLength);
@@ -61,23 +61,23 @@ public interface ApplicationI18n {
 ```java
 @Component(immediate = true, service = ToggleStatus.class)
 public class ToggleStatusCustomImplementation implements ToggleStatus {
-    
+
     @Reference EntityDao entityDao;
     @Reference RelatedEntityDao relatedEntityDao;
     @Reference ApplicationI18n i18n;  // Inject i18n service
-    
+
     @Override
     public void accept(Entity _this) throws GenericOperationErrorException {
         Entity entity = entityDao.getById(_this.identifier()).orElseThrow();
-        
+
         if (!entity.isActive()) {
             // Use i18n for error message
             throw ExceptionUtils.createBusinessException(
-                i18n.status_change_failed(), 
+                i18n.status_change_failed(),
                 i18n.entity_must_be_active()
             );
         }
-        
+
         entity.setStatus(!entity.getStatus());
         entityDao.update(entity);
     }
@@ -89,49 +89,49 @@ public class ToggleStatusCustomImplementation implements ToggleStatus {
 ```java
 @Component(immediate = true, service = ValidateEntity.class)
 public class ValidateEntityCustomImplementation implements ValidateEntity {
-    
+
     @Reference EntityDao entityDao;
     @Reference ApplicationI18n i18n;
-    
+
     @Override
     public void accept(Entity _this) {
         List<ValidationResult> validationResults = new ArrayList<>();
-        
+
         // Validate required fields
         if (_this.getTitle() == null || _this.getTitle().isEmpty()) {
             validationResults.add(
                 ExceptionUtils.createValidationResult(
-                    EntityAttribute.TITLE.getName(), 
+                    EntityAttribute.TITLE.getName(),
                     i18n.field_is_required()
                 )
             );
         }
-        
+
         // Validate field length
         if (_this.getDetails() != null && _this.getDetails().length() > 500) {
             validationResults.add(
                 ExceptionUtils.createValidationResult(
-                    EntityAttribute.DETAILS.getName(), 
+                    EntityAttribute.DETAILS.getName(),
                     i18n.field_exceeds_maximum_length(500)
                 )
             );
         }
-        
+
         // Validate unique constraint
         boolean isDuplicate = entityDao.query()
             .filterByTitle(StringFilter.equalTo(_this.getTitle()))
             .selectOne()
             .isPresent();
-            
+
         if (isDuplicate) {
             validationResults.add(
                 ExceptionUtils.createValidationResult(
-                    EntityAttribute.TITLE.getName(), 
+                    EntityAttribute.TITLE.getName(),
                     i18n.value_must_be_unique()
                 )
             );
         }
-        
+
         // Throw validation exception if any errors
         if (!validationResults.isEmpty()) {
             throw ExceptionUtils.createValidationException(validationResults);
@@ -145,23 +145,23 @@ public class ValidateEntityCustomImplementation implements ValidateEntity {
 ```java
 @Component(immediate = true, service = CreateExternalData.class)
 public class CreateExternalDataCustomImplementation implements CreateExternalData {
-    
+
     @Reference ExternalDataDao externalDataDao;
     @Reference ConfigurationDao configurationDao;
     @Reference ApplicationI18n i18n;
-    
+
     @Override
     public void accept(Entity _this, CreateInput input) {
         String dateAttributeName = ExternalDataAttribute.DATE_FIELD.getName();
         List<ValidationResult> validationResults = new ArrayList<>();
-        
+
         // Validate date not in future
         LocalDate dateField = input.getDateField();
         LocalDate today = LocalDate.now();
         if (today.isBefore(dateField)) {
             validationResults.add(
                 ExceptionUtils.createValidationResult(
-                    dateAttributeName, 
+                    dateAttributeName,
                     i18n.future_date_not_allowed()
                 )
             );
@@ -171,17 +171,17 @@ public class CreateExternalDataCustomImplementation implements CreateExternalDat
                 .filterByDateField(DateFilter.equalTo(dateField))
                 .filterByRecordingMethod(EnumerationFilter.equalTo(RecordingMethod.AUTO))
                 .selectOne();
-                
+
             if (existingRecord.isPresent()) {
                 validationResults.add(
                     ExceptionUtils.createValidationResult(
-                        dateAttributeName, 
+                        dateAttributeName,
                         i18n.record_already_exists_for_date()
                     )
                 );
             }
         }
-        
+
         // Validate source and target are different
         String sourceRefName = ExternalDataReference.SOURCE.getName();
         String targetRefName = ExternalDataReference.TARGET.getName();
@@ -191,23 +191,23 @@ public class CreateExternalDataCustomImplementation implements CreateExternalDat
                 ExceptionUtils.createValidationResult(targetRefName, i18n.source_and_target_must_differ())
             ));
         }
-        
+
         // Validate numeric field
         String numericFieldName = ExternalDataAttribute.AMOUNT.getName();
         if (!NumberUtils.isPositiveNumber(input.getAmount()) || input.getAmount().compareTo(BigDecimal.ONE) < 0) {
             validationResults.add(
                 ExceptionUtils.createValidationResult(
-                    numericFieldName, 
+                    numericFieldName,
                     i18n.value_must_be_positive_number()
                 )
             );
         }
-        
+
         // Throw all validation errors at once
         if (!validationResults.isEmpty()) {
             throw ExceptionUtils.createValidationException(validationResults);
         }
-        
+
         // Create entity if validation passed
         externalDataDao.create(
             ExternalDataForCreate.builder()
@@ -235,31 +235,31 @@ public interface ApplicationI18n {
     String invalid_url_format();
     String value_must_be_unique();
     String value_out_of_range();
-    
+
     // Entity-specific validation
     String primary_entity_is_required();
     String primary_entity_cannot_be_inactive();
     String default_entity_is_required();
     String minimum_required_entities_not_met();
-    
+
     // Date/time validation
     String future_date_not_allowed();
     String past_date_not_allowed();
     String date_range_invalid();
     String start_date_must_be_before_end_date();
-    
+
     // Business rule violations
     String operation_not_permitted();
     String insufficient_permissions();
     String entity_in_invalid_state();
     String dependency_constraint_violated();
-    
+
     // System errors
     String operation_failed();
     String external_service_unavailable();
     String database_error();
     String unexpected_error();
-    
+
     // Success messages
     String operation_completed_successfully();
     String entity_created_successfully();
@@ -318,5 +318,5 @@ function_under_development:Ez a funkció jelenleg fejlesztés alatt áll
 ## See Also
 
 - [Error Handling Guide](error-handling-guide.md) - For details on how to throw exceptions using these i18n messages.
-- [Frontend i18n](../frontend/i18n.md) - For how these backend messages are consumed by the frontend.
+- {{{docLink "../frontend/i18n.md" "Frontend i18n" "backend"}}} - For how these backend messages are consumed by the frontend.
 - [Custom Operations](custom-operations.md) - For examples of using i18n in business logic.
