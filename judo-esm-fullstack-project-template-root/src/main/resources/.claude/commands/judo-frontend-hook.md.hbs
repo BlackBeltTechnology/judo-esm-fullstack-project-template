@@ -1,97 +1,76 @@
-# Create Frontend Hook
-
-Create a custom React hook for extending generated frontend behavior.
-
-**Usage:** `/judo-frontend-hook <hookName>`
-
 ---
+name: judo-frontend-hook
+description: Create a custom React hook for extending generated frontend behavior. Delegates to judo-frontend-developer agent.
+argument-hint: <hookName>
+disable-model-invocation: false
+user-invocable: true
+allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
+model: inherit
+context: fork
+agent: judo-frontend-developer
+---
+# Purpose
 
-## Task
+Create a custom React hook for extending generated frontend behavior. All hook creation is delegated to the judo-frontend-developer agent.
 
-Help the user create a custom frontend hook:
+## Variables
 
-### 1. Determine Hook Type
+- `${CLAUDE_COMMAND_ARG}`: The hook name to create
+- Task context: `{ task: "create-hook", name: "${CLAUDE_COMMAND_ARG}", type: "<hook-type>" }`
 
-| Type | Purpose | Doc |
-|------|---------|-----|
-| Data | usePrincipal, useViewData | `hooks/data-hooks.md` |
-| UI | AppBar, Hero, Logo, Footer | `hooks/ui-hooks.md` |
-| Table | Row highlighting, columns | `hooks/table-hooks.md` |
-| Action | Container/page actions | `hooks/action-hooks.md` |
-| Navigation | Redirects, access control | `hooks/navigation-and-access.md` |
-| Validation | Field validation | `hooks/validation-hooks.md` |
+## Workflow
 
-### 2. Create Hook File
+1. **Validate operation** - Run execution-guard.py to check prerequisites
+2. **Gather requirements** - Agent asks for hook type (Data, UI, Table, Action, Navigation, Validation)
+3. **Delegate to agent** - Call judo-frontend-developer with create-hook task context
+4. **Create hook** - Agent creates TypeScript hook file with proper interface
+5. **Register hook** - Agent adds registration to application-customizer.tsx
+6. **Report results** - Present created file and registration details
 
-**Location:** `application/frontend-react/{{ lowerCase model.name }}__[actor_fqn]/src/custom/hooks/<hookName>.tsx`
+### Task Mapping
 
-**Examples:**
+| User Request | Agent Task | Description |
+|--------------|------------|-------------|
+| hook name | `{ task: "create-hook", name: "<HookName>" }` | Create new hook |
+| with type | `{ task: "create-hook", name: "<HookName>", type: "table" }` | Create specific hook type |
 
-```typescript
-// Table Row Highlighting
-import { TableRowHighlightingHook } from '~/generated';
+### Hook Types
 
-export const useHighlightExpired = (): TableRowHighlightingHook => {
-  return (data: any) => {
-    if (new Date(data.expiryDate) < new Date()) {
-      return { color: '#ff0000', fontWeight: 'bold' };
-    }
-    return undefined;
-  };
-};
+| Type | Purpose | Examples |
+|------|---------|----------|
+| Data | usePrincipal, useViewData | User context, view data |
+| UI | AppBar, Hero, Logo, Footer | UI component customization |
+| Table | Row highlighting, columns | Table behavior |
+| Action | Container/page actions | Custom actions |
+| Navigation | Redirects, access control | Navigation flow |
+| Validation | Field validation | Form validation |
+
+## Examples
+
+**Create a basic hook:**
+```
+/judo-frontend-hook useMyHook
 ```
 
-```typescript
-// Custom Validation
-export const useEmailValidation = () => {
-  return (value: any, name: string) => {
-    if (name === 'email' && !value?.includes('@')) {
-      return { error: true, helperText: 'Invalid email' };
-    }
-    return { error: false };
-  };
-};
+**Create table hook:**
+```
+/judo-frontend-hook useRowHighlighting --type table
 ```
 
-### 3. Register in application-customizer.tsx
-
-```typescript
-import { useMyHook } from './hooks/useMyHook';
-import { HOOK_INTERFACE_KEY } from '~/generated';
-
-export class DefaultApplicationCustomizer implements ApplicationCustomizer {
-  async customize(context: BundleContext): Promise<void> {
-    context.registerService(
-      HOOK_INTERFACE_KEY,
-      useMyHook(),
-      { component: 'ServiceCampaignForm' }  // Target component
-    );
-  }
-}
+**Create validation hook:**
+```
+/judo-frontend-hook useEmailValidation --type validation
 ```
 
-**Service Properties:**
-- `component` - Target component name
-- `page` - Target page (more specific)
-- `column` - Target table column
+## Report
 
-### 4. Build and Test
+Report hook creation results including:
 
-```bash
-cd application/frontend-react/{{ lowerCase model.name }}__[actor_fqn]
-pnpm run dev    # Dev server with hot reload
-pnpm run build  # Production build
-```
+- **Hook name and type** - What was created
+- **File location** - Path to the hook file
+- **Registration** - Service properties for targeting
+- **Next steps** - Build command, how to test
 
-### 5. Debug
+**For hook patterns, see:** Use Skill(judo-frontend-docs/hooks/README.md)
 
-- Check browser console for errors
-- Verify hook registered in `application-customizer.tsx`
-- Check interface key from `~/generated`
-- Add `console.log` in hook
-
-## Documentation
-
-For detailed patterns, see:
-- `agent-docs/frontend/hooks/README.md`
-- `agent-docs/frontend/advanced-patterns.md`
+**For hook documentation, see:** Use Skill(judo-frontend-docs/hooks/data-hooks.md) and other hook type docs

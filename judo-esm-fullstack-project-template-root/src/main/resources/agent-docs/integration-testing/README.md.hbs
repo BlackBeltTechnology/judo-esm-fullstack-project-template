@@ -1,10 +1,20 @@
+---
+name: judo-integration-testing-docs
+description: Integration testing guide for JUDO backend. Covers testkit usage, test patterns, and custom operation testing.
+disable-model-invocation: false
+user-invocable: false
+model: inherit
+context: fork
+agent: general-purpose
+---
+
 # Integration Testing Guide
 
 ## Overview
 
 This guide covers integration testing for custom business logic in {{ lowerCase model.name }}. It focuses on using the `judo-runtime-core-testkit` to test custom operations, interceptors, and validators.
 
-For a complete understanding of the backend architecture, code generation, and custom implementation patterns, please refer to the main [Backend Development Guide](../backend/README.md).
+For a complete understanding of the backend architecture, code generation, and custom implementation patterns, please refer to the main {{{docLink "../backend/README.md" "Backend Development Guide" "integration-testing"}}}.
 
 **Note**: Throughout this document, `{{ lowerCase model.name }}` refers to the application name from `judo.properties` (app_name property). Package names, file paths, and generated artifacts use this value.
 
@@ -51,7 +61,7 @@ mvnd clean install
 
 ## Related Documentation
 
-For comprehensive information on backend development, please see the [Backend Development Guide](../backend/README.md).
+For comprehensive information on backend development, please see the {{{docLink "../backend/README.md" "Backend Development Guide" "integration-testing"}}}.
 
 - **[Getting Started with Integration Testing](getting-started.md)** - An introduction to the testkit and writing your first test.
 - **[Best Practices for Integration Testing](best-practices.md)** - Guidelines for writing effective and maintainable tests.
