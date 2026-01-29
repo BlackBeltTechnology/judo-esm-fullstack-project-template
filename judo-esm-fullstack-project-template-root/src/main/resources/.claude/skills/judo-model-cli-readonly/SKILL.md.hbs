@@ -1,0 +1,321 @@
+---
+name: judo-model-cli-readonly
+description: Read-only JUDO Model CLI for querying, transforming, and tracing models. Use for model introspection, transformation validation, and cross-model debugging WITHOUT model mutations.
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
+  PostToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
+---
+
+# Model CLI Skill (Read-Only)
+
+Command-line interface for JUDO model querying, transformation, and tracing. This is a **read-only skill** - it does NOT include model mutation capabilities.
+
+## Overview
+
+This skill covers the JUDO Model CLI for:
+- **Querying** models via GraphQL (ESM, PSM, ASM, RDBMS, UI)
+- **Transforming** ESM through the Tatami pipeline
+- **Tracing** elements across model transformations
+- **Validating** models
+
+**Note**: This skill does NOT include mutation operations. For creating, updating, or deleting model elements, use the full `judo-model-cli` skill.
+
+## CLI Invocation
+
+**JAR Location:** `application/model/target/judo-cli.jar`
+**Model Path:** `model/{{ model.name }}.model`
+
+**Standard invocation pattern:**
+
+```bash
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model <command> [options]
+```
+
+## Tatami Transformation Pipeline
+
+The CLI runs the Tatami transformation pipeline to generate derived models:
+
+```
+ESM ──────► PSM ──────► ASM ──────► RDBMS ──────► Liquibase
+             │           │
+             │           ├──► Expression
+             │           ├──► Script ──► Operation
+             │           └──► Keycloak
+             │
+             └──► Measure
+```
+
+| Model | Description |
+|-------|-------------|
+| **ESM** | Editor Specific Model - source domain model |
+| **PSM** | Platform Specific Model - resolved inheritance |
+| **ASM** | Architecture Specific Model - EMF Ecore |
+| **RDBMS** | Database schema (tables, columns, FK) |
+| **UI** | User interface definitions |
+
+## Quick Reference Card
+
+| Task | Command |
+|------|---------|
+| **Queries** | |
+| List loaded models | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ _models { name loaded } }'` |
+| Count entity types | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { count(type: "EntityType") } }'` |
+| List entities | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes { items { fqn name } } } }'` |
+| Filter entities | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes(where: {name: {eq: "Person"}}) { items { fqn } } } }'` |
+| **Transform & Validate** | |
+| Transform and load | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --load` |
+| Skip heavy steps | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --skip rdbms,keycloak,liquibase --load` |
+| Validate ESM | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate` |
+| Validate all models | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate --all` |
+| **Model Reloading** | |
+| Reset to official build | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force` |
+| Check server status | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -v server status` |
+| **Tracing** | |
+| Forward trace | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ trace { forward(fqn: "...", sourceModel: "esm", targetModel: "rdbms") { derivedElements { fqn } } } }'` |
+| Backward trace | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ trace { backward(fqn: "...", sourceModel: "rdbms", targetModel: "esm") { hops { modelType fqn } } } }'` |
+
+## Critical Workflow: Transform and Load
+
+**IMPORTANT**: Use `transform --load` to transform and automatically load the new derived models:
+
+```bash
+# 1. Transform and load in one step
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --skip liquibase --load
+
+# 2. Query the newly transformed PSM
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ psm { entitytypes { items { fqn } } } }'
+
+# 3. Verify with forward trace to RDBMS
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::Person", sourceModel: "esm", targetModel: "rdbms") {
+      derivedElements { fqn element { _type } }
+    }
+  }
+}'
+
+# 4. Reset to official Maven build when done
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force
+```
+
+## Querying Models
+
+### Basic Queries
+
+```bash
+# List entity types
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
+  esm {
+    entitytypes(limit: 10) {
+      items { fqn name createable }
+      totalCount
+    }
+  }
+}'
+
+# Filter by name
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
+  esm {
+    entitytypes(where: {name: {eq: "Person"}}) {
+      items { fqn name }
+    }
+  }
+}'
+
+# Cross-model query
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
+  esm { count(type: "EntityType") }
+  psm { count(type: "EntityType") }
+  rdbms { count(type: "RdbmsTable") }
+}'
+```
+
+### Available Where Operators
+
+**StringFilter** (for `name`, `fqn`, etc.):
+- `eq` - Exact match: `{name: {eq: "Person"}}`
+- `contains` - Substring: `{name: {contains: "User"}}`
+- `startsWith` - Prefix: `{fqn: {startsWith: "{{ model.name }}::"}}`
+
+**BooleanFilter** (for `createable`, `abstract`, etc.):
+- `eq` - Exact match: `{createable: {eq: true}}`
+
+See [querying.md](querying.md) for complete filter reference.
+
+## Transformations
+
+### Run Transformation
+
+```bash
+# Full transformation and load
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --load
+
+# Skip heavy steps (faster development)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --skip rdbms,keycloak,liquibase --load
+
+# Sequential (for debugging)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --sequential --load
+```
+
+### Skip Options
+
+| Option | Description |
+|--------|-------------|
+| `esm2psm` | Skip ESM to PSM |
+| `psm2asm` | Skip PSM to ASM |
+| `rdbms` | Skip ASM to RDBMS |
+| `keycloak` | Skip ASM to Keycloak |
+| `liquibase` | Skip RDBMS to Liquibase |
+
+### Custom Output Directory
+
+```bash
+# Transform to custom directory and load
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform -o /tmp/cli-generated --load
+
+# Reset to official Maven build when done
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force
+```
+
+See [transform.md](transform.md) for complete transformation documentation.
+
+## Cross-Model Tracing
+
+### Forward Tracing
+
+Find derived elements in target model:
+
+```bash
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::Person", sourceModel: "esm", targetModel: "rdbms") {
+      derivedElements {
+        fqn
+        element { _type }
+      }
+    }
+  }
+}'
+```
+
+### Backward Tracing
+
+Trace transformation history:
+
+```bash
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
+  trace {
+    backward(fqn: "{{ model.name }}::entities::Person", sourceModel: "rdbms", targetModel: "esm") {
+      targetFqn
+      hops {
+        modelType
+        fqn
+        xmiId
+      }
+    }
+  }
+}'
+```
+
+See [tracing.md](tracing.md) for complete tracing documentation.
+
+## Using jq with Query Output
+
+```bash
+# Extract just the items array
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes { items { fqn name } } } }' 2>/dev/null \
+  | jq '.data.esm.entitytypes.items'
+
+# Get only FQNs as a flat list
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes { items { fqn } } } }' 2>/dev/null \
+  | jq -r '.data.esm.entitytypes.items[].fqn'
+
+# Filter with jq
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes { items { fqn name createable } } } }' 2>/dev/null \
+  | jq '.data.esm.entitytypes.items[] | select(.createable == true)'
+```
+
+## Validation
+
+```bash
+# Validate ESM
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate
+
+# Validate all models
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate --all
+
+# Strict mode (fail on warnings)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate --all --strict
+```
+
+## Detailed Documentation
+
+| Topic | File |
+|-------|------|
+| Query Patterns | [querying.md](querying.md) |
+| Transformations | [transform.md](transform.md) |
+| Cross-Model Tracing | [tracing.md](tracing.md) |
+
+## Key Principles
+
+1. **Use GraphQL for all queries**: The `graphql` command is the primary interface
+2. **Never read .model files**: The XML files are huge and complex. Use CLI queries instead:
+   ```bash
+   # Good - query via CLI
+   java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes { items { fqn name } } } }'
+
+   # Bad - try to parse XML
+   cat model.model | grep -o '<EntityType [^>]*>'
+   ```
+3. **Use transform --load**: Transforms and loads derived models in one step
+4. **Skip heavy steps during dev**: `--skip rdbms,liquibase --load` for faster iteration
+5. **Use forward tracing for debugging**: Understand what elements are derived
+6. **Use backward tracing for lineage**: Trace where an element came from
+
+## Troubleshooting
+
+### Query Returns Null After Transform
+
+**Solution**: Use `--load` flag to automatically load transformed models:
+```bash
+# Transform and load in one step
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --load
+
+# Verify models loaded
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ _models { name loaded } }'
+```
+
+### Transformation Fails
+
+**Solution**:
+```bash
+# Run with verbose logging
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -v transform
+
+# Run sequential for clearer errors
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --sequential
+```
+
+### Trace Returns Empty
+
+**Solution**:
+```bash
+# Ensure transformation has run with --load
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --load
+
+# Try trace again
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ trace { forward(...) { ... } } }'
+```
+
+## Related Skills
+
+- `judo-model-cli` - Full skill including mutations (create/update/delete)
+- `judo-model-docs` - ESM metamodel reference documentation
