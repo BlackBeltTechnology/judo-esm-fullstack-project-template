@@ -1,0 +1,173 @@
+# Cross-Model Tracing (Read-Only)
+
+This guide covers how to trace elements across JUDO model transformations.
+
+> **Note**: This is the read-only skill. For complete tracing documentation, see the full `judo-model-cli` skill's [tracing.md](../judo-model-cli/tracing.md).
+
+## Overview
+
+Cross-model tracing allows you to:
+- Find the RDBMS table for an ESM entity
+- Find the PSM entity for an ESM entity
+- Trace any element through the transformation chain
+- Debug transformation issues
+
+## Trace API
+
+| Operation | Description |
+|-----------|-------------|
+| `forward` | Find all elements derived from a source element |
+| `backward` | Trace transformation history back to source |
+
+## Forward Tracing
+
+Find derived elements in target model:
+
+```bash
+judo_cli graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::Person", sourceModel: "esm", targetModel: "rdbms") {
+      sourceFqn
+      derivedElements {
+        fqn
+        element {
+          fqn
+          _type
+          modelType
+        }
+      }
+    }
+  }
+}'
+```
+
+### Common Use Cases
+
+```bash
+# Find database tables for entity
+judo_cli graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::Person", sourceModel: "esm", targetModel: "rdbms") {
+      derivedElements { fqn element { _type } }
+    }
+  }
+}'
+
+# Find PSM operations for entity
+judo_cli graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::User", sourceModel: "esm", targetModel: "psm") {
+      derivedElements { element { fqn _type } }
+    }
+  }
+}'
+```
+
+## Backward Tracing
+
+Trace transformation history:
+
+```bash
+judo_cli graphql '{
+  trace {
+    backward(fqn: "{{ model.name }}::entities::Person", sourceModel: "rdbms", targetModel: "esm") {
+      targetFqn
+      hops {
+        modelType
+        fqn
+        xmiId
+      }
+    }
+  }
+}'
+```
+
+## XMI ID Traceability
+
+Composite XMI IDs reveal transformation path:
+
+```
+(asm/(psm/(esm/_M-aBQArKEe602_7YsQhzNw)/EntityType)/EntityClass)/Table
+```
+
+Reads as:
+- `esm/_M-aBQArKEe602_7YsQhzNw` - Original ESM element
+- `psm/.../EntityType` - PSM produced EntityType
+- `asm/.../EntityClass` - ASM produced EntityClass
+- `.../Table` - RDBMS produced Table
+
+## Workflow: Transform → Reload Derived → Trace
+
+**IMPORTANT**: After transformation, reload derived models before tracing:
+
+```bash
+# 1. Run transformation
+judo_cli transform --skip liquibase
+
+# 2. Reload ONLY derived models (preserves ESM state, no server restart needed!)
+judo_cli discard --derived --force
+
+# 3. Now trace works
+judo_cli graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::Person", sourceModel: "esm", targetModel: "rdbms") {
+      derivedElements { fqn }
+    }
+  }
+}'
+```
+
+## Using jq with Traces
+
+```bash
+# Extract derived FQNs
+judo_cli -q graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::Person", sourceModel: "esm", targetModel: "rdbms") {
+      derivedElements { fqn element { _type } }
+    }
+  }
+}' 2>/dev/null | jq -r '.data.trace.forward.derivedElements[].fqn'
+
+# Filter by type
+judo_cli -q graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::Person", sourceModel: "esm", targetModel: "rdbms") {
+      derivedElements { fqn element { _type } }
+    }
+  }
+}' 2>/dev/null | jq '.data.trace.forward.derivedElements[] | select(.element._type == "RdbmsTable")'
+```
+
+## Troubleshooting
+
+### Trace Returns Empty
+
+```bash
+# Verify element exists
+judo_cli graphql '{
+  esm { entitytypes(where: {fqn: {eq: "{{ model.name }}::entities::Person"}}) { items { fqn } } }
+}'
+
+# Run transformation
+judo_cli transform
+
+# Reload derived models (preserves ESM state)
+judo_cli discard --derived --force
+
+# Try trace again
+```
+
+### Invalid FQN Format
+
+Use correct FQN format:
+- ESM: `{{ model.name }}::entities::Person`
+- ASM: `{{ lowerCase model.name }}.entities.Person`
+- RDBMS: `{{ model.name }}::entities::Person`
+
+## Best Practices
+
+1. **Always reload derived after transform**: `judo_cli discard --derived --force` (preserves ESM state)
+2. **Use forward tracing for debugging**: Understand what's derived
+3. **Use backward tracing for lineage**: Trace where something came from
+4. **Full transform before tracing**: Ensure trace models exist

@@ -1,0 +1,474 @@
+---
+name: judo-model-cli
+description: JUDO Model CLI for querying, mutating, transforming, and tracing models. Use when running CLI commands, GraphQL queries/mutations, creating entities/attributes, or debugging model transformation pipelines.
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
+  PostToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
+---
+
+# Model CLI Skill
+
+Command-line interface for JUDO model manipulation, introspection, and transformation.
+
+## Overview
+
+This skill covers the JUDO Model CLI for:
+- **Querying** models via GraphQL (ESM, PSM, ASM, RDBMS, UI)
+- **Mutating** ESM elements via GraphQL mutations
+- **Transforming** ESM through the Tatami pipeline
+- **Tracing** elements across model transformations
+
+All operations use the unified `graphql` command for queries and mutations.
+
+## Pagination Requirements
+
+> **CRITICAL**: Always use `limit` and `offset` in queries. Without pagination, large result sets WILL be truncated by output buffers, causing silent data loss.
+
+### Why Pagination is Mandatory
+
+When querying models with many elements (common in production systems), unbounded queries can return hundreds or thousands of items. Output buffers have size limits, and exceeding them causes **silent truncation** - you lose data without any error indication.
+
+### Recommended Limits
+
+| Query Context | Limit | Example |
+|--------------|-------|---------|
+| Top-level collections | 50 | `entitytypes(limit: 50)` |
+| Nested collections | 20 | `attributes(limit: 20)` |
+| Deeply nested | 10 | `parameters(limit: 10)` |
+
+### Always Include totalCount
+
+Always request `totalCount` to know if more pages exist:
+
+```bash
+# Correct - paginated with totalCount
+judo_cli graphql '{
+  esm {
+    entitytypes(limit: 50, offset: 0) {
+      items { fqn name }
+      totalCount
+    }
+  }
+}'
+```
+
+If `totalCount > limit`, iterate with increasing `offset` values. See [querying.md](querying.md) for iteration patterns.
+
+## CLI Invocation
+
+**JAR Location:** `application/model/target/judo-cli.jar`
+**Model Path:** `model/{{ model.name }}.model`
+
+**Standard invocation pattern:**
+
+```bash
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model <command> [options]
+```
+
+For help with any command:
+
+```bash
+java -jar application/model/target/judo-cli.jar --help
+java -jar application/model/target/judo-cli.jar graphql --help
+```
+
+## ESM Model Architecture
+
+### Two-Layer Architecture
+
+JUDO follows a two-layer architecture:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    SERVICE LAYER (DTOs)                          │
+│  TransferObjectType → What clients see and manipulate            │
+│  - MappedTransferObjectType: Linked to entity via Mapping        │
+│  - UnmappedTransferObjectType: Standalone data container         │
+└─────────────────────────────────────────────────────────────────┘
+                              ↕ Mapping
+┌─────────────────────────────────────────────────────────────────┐
+│                    DOMAIN LAYER (Entities)                       │
+│  EntityType → Persistent business objects                        │
+│  - Backed by database tables                                     │
+│  - Contains business logic and constraints                       │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Core Element Types
+
+| Element | Description | Package |
+|---------|-------------|---------|
+| `EntityType` | Domain entity, backed by DB table | `structure` |
+| `DataMember` | Attribute holding primitive data | `structure` |
+| `RelationMember` | Link to another entity/TO | `structure` |
+| `TransferObjectType` | Service layer DTO | `structure` |
+| `Operation` | Business logic method | `operation` |
+| `ActorType` | User/role with access permissions | `accesspoint` |
+| `Access` | Entry point to data for actor | `accesspoint` |
+
+### MemberType Constraints
+
+| MemberType | EntityType | MappedTO | UnmappedTO | Description |
+|------------|------------|----------|------------|-------------|
+| `STORED` | ✓ | ✗ | ✗ | Persisted in database |
+| `DERIVED` | ✓ | ✓ | ✓ | Calculated via JQL expression |
+| `MAPPED` | ✗ | ✓ | ✗ | Bound to entity attribute |
+| `TRANSIENT` | ✗ | ✓ | ✓ | Runtime-only, not persisted |
+
+### Relationship Types
+
+- **ASSOCIATION**: Simple link between independent objects
+- **COMPOSITION**: Strong ownership - child destroyed with parent
+- **AGGREGATION**: Weaker "part-of" - child can exist independently
+
+### Cardinality Patterns
+
+| Pattern | Lower | Upper | Meaning |
+|---------|-------|-------|---------|
+| `0..1` | 0 | 1 | Optional single |
+| `1..1` | 1 | 1 | Required single |
+| `0..*` | 0 | -1 | Optional collection |
+| `1..*` | 1 | -1 | Required collection |
+
+## Tatami Transformation Pipeline
+
+The CLI runs the Tatami transformation pipeline to generate derived models:
+
+```
+ESM ──────► PSM ──────► ASM ──────► RDBMS ──────► Liquibase
+             │           │
+             │           ├──► Expression
+             │           ├──► Script ──► Operation
+             │           └──► Keycloak
+             │
+             └──► Measure
+```
+
+| Model | Description | Generated From |
+|-------|-------------|----------------|
+| **ESM** | Editor Specific Model - source domain model | Source (you write) |
+| **PSM** | Platform Specific Model - resolved inheritance | ESM |
+| **ASM** | Architecture Specific Model - EMF Ecore | PSM |
+| **RDBMS** | Database schema (tables, columns, FK) | ASM |
+| **UI** | User interface definitions | ESM |
+| **Measure** | Units of measurement | PSM |
+| **Expression** | Query/derived expressions | ASM |
+| **Keycloak** | Authentication/authorization | ASM |
+| **Liquibase** | Database migrations | RDBMS |
+
+See [transform.md](transform.md) for detailed transformation documentation.
+
+## Server Architecture
+
+The CLI uses a **client-server architecture** with **eager socket, lazy models**:
+
+```
+┌─────────────────┐       ┌─────────────────────────────────────┐
+│  CLI Client     │       │  JudoModelServer (Server)           │
+│                 │◄─────►│  - Holds models in memory           │
+│                 │  IPC  │  - Executes commands                │
+│  Thin wrapper   │       │  - Manages sessions                 │
+│  Forwards cmds  │       │  - Watches for file changes         │
+└─────────────────┘       └─────────────────────────────────────┘
+```
+
+### How It Works
+
+1. **First Command**: Client checks if a server is running
+2. **Eager Socket Start**: Server spawns immediately with socket open (before models load)
+3. **Lazy Model Loading**: ESM loads quickly (~0.5s), other models load on-demand
+4. **Command Execution**: Client forwards command to server via IPC
+5. **Model Waiting**: Commands wait for required models to be ready
+6. **Idle Timeout**: After 15 minutes of inactivity, the server shuts down
+
+### Performance Benefits
+
+| Operation | Cold Start | With Server |
+|-----------|------------|-------------|
+| Simple ESM query | ~2s | ~0.1s |
+| PSM/ASM query (first) | varies | ~0.5s + model load |
+| Complex query | ~2-3s | ~0.2s |
+| Transformation | ~10-15s | ~8-12s |
+
+### Model Loading States
+
+Check server status:
+
+```bash
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -v server status
+```
+
+| Icon | Status | Description |
+|------|--------|-------------|
+| ✓ | `loaded` | Model is fully loaded and available |
+| ⟳ | `loading` | Model is loading in background |
+| ○ | `pending` | Loading hasn't started yet |
+| ? | `registered` | Schema registered (no loader) |
+
+## State Management
+
+All changes are **in-memory** until explicitly saved. A `.model.dirty` file indicates pending modifications.
+
+### Critical Workflow: Dirty ESM + Transform
+
+**IMPORTANT**: Use `transform --load` to transform and automatically load the new derived models while preserving your ESM changes:
+
+```bash
+# 1. Make ESM changes via GraphQL mutation (in-memory only)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql 'mutation {
+  create(input: {
+    entityType: { container: "{{ model.name }}::entities", name: "NewEntity" }
+  }) { success fqn }
+}'
+
+# 2. Transform and load derived models in one step (uses dirty ESM)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --skip liquibase --load
+
+# 3. Now you have consistent state:
+#    - ESM: dirty (has NewEntity in memory)
+#    - PSM/ASM/RDBMS: transformed from dirty ESM (loaded from cli-generated/)
+
+# 4. Query the newly transformed PSM (validates transformation worked)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ psm { entitytypes(where: {name: {eq: "NewEntity"}}) { items { fqn } } } }'
+
+# 5. ONLY save when you've verified everything is correct
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model save
+
+# 6. Reset to official Maven build when done experimenting
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force
+```
+
+### State Commands
+
+```bash
+# Check dirty state
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -v server status
+
+# Save changes to disk (ONLY after validation!)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model save
+
+# Discard pending ESM changes (reloads ESM from file)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --force
+
+# Reset derived models to official Maven build output (generated-resources/model/)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force
+```
+
+**Important**: The dirty state survives server restarts. Always `save` or `discard --force` to clear it.
+
+## Quick Reference Card
+
+| Task | Command |
+|------|---------|
+| **Queries** | |
+| List loaded models | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ _models { name loaded } }'` |
+| Count entity types | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { count(type: "EntityType") } }'` |
+| List entities | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes(limit: 50) { items { fqn name } totalCount } } }'` |
+| Filter entities | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes(where: {name: {eq: "Person"}}, limit: 50) { items { fqn } totalCount } } }'` |
+| **Mutations** | |
+| Create element | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql 'mutation { create(input: { entityType: { container: "{{ model.name }}::entities", name: "Customer" } }) { success fqn } }'` |
+| Update element | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql 'mutation { update(fqn: "{{ model.name }}::entities::Customer", input: { createable: true }) { success } }'` |
+| Delete element | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql 'mutation { delete(fqn: "{{ model.name }}::entities::Customer", force: true) { success } }'` |
+| **Transform & Validate** | |
+| Transform and load | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --load` |
+| Skip heavy steps | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --skip rdbms,keycloak,liquibase --load` |
+| Validate ESM | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate` |
+| Validate all models | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate --all` |
+| **State Management** | |
+| Save changes | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model save` |
+| Discard ESM changes | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --force` |
+| Reset to official build | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force` |
+| Check server status | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -v server status` |
+| Stop server | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model server stop --force` |
+
+## Using jq with Query Output
+
+The CLI outputs JSON which can be processed with `jq`:
+
+> **Important**: Use `-q` (quiet) flag and redirect stderr (`2>/dev/null`) when piping to jq.
+
+> **Remember**: Always use `limit` to prevent output truncation. Check `totalCount` to see if more pages exist.
+
+```bash
+# Extract just the items array (paginated)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes(limit: 50) { items { fqn name } totalCount } } }' 2>/dev/null \
+  | jq '.data.esm.entitytypes.items'
+
+# Get only FQNs as a flat list (paginated)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes(limit: 50) { items { fqn } totalCount } } }' 2>/dev/null \
+  | jq -r '.data.esm.entitytypes.items[].fqn'
+
+# Filter with jq (paginated)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes(limit: 50) { items { fqn name createable } totalCount } } }' 2>/dev/null \
+  | jq '.data.esm.entitytypes.items[] | select(.createable == true)'
+
+# Export to CSV (paginated)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes(limit: 50) { items { fqn name createable } totalCount } } }' 2>/dev/null \
+  | jq -r '.data.esm.entitytypes.items[] | [.fqn, .name, .createable] | @csv'
+
+# Group by field value (paginated)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { datamembers(limit: 50) { items { name _type } totalCount } } }' 2>/dev/null \
+  | jq '.data.esm.datamembers.items | group_by(._type) | map({type: .[0]._type, count: length})'
+```
+
+## Detailed Documentation
+
+| Topic | File |
+|-------|------|
+| Query Patterns | [querying.md](querying.md) |
+| GraphQL Mutations | [mutations.md](mutations.md) |
+| Transformations | [transform.md](transform.md) |
+| Cross-Model Tracing | [tracing.md](tracing.md) |
+
+## Global Options
+
+| Option | Description |
+|--------|-------------|
+| `-m, --model-path` | Path to source ESM model file |
+| `--db` | Database provider (postgresql, hsqldb) |
+| `-v, --verbose` | Enable debug logging |
+| `-q, --quiet` | Suppress log output |
+| `-h, --help` | Show help message |
+| `-V, --version` | Show version |
+| `--idle-timeout` | Server idle timeout in minutes |
+
+## Key Principles
+
+1. **Use GraphQL for all operations**: Both queries and mutations use the `graphql` command
+2. **Always paginate queries**: Use `limit` and `offset` to prevent output truncation:
+   ```bash
+   # Good - paginated query
+   java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes(limit: 50) { items { fqn name } totalCount } } }'
+
+   # Bad - unbounded query risks truncation
+   java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes { items { fqn name } } } }'
+   ```
+3. **Never read .model files**: The XML files are huge and complex. Use CLI queries instead
+4. **Never edit XML directly**: Use CLI for all model mutations
+5. **NEVER save blindly**: Always validate with transform --load → query first
+6. **Skip heavy steps during dev**: `--skip rdbms,liquibase` for faster iteration
+7. **Use transform --load**: Transforms and loads derived models in one step (preserves ESM)
+
+## Development Workflow
+
+### Safe Model Development Workflow
+
+```bash
+# 1. Make ESM changes via GraphQL mutation (creates dirty state)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql 'mutation {
+  create(input: {
+    entityType: {
+      container: "{{ model.name }}::entities",
+      name: "NewEntity",
+      createable: true,
+      updateable: true
+    }
+  }) { success fqn }
+}'
+
+# 2. Transform and load in one step (skip heavy steps during dev)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --skip liquibase --load
+
+# 3. Now you have consistent state:
+#    - ESM: dirty (has NewEntity in memory)
+#    - PSM/ASM/RDBMS: transformed from dirty ESM (loaded from cli-generated/)
+
+# 4. Verify derived models with query
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ psm { entitytypes(where: {name: {eq: "NewEntity"}}) { items { fqn } } } }'
+
+# 5. Trace to RDBMS to verify table generation
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
+  trace {
+    forward(fqn: "{{ model.name }}::entities::NewEntity", sourceModel: "esm", targetModel: "rdbms") {
+      derivedElements { fqn element { _type } }
+    }
+  }
+}'
+
+# 6. ONLY after everything looks correct, save
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model save
+
+# 7. Reset to official Maven build when done
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force
+```
+
+### CI/CD Workflow
+
+```bash
+#!/bin/bash
+set -e
+
+# Validate first
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate --all --strict
+
+# Transform with validation
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --validate
+
+echo "Build complete"
+```
+
+## Troubleshooting
+
+### Generated Models Not Loading
+
+**Problem**: Queries return null after transformation
+
+**Solution**: Use `--load` flag to automatically load transformed models:
+```bash
+# Transform and load in one step
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --load
+
+# Re-run query
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ _models { name loaded } }'
+```
+
+To reset to official Maven build:
+```bash
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force
+```
+
+### Transformation Fails
+
+**Problem**: Transformation exits with error
+
+**Solution**:
+```bash
+# Run with verbose logging
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -v transform
+
+# Run sequential for clearer error messages
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --sequential
+```
+
+### Server Not Responding
+
+```bash
+# Force stop and restart
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model server stop --force
+
+# Next command will start fresh server
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ _models { name } }'
+```
+
+### Dirty State Persists After Restart
+
+**Problem**: Server shows "Unsaved Changes: YES" even after restart
+
+**Solution**: Dirty state is stored in `.model.dirty` file - must save or discard:
+```bash
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --force  # Revert changes
+# OR
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model save  # Persist changes (only if validated!)
+```
+
+## Related Skills
+
+- `judo-model-docs` - ESM metamodel reference documentation

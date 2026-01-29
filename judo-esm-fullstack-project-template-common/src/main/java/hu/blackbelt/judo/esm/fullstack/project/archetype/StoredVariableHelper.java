@@ -38,6 +38,8 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
     public static final String AUTHENTICATION_URL = "authenticationUrl";
     public static final String SPECIFICATION_VERSION_NUMBER = "specificationVersionNumber";
 
+    public static final String GENERATE_AGENT_CLI = "generateAgentCli";
+
     public static void bindContext(Map<String, ?> context) {
         ThreadLocalContextHolder.bindContext(context);
     }
@@ -186,5 +188,14 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
 
     public static synchronized String getSpecificationVersionNumber() {
         return (String) ThreadLocalContextHolder.getVariable(SPECIFICATION_VERSION_NUMBER);
+    }
+
+    public static synchronized Boolean shouldGenerateAgentCli() {
+        if (ThreadLocalContextHolder.getVariable(GENERATE_AGENT_CLI) == null) {
+            return false;
+        }
+        return Boolean.parseBoolean(
+            (String) ThreadLocalContextHolder.getVariable(GENERATE_AGENT_CLI)
+        );
     }
 }
