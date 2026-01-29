@@ -286,14 +286,17 @@ judo_cli -q graphql '{
 
 ## Query Derived Models
 
+> **CRITICAL**: Always use `limit` in queries to prevent output truncation!
+
 ### PSM (Platform Specific Model)
 
 ```bash
 judo_cli graphql '{
   psm {
     count(type: "EntityType")
-    entitytypes {
+    entitytypes(limit: 50) {
       items { fqn name }
+      totalCount
     }
   }
 }'
@@ -305,8 +308,9 @@ judo_cli graphql '{
 judo_cli graphql '{
   asm {
     count(type: "EClass")
-    eclasses {
+    eclasses(limit: 50) {
       items { fqn name }
+      totalCount
     }
   }
 }'
@@ -315,17 +319,19 @@ judo_cli graphql '{
 ### RDBMS (Database Schema)
 
 ```bash
-# List tables
+# List tables (paginated)
 judo_cli graphql '{
   rdbms {
-    rdbmstables {
+    rdbmstables(limit: 50) {
       items {
         fqn
         sqlName
-        fields {
+        fields(limit: 20) {
           items { name sqlName }
+          totalCount
         }
       }
+      totalCount
     }
   }
 }'
@@ -513,8 +519,8 @@ judo_cli graphql '{
   esm { entitytypes(where: {fqn: {eq: "{{ model.name }}::entities::Person"}}) { items { fqn } totalCount } }
 }'
 
-# Ensure target model is loaded first
-judo_cli graphql '{ psm { entitytypes { totalCount } } }'
+# Ensure target model is loaded first (use limit even when just getting count)
+judo_cli graphql '{ psm { entitytypes(limit: 1) { totalCount } } }'
 
 # Re-run transformation to regenerate traces
 judo_cli transform

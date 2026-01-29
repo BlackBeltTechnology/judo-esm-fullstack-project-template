@@ -2,6 +2,28 @@
 
 This guide covers how to query JUDO models using the GraphQL interface.
 
+> **CRITICAL**: Always use `limit` and `offset` in queries. Without pagination, large result sets WILL be truncated by output buffers, causing silent data loss. See [Pagination Requirements](#pagination-requirements) for details.
+
+## Pagination Requirements
+
+### Why Pagination is Mandatory
+
+When querying models with many elements (common in production systems), unbounded queries can return hundreds or thousands of items. Output buffers have size limits, and exceeding them causes **silent truncation** - you lose data without any error indication.
+
+### Recommended Limits
+
+| Query Context | Limit | Example |
+|--------------|-------|---------|
+| Top-level collections | 50 | `entitytypes(limit: 50)` |
+| Nested collections | 20 | `attributes(limit: 20)` |
+| Deeply nested | 10 | `parameters(limit: 10)` |
+
+### Always Include totalCount
+
+Always request `totalCount` to know if more pages exist:
+- If `totalCount > limit + offset`, there are more pages
+- Use increasing `offset` values to iterate through all results
+
 ## Basic Queries
 
 ### List Loaded Models
@@ -50,10 +72,10 @@ judo_cli graphql '{ ui { count(type: "PageDefinition") } }'
 ### List Elements
 
 ```bash
-# List first 10 entity types
+# List first 50 entity types (always paginate!)
 judo_cli graphql '{
   esm {
-    entitytypes(limit: 10) {
+    entitytypes(limit: 50) {
       items {
         fqn
         name
@@ -69,14 +91,19 @@ judo_cli graphql '{
 ### Pagination
 
 ```bash
-# First 5 elements
+# First 50 elements (recommended default for top-level)
 judo_cli graphql '{
-  esm { entitytypes(limit: 5) { items { name } totalCount } }
+  esm { entitytypes(limit: 50) { items { name } totalCount } }
 }'
 
-# Skip first 10, take 5
+# Page 2: Skip first 50, take next 50
 judo_cli graphql '{
-  esm { entitytypes(offset: 10, limit: 5) { items { name } totalCount } }
+  esm { entitytypes(offset: 50, limit: 50) { items { name } totalCount } }
+}'
+
+# Smaller page for targeted queries
+judo_cli graphql '{
+  esm { entitytypes(offset: 10, limit: 10) { items { name } totalCount } }
 }'
 ```
 
@@ -105,20 +132,22 @@ judo_cli graphql '{
   }
 }'
 
-# Filter with contains (substring match)
+# Filter with contains (substring match) - always paginate
 judo_cli graphql '{
   esm {
-    entitytypes(where: {name: {contains: "User"}}) {
+    entitytypes(where: {name: {contains: "User"}}, limit: 50) {
       items { fqn name }
+      totalCount
     }
   }
 }'
 
-# Filter by FQN prefix
+# Filter by FQN prefix - always paginate
 judo_cli graphql '{
   esm {
-    entitytypes(where: {fqn: {startsWith: "{{ model.name }}::entities"}}) {
+    entitytypes(where: {fqn: {startsWith: "{{ model.name }}::entities"}}, limit: 50) {
       items { fqn name }
+      totalCount
     }
   }
 }'
@@ -184,15 +213,16 @@ Where clauses use nested filter objects. Each field has a typed filter input bas
 Multiple field filters are ANDed together:
 
 ```bash
-# Find non-abstract, createable entity types in namespace
+# Find non-abstract, createable entity types in namespace (paginated)
 judo_cli graphql '{
   esm {
     entitytypes(where: {
       abstract: {eq: false},
       createable: {eq: true},
       fqn: {startsWith: "{{ model.name }}::"}
-    }) {
+    }, limit: 50) {
       items { fqn name }
+      totalCount
     }
   }
 }'
@@ -205,7 +235,7 @@ ESM uses a connection pattern with `items` and `totalCount`:
 ```bash
 judo_cli graphql '{
   esm {
-    entitytypes(limit: 5) {
+    entitytypes(limit: 50) {
       items {
         fqn
         name
@@ -248,8 +278,8 @@ All model elements support:
 ### ESM-Specific Fields
 
 ```graphql
-# EntityType
-entitytypes {
+# EntityType (always use limit!)
+entitytypes(limit: 50) {
   items {
     fqn
     name
@@ -258,27 +288,29 @@ entitytypes {
     createable
     updateable
     deleteable
-    # Relations
-    attributes { fqn name }
-    relations { fqn name }
+    # Nested collections also need limits
+    attributes(limit: 20) { items { fqn name } totalCount }
+    relations(limit: 20) { items { fqn name } totalCount }
     superType { fqn }
   }
+  totalCount
 }
 ```
 
 ### RDBMS-Specific Fields
 
 ```graphql
-# RdbmsTable
+# RdbmsTable (always use limit!)
 {
   rdbms {
-    rdbmstables {
+    rdbmstables(limit: 50) {
       items {
         fqn
         sqlName
-        # Columns
-        fields { name sqlName }
+        # Nested columns also need limits
+        fields(limit: 20) { items { name sqlName } totalCount }
       }
+      totalCount
     }
   }
 }
@@ -303,17 +335,18 @@ judo_cli graphql '{
 Navigate into contained elements using connection fields:
 
 ```bash
-# Get entity types with their attributes
+# Get entity types with their attributes (paginated at both levels)
 judo_cli graphql '{
   esm {
-    entitytypes(where: {name: {eq: "User"}}) {
+    entitytypes(where: {name: {eq: "User"}}, limit: 50) {
       items {
         name
-        attributes {
+        attributes(limit: 20) {
           items { name }
           totalCount
         }
       }
+      totalCount
     }
   }
 }'
@@ -325,33 +358,37 @@ Multi-valued references (nested collections) support the same `where`, `limit`, 
 
 ### Nested Pagination
 
+> **Important**: Always paginate BOTH the parent and nested collections to prevent truncation.
+
 ```bash
-# Limit nested attributes to first 5
+# Paginate parent AND nested attributes
 judo_cli graphql '{
   esm {
-    entitytypes {
+    entitytypes(limit: 50) {
       items {
         name
-        attributes(limit: 5) {
+        attributes(limit: 20) {
           items { name }
           totalCount
         }
       }
+      totalCount
     }
   }
 }'
 
-# Paginate nested operations (skip 10, take 5)
+# Paginate nested operations (parent also paginated)
 judo_cli graphql '{
   psm {
-    entitytypes {
+    entitytypes(limit: 50) {
       items {
         fqn
-        operations(limit: 5, offset: 10) {
+        operations(limit: 20, offset: 10) {
           items { name }
           totalCount
         }
       }
+      totalCount
     }
   }
 }'
@@ -362,47 +399,50 @@ judo_cli graphql '{
 ### Nested Filtering
 
 ```bash
-# Filter nested attributes by name pattern
+# Filter nested attributes by name pattern (parent paginated)
 judo_cli graphql '{
   esm {
-    entitytypes {
+    entitytypes(limit: 50) {
       items {
         name
-        attributes(where: {name: {contains: "id"}}) {
+        attributes(where: {name: {contains: "id"}}, limit: 20) {
           items { name }
           totalCount
         }
       }
+      totalCount
     }
   }
 }'
 
-# Filter nested attributes by boolean field
+# Filter nested attributes by boolean field (parent paginated)
 judo_cli graphql '{
   esm {
-    entitytypes {
+    entitytypes(limit: 50) {
       items {
         name
-        attributes(where: {required: {eq: true}}) {
+        attributes(where: {required: {eq: true}}, limit: 20) {
           items { name required }
           totalCount
         }
       }
+      totalCount
     }
   }
 }'
 
-# Filter nested operations with regex
+# Filter nested operations with regex (parent paginated)
 judo_cli graphql '{
   psm {
-    entitytypes {
+    entitytypes(limit: 50) {
       items {
         fqn
-        operations(where: {name: {regex: "^get.*"}}) {
+        operations(where: {name: {regex: "^get.*"}}, limit: 20) {
           items { name }
           totalCount
         }
       }
+      totalCount
     }
   }
 }'
@@ -413,17 +453,18 @@ judo_cli graphql '{
 Filter and paginate can be combined on nested collections:
 
 ```bash
-# Find required attributes, paginated
+# Find required attributes, paginated at all levels
 judo_cli graphql '{
   esm {
-    entitytypes {
+    entitytypes(limit: 50) {
       items {
         name
-        attributes(where: {required: {eq: true}}, limit: 3, offset: 0) {
+        attributes(where: {required: {eq: true}}, limit: 20) {
           items { name }
           totalCount
         }
       }
+      totalCount
     }
   }
 }'
@@ -431,25 +472,27 @@ judo_cli graphql '{
 
 ### Deeply Nested Pagination
 
-Pagination and filtering apply independently at each nesting level:
+Pagination and filtering apply independently at each nesting level. Use progressively smaller limits for deeper nesting:
 
 ```bash
-# Paginate at multiple levels
+# Paginate at multiple levels (50 → 20 → 10)
 judo_cli graphql '{
   psm {
-    entitytypes(limit: 5) {
+    entitytypes(limit: 50) {
       items {
         fqn
-        operations(limit: 3) {
+        operations(limit: 20) {
           items {
             name
-            parameters(limit: 2) {
+            parameters(limit: 10) {
               items { name }
               totalCount
             }
           }
+          totalCount
         }
       }
+      totalCount
     }
   }
 }'
@@ -480,10 +523,10 @@ judo_cli graphql '{
 Navigate non-containment references to related elements:
 
 ```bash
-# Get data members with their data types
+# Get data members with their data types (paginated)
 judo_cli graphql '{
   esm {
-    datamembers(limit: 5) {
+    datamembers(limit: 50) {
       items {
         name
         dataType {
@@ -491,6 +534,7 @@ judo_cli graphql '{
           _type
         }
       }
+      totalCount
     }
   }
 }'
@@ -501,20 +545,20 @@ judo_cli graphql '{
 Filter elements based on fields of referenced objects:
 
 ```bash
-# Find data members where dataType name is "Boolean"
+# Find data members where dataType name is "Boolean" (paginated)
 judo_cli graphql '{
   esm {
-    datamembers(where: {dataType: {name: {eq: "Boolean"}}}, limit: 5) {
+    datamembers(where: {dataType: {name: {eq: "Boolean"}}}, limit: 50) {
       items { name }
       totalCount
     }
   }
 }'
 
-# Find data members where dataType name contains "String"
+# Find data members where dataType name contains "String" (paginated)
 judo_cli graphql '{
   esm {
-    datamembers(where: {dataType: {name: {icontains: "string"}}}) {
+    datamembers(where: {dataType: {name: {icontains: "string"}}}, limit: 50) {
       items { name dataType { name } }
       totalCount
     }
@@ -528,34 +572,34 @@ judo_cli graphql '{
 
 ```bash
 judo_cli graphql \
-  --vars '{"limit": 5}' \
-  '{ esm { entitytypes(limit: $limit) { items { name } } } }'
+  --vars '{"limit": 50}' \
+  '{ esm { entitytypes(limit: $limit) { items { name } totalCount } } }'
 ```
 
 ### Variables from File
 
 ```bash
-# Create variables file
-echo '{"limit": 10}' > vars.json
+# Create variables file with pagination defaults
+echo '{"limit": 50, "offset": 0}' > vars.json
 
 # Use variables file
 judo_cli graphql \
   --variables-file vars.json \
-  '{ esm { entitytypes(limit: $limit) { items { name } } } }'
+  '{ esm { entitytypes(limit: $limit, offset: $offset) { items { name } totalCount } } }'
 ```
 
 ## Reading Queries from Files
 
 ```bash
-# Create query file
+# Create query file (with proper pagination)
 cat > query.graphql << 'EOF'
 {
   esm {
-    entitytypes(limit: 10) {
+    entitytypes(limit: 50) {
       items {
         fqn
         name
-        attributes { name }
+        attributes(limit: 20) { items { name } totalCount }
       }
       totalCount
     }
@@ -642,33 +686,31 @@ judo_cli graphql '{
 
 ## Query Best Practices
 
+### Always Paginate (CRITICAL)
+
+```bash
+# Good - always paginate to prevent output truncation
+judo_cli graphql '{ esm { entitytypes(limit: 50) { items { name fqn } totalCount } } }'
+
+# BAD - unbounded queries WILL be truncated silently!
+judo_cli graphql '{ esm { entitytypes { items { name fqn } } } }'
+```
+
 ### Use Specific Fields
 
 ```bash
-# Good - request only needed fields
-judo_cli graphql '{ esm { entitytypes { items { name fqn } } } }'
-
-# Avoid - requesting all fields with wildcards
-```
-
-### Use Pagination for Large Results
-
-```bash
-# Good - paginate large result sets
-judo_cli graphql '{ esm { entitytypes(limit: 50) { items { name } totalCount } } }'
-
-# Avoid - requesting all at once without limits
-judo_cli graphql '{ esm { entitytypes { items { name } } } }'
+# Good - request only needed fields (with pagination)
+judo_cli graphql '{ esm { entitytypes(limit: 50) { items { name fqn } totalCount } } }'
 ```
 
 ### Use Variables for Dynamic Queries
 
 ```bash
-# Good - use variables
+# Good - use variables (count doesn't need pagination)
 judo_cli graphql --vars '{"type": "EntityType"}' '{ esm { count(type: $type) } }'
 
-# Avoid - string concatenation in shell
-judo_cli graphql "{ esm { count(type: \"${TYPE}\") } }"
+# Good - variables with pagination
+judo_cli graphql --vars '{"limit": 50}' '{ esm { entitytypes(limit: $limit) { items { name } totalCount } } }'
 ```
 
 ## Important: Duplicate FQNs
@@ -685,23 +727,25 @@ judo_cli graphql "{ esm { count(type: \"${TYPE}\") } }"
 2. Filter by nested reference fields (e.g., `operation.fqn`)
 
 ```bash
-# Query with xmiId to uniquely identify elements
+# Query with xmiId to uniquely identify elements (paginated)
 judo_cli graphql '{
   esm {
-    tableoperations(where: {name: {eq: "toggleActive"}}) {
+    tableoperations(where: {name: {eq: "toggleActive"}}, limit: 50) {
       items { fqn xmiId operation { fqn } }
+      totalCount
     }
   }
 }'
 
-# Filter by operation reference to target specific element
+# Filter by operation reference to target specific element (paginated)
 judo_cli graphql '{
   esm {
     tableoperations(where: {
       name: {eq: "toggleActive"},
       operation: {fqn: {contains: "Partner.toggleActive"}}
-    }) {
+    }, limit: 50) {
       items { fqn xmiId }
+      totalCount
     }
   }
 }'
@@ -713,51 +757,53 @@ The CLI outputs JSON which can be processed with `jq` for filtering, transformat
 
 > **Important**: Use `-q` (quiet) flag and redirect stderr (`2>/dev/null`) when piping to jq to suppress log messages.
 
+> **Remember**: Always use `limit` in your queries to prevent output truncation!
+
 ### Basic jq Examples
 
 ```bash
-# Extract just the items array
-judo_cli -q graphql '{ esm { entitytypes { items { fqn name } } } }' 2>/dev/null \
+# Extract just the items array (paginated)
+judo_cli -q graphql '{ esm { entitytypes(limit: 50) { items { fqn name } totalCount } } }' 2>/dev/null \
   | jq '.data.esm.entitytypes.items'
 
-# Get only FQNs as a flat list
-judo_cli -q graphql '{ esm { entitytypes { items { fqn } } } }' 2>/dev/null \
+# Get only FQNs as a flat list (paginated)
+judo_cli -q graphql '{ esm { entitytypes(limit: 50) { items { fqn } totalCount } } }' 2>/dev/null \
   | jq -r '.data.esm.entitytypes.items[].fqn'
 
-# Count results
-judo_cli -q graphql '{ esm { entitytypes { items { fqn } } } }' 2>/dev/null \
-  | jq '.data.esm.entitytypes.items | length'
+# Get item count from totalCount (more reliable than length)
+judo_cli -q graphql '{ esm { entitytypes(limit: 50) { items { fqn } totalCount } } }' 2>/dev/null \
+  | jq '.data.esm.entitytypes.totalCount'
 ```
 
 ### Filtering with jq
 
 ```bash
-# Find elements with specific attribute value
-judo_cli -q graphql '{ esm { entitytypes { items { fqn name createable } } } }' 2>/dev/null \
+# Find elements with specific attribute value (paginated)
+judo_cli -q graphql '{ esm { entitytypes(limit: 50) { items { fqn name createable } totalCount } } }' 2>/dev/null \
   | jq '.data.esm.entitytypes.items[] | select(.createable == true)'
 
-# Find elements where name contains substring
-judo_cli -q graphql '{ esm { entitytypes { items { fqn name } } } }' 2>/dev/null \
+# Find elements where name contains substring (paginated)
+judo_cli -q graphql '{ esm { entitytypes(limit: 50) { items { fqn name } totalCount } } }' 2>/dev/null \
   | jq '.data.esm.entitytypes.items[] | select(.name | contains("User"))'
 
-# Find elements with null or missing field
-judo_cli -q graphql '{ esm { operationforms { items { fqn iconName } } } }' 2>/dev/null \
+# Find elements with null or missing field (paginated)
+judo_cli -q graphql '{ esm { operationforms(limit: 50) { items { fqn iconName } totalCount } } }' 2>/dev/null \
   | jq '.data.esm.operationforms.items[] | select(.iconName == null or .iconName == "chevron_right")'
 ```
 
 ### Transforming Output
 
 ```bash
-# Create custom output format
-judo_cli -q graphql '{ esm { entitytypes { items { fqn name } } } }' 2>/dev/null \
+# Create custom output format (paginated)
+judo_cli -q graphql '{ esm { entitytypes(limit: 50) { items { fqn name } totalCount } } }' 2>/dev/null \
   | jq -r '.data.esm.entitytypes.items[] | "\(.name): \(.fqn)"'
 
-# Export to CSV
-judo_cli -q graphql '{ esm { entitytypes { items { fqn name createable } } } }' 2>/dev/null \
+# Export to CSV (paginated)
+judo_cli -q graphql '{ esm { entitytypes(limit: 50) { items { fqn name createable } totalCount } } }' 2>/dev/null \
   | jq -r '.data.esm.entitytypes.items[] | [.fqn, .name, .createable] | @csv'
 
-# Group by field value
-judo_cli -q graphql '{ esm { datamembers { items { name _type } } } }' 2>/dev/null \
+# Group by field value (paginated)
+judo_cli -q graphql '{ esm { datamembers(limit: 50) { items { name _type } totalCount } } }' 2>/dev/null \
   | jq '.data.esm.datamembers.items | group_by(._type) | map({type: .[0]._type, count: length})'
 ```
 
@@ -766,17 +812,18 @@ judo_cli -q graphql '{ esm { datamembers { items { name _type } } } }' 2>/dev/nu
 GraphQL filtering is more efficient (server-side), but jq provides additional flexibility:
 
 ```bash
-# Server-side filter + client-side transform
+# Server-side filter + client-side transform (paginated)
 judo_cli -q graphql '{
   esm {
-    entitytypes(where: {createable: {eq: true}}) {
+    entitytypes(where: {createable: {eq: true}}, limit: 50) {
       items { fqn name }
+      totalCount
     }
   }
 }' 2>/dev/null | jq -r '.data.esm.entitytypes.items[].fqn'
 
-# Use jq for complex conditions GraphQL doesn't support
-judo_cli -q graphql '{ esm { entitytypes { items { fqn name createable updateable } } } }' 2>/dev/null \
+# Use jq for complex conditions (paginated)
+judo_cli -q graphql '{ esm { entitytypes(limit: 50) { items { fqn name createable updateable } totalCount } } }' 2>/dev/null \
   | jq '.data.esm.entitytypes.items[] | select(.createable == true and .updateable == false)'
 ```
 
@@ -795,8 +842,8 @@ judo_cli discard --derived --force
 #    - ESM: preserved (including any dirty changes)
 #    - PSM/ASM/RDBMS: newly transformed
 
-# 4. Query the new PSM/ASM/RDBMS models
-judo_cli graphql '{ psm { entitytypes(where: {name: {eq: "NewEntity"}}) { items { fqn } } } }'
+# 4. Query the new PSM/ASM/RDBMS models (always paginate!)
+judo_cli graphql '{ psm { entitytypes(where: {name: {eq: "NewEntity"}}, limit: 50) { items { fqn } totalCount } } }'
 
 # 5. Check which models are loaded
 judo_cli graphql '{ _models { name loaded } }'
@@ -816,6 +863,81 @@ judo_cli graphql '{ psm { count(type: "EntityType") } }'
 # Reset to official Maven build when done
 judo_cli discard --derived --force
 ```
+
+## Large Dataset Iteration
+
+When you need ALL results from a collection that exceeds the page limit, iterate through pages using `offset`:
+
+### Bash Loop Pattern
+
+```bash
+#!/bin/bash
+# Iterate through all entity types, 50 at a time
+
+LIMIT=50
+OFFSET=0
+TOTAL=999999  # Start with large number, will be updated
+
+while [ $OFFSET -lt $TOTAL ]; do
+  # Query current page
+  RESULT=$(judo_cli -q graphql "{
+    esm {
+      entitytypes(limit: $LIMIT, offset: $OFFSET) {
+        items { fqn name }
+        totalCount
+      }
+    }
+  }" 2>/dev/null)
+
+  # Update total from response
+  TOTAL=$(echo "$RESULT" | jq '.data.esm.entitytypes.totalCount')
+
+  # Process items in current page
+  echo "$RESULT" | jq -r '.data.esm.entitytypes.items[].fqn'
+
+  # Move to next page
+  OFFSET=$((OFFSET + LIMIT))
+done
+```
+
+### jq Accumulation Pattern
+
+For simpler cases, collect all FQNs across pages:
+
+```bash
+#!/bin/bash
+# Collect all FQNs into a single array
+
+LIMIT=50
+OFFSET=0
+ALL_FQNS=""
+
+# Get total count first
+TOTAL=$(judo_cli -q graphql '{ esm { entitytypes(limit: 1) { totalCount } } }' 2>/dev/null \
+  | jq '.data.esm.entitytypes.totalCount')
+
+while [ $OFFSET -lt $TOTAL ]; do
+  PAGE_FQNS=$(judo_cli -q graphql "{
+    esm {
+      entitytypes(limit: $LIMIT, offset: $OFFSET) {
+        items { fqn }
+      }
+    }
+  }" 2>/dev/null | jq -r '.data.esm.entitytypes.items[].fqn')
+
+  ALL_FQNS="$ALL_FQNS$PAGE_FQNS"$'\n'
+  OFFSET=$((OFFSET + LIMIT))
+done
+
+# Process all FQNs
+echo "$ALL_FQNS" | sort | uniq
+```
+
+### When to Use Iteration
+
+- **Use iteration** when you need complete data (exports, bulk analysis)
+- **Use single page** for most queries - filter first to reduce results
+- **Prefer server-side filtering** (`where` clause) over client-side iteration
 
 ## Troubleshooting
 

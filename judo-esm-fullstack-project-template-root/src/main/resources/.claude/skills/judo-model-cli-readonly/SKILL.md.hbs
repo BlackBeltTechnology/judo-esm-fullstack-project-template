@@ -28,6 +28,20 @@ This skill covers the JUDO Model CLI for:
 
 **Note**: This skill does NOT include mutation operations. For creating, updating, or deleting model elements, use the full `judo-model-cli` skill.
 
+## Pagination Requirements
+
+> **CRITICAL**: Always use `limit` and `offset` in queries. Without pagination, large result sets WILL be truncated by output buffers, causing silent data loss.
+
+### Recommended Limits
+
+| Query Context | Limit | Example |
+|--------------|-------|---------|
+| Top-level collections | 50 | `entitytypes(limit: 50)` |
+| Nested collections | 20 | `attributes(limit: 20)` |
+| Deeply nested | 10 | `parameters(limit: 10)` |
+
+Always request `totalCount` to know if more pages exist. See [querying.md](querying.md) for details.
+
 ## CLI Invocation
 
 **JAR Location:** `application/model/target/judo-cli.jar`
@@ -68,8 +82,8 @@ ESM ──────► PSM ──────► ASM ──────► RD
 | **Queries** | |
 | List loaded models | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ _models { name loaded } }'` |
 | Count entity types | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { count(type: "EntityType") } }'` |
-| List entities | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes { items { fqn name } } } }'` |
-| Filter entities | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes(where: {name: {eq: "Person"}}) { items { fqn } } } }'` |
+| List entities | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes(limit: 50) { items { fqn name } totalCount } } }'` |
+| Filter entities | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes(where: {name: {eq: "Person"}}, limit: 50) { items { fqn } totalCount } } }'` |
 | **Transform & Validate** | |
 | Transform and load | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --load` |
 | Skip heavy steps | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --skip rdbms,keycloak,liquibase --load` |
@@ -90,8 +104,8 @@ ESM ──────► PSM ──────► ASM ──────► RD
 # 1. Transform and load in one step
 java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --skip liquibase --load
 
-# 2. Query the newly transformed PSM
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ psm { entitytypes { items { fqn } } } }'
+# 2. Query the newly transformed PSM (paginated)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ psm { entitytypes(limit: 50) { items { fqn } totalCount } } }'
 
 # 3. Verify with forward trace to RDBMS
 java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
@@ -111,26 +125,27 @@ java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model 
 ### Basic Queries
 
 ```bash
-# List entity types
+# List entity types (paginated)
 java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
   esm {
-    entitytypes(limit: 10) {
+    entitytypes(limit: 50) {
       items { fqn name createable }
       totalCount
     }
   }
 }'
 
-# Filter by name
+# Filter by name (paginated)
 java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
   esm {
-    entitytypes(where: {name: {eq: "Person"}}) {
+    entitytypes(where: {name: {eq: "Person"}}, limit: 50) {
       items { fqn name }
+      totalCount
     }
   }
 }'
 
-# Cross-model query
+# Cross-model query (counts don't need pagination)
 java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
   esm { count(type: "EntityType") }
   psm { count(type: "EntityType") }
@@ -229,17 +244,19 @@ See [tracing.md](tracing.md) for complete tracing documentation.
 
 ## Using jq with Query Output
 
+> **Remember**: Always use `limit` to prevent output truncation. Check `totalCount` to see if more pages exist.
+
 ```bash
-# Extract just the items array
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes { items { fqn name } } } }' 2>/dev/null \
+# Extract just the items array (paginated)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes(limit: 50) { items { fqn name } totalCount } } }' 2>/dev/null \
   | jq '.data.esm.entitytypes.items'
 
-# Get only FQNs as a flat list
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes { items { fqn } } } }' 2>/dev/null \
+# Get only FQNs as a flat list (paginated)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes(limit: 50) { items { fqn } totalCount } } }' 2>/dev/null \
   | jq -r '.data.esm.entitytypes.items[].fqn'
 
-# Filter with jq
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes { items { fqn name createable } } } }' 2>/dev/null \
+# Filter with jq (paginated)
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes(limit: 50) { items { fqn name createable } totalCount } } }' 2>/dev/null \
   | jq '.data.esm.entitytypes.items[] | select(.createable == true)'
 ```
 
@@ -267,18 +284,19 @@ java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model 
 ## Key Principles
 
 1. **Use GraphQL for all queries**: The `graphql` command is the primary interface
-2. **Never read .model files**: The XML files are huge and complex. Use CLI queries instead:
+2. **Always paginate queries**: Use `limit` and `offset` to prevent output truncation:
    ```bash
-   # Good - query via CLI
-   java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes { items { fqn name } } } }'
+   # Good - paginated query
+   java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes(limit: 50) { items { fqn name } totalCount } } }'
 
-   # Bad - try to parse XML
-   cat model.model | grep -o '<EntityType [^>]*>'
+   # Bad - unbounded query risks truncation
+   java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes { items { fqn name } } } }'
    ```
-3. **Use transform --load**: Transforms and loads derived models in one step
-4. **Skip heavy steps during dev**: `--skip rdbms,liquibase --load` for faster iteration
-5. **Use forward tracing for debugging**: Understand what elements are derived
-6. **Use backward tracing for lineage**: Trace where an element came from
+3. **Never read .model files**: The XML files are huge and complex. Use CLI queries instead
+4. **Use transform --load**: Transforms and loads derived models in one step
+5. **Skip heavy steps during dev**: `--skip rdbms,liquibase --load` for faster iteration
+6. **Use forward tracing for debugging**: Understand what elements are derived
+7. **Use backward tracing for lineage**: Trace where an element came from
 
 ## Troubleshooting
 

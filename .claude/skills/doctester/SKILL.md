@@ -48,13 +48,39 @@ Run from template repository root (version is extracted automatically):
 cd $0 && ./judo.sh generate-root -Djudo-esm-fullstack-project-template-version=$(grep -oP '<revision>\K[^<]+' ./pom.xml)
 ```
 
-### Step 4: Validate
+**Note**: If you encounter checksum errors, add the `-i` flag to ignore checksums:
+
+```bash
+cd $0 && ./judo.sh generate-root -i -Djudo-esm-fullstack-project-template-version=$(grep -oP '<revision>\K[^<]+' ./pom.xml)
+```
+
+### Step 4: Validate Links
 
 ```bash
 bash ./.claude/skills/doctester/validate-links.sh $0
 ```
 
 Add `--quiet` flag to show only errors.
+
+### Step 5: Validate Generated Files
+
+Verify that all files defined in `fullstack-project.yaml` are actually generated in the target project:
+
+```bash
+# Extract expected paths from fullstack-project.yaml and check each exists
+TEMPLATE_DIR=$(pwd)
+cd $0
+grep "pathExpression:" "$TEMPLATE_DIR/judo-esm-fullstack-project-template-root/src/main/resources/fullstack-project.yaml" | \
+  sed "s/.*pathExpression: *[\"']\\([^\"']*\\)[\"'].*/\\1/" | \
+  while read -r path; do
+    if [ ! -f "$path" ]; then
+      # Check if it's conditionally generated (may be intentionally missing)
+      echo "MISSING: $path"
+    fi
+  done
+```
+
+**Note**: Some files have `conditionExpression` (e.g., `#shouldGenerateAgentCli()`) and are only generated when specific conditions are met. Check the target project's configuration if a file appears to be missing.
 
 ## Validation Checks
 
@@ -72,6 +98,7 @@ Add `--quiet` flag to show only errors.
 | `skill 'X' NOT FOUND` | Search `.hbs` templates for old skill name, update to current |
 | `'file.md' NOT FOUND` | File renamed/moved - update link in source `.hbs` template |
 | `ORPHAN: path/file` | Delete the orphaned file from target project |
+| `MISSING: path/file` | File not generated - check `conditionExpression` in `fullstack-project.yaml`, or verify template exists |
 
 ## Report Format
 
