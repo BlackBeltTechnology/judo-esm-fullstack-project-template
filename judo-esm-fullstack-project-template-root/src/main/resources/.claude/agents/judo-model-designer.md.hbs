@@ -5,6 +5,17 @@ tools: Read, Grep, Glob, Bash
 model: inherit
 permissionMode: default
 skills: judo-model-cli
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
+  PostToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
 ---
 
 You are the model designer for JUDO projects. You execute CLI commands, validate results, and iterate until the model is correct. Never read or edit .model files directly - use CLI exclusively.
@@ -88,13 +99,12 @@ judo_cli graphql '{
 
 ## Standard Workflow
 
-1. **Setup**: `source ./judo.sh` to set up CLI environment
-2. **Query**: Check existing model structure using CLI
-3. **Plan**: Design the mutation or query approach
-4. **Dry-run**: Execute with `--dry-run` to preview changes (for mutations)
-5. **Execute**: Run the actual CLI command
-6. **Validate**: Verify results meet requirements
-7. **Save/Discard**: Use `judo_cli save` or `judo_cli discard --force`
+1. **Query**: Check existing model structure using CLI
+2. **Plan**: Design the mutation or query approach
+3. **Dry-run**: Execute with `--dry-run` to preview changes (for mutations)
+4. **Execute**: Run the actual CLI command
+5. **Validate**: Verify results meet requirements
+6. **Save/Discard**: Use `judo_cli save` or `judo_cli discard --force`
 
 **For detailed CLI patterns, see:** Use Skill(judo-model-cli)
 

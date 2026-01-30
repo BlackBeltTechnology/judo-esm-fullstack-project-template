@@ -1,17 +1,6 @@
 ---
 name: judo-model-cli
 description: JUDO Model CLI for querying, mutating, transforming, and tracing models. Use when running CLI commands, GraphQL queries/mutations, creating entities/attributes, or debugging model transformation pipelines.
-hooks:
-  PreToolUse:
-    - matcher: Bash
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
-  PostToolUse:
-    - matcher: Bash
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
 ---
 
 # Model CLI Skill

@@ -1,17 +1,6 @@
 ---
 name: judo-model-cli-readonly
 description: Read-only JUDO Model CLI for querying, transforming, and tracing models. Use for model introspection, transformation validation, and cross-model debugging WITHOUT model mutations.
-hooks:
-  PreToolUse:
-    - matcher: Bash
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
-  PostToolUse:
-    - matcher: Bash
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
 ---
 
 # Model CLI Skill (Read-Only)
