@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""
+Command Summary Hook
+
+Stop hook that displays a formatted summary when JUDOSPEC commands complete.
+Includes file changes, phase-aware guidance, and next step suggestions.
+
+Features:
+- Standard summary format with file change tracking
+- Phase-aware next step guidance (research → proposal → apply → archive)
+- Error recovery guidance
+- Log file path display
+- Git staging suggestions for archive phase
+
+Generated from judo-esm-fullstack-project-template.
+"""
+
+import json
+import os
+import re
+import sys
+from datetime import datetime
+from pathlib import Path
+
+
+def get_project_dir() -> Path:
+    """Get the project directory."""
+    return Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()))
+
+
+def get_state_file() -> Path:
+    """Get the state.md file path."""
+    return get_project_dir() / "judospec" / "state.md"
+
+
+def read_state() -> dict:
+    """Read current state from state.md."""
+    state_file = get_state_file()
+    if not state_file.exists():
+        return {"change_id": "none", "phase": "idle", "status": "ready"}
+
+    content = state_file.read_text()
+
+    # Extract state fields
+    state = {}
+
+    # ID
+    match = re.search(r'ID:\s*(\S+)', content)
+    state["change_id"] = match.group(1) if match else "none"
+
+    # Phase
+    match = re.search(r'Phase:\s*(\S+)', content)
+    state["phase"] = match.group(1) if match else "idle"
+
+    # Status
+    match = re.search(r'Status:\s*(\S+)', content)
+    state["status"] = match.group(1) if match else "ready"
+
+    # Topic (if in research)
+    match = re.search(r'Topic:\s*(.+)$', content, re.MULTILINE)
+    state["topic"] = match.group(1).strip() if match else ""
+
+    # Output path
+    match = re.search(r'Output:\s*(\S+)', content)
+    state["output"] = match.group(1) if match else ""
+
+    return state
+
+
+def get_log_file_path() -> str | None:
+    """Get the current session's log file path."""
+    session_uuid = os.environ.get("CLAUDE_SESSION_ID", "")
+    state_file = get_state_file()
+
+    if not state_file.exists():
+        return None
+
+    content = state_file.read_text()
+
+    # Look for session in Active Log Sessions table
+    pattern = rf'\|\s*{re.escape(session_uuid)}\s*\|\s*([^\|]+)\s*\|'
+    match = re.search(pattern, content)
+    if match:
+        filename = match.group(1).strip()
+        return f".claude/logs/{filename}"
+
+    return None
+
+
+def format_file_changes(files_created: list, files_modified: list, files_deleted: list) -> str:
+    """Format file changes with notation."""
+    lines = []
+    for f in files_created:
+        lines.append(f"  + {f}")
+    for f in files_modified:
+        lines.append(f"  ~ {f}")
+    for f in files_deleted:
+        lines.append(f"  - {f}")
+    return "\n".join(lines) if lines else "  (no changes)"
+
+
+def get_research_next_steps(state: dict) -> str:
+    """Get next steps for research phase completion."""
+    change_id = state.get("change_id", "unknown")
+    output_path = state.get("output", f"judospec/changes/{change_id}/research.md")
+
+    return f"""Next steps:
+  1. Read: {output_path}
+  2. Decision: Are you satisfied with the research?
+     → Yes: Run /judospec:proposal to create a frozen proposal
+     → No:  Run /judospec:research '<missing topic>' to explore more"""
+
+
+def get_proposal_next_steps(state: dict) -> str:
+    """Get next steps for proposal phase completion."""
+    change_id = state.get("change_id", "unknown")
+
+    return f"""Next steps:
+  1. Read: judospec/changes/{change_id}/proposal.md
+  2. Decision: Is the proposal acceptable?
+     → Yes: Run /judospec:apply to execute the tasks
+     → No:  Run /judospec:research, then /judospec:proposal again"""
+
+
+def get_apply_next_steps(state: dict) -> str:
+    """Get next steps for apply phase completion."""
+    change_id = state.get("change_id", "unknown")
+
+    return f"""Next steps:
+  1. Read: judospec/changes/{change_id}/verification.md
+  2. Decision: Did verification pass?
+     → Yes: Run /judospec:archive to complete the change
+     → No:  Wait for backpropagation or fix manually"""
+
+
+def get_archive_next_steps(state: dict) -> str:
+    """Get next steps for archive phase completion with git guidance."""
+    return """Files to stage:
+  model/<affected-model>.model
+  docs/JUDO-SPEC.md
+
+Recommended commands:
+  git add <files>
+  git commit -m "<ticket-id> <change-description>"
+
+Next steps:
+  Change complete! You can now:
+  → Start a new change with /judospec:research '<new topic>'
+  → Check status with /judospec:status"""
+
+
+def get_phase_next_steps(phase: str, state: dict) -> str:
+    """Get next steps based on current phase."""
+    if phase == "research":
+        return get_research_next_steps(state)
+    elif phase == "proposal":
+        return get_proposal_next_steps(state)
+    elif phase == "apply":
+        return get_apply_next_steps(state)
+    elif phase == "verified" or phase == "archive":
+        return get_archive_next_steps(state)
+    else:
+        return """Next steps:
+  Run /judospec:research '<topic>' to start a new change"""
+
+
+def get_error_guidance(error_type: str) -> str:
+    """Get error recovery guidance."""
+    if error_type == "build":
+        return """⚠️ Build failed
+
+Recovery steps:
+  1. Check build output above for errors
+  2. Wait for backpropagation (system will attempt fix)
+  3. Or fix manually and run /judospec:apply again"""
+
+    elif error_type == "verification":
+        return """⚠️ Verification found gaps
+
+What happens next:
+  System will attempt to fix gaps and re-run verification.
+  If issues persist, manual intervention may be needed."""
+
+    else:
+        return """⚠️ Error encountered
+
+Recovery steps:
+  1. Read: judospec/state.md for error details
+  2. Fix the issue manually
+  3. Run the command again to continue"""
+
+
+def format_summary(
+    what_happened: str,
+    files_created: list = None,
+    files_modified: list = None,
+    files_deleted: list = None,
+    error_type: str = None
+) -> str:
+    """Format the complete command summary."""
+    state = read_state()
+    timestamp = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+    log_path = get_log_file_path()
+
+    files_created = files_created or []
+    files_modified = files_modified or []
+    files_deleted = files_deleted or []
+
+    # Build summary
+    lines = [
+        "============================================================",
+        "JudoSpec Command Summary",
+        "============================================================",
+        "",
+        "What happened:",
+        f"  {what_happened}",
+        "",
+        "Files changed:",
+        format_file_changes(files_created, files_modified, files_deleted),
+        "",
+    ]
+
+    if log_path:
+        lines.extend([
+            "Logs:",
+            f"  {log_path}",
+            "",
+        ])
+
+    lines.extend([
+        "Current state:",
+        f"  Phase: {state.get('phase', 'idle')}",
+        f"  Change: {state.get('change_id', 'none')}",
+        "",
+    ])
+
+    if error_type:
+        lines.extend([
+            get_error_guidance(error_type),
+            "",
+        ])
+    else:
+        lines.extend([
+            get_phase_next_steps(state.get('phase', 'idle'), state),
+            "",
+        ])
+
+    lines.extend([
+        f"Completed at {timestamp}",
+        "============================================================",
+    ])
+
+    return "\n".join(lines)
+
+
+def main():
+    """Main hook handler for Stop event."""
+    try:
+        input_data = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        sys.exit(0)
+
+    # Check if this is a JUDOSPEC command (by checking state)
+    state = read_state()
+
+    # Only show summary for non-idle phases
+    if state.get("phase") == "idle":
+        sys.exit(0)
+
+    # Get stop reason if available
+    stop_reason = input_data.get("stop_reason", "")
+    error_type = None
+
+    if "error" in stop_reason.lower():
+        error_type = "general"
+    elif "build" in stop_reason.lower():
+        error_type = "build"
+    elif "verification" in stop_reason.lower():
+        error_type = "verification"
+
+    # Build what happened message based on phase
+    phase = state.get("phase", "")
+    change_id = state.get("change_id", "")
+
+    if phase == "research":
+        what_happened = f"Explored codebase and gathered context for change '{change_id}'."
+        output = state.get("output", "")
+        if output:
+            what_happened += f"\n  Research findings are in {output}"
+    elif phase == "proposal":
+        what_happened = f"Created frozen proposal with tasks for change '{change_id}'."
+    elif phase == "apply":
+        what_happened = f"Executed tasks from proposal for change '{change_id}'."
+    elif phase in ("verified", "archive"):
+        what_happened = f"Archived completed change '{change_id}'."
+    else:
+        what_happened = f"Completed operation for change '{change_id}'."
+
+    # Output summary
+    summary = format_summary(
+        what_happened=what_happened,
+        error_type=error_type
+    )
+
+    print(summary, file=sys.stderr)
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

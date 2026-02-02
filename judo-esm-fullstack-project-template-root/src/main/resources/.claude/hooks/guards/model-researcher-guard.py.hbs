@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""
+Model Researcher Guard Hook
+
+PreToolUse hook for judo-model-researcher agent.
+- Allows Read, Grep, Glob tools immediately
+- Blocks Edit tool always (researchers are read-only)
+- Allows Write only to paths ending with research/model.md
+
+Generated from judo-esm-fullstack-project-template.
+"""
+
+import json
+import sys
+
+
+# Allowed path suffix for this researcher
+ALLOWED_SUFFIX = "research/model.md"
+
+# Domain-specific guidance message
+GUIDANCE = """Document your findings about model entities, relations, and operations there instead of modifying source files."""
+
+
+def block_response(reason: str, allowed_paths: str = None) -> None:
+    """Output block response to stderr and exit with non-zero status."""
+    response = {
+        "decision": "block",
+        "reason": reason
+    }
+    if allowed_paths:
+        response["allowed_paths"] = allowed_paths
+
+    # Output as XML format for consistency with agent_result
+    xml = f"""<hook_response>
+  <decision>block</decision>
+  <reason>{reason}</reason>
+  {"<allowed_paths>" + allowed_paths + "</allowed_paths>" if allowed_paths else ""}
+</hook_response>"""
+
+    print(xml, file=sys.stderr)
+    sys.exit(1)
+
+
+def allow_response() -> None:
+    """Allow the tool call by exiting with status 0."""
+    sys.exit(0)
+
+
+def main():
+    try:
+        input_data = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        # On parse error, allow to not block agent
+        allow_response()
+
+    tool_name = input_data.get("tool_name", "")
+    tool_input = input_data.get("tool_input", {})
+
+    # Quick exit for read-only tools
+    if tool_name in ("Read", "Grep", "Glob", "Bash"):
+        allow_response()
+
+    # Block Edit tool always
+    if tool_name == "Edit":
+        block_response(
+            f"Edit not allowed for judo-model-researcher. {GUIDANCE}",
+            f"**/{ALLOWED_SUFFIX}"
+        )
+
+    # Check Write tool path
+    if tool_name == "Write":
+        file_path = tool_input.get("file_path", "")
+
+        # Allow if path ends with allowed suffix
+        if file_path.endswith(ALLOWED_SUFFIX):
+            allow_response()
+
+        # Block with helpful message
+        block_response(
+            f"Write blocked: judo-model-researcher can only write to paths ending with {ALLOWED_SUFFIX}. {GUIDANCE}",
+            f"**/{ALLOWED_SUFFIX}"
+        )
+
+    # Unknown tool - allow by default
+    allow_response()
+
+
+if __name__ == "__main__":
+    main()

@@ -1039,3 +1039,95 @@ templates:
     pathExpression: "'agent-docs/model/esm_metamodel/ui.md'"
     templateName: agent-docs/model/esm_metamodel/ui.md.hbs
     actorTypeBased: false
+
+  # JUDOSPEC - XML Delegation Rule (only when enableAgentCli=true)
+  - name: .claude/rules/xml-rule.md
+    pathExpression: "'.claude/rules/xml-rule.md'"
+    templateName: .claude/rules/xml-rule.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Research Command (only when enableAgentCli=true)
+  - name: .claude/commands/judospec/research.md
+    pathExpression: "'.claude/commands/judospec/research.md'"
+    templateName: .claude/commands/judospec/research.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Scripts (only when enableAgentCli=true)
+  - name: .claude/scripts/add-spec.py
+    pathExpression: "'.claude/scripts/add-spec.py'"
+    templateName: .claude/scripts/add-spec.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Researcher Agents (only when enableAgentCli=true)
+  - name: .claude/agents/judo-model-researcher.md
+    pathExpression: "'.claude/agents/judo-model-researcher.md'"
+    templateName: .claude/agents/judo-model-researcher.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/agents/judo-backend-researcher.md
+    pathExpression: "'.claude/agents/judo-backend-researcher.md'"
+    templateName: .claude/agents/judo-backend-researcher.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/agents/judo-frontend-researcher.md
+    pathExpression: "'.claude/agents/judo-frontend-researcher.md'"
+    templateName: .claude/agents/judo-frontend-researcher.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Per-Agent Guard Hooks (only when enableAgentCli=true)
+  - name: .claude/hooks/guards/model-researcher-guard.py
+    pathExpression: "'.claude/hooks/guards/model-researcher-guard.py'"
+    templateName: .claude/hooks/guards/model-researcher-guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/guards/backend-researcher-guard.py
+    pathExpression: "'.claude/hooks/guards/backend-researcher-guard.py'"
+    templateName: .claude/hooks/guards/backend-researcher-guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/guards/frontend-researcher-guard.py
+    pathExpression: "'.claude/hooks/guards/frontend-researcher-guard.py'"
+    templateName: .claude/hooks/guards/frontend-researcher-guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Shared Hooks (only when enableAgentCli=true)
+  - name: .claude/hooks/logging/agent-logger.py
+    pathExpression: "'.claude/hooks/logging/agent-logger.py'"
+    templateName: .claude/hooks/logging/agent-logger.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/summary/command-summary.py
+    pathExpression: "'.claude/hooks/summary/command-summary.py'"
+    templateName: .claude/hooks/summary/command-summary.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/decisions/format-agent-decision.py
+    pathExpression: "'.claude/hooks/decisions/format-agent-decision.py'"
+    templateName: .claude/hooks/decisions/format-agent-decision.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - State Template (only when enableAgentCli=true)
+  - name: judospec/state.md
+    pathExpression: "'judospec/state.md'"
+    templateName: judospec/state.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"

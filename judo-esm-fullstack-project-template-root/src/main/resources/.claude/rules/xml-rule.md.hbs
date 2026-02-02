@@ -1,0 +1,104 @@
+# XML Delegation Protocol
+
+This rule defines the XML format for agent-to-orchestrator communication in JUDOSPEC workflows.
+
+## agent_result Format
+
+When an agent completes execution, it MUST output an `<agent_result>` XML element to signal its completion status to the orchestrator.
+
+```xml
+<agent_result>
+  <agent>agent-name</agent>
+  <status>complete|blocked|error</status>
+  <artifacts>
+    <artifact>path/to/file</artifact>
+  </artifacts>
+  <reason>explanation of what happened</reason>
+  <delegate_to>next-agent-hint</delegate_to>
+  <error_context>error details if status=error</error_context>
+</agent_result>
+```
+
+## Elements
+
+| Element | Required | Description |
+|---------|----------|-------------|
+| `agent` | Yes | The name of the agent reporting |
+| `status` | Yes | One of: `complete`, `blocked`, `error` |
+| `artifacts` | No | List of files produced (paths relative to project root) |
+| `reason` | Yes | Human-readable explanation |
+| `delegate_to` | No | Hint for orchestrator routing (optional) |
+| `error_context` | No | Error details when `status=error` |
+
+## Status Codes
+
+### `complete`
+Agent finished its task successfully.
+- `artifacts` SHOULD list files produced
+- `reason` describes what was accomplished
+
+### `blocked`
+Agent was blocked by a guard hook or permission issue.
+- `reason` MUST explain what blocked the agent
+- `delegate_to` MAY suggest an alternative agent or action
+
+### `error`
+Agent encountered an error (timeout, crash, validation failure).
+- `error_context` SHOULD contain error details
+- `delegate_to` MAY indicate the same agent for retry
+
+## Orchestrator Behavior
+
+When an orchestrator receives an `<agent_result>`:
+
+1. Parse the XML to extract status and artifacts
+2. If `status=complete`: proceed with workflow (aggregation, next phase)
+3. If `status=blocked`: check `delegate_to` hint, may spawn alternative agent
+4. If `status=error`: print error for visibility, may retry if `delegate_to` points to self
+
+**Important:** `delegate_to` is a *hint*, not a command. The orchestrator decides the actual routing.
+
+## Examples
+
+### Researcher Agent Completion
+
+```xml
+<agent_result>
+  <agent>judo-model-researcher</agent>
+  <status>complete</status>
+  <artifacts>
+    <artifact>research/model.md</artifact>
+  </artifacts>
+  <reason>Model research complete. Documented 5 entities, 3 relations, 2 enums.</reason>
+</agent_result>
+```
+
+### Agent Blocked by Guard Hook
+
+```xml
+<agent_result>
+  <agent>judo-frontend-researcher</agent>
+  <status>blocked</status>
+  <reason>Write blocked: can only write to paths ending with research/frontend.md</reason>
+</agent_result>
+```
+
+### Agent Error with Retry Hint
+
+```xml
+<agent_result>
+  <agent>judo-backend-researcher</agent>
+  <status>error</status>
+  <reason>Backend research failed due to timeout</reason>
+  <error_context>Connection to model server timed out after 30s</error_context>
+  <delegate_to>judo-backend-researcher</delegate_to>
+</agent_result>
+```
+
+## Usage
+
+Embed this rule in any skill or agent that needs the delegation protocol:
+
+```markdown
+@.claude/rules/xml-rule.md
+```
