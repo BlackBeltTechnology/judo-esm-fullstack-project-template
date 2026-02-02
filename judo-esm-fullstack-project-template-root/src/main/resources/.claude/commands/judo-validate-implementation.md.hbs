@@ -1,86 +1,82 @@
-# Validate Implementation
-
-Validate that an implementation follows the complete workflow with tests.
-
-**Usage:** `/judo-validate-implementation <feature or operation name>`
-
 ---
+name: judo-validate-implementation
+description: Validate that an implementation follows best practices with proper tests and error handling.
+argument-hint: [name]
+disable-model-invocation: false
+user-invocable: true
+allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
+model: inherit
+context: fork
+agent: judo-backend-developer
+---
+# Purpose
 
-## Task
+Validate that an implementation follows best practices with proper tests, annotations, and error handling. Delegates to appropriate agents for validation.
 
-Audit the implementation to ensure it follows best practices.
+## Variables
 
-### Step 1: Find the Implementation
+- `$ARGUMENTS`: Feature or operation name to validate
+- Task context: `{ task: "validate", name: "$ARGUMENTS" }`
 
-```bash
-# Search for the operation/feature
-grep -r "<feature>" application/app/src/main/java --include="*.java"
-grep -r "<feature>" application/interceptors/src/main/java --include="*.java"
+## Workflow
+
+1. **Validate operation** - Run execution-guard.py to check prerequisites
+2. **Find implementation** - Search for the feature/operation in codebase
+3. **Delegate to agent** - Call appropriate agent (judo-backend-developer for backend, judo-frontend-developer for frontend)
+4. **Run validation checklist** - Check annotations, tests, error handling
+5. **Report findings** - Present compliance status and recommendations
+
+### Task Mapping
+
+| User Request | Agent Task | Description |
+|--------------|------------|-------------|
+| feature name | `{ task: "validate", name: "<FeatureName>" }` | Validate implementation |
+
+## Examples
+
+**Validate a backend operation:**
+```
+/judo-validate-implementation CreateOrder
 ```
 
-### Step 2: Check Test Coverage
-
-```bash
-# Find related tests
-grep -r "<feature>" application/app/src/test/java --include="*.java"
+**Validate a frontend hook:**
+```
+/judo-validate-implementation useMyHook
 ```
 
-### Step 3: Validation Checklist
+## Validation Checklist
 
-For each custom operation found:
-
-**Backend Checklist:**
+### Backend Validation
 - [ ] Has `@Component(immediate = true, service = ...)` annotation
 - [ ] Uses `@Reference` for DAO injection
 - [ ] Has input validation
 - [ ] Has proper error handling with BusinessError
 - [ ] Does NOT edit `.default` files
 
-**Test Checklist:**
+### Test Validation
 - [ ] Has corresponding test class with `@JudoTest`
 - [ ] Has success scenario test
 - [ ] Has validation error test
 - [ ] Uses `ReferenceInjector.inject(this)`
 - [ ] Has cleanup in `@AfterEach`
 
-**Frontend Checklist (if applicable):**
+### Frontend Validation (if applicable)
 - [ ] Hook registered in `application-customizer.tsx`
 - [ ] Uses correct interface key from `~/generated`
 - [ ] Component targeting is correct
 
-### Step 4: Report
+## Report
 
-```markdown
-## Implementation Audit: <feature>
+Report validation results including:
 
-### Files Found
-- Backend: [list]
-- Tests: [list]
-- Frontend: [list]
+- **Implementation summary** - What was validated
+- **Files found** - Backend, tests, frontend files
+- **Compliance status** - Checklist with pass/fail
+- **Issues found** - Any problems detected
+- **Recommendations** - Suggested fixes
 
-### Compliance
+**For backend patterns, see:** Use Skill(judo-backend-docs)
 
-| Check | Status | Notes |
-|-------|--------|-------|
-| Backend annotations | ✅/❌ | |
-| Input validation | ✅/❌ | |
-| Error handling | ✅/❌ | |
-| Test exists | ✅/❌ | |
-| Success test | ✅/❌ | |
-| Error test | ✅/❌ | |
-| Test cleanup | ✅/❌ | |
+**For testing patterns, see:** Use Skill(judo-integration-testing-docs)
 
-### Issues Found
-- [list any issues]
-
-### Recommendations
-- [list any fixes needed]
-```
-
-### Step 5: If Tests Missing
-
-If no tests found, **CREATE THEM**:
-
-1. Use `judo:integration-testing` agent
-2. Create test class following Pattern 4 from AGENTS.md
-3. Run tests to verify
+**For frontend patterns, see:** Use Skill(judo-frontend-docs)

@@ -1,0 +1,127 @@
+---
+name: judo-deploy
+description: Manage application deployment lifecycle including build, start, stop, status checks, and database cleaning.
+argument-hint: [action]
+disable-model-invocation: false
+user-invocable: true
+allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
+model: inherit
+context: fork
+agent: judo-deployment
+---
+# Purpose
+
+Manage the complete deployment lifecycle of the {{ model.name }} application including building, starting, stopping, monitoring services, and database management.
+
+## Variables
+
+- `$0`: The subcommand (build, start, stop, status, clean)
+- `$1`: Optional flags for the subcommand
+
+## Workflow
+
+1. **Validate operation** - Run deployment-guard.py to check prerequisites (Docker, Java 21)
+2. **Parse subcommand** - Extract operation type and options from command argument
+3. **Delegate to agent** - Call judo-deployment agent with task context
+4. **Report results** - Format and display deployment status
+
+### Subcommand Mapping
+
+| User Request | Agent Task | Description |
+|--------------|------------|-------------|
+| `build` | `{ task: "build", options: "$1" }` | Build project with hot deploy |
+| `start` | `{ task: "start", options: "$1" }` | Start PostgreSQL, Keycloak, Karaf |
+| `stop` | `{ task: "stop" }` | Gracefully stop all services |
+| `status` | `{ task: "status" }` | Verify service health |
+| `clean` | `{ task: "clean", scope: "$1" }` | Clear database and caches |
+
+### Build Options
+
+| Option | judo.sh Flag | Description |
+|--------|--------------|-------------|
+| `quick` | `-q` | Quick build with caching, skip validations |
+| `backend` | `-F` | Backend only (skip frontend) |
+| `frontend` | `-f -q` | Frontend only (quick) |
+| `app` | `-a` | App module only |
+| `reckless` | `reckless` | Fastest mode, skip all validations |
+
+### Start Options
+
+| Option | judo.sh Flag | Description |
+|--------|--------------|-------------|
+| `no-keycloak` | `-K` | Skip Keycloak startup |
+| `hsqldb` | `-o "dbtype=hsqldb"` | Use HSQLDB instead of PostgreSQL |
+| `no-watch` | `-W` | Disable bundle watching |
+
+### Clean Options
+
+| Option | judo.sh Command | Description |
+|--------|-----------------|-------------|
+| (default) | `./judo.sh clean` | Database only |
+| `all` | `./judo.sh prune -y` | Database + untracked files |
+| `frontend` | `./judo.sh prune -f -y` | Frontend only |
+
+## Examples
+
+**Build the project:**
+```
+/judo-deploy build
+/judo-deploy build quick
+/judo-deploy build backend
+```
+
+**Start the application:**
+```
+/judo-deploy start
+/judo-deploy start no-keycloak
+/judo-deploy start hsqldb
+```
+
+**Stop the application:**
+```
+/judo-deploy stop
+```
+
+**Check status:**
+```
+/judo-deploy status
+```
+
+**Clean database:**
+```
+/judo-deploy clean
+/judo-deploy clean all
+/judo-deploy clean frontend
+```
+
+## Report
+
+Report deployment operation results including:
+
+**Build Results:**
+- Build success/failure status
+- Modules built (model, backend, frontend)
+- Build time
+- Next steps (e.g., "Run `/judo-deploy start` to start the application")
+
+**Start Results:**
+- Service startup status (PostgreSQL, Keycloak, Karaf)
+- Port assignments
+- Access URLs (frontend, API, Keycloak)
+- Troubleshooting tips if any service fails
+
+**Stop Results:**
+- Confirmation of each service stopped
+- Data preservation status
+
+**Status Results:**
+- Overall status (running/stopped/partial)
+- Individual service status
+- Access URLs if running
+
+**Clean Results:**
+- What was cleaned (database, volumes, files)
+- What was preserved
+- Next steps
+
+**For detailed patterns, see:** Use Skill(judo-deployment-docs)

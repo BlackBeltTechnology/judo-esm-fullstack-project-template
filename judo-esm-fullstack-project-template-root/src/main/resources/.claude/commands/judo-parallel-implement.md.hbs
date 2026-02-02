@@ -1,8 +1,18 @@
+---
+name: judo-parallel-implement
+description: Parallel feature implementation with multi-mode support for Claude Task(), sequential execution, or external scripts.
+argument-hint: [description]
+disable-model-invocation: false
+user-invocable: true
+allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
+model: inherit
+context: fork
+---
 # Parallel Feature Implementation (OpenSpec + JUDO)
 
 Implement features with **multi-mode parallelization** - works with Claude Task(), sequential LLMs, or external scripts.
 
-**Usage:** `/judo-parallel-implement <feature description>`
+**Feature:** $ARGUMENTS
 
 ---
 

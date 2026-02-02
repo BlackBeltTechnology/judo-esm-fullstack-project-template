@@ -1,3 +1,13 @@
+---
+name: judo-frontend-docs
+description: Frontend development guide for JUDO React applications. Covers hooks, theming, i18n, and Pandino DI customization patterns.
+disable-model-invocation: false
+user-invocable: false
+model: inherit
+context: fork
+agent: general-purpose
+---
+
 # Frontend Development Guide
 
 ## Overview
@@ -371,7 +381,7 @@ export interface \{{pascalCase entity.name}} {
 - [Advanced Patterns](./advanced-patterns.md) - Production patterns for complex requirements
 
 ### Hook System
-- [Hook System Overview](./hooks/README.md) - Understanding the hook system
+- {{{docLink "./hooks/README.md" "Hook System Overview" "frontend"}}} - Understanding the hook system
 - [Data Hooks](./hooks/data-hooks.md) - usePrincipal, useViewData
 - [UI Hooks](./hooks/ui-hooks.md) - AppBar, Hero, Logo, Footer
 - [Table Hooks](./hooks/table-hooks.md) - Row highlighting, custom columns, sidekicks
