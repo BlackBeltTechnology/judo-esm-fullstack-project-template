@@ -54,11 +54,11 @@ const renderParameterValue = (
   onValueChange: (id: string, prop: string, value: any) => void
 ) => {
   const { __identifier, parameterType, name, value } = parameter;
-  
+
   if (!editMode) {
     return <Typography>{value || '-'}</Typography>;
   }
-  
+
   switch (parameterType) {
     case 'TEXT':
       return (
@@ -68,7 +68,7 @@ const renderParameterValue = (
           fullWidth
         />
       );
-      
+
     case 'NUMBER':
       return (
         <TextField
@@ -78,7 +78,7 @@ const renderParameterValue = (
           fullWidth
         />
       );
-      
+
     case 'SELECT':
       return (
         <Select
@@ -91,7 +91,7 @@ const renderParameterValue = (
           ))}
         </Select>
       );
-      
+
     case 'DATE':
       return (
         <DatePicker
@@ -99,7 +99,7 @@ const renderParameterValue = (
           onChange={(date) => onValueChange(__identifier, 'value', date?.toISOString())}
         />
       );
-      
+
     default:
       return <Typography>{value || '-'}</Typography>;
   }
@@ -122,7 +122,7 @@ const DimensionParametersComponent = <T extends Group, R extends Parameter>({
       {dimensionGroups?.map((group) => (
         <Box key={group.__identifier} mb={3}>
           <Typography variant="h6">{group.name}</Typography>
-          
+
           {group.multiLine ? (
             // Multi-line table layout
             <TableContainer>
@@ -170,7 +170,7 @@ const DimensionParametersComponent = <T extends Group, R extends Parameter>({
               ))}
             </Grid>
           )}
-          
+
           {editMode && !readOnly && group.multiLine && (
             <Button
               startIcon={<AddIcon />}
@@ -191,7 +191,7 @@ const DimensionParametersComponent = <T extends Group, R extends Parameter>({
 ```typescript
 const EntityViewPage = () => {
   const [data, setData] = useState<EntityStored>();
-  
+
   const handleValueChange = (
     identifier: string,
     propertyName: keyof ParameterInput,
@@ -199,7 +199,7 @@ const EntityViewPage = () => {
   ) => {
     setData((prev) => {
       if (!prev) return prev;
-      
+
       return {
         ...prev,
         dimensionGroups: onValueChangeHelper(
@@ -211,11 +211,11 @@ const EntityViewPage = () => {
       };
     });
   };
-  
+
   const handleRowAdd = (groupIdentifier: string, templateParameters: ParameterInput[]) => {
     setData((prev) => {
       if (!prev) return prev;
-      
+
       return {
         ...prev,
         dimensionGroups: onRowAddHelper(
@@ -226,11 +226,11 @@ const EntityViewPage = () => {
       };
     });
   };
-  
+
   const handleRowDelete = (groupIdentifier: string, rowIdentifier: string) => {
     setData((prev) => {
       if (!prev) return prev;
-      
+
       return {
         ...prev,
         dimensionGroups: onRowDeleteHelper(
@@ -241,7 +241,7 @@ const EntityViewPage = () => {
       };
     });
   };
-  
+
   return (
     <DimensionParametersComponent
       dimensionGroups={data?.dimensionGroups}
@@ -300,15 +300,15 @@ export function registerErrorHandlerInterceptorHook(context: BundleContext): voi
         if (error.response?.status === 422) {
           return true;
         }
-        
+
         // Intercept business errors (HTTP 400 with specific structure)
         if (error.response?.status === 400 && error.response?.data?.code) {
           return true;
         }
-        
+
         return false;
       },
-      
+
       interceptError: (
         error: any,
         options?: ErrorHandlingOption<any>,
@@ -316,47 +316,47 @@ export function registerErrorHandlerInterceptorHook(context: BundleContext): voi
         dataPath?: string
       ) => {
         const { response } = error;
-        
+
         // Handle validation errors
         if (response?.status === 422) {
           const validationErrors = response.data?.validationResults || [];
-          
+
           if (validationErrors.length > 0) {
             const errorMessages = validationErrors
               .map((result: ValidationResult) => result.message)
               .join('\n');
-            
+
             // Show custom snackbar
             options?.showErrorDialog?.(
               'Validation Error',
               errorMessages,
               'warning'
             );
-            
+
             // Prevent default error handling
             return true;
           }
         }
-        
+
         // Handle business errors
         if (response?.status === 400 && response?.data?.code) {
           const { code, title, details } = response.data;
-          
+
           options?.showErrorDialog?.(
             title || 'Business Rule Violation',
             details || `Error code: ${code}`,
             'error'
           );
-          
+
           return true;
         }
-        
+
         // Let default handler process other errors
         return false;
       },
     };
   };
-  
+
   context.registerService<ErrorHandlerInterceptorHook>(
     ERROR_HANDLER_HOOK_INTERFACE_KEY,
     hook
@@ -389,7 +389,7 @@ The interceptor works seamlessly with backend validation and business errors:
 List<ValidationResult> validationResults = new ArrayList<>();
 validationResults.add(
     ExceptionUtils.createValidationResult(
-        "dateField", 
+        "dateField",
         i18n.future_date_not_allowed()
     )
 );
@@ -397,7 +397,7 @@ throw ExceptionUtils.createValidationException(validationResults);
 
 // Backend: Throwing business errors
 throw ExceptionUtils.createBusinessException(
-    i18n.operation_failed(), 
+    i18n.operation_failed(),
     i18n.entity_must_be_active()
 );
 ```
@@ -448,7 +448,7 @@ export function onValueChangeOnView(
       });
       return { ...group, rows: newRows };
     }
-    
+
     // Handle single-line groups with parameters
     if (group.parameters) {
       const newParameters = group.parameters.map((param) => {
@@ -459,7 +459,7 @@ export function onValueChangeOnView(
       });
       return { ...group, parameters: newParameters };
     }
-    
+
     return group;
   });
 }
@@ -482,7 +482,7 @@ export function onRowAddOnView(
           value: null,
         })),
       };
-      
+
       return {
         ...group,
         rows: [...(group.rows || []), newRow],
@@ -530,7 +530,7 @@ export function resetParameterValues(
         })),
       };
     }
-    
+
     if (group.parameters) {
       return {
         ...group,
@@ -540,7 +540,7 @@ export function resetParameterValues(
         })),
       };
     }
-    
+
     return group;
   });
 }
@@ -551,7 +551,7 @@ export function resetParameterValues(
 ```typescript
 const EntityEditPage = () => {
   const [data, setData] = useState<EntityStored>();
-  
+
   const handleValueChange = (
     identifier: string,
     propertyName: keyof ParameterInput,
@@ -559,7 +559,7 @@ const EntityEditPage = () => {
   ) => {
     setData((prev) => {
       if (!prev?.dimensionGroups) return prev;
-      
+
       return {
         ...prev,
         dimensionGroups: onValueChangeOnView(
@@ -571,18 +571,18 @@ const EntityEditPage = () => {
       };
     });
   };
-  
+
   const handleReset = () => {
     setData((prev) => {
       if (!prev?.dimensionGroups) return prev;
-      
+
       return {
         ...prev,
         dimensionGroups: resetParameterValues(prev.dimensionGroups),
       };
     });
   };
-  
+
   return (
     <>
       <DimensionParametersComponent
@@ -883,11 +883,11 @@ export function createCascadeLoadingHook(
     ) => {
       // Only trigger in edit mode
       if (!editMode) return;
-      
+
       // Check if the attribute has changed
       const currentValue = data?.[ownerAttributeName];
       const previousValue = storeDiff?.original?.[ownerAttributeName];
-      
+
       if (currentValue && currentValue !== previousValue) {
         await loadAction(context);
       }
@@ -910,22 +910,22 @@ export class DefaultApplicationCustomizer implements ApplicationCustomizer {
       'states',
       async (hookContext) => {
         const { data, actions } = hookContext;
-        
+
         if (data.country) {
           // Clear dependent fields
           actions.setFieldValue('state', null);
           actions.setFieldValue('city', null);
-          
+
           // Load states for selected country
           const states = await actions.getRangeAction('states')({
             countryId: data.country.__signedIdentifier,
           });
-          
+
           actions.setFieldValue('statesOptions', states.data);
         }
       }
     );
-    
+
     context.registerService(
       BLUR_ACTION_HOOK_INTERFACE_KEY,
       countryBlurHook,
@@ -934,28 +934,28 @@ export class DefaultApplicationCustomizer implements ApplicationCustomizer {
         attribute: 'country',
       }
     );
-    
+
     // State → City cascade
     const stateBlurHook = createCascadeLoadingHook(
       'state',
       'cities',
       async (hookContext) => {
         const { data, actions } = hookContext;
-        
+
         if (data.state) {
           // Clear dependent field
           actions.setFieldValue('city', null);
-          
+
           // Load cities for selected state
           const cities = await actions.getRangeAction('cities')({
             stateId: data.state.__signedIdentifier,
           });
-          
+
           actions.setFieldValue('citiesOptions', cities.data);
         }
       }
     );
-    
+
     context.registerService(
       BLUR_ACTION_HOOK_INTERFACE_KEY,
       stateBlurHook,
@@ -975,22 +975,22 @@ export class DefaultApplicationCustomizer implements ApplicationCustomizer {
 const productBlurHook: BlurActionHook<OrderItemStored> = {
   onBlurAction: async (data, editMode, storeDiff, context) => {
     if (!editMode || !data.product) return;
-    
+
     const { actions } = context;
-    
+
     try {
       // Fetch product details with pricing
       const productDetails = await actions.getAction('product')();
-      
+
       // Auto-fill price and tax rate
       actions.setFieldValue('unitPrice', productDetails.data.basePrice);
       actions.setFieldValue('taxRate', productDetails.data.taxRate);
-      
+
       // Calculate total
       const quantity = data.quantity || 1;
       const total = productDetails.data.basePrice * quantity;
       actions.setFieldValue('total', total);
-      
+
     } catch (error) {
       console.error('Failed to load product details:', error);
     }
@@ -1005,16 +1005,16 @@ const productBlurHook: BlurActionHook<OrderItemStored> = {
 const emailBlurHook: BlurActionHook<ServiceUserStored> = {
   onBlurAction: async (data, editMode, storeDiff, context) => {
     if (!editMode || !data.email) return;
-    
+
     const { actions, showErrorDialog } = context;
-    
+
     // Only check if email changed
     if (data.email === storeDiff?.original?.email) return;
-    
+
     try {
       // ✅ CORRECT: Use custom validation operation via context actions
       const result = await actions.getAction('validateEmail')({ email: data.email });
-      
+
       if (!result.data?.available) {
         showErrorDialog(
           'Email Already Registered',
@@ -1062,7 +1062,7 @@ export class DefaultApplicationCustomizer implements ApplicationCustomizer {
         // Hook logic here
       },
     };
-    
+
     context.registerService(
       POST_REFRESH_ACTION_HOOK_INTERFACE_KEY,
       postRefreshHook,
@@ -1078,19 +1078,19 @@ export class DefaultApplicationCustomizer implements ApplicationCustomizer {
 const validationPostRefreshHook: PostRefreshActionHook<OrderStored> = {
   postRefreshAction: async (data, storeDiff, context) => {
     const { actions, showErrorDialog, showSuccessSnackbar } = context;
-    
+
     // Check if server added validation messages
     if (data.validationResults && data.validationResults.length > 0) {
       const errorMessages = data.validationResults
         .map((result) => `${result.field}: ${result.message}`)
         .join('\n');
-      
+
       showErrorDialog(
         'Validation Errors',
         errorMessages,
         'warning'
       );
-      
+
       // Set field-level errors
       data.validationResults.forEach((result) => {
         actions.setFieldError(result.field, result.message);
@@ -1110,20 +1110,20 @@ const validationPostRefreshHook: PostRefreshActionHook<OrderStored> = {
 const calculationPostRefreshHook: PostRefreshActionHook<InvoiceStored> = {
   postRefreshAction: async (data, storeDiff, context) => {
     const { actions } = context;
-    
+
     // Server may have calculated totals, taxes, discounts
     // Update UI to reflect server calculations
-    
+
     if (data.subtotal !== storeDiff?.original?.subtotal) {
       // Subtotal changed on server
       console.log('Subtotal updated by server:', data.subtotal);
     }
-    
+
     if (data.taxAmount !== storeDiff?.original?.taxAmount) {
       // Tax recalculated
       console.log('Tax recalculated by server:', data.taxAmount);
     }
-    
+
     // Trigger any dependent UI updates
     actions.triggerRecalculation?.();
   },
@@ -1136,16 +1136,16 @@ const calculationPostRefreshHook: PostRefreshActionHook<InvoiceStored> = {
 const statusPostRefreshHook: PostRefreshActionHook<WorkflowEntityStored> = {
   postRefreshAction: async (data, storeDiff, context) => {
     const { showInfoSnackbar } = context;
-    
+
     // Check if status changed on server (e.g., workflow progression)
     if (data.status !== storeDiff?.original?.status) {
       showInfoSnackbar(`Status changed to: ${data.status}`);
-      
+
       // Update UI elements based on status
       const isLocked = data.status === 'APPROVED' || data.status === 'ARCHIVED';
       context.actions.setReadOnly?.(isLocked);
     }
-    
+
     // Check if approval date was set
     if (data.approvedAt && !storeDiff?.original?.approvedAt) {
       showInfoSnackbar(`Approved by ${data.approvedBy?.name} on ${data.approvedAt}`);
@@ -1160,7 +1160,7 @@ const statusPostRefreshHook: PostRefreshActionHook<WorkflowEntityStored> = {
 const dependentDataPostRefreshHook: PostRefreshActionHook<ParentEntityStored> = {
   postRefreshAction: async (data, storeDiff, context) => {
     const { actions } = context;
-    
+
     // If parent entity changed, refresh child tables
     if (data.__version !== storeDiff?.original?.__version) {
       // Refresh all relation tables
@@ -1216,17 +1216,17 @@ export function useInlineCreateDialog<T>(config: InlineCreateDialogConfig<T>) {
   const [data, setData] = useState<T>(config.defaultData());
   const [validation, setValidation] = useState<any>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
+
   const handleOpen = () => {
     setData(config.defaultData());
     setValidation({});
     setOpen(true);
   };
-  
+
   const handleClose = () => {
     setOpen(false);
   };
-  
+
   const handleCreate = async () => {
     setIsSubmitting(true);
     try {
@@ -1245,7 +1245,7 @@ export function useInlineCreateDialog<T>(config: InlineCreateDialogConfig<T>) {
       setIsSubmitting(false);
     }
   };
-  
+
   const DialogComponent = () => (
     <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth>
       <DialogTitle>{config.title}</DialogTitle>
@@ -1271,7 +1271,7 @@ export function useInlineCreateDialog<T>(config: InlineCreateDialogConfig<T>) {
       </DialogActions>
     </Dialog>
   );
-  
+
   return {
     open: handleOpen,
     Dialog: DialogComponent,
@@ -1288,7 +1288,7 @@ import { AddressFormComponent } from '~/components/address-form';
 
 const UserEditPage = () => {
   const [userData, setUserData] = useState<UserStored>();
-  
+
   const addressDialog = useInlineCreateDialog({
     title: 'Create New Address',
     FormComponent: AddressFormComponent,
@@ -1310,7 +1310,7 @@ const UserEditPage = () => {
       country: '',
     }),
   });
-  
+
   return (
     <>
       <Grid container spacing={2}>
@@ -1327,7 +1327,7 @@ const UserEditPage = () => {
             </Button>
           </Box>
         </Grid>
-        
+
         {userData?.address && (
           <Grid item xs={12}>
             <Card>
@@ -1341,7 +1341,7 @@ const UserEditPage = () => {
           </Grid>
         )}
       </Grid>
-      
+
       <addressDialog.Dialog />
     </>
   );
@@ -1355,7 +1355,7 @@ const orderItemDialog = useInlineCreateDialog({
   title: 'Add Order Item',
   FormComponent: ({ data, validation, onDataChange, editMode }) => {
     const [step, setStep] = useState(0);
-    
+
     return (
       <Box>
         {step === 0 && (
@@ -1367,7 +1367,7 @@ const orderItemDialog = useInlineCreateDialog({
             }}
           />
         )}
-        
+
         {step === 1 && (
           <QuantityPriceStep
             data={data}
@@ -1443,13 +1443,13 @@ export class DefaultApplicationCustomizer implements ApplicationCustomizer {
         borderLeft: '4px solid #f44336',
       }),
     };
-    
+
     context.registerService(
       TABLE_ROW_HIGHLIGHTING_HOOK_INTERFACE_KEY,
       overdueHighlightHook,
       { component: 'TaskTableComponent' }
     );
-    
+
     // Highlight by status
     const statusHighlightHook: TableRowHighlightingHook<OrderStored> = {
       shouldHighlight: (row) => true, // Always apply style
@@ -1468,7 +1468,7 @@ export class DefaultApplicationCustomizer implements ApplicationCustomizer {
         }
       },
     };
-    
+
     context.registerService(
       TABLE_ROW_HIGHLIGHTING_HOOK_INTERFACE_KEY,
       statusHighlightHook,
@@ -1512,7 +1512,7 @@ const inventoryHighlightHook: TableRowHighlightingHook<ProductStored> = {
   },
   getHighlightStyle: (row) => {
     const stockLevel = row.currentStock / row.maxStock;
-    
+
     if (stockLevel === 0) {
       return {
         backgroundColor: '#ffebee',
@@ -1532,7 +1532,7 @@ const inventoryHighlightHook: TableRowHighlightingHook<ProductStored> = {
         color: '#f57f17',
       };
     }
-    
+
     return {};
   },
 };
@@ -1547,21 +1547,21 @@ const ratingHighlightHook: TableRowHighlightingHook<RatingStored> = {
     const baseStyle = index % 2 === 0
       ? { backgroundColor: '#fafafa' }
       : { backgroundColor: '#ffffff' };
-    
+
     if (row.score >= 4.5) {
       return {
         ...baseStyle,
         borderLeft: '4px solid #4caf50',
       };
     }
-    
+
     if (row.score <= 2.0) {
       return {
         ...baseStyle,
         borderLeft: '4px solid #f44336',
       };
     }
-    
+
     return baseStyle;
   },
 };
@@ -1621,7 +1621,7 @@ export class DefaultApplicationCustomizer implements ApplicationCustomizer {
         }
       },
     };
-    
+
     context.registerService(
       CUSTOM_COMPONENT_HOOK_INTERFACE_KEY,
       componentReplacementHook
@@ -1640,11 +1640,11 @@ import { BarChart, PieChart } from '@mui/x-charts';
 
 export const CustomDashboard: React.FC<any> = ({ actions, data }) => {
   const [metrics, setMetrics] = useState<any>(null);
-  
+
   useEffect(() => {
     loadMetrics();
   }, []);
-  
+
   const loadMetrics = async () => {
     try {
       const response = await actions.getMetrics();
@@ -1653,7 +1653,7 @@ export const CustomDashboard: React.FC<any> = ({ actions, data }) => {
       console.error('Failed to load metrics:', error);
     }
   };
-  
+
   return (
     <Grid container spacing={3}>
       <Grid item xs={12} md={3}>
@@ -1666,7 +1666,7 @@ export const CustomDashboard: React.FC<any> = ({ actions, data }) => {
           </CardContent>
         </Card>
       </Grid>
-      
+
       <Grid item xs={12} md={3}>
         <Card>
           <CardContent>
@@ -1677,7 +1677,7 @@ export const CustomDashboard: React.FC<any> = ({ actions, data }) => {
           </CardContent>
         </Card>
       </Grid>
-      
+
       <Grid item xs={12} md={6}>
         <Card>
           <CardContent>
@@ -1699,7 +1699,7 @@ export const CustomDashboard: React.FC<any> = ({ actions, data }) => {
           </CardContent>
         </Card>
       </Grid>
-      
+
       <Grid item xs={12}>
         <Card>
           <CardContent>
@@ -1737,7 +1737,7 @@ export const CustomGanttChart: React.FC<any> = ({ data, actions }) => {
     progress: task.progress || 0,
     dependencies: task.dependencies?.map((d: any) => d.__signedIdentifier) || [],
   })) || [];
-  
+
   const handleTaskChange = async (task: Task) => {
     try {
       await actions.updateTask({
@@ -1750,7 +1750,7 @@ export const CustomGanttChart: React.FC<any> = ({ data, actions }) => {
       console.error('Failed to update task:', error);
     }
   };
-  
+
   return (
     <Box p={2}>
       <Typography variant="h5" gutterBottom>
@@ -1779,7 +1779,7 @@ Custom components receive JUDO context and actions:
 interface CustomComponentProps {
   // Current data
   data: any;
-  
+
   // JUDO actions
   actions: {
     refresh: () => Promise<void>;
@@ -1788,15 +1788,15 @@ interface CustomComponentProps {
     setFieldValue: (field: string, value: any) => void;
     setFieldError: (field: string, error?: string) => void;
   };
-  
+
   // Navigation
   navigate: (path: string) => void;
-  
+
   // Dialogs
   showErrorDialog: (title: string, message: string, severity?: string) => void;
   showSuccessSnackbar: (message: string) => void;
   showInfoSnackbar: (message: string) => void;
-  
+
   // Other context
   editMode: boolean;
   validation: Record<string, string>;
@@ -1836,21 +1836,21 @@ export const AppConfig = {
     tooltipDelayMs: 500,
     snackbarDurationMs: 3000,
   },
-  
+
   // Table configurations
   table: {
     defaultPageSize: 10,
     pageSizeOptions: [10, 25, 50, 100],
     maxSelectableRows: 1000,
   },
-  
+
   // Validation configurations
   validation: {
     minPasswordLength: 8,
     maxFileSize: 10 * 1024 * 1024, // 10MB
     allowedFileTypes: ['.pdf', '.doc', '.docx', '.xls', '.xlsx'],
   },
-  
+
   // API configurations
   api: {
     baseUrl: import.meta.env.VITE_API_BASE_URL || '/api',
@@ -1858,7 +1858,7 @@ export const AppConfig = {
     retryAttempts: 3,
     retryDelayMs: 1000,
   },
-  
+
   // Feature flags
   features: {
     enableAdvancedSearch: true,
@@ -1866,7 +1866,7 @@ export const AppConfig = {
     enableExport: true,
     enableRealTimeUpdates: false,
   },
-  
+
   // UI preferences
   ui: {
     defaultTheme: 'light',
@@ -1892,7 +1892,7 @@ export function useDebouncedSearch(searchFn: (query: string) => Promise<void>) {
     searchFn,
     AppConfig.timing.debounceMs
   );
-  
+
   return debounced;
 }
 ```
@@ -1903,7 +1903,7 @@ export function useDebouncedSearch(searchFn: (query: string) => Promise<void>) {
 // src/custom/config/app-config.ts
 const getEnvironmentConfig = () => {
   const env = import.meta.env.MODE;
-  
+
   switch (env) {
     case 'production':
       return {
@@ -1920,7 +1920,7 @@ const getEnvironmentConfig = () => {
           level: 'error',
         },
       };
-      
+
     case 'staging':
       return {
         api: {
@@ -1936,7 +1936,7 @@ const getEnvironmentConfig = () => {
           level: 'warn',
         },
       };
-      
+
     default: // development
       return {
         api: {
@@ -1985,14 +1985,14 @@ export const useConfig = () => {
 // Usage in components
 const MyComponent = () => {
   const config = useConfig();
-  
+
   const handleSearch = useDebouncedCallback(
     async (query: string) => {
       // Search logic
     },
     config.timing.debounceMs
   );
-  
+
   return <TextField onChange={(e) => handleSearch(e.target.value)} />;
 };
 ```
@@ -2012,7 +2012,7 @@ interface ConfigStore {
 
 export const useConfigStore = create<ConfigStore>((set) => ({
   config: AppConfig,
-  
+
   updateConfig: (updates) =>
     set((state) => ({
       config: {
@@ -2020,7 +2020,7 @@ export const useConfigStore = create<ConfigStore>((set) => ({
         ...updates,
       },
     })),
-  
+
   resetConfig: () =>
     set({ config: AppConfig }),
 }));
@@ -2028,7 +2028,7 @@ export const useConfigStore = create<ConfigStore>((set) => ({
 // Usage
 const SettingsPage = () => {
   const { config, updateConfig } = useConfigStore();
-  
+
   const handleThemeChange = (theme: string) => {
     updateConfig({
       ui: {
@@ -2037,7 +2037,7 @@ const SettingsPage = () => {
       },
     });
   };
-  
+
   return (
     <Select value={config.ui.defaultTheme} onChange={(e) => handleThemeChange(e.target.value)}>
       <MenuItem value="light">Light</MenuItem>
@@ -2136,11 +2136,11 @@ These patterns work together to create a context-aware frontend, which is essent
 -   **API Request Header Enrichment:** Uses an `axios` request interceptor to enrich every outgoing API request with the current context (e.g., a `tenantId` read from the URL). The interceptor injects a custom `X-Judo-RequestParameters` HTTP header, which the backend then uses for model-driven filtering.
 -   **Navigation State Preservation:** Uses a `NavigationInterceptor` to automatically preserve URL query parameters (like `tenantId`) across all page navigations, ensuring the user's context is never lost.
 
-_For a complete picture of how these frontend patterns enable secure, backend data filtering, see `docs/backend/multi-tenancy-filtering.md`._
+_For a complete picture of how these frontend patterns enable secure, backend data filtering, see {{{docLink "../backend/architectural-patterns.md" "Architectural Patterns" "frontend"}}}._
 
 ## Related Documentation
 
-- [Frontend Hooks Overview](./hooks/README.md)
+- {{{docLink "./hooks/README.md" "Frontend Hooks Overview" "frontend"}}}
 - [Data Hooks](./hooks/data-hooks.md)
 - [Table Hooks](./hooks/table-hooks.md)
 - [Action Hooks](./hooks/action-hooks.md)

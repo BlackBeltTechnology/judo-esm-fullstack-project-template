@@ -1,0 +1,184 @@
+# GraphQL Queries (Read-Only)
+
+This guide covers how to query JUDO models using the GraphQL interface.
+
+> **Note**: This is the read-only skill. For complete query documentation including all operators, see the full `judo-model-cli` skill's [querying.md](../judo-model-cli/querying.md).
+
+> **CRITICAL**: Always use `limit` and `offset` in queries. Without pagination, large result sets WILL be truncated by output buffers, causing silent data loss.
+
+## Pagination Requirements
+
+| Query Context | Limit | Example |
+|--------------|-------|---------|
+| Top-level collections | 50 | `entitytypes(limit: 50)` |
+| Nested collections | 20 | `attributes(limit: 20)` |
+| Deeply nested | 10 | `parameters(limit: 10)` |
+
+Always request `totalCount` to know if more pages exist.
+
+## Basic Queries
+
+### List Loaded Models
+
+```bash
+judo_cli graphql '{ _models { name loaded } }'
+```
+
+### Count Elements
+
+```bash
+# Count entity types in ESM (counts don't need pagination)
+judo_cli graphql '{ esm { count(type: "EntityType") } }'
+
+# Count tables in RDBMS
+judo_cli graphql '{ rdbms { count(type: "RdbmsTable") } }'
+```
+
+### List Elements
+
+```bash
+# Always paginate collection queries!
+judo_cli graphql '{
+  esm {
+    entitytypes(limit: 50) {
+      items { fqn name }
+      totalCount
+    }
+  }
+}'
+```
+
+## Filtering
+
+### Where Clause
+
+```bash
+# Filter by name (always paginate!)
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {name: {eq: "Person"}}, limit: 50) {
+      items { fqn name }
+      totalCount
+    }
+  }
+}'
+
+# Filter by boolean (paginated)
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {createable: {eq: true}}, limit: 50) {
+      items { fqn name }
+      totalCount
+    }
+  }
+}'
+
+# Filter by prefix (paginated)
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {fqn: {startsWith: "{{ model.name }}::entities"}}, limit: 50) {
+      items { fqn }
+      totalCount
+    }
+  }
+}'
+```
+
+### Common Operators
+
+| Type | Operators |
+|------|-----------|
+| String | `eq`, `contains`, `startsWith`, `endsWith`, `regex` |
+| Boolean | `eq`, `ne` |
+| Integer | `eq`, `lt`, `lte`, `gt`, `gte` |
+
+## Cross-Model Queries
+
+```bash
+# Counts don't need pagination
+judo_cli graphql '{
+  esm { count(type: "EntityType") }
+  psm { count(type: "EntityType") }
+  asm { count(type: "EClass") }
+  rdbms { count(type: "RdbmsTable") }
+}'
+```
+
+## Querying After Transformation
+
+**IMPORTANT**: After `transform`, reload derived models to query PSM/ASM/RDBMS:
+
+```bash
+# 1. Run transformation
+judo_cli transform --skip liquibase
+
+# 2. Reload ONLY derived models (preserves ESM state, no server restart needed!)
+judo_cli discard --derived --force
+
+# 3. Now query works (always paginate!)
+judo_cli graphql '{ psm { entitytypes(limit: 50) { items { fqn } totalCount } } }'
+```
+
+## Using jq
+
+> **Remember**: Always use `limit` in queries to prevent truncation!
+
+```bash
+# Extract items (paginated)
+judo_cli -q graphql '{ esm { entitytypes(limit: 50) { items { fqn } totalCount } } }' 2>/dev/null \
+  | jq '.data.esm.entitytypes.items'
+
+# Get FQNs only (paginated)
+judo_cli -q graphql '{ esm { entitytypes(limit: 50) { items { fqn } totalCount } } }' 2>/dev/null \
+  | jq -r '.data.esm.entitytypes.items[].fqn'
+
+# Filter with jq (paginated)
+judo_cli -q graphql '{ esm { entitytypes(limit: 50) { items { fqn createable } totalCount } } }' 2>/dev/null \
+  | jq '.data.esm.entitytypes.items[] | select(.createable == true)'
+```
+
+## Large Dataset Iteration
+
+When you need ALL results, iterate through pages. See the full `judo-model-cli` skill's [querying.md](../judo-model-cli/querying.md#large-dataset-iteration) for complete patterns.
+
+Quick example:
+```bash
+# Check if pagination needed
+TOTAL=$(judo_cli -q graphql '{ esm { entitytypes(limit: 1) { totalCount } } }' 2>/dev/null \
+  | jq '.data.esm.entitytypes.totalCount')
+echo "Total items: $TOTAL (if > 50, iterate with offset)"
+```
+
+## Schema Introspection
+
+```bash
+# Export schema
+judo_cli graphql --schema > schema.graphql
+
+# Query type details
+judo_cli graphql '{
+  __type(name: "ESM_EntityType") {
+    name
+    fields { name type { name } }
+  }
+}'
+```
+
+## Troubleshooting
+
+### Query Returns Null
+
+```bash
+# Check loaded models
+judo_cli graphql '{ _models { name loaded } }'
+
+# Reload derived models (preserves ESM state)
+judo_cli discard --derived --force
+```
+
+### Unknown Field
+
+```bash
+# Export schema to see available fields
+judo_cli graphql --schema | grep -A 20 "type ESM_EntityType"
+```

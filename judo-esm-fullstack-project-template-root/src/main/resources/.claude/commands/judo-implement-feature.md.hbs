@@ -1,8 +1,18 @@
+---
+name: judo-implement-feature
+description: Implement a feature using OpenSpec for planning and JUDO workflow for execution.
+argument-hint: [description]
+disable-model-invocation: false
+user-invocable: true
+allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
+model: inherit
+context: fork
+---
 # Implement Feature (OpenSpec + JUDO Workflow)
 
 Implement a feature using OpenSpec for planning and JUDO workflow for execution.
 
-**Usage:** `/judo-implement-feature <feature description>`
+**Feature:** $ARGUMENTS
 
 ---
 
@@ -43,9 +53,11 @@ First, determine if this needs OpenSpec:
    ```markdown
    ## 1. Model Changes
    - [ ] 1.1 Design entity: <EntityName>
-   - [ ] 1.2 User applies changes in Judo Designer
-   - [ ] 1.3 Run ./judo.sh build
-   
+   - [ ] 1.2 Apply changes via CLI mutations (judo_cli graphql)
+   - [ ] 1.3 Transform and validate: judo_cli transform --load
+   - [ ] 1.4 Save changes: judo_cli save
+   - [ ] 1.5 Run ./judo.sh build
+
    ## 2. Backend Implementation
    - [ ] 2.1 Create <OperationName>CustomImplementation
    - [ ] 2.2 Add validation logic
@@ -72,16 +84,19 @@ First, determine if this needs OpenSpec:
 
 ## Phase 1: Model (if needed)
 
-**Use Agent:** `judo:model-development`
+**Use Agent:** `judo-model-designer`
 
 1. Check if model changes are in the OpenSpec tasks
-2. If YES:
-   - Provide Judo Designer step-by-step instructions
-   - **STOP** - User must apply changes in Judo Designer
-   - User runs `./judo.sh build`
+2. If YES, delegate to `judo-model-designer` agent to:
+   - Query existing model structure via CLI
+   - Create/modify entities using `judo_cli graphql` mutations
+   - Transform and validate: `judo_cli transform --skip liquibase --load`
+   - Verify derived models with queries
+   - Save changes: `judo_cli save`
+   - Run `./judo.sh build` to regenerate code
 3. If NO model changes, proceed to Phase 2
 
-**Gate:** User confirms model ready (or no changes needed)
+**Gate:** CLI mutations succeeded and `./judo.sh build` passed
 
 **Update tasks.md:** Mark Section 1 items as `[x]`
 
@@ -89,7 +104,7 @@ First, determine if this needs OpenSpec:
 
 ## Phase 2: Backend Implementation
 
-**Use Agent:** `judo:backend-development`
+**Use Agent:** `judo-backend-developer`
 
 1. Implement operations listed in tasks.md Section 2
 2. For each operation:
@@ -106,7 +121,7 @@ First, determine if this needs OpenSpec:
 
 ## Phase 3: Integration Tests
 
-**Use Agent:** `judo:integration-testing`
+**Use Agent:** `judo-integration-testing`
 
 1. Create tests listed in tasks.md Section 3
 2. Every operation MUST have:
@@ -123,7 +138,7 @@ First, determine if this needs OpenSpec:
 
 ## Phase 4: Frontend (if needed)
 
-**Use Agent:** `judo:frontend-development`
+**Use Agent:** `judo-frontend-developer`
 
 1. Implement hooks listed in tasks.md Section 4
 2. Register in application-customizer.tsx
