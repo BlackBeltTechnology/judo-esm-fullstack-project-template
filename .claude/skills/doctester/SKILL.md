@@ -2,7 +2,6 @@
 name: doctester
 description: Generates the judo-esm-fullstack template and runs file link validation tests. Use for testing template changes before committing.
 argument-hint: [target-project-path]
-disable-model-invocation: false
 user-invocable: true
 model: inherit
 context: fork

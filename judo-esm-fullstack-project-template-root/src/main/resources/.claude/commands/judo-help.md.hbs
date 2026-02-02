@@ -22,73 +22,14 @@ $ARGUMENTS
 
 | Command | Purpose | Arguments |
 |---------|---------|-----------|
-| `/judo-deploy` | Build, start, stop, status, clean app | `[action]` |
-| `/judo-query-model` | Query model elements via CLI | `[query]` |
-| `/judo-model-entity` | Create new entity in model | `[EntityName]` |
 | `/judo-model-documentation` | Generate docs and diagrams | `[type]` |
-| `/judo-backend-operation` | Create custom operation | `[OperationName]` |
-| `/judo-frontend-hook` | Create React hook | `[hookName]` |
-| `/judo-integration-test` | Create integration test | `[TestName]` |
-| `/judo-e2e-test` | Create Playwright E2E test | `[TestName]` |
-| `/judo-debug-backend` | Debug backend issues | `[issue-type]` |
-| `/judo-debug-frontend` | Debug frontend issues | `[issue-type]` |
-| `/judo-extract-ui` | Analyze UI model structure | `[path]` |
-| `/judo-validate-implementation` | Validate implementation | `[name]` |
 | `/judo-implement-feature` | Full feature workflow | `<description>` |
-| `/judo-parallel-implement` | Parallel feature impl | `<description>` |
 
 ---
 
 ## Command Details
 
-### Deployment & Lifecycle
-
-#### `/judo-deploy [action]`
-Manage the complete deployment lifecycle of the {{ model.name }} application.
-
-**Actions:**
-- `build` - Build the application with Maven
-- `start` - Start backend and frontend services
-- `stop` - Stop all running services
-- `status` - Check service status
-- `clean` - Clean database and reset state
-
-**Examples:**
-```
-/judo-deploy build
-/judo-deploy start
-/judo-deploy status
-```
-
-**Agent:** `judo-deployment`
-
----
-
-### Model Operations (Requires CLI)
-
-#### `/judo-query-model [query]`
-Query JUDO model elements (entities, attributes, relationships) using the CLI.
-
-**Query patterns:**
-- Entity types: `/judo-query-model EntityType`
-- Specific entity: `/judo-query-model entity:Address`
-- With filters: `/judo-query-model DataMember where entity=Address`
-
-**Agent:** `judo-model-designer`
-
-#### `/judo-model-entity [EntityName]`
-Create a new entity in the JUDO model. The agent guides you through:
-1. Entity name and namespace
-2. Attributes (name, type, required)
-3. Relationships to other entities
-4. CRUD flags (createable, updateable, deleteable)
-
-**Example:**
-```
-/judo-model-entity Customer
-```
-
-**Agent:** `judo-model-designer`
+### Model Documentation
 
 #### `/judo-model-documentation [type]`
 Generate entity documentation and visual diagrams from the model.
@@ -99,128 +40,6 @@ Generate entity documentation and visual diagrams from the model.
 - `all` - Generate both
 
 **Agent:** `judo-model-designer`
-
----
-
-### Backend Development
-
-#### `/judo-backend-operation [OperationName]`
-Create a custom backend operation implementation.
-
-**Workflow:**
-1. Agent asks which entity/service the operation belongs to
-2. Finds the generated `.default` reference file
-3. Creates Java implementation with `@Component` and `@Reference`
-4. Sets up proper dependency injection
-
-**Example:**
-```
-/judo-backend-operation calculateTotalPrice
-```
-
-**Agent:** `judo-backend-developer`
-
-#### `/judo-debug-backend [issue-type]`
-Debug backend issues by analyzing logs and investigating problems.
-
-**Issue types:**
-- `bundle` - OSGi bundle issues
-- `service` - Service injection/availability
-- `database` - Database connection/queries
-- `operation` - Custom operation errors
-
-**Agent:** `judo-backend-developer`
-
----
-
-### Frontend Development
-
-#### `/judo-frontend-hook [hookName]`
-Create a custom React hook for extending generated frontend behavior.
-
-**Hook types:**
-- **Data hooks** - Customize data loading/transformation
-- **UI hooks** - Control component visibility/behavior
-- **Table hooks** - Customize table columns/actions
-- **Action hooks** - Intercept button/operation clicks
-- **Navigation hooks** - Control page navigation
-- **Validation hooks** - Custom field validation
-
-**Workflow:**
-1. Agent asks for hook type
-2. Creates TypeScript hook file
-3. Registers hook in `application-customizer.tsx`
-
-**Example:**
-```
-/judo-frontend-hook useCustomerFilter
-```
-
-**Agent:** `judo-frontend-developer`
-
-#### `/judo-debug-frontend [issue-type]`
-Debug frontend issues including build errors and runtime problems.
-
-**Issue types:**
-- `build` - TypeScript/webpack build errors
-- `hook` - Custom hook not working
-- `runtime` - Runtime errors in browser
-- `style` - Styling/theming issues
-
-**Agent:** `judo-frontend-developer`
-
-#### `/judo-extract-ui [path]`
-Extract and analyze UI component structure from the JUDO UI model. Useful for understanding the generated component hierarchy.
-
-**Agent:** `judo-frontend-developer`
-
----
-
-### Testing
-
-#### `/judo-integration-test [TestName]`
-Create an integration test using the `@JudoTest` framework.
-
-**Features:**
-- Automatic actor injection with `@InjectActor`
-- Transaction rollback after each test
-- Type-safe SDK access
-
-**Example:**
-```
-/judo-integration-test CustomerCRUDTest
-```
-
-**Agent:** `judo-integration-testing`
-
-#### `/judo-e2e-test [TestName]`
-Create Playwright E2E tests for the React frontend.
-
-**Test patterns:**
-- CRUD operations
-- Navigation flows
-- Form validation
-- Custom operation testing
-
-**Example:**
-```
-/judo-e2e-test CustomerCreationTest
-```
-
-**Agent:** `judo-e2e-testing`
-
----
-
-### Validation & Quality
-
-#### `/judo-validate-implementation [name]`
-Validate that an implementation follows best practices:
-- Proper annotations (`@Component`, `@Reference`)
-- Integration tests exist
-- Error handling implemented
-- Documentation present
-
-**Agent:** `judo-backend-developer` or `judo-frontend-developer`
 
 ---
 
@@ -241,14 +60,6 @@ Full feature implementation workflow combining OpenSpec planning and JUDO execut
 4. Frontend customization
 5. Testing
 
-#### `/judo-parallel-implement <description>`
-Parallel feature implementation with multi-mode support.
-
-**Modes:**
-- `claude-task` - Parallel Task() calls in Claude Code
-- `sequential` - Execute tasks one-by-one
-- `external` - Generate shell script for CI/CD
-
 ---
 
 ## Task-Based Guide
@@ -257,19 +68,7 @@ Parallel feature implementation with multi-mode support.
 
 | Task | Command |
 |------|---------|
-| Start the application | `/judo-deploy start` |
-| Stop the application | `/judo-deploy stop` |
-| Build everything | `/judo-deploy build` |
-| Query model elements | `/judo-query-model` |
-| Create a new entity | `/judo-model-entity` |
-| Create a backend operation | `/judo-backend-operation` |
-| Create a frontend hook | `/judo-frontend-hook` |
-| Write an integration test | `/judo-integration-test` |
-| Write an E2E test | `/judo-e2e-test` |
-| Debug backend issues | `/judo-debug-backend` |
-| Debug frontend issues | `/judo-debug-frontend` |
-| Generate documentation | `/judo-model-documentation` |
-| Validate my code | `/judo-validate-implementation` |
+| Generate model documentation | `/judo-model-documentation` |
 | Implement a full feature | `/judo-implement-feature` |
 
 ---
@@ -280,12 +79,11 @@ Commands delegate to specialized agents:
 
 | Agent | Domain | Commands |
 |-------|--------|----------|
-| `judo-deployment` | Build & deploy | `/judo-deploy` |
-| `judo-model-designer` | Model operations | `/judo-query-model`, `/judo-model-entity`, `/judo-model-documentation` |
-| `judo-backend-developer` | Backend Java/OSGi | `/judo-backend-operation`, `/judo-debug-backend`, `/judo-validate-implementation` |
-| `judo-frontend-developer` | Frontend React | `/judo-frontend-hook`, `/judo-debug-frontend`, `/judo-extract-ui` |
-| `judo-integration-testing` | Integration tests | `/judo-integration-test` |
-| `judo-e2e-testing` | E2E tests | `/judo-e2e-test` |
+| `judo-model-designer` | Model operations | `/judo-model-documentation` |
+| `judo-backend-developer` | Backend Java/OSGi | Feature implementation |
+| `judo-frontend-developer` | Frontend React | Feature implementation |
+| `judo-integration-testing` | Integration tests | Feature implementation |
+| `judo-e2e-testing` | E2E tests | Feature implementation |
 
 ---
 
