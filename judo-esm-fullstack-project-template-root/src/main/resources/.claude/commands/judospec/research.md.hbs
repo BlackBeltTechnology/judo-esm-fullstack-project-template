@@ -1,0 +1,264 @@
+---
+description: Research JUDO codebase for spec-driven development
+argument-hint: "[topic]"
+disable-model-invocation: true
+user-invocable: true
+---
+
+# JUDOSPEC Research Skill
+
+Research your JUDO project codebase to gather context before making changes. This skill spawns domain-specific researchers that understand JUDO project structure.
+
+@.claude/rules/xml-rule.md
+
+## Usage
+
+```
+/judospec:research [flags] <topic>
+```
+
+### Flags
+
+| Flag | Description |
+|------|-------------|
+| `--global` | Output to `judospec/research/` (project-level, not tied to a change) |
+| `--new-change` | Create a new change and output research there |
+| `--change <id>` | Output to existing change `judospec/changes/<id>/research/` |
+
+If no flag is provided:
+1. Check `judospec/state.md` for an active change → use that
+2. If no active change → prompt user to choose between "Create new change" or "Global research"
+
+### Examples
+
+```
+/judospec:research customer entity relationships
+/judospec:research --global authentication flow
+/judospec:research --new-change product catalog structure
+/judospec:research --change customer-feature order processing
+```
+
+## Orchestrator Instructions
+
+When this skill is invoked, follow these steps:
+
+### Step 1: Parse Arguments
+
+Extract from the user's command:
+- **Flags**: `--global`, `--new-change`, or `--change <id>`
+- **Topic**: The research topic (everything after flags)
+
+If no topic is provided, use the AskUserQuestion tool to prompt:
+```
+What aspect of the codebase would you like to research?
+```
+
+### Step 2: Determine Output Destination
+
+**Resolution order:**
+
+1. If `--global` flag → destination is `judospec/research/`
+2. If `--new-change` flag → generate slug ID from topic, destination is `judospec/changes/<slug-id>/research/`
+3. If `--change <id>` flag → destination is `judospec/changes/<id>/research/`
+4. If no flag, read `judospec/state.md`:
+   - If `## Current Change` section has an ID → use that change
+   - If no active change → prompt user with AskUserQuestion:
+     - Option 1: "Create new change" → generate slug, use `judospec/changes/<slug>/research/`
+     - Option 2: "Global research" → use `judospec/research/`
+
+**Slug generation:** Convert topic to lowercase, replace spaces with hyphens, remove special characters, truncate to 50 chars. Example: "Customer Entity Relationships" → "customer-entity-relationships"
+
+### Step 3: Check for Existing Research
+
+If research files already exist at the destination:
+
+Use AskUserQuestion to prompt:
+- **Append**: Add new timestamped section (ISO 8601 format)
+- **Merge**: Integrate new findings into existing sections
+- **Replace**: Overwrite existing research entirely
+
+### Step 4: Run Setup Script
+
+Invoke the script to create directories and scaffolds:
+
+```bash
+python3 "$CLAUDE_PROJECT_DIR/.claude/skills/judospec-research/script.py" \
+  [--global | --change-id <id> | --new-change] \
+  --topic "<topic>"
+```
+
+### Step 5: Detect Project Content
+
+Check what content exists in the project:
+
+| Domain | Detection | Glob Pattern |
+|--------|-----------|--------------|
+| Model | Model files exist | `model/*.model` |
+| Backend | Interceptors, services, or hooks exist | `application/**/interceptors/*.java`, `application/**/services/*.java`, `application/**/hooks/*.java` |
+| Frontend | Custom components or hooks exist | `frontend/src/components/**/*.tsx`, `frontend/src/hooks/**/*.ts` |
+
+Use the Glob tool to check each pattern. Track which domains have content.
+
+### Step 6: Handle Empty Project
+
+If NO domains have content (model, backend, or frontend):
+
+1. Prompt user for functional specification path using AskUserQuestion
+2. If user provides path, read the spec file
+3. Create `research.md` summarizing the functional spec
+4. Do NOT spawn any researchers
+5. Skip to Step 9
+
+If user doesn't provide a path:
+- Create `research.md` noting "No existing code or functional spec to research"
+- Suggest user provide a functional spec or add code first
+
+### Step 7: Spawn Domain Researchers
+
+For each domain WITH content, spawn the corresponding researcher using the Task tool.
+
+**Spawn in parallel** (single Task tool call with multiple invocations):
+
+```
+Task tool invocations (parallel):
+- judo-model-researcher (if model content detected)
+- judo-backend-researcher (if backend content detected)
+- judo-frontend-researcher (if frontend content detected)
+```
+
+**Prompt for each researcher:**
+```
+Research topic: <topic>
+Output destination: <destination>/research/<domain>.md
+
+Investigate the <domain> layer related to: <topic>
+
+Write your findings to the output file using the standard research format.
+When complete, output an <agent_result> XML element with status and artifacts.
+```
+
+### Step 8: Wait and Handle Results
+
+Wait for all spawned researchers to complete.
+
+For each researcher result:
+- Parse the `<agent_result>` XML
+- Track successful completions and their artifacts
+- Track failures with reasons
+
+**Handle partial failures:**
+- If some succeed and some fail → proceed with successful results
+- Note failures in the aggregate research.md
+- Print errors for visibility
+- If a failed researcher has `delegate_to` pointing to itself → may retry once
+
+**Handle total failure:**
+- If ALL researchers fail → report failure with all error details
+- Do NOT create research.md
+
+### Step 9: Aggregate Results
+
+After all researchers complete successfully:
+
+1. Read each domain research file produced
+2. Create `<destination>/research.md` with this structure:
+
+```markdown
+# Research: <topic>
+
+**Date:** <ISO-8601-timestamp>
+**Destination:** <global or change-id>
+
+## Summary
+
+[High-level overview synthesizing findings from all domains]
+
+## Affected Domains
+
+| Domain | Status | Key Findings |
+|--------|--------|--------------|
+| Model | <affected/skipped> | <brief summary> |
+| Backend | <affected/skipped> | <brief summary> |
+| Frontend | <affected/skipped> | <brief summary> |
+
+## Domain Research
+
+### Model Layer
+See detailed findings: `./research/model.md`
+- Key entities: ...
+- Key relations: ...
+
+### Backend Layer
+See detailed findings: `./research/backend.md`
+- Interceptors: ...
+- Services: ...
+
+### Frontend Layer
+See detailed findings: `./research/frontend.md`
+- Components: ...
+- Hooks: ...
+
+## Cross-Domain Relationships
+
+[Document any cross-domain dependencies or relationships discovered]
+
+## Knowledge References
+
+Skills used by researchers:
+- judo-model-researcher: judo-model-docs, judo-model-cli-readonly
+- judo-backend-researcher: judo-backend-docs, judo-model-cli-readonly
+- judo-frontend-researcher: judo-frontend-docs, judo-model-cli-readonly
+
+## Spec References
+
+[List any existing specs from openspec/specs/ that were consulted]
+```
+
+### Step 10: Update State
+
+Update `judospec/state.md` to reflect research progress:
+
+```markdown
+## Current Change
+
+ID: <change-id or "global">
+Phase: research
+Status: complete
+
+## Research
+
+Topic: <topic>
+Output: <destination>/research.md
+Completed: <ISO-8601-timestamp>
+```
+
+### Step 11: Display Summary
+
+Output a completion summary:
+
+```
+============================================================
+JudoSpec Research Complete
+============================================================
+
+Topic: <topic>
+Destination: <destination>
+
+Domains Researched:
+  [x] Model - 5 entities, 3 relations documented
+  [x] Backend - 2 interceptors, 1 service documented
+  [ ] Frontend - skipped (no customizations)
+
+Output Files:
+  + <destination>/research.md
+  + <destination>/research/model.md
+  + <destination>/research/backend.md
+
+Next Steps:
+  1. Read: <destination>/research.md
+  2. Decision: Are you satisfied with the research?
+     → Yes: Run /judospec:proposal to create a frozen proposal
+     → No:  Run /judospec:research '<missing topic>' to explore more
+
+============================================================
+```
