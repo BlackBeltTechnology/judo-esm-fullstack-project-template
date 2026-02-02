@@ -1,0 +1,28 @@
+{
+  "permissions": {
+        "allow": [
+        "Bash(source ./judo.sh)",
+        "Bash(*java -jar */judo-cli.jar *)",
+        "Bash(./judo.sh *)"
+    ],
+    "deny": []
+  },
+  "workflow": {
+    "supervision_level": 0,
+    "max_iterations": 20,
+    "stop_on_critical_error": true
+  },
+  "agents": {
+    "default_timeout": 300,
+    "max_concurrent": 3
+  },
+  "logging": {
+    "level": "info",
+    "directory": "judospec/.logs"
+  },
+  "integration": {
+    "version_control": {
+      "auto_commit": true
+    }
+  }
+}
