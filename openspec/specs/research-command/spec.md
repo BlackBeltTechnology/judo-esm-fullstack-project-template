@@ -1,5 +1,7 @@
 ## ADDED Requirements
 
+**Related specs:** [orchestrator-task-protocol](../orchestrator-task-protocol/spec.md)
+
 ### Requirement: Skill definition structure
 The `/judospec:research` command SHALL be defined as a flat command file at `.claude/commands/judospec/research.md`.
 
@@ -237,3 +239,49 @@ The skill SHALL update the JUDOSPEC state to reflect research phase progress.
 #### Scenario: State updated on research completion
 - **WHEN** aggregation is complete
 - **THEN** `judospec/state.md` SHALL be updated to indicate research phase is complete
+
+### Requirement: Task Management Protocol enforcement
+The skill SHALL use Claude Code's task management tools (TaskCreate, TaskUpdate, TaskList) to orchestrate workflow execution with explicit state tracking.
+
+#### Scenario: Orchestrator creates task list before execution
+- **WHEN** the `/judospec:research` skill is invoked
+- **THEN** the orchestrator's FIRST ACTION SHALL be to call `TaskCreate` for all workflow steps
+- **THEN** the orchestrator SHALL NOT execute any workflow step before tasks are created
+- **THEN** task creation SHALL happen sequentially (one TaskCreate call per task)
+
+#### Scenario: Task list reflects workflow steps
+- **WHEN** the orchestrator creates the task list
+- **THEN** it SHALL create exactly 10 tasks corresponding to workflow steps:
+  1. "Parse command arguments"
+  2. "Determine output destination"
+  3. "Check for existing research"
+  4. "Run setup script"
+  5. "Detect project content"
+  6. "Handle empty project or spawn researchers"
+  7. "Wait and handle researcher results"
+  8. "Aggregate research results"
+  9. "Update judospec state"
+  10. "Display completion summary"
+- **THEN** each task SHALL include `subject`, `description`, and `activeForm` fields
+
+#### Scenario: Task state transitions during execution
+- **WHEN** the orchestrator begins work on a task
+- **THEN** it SHALL call `TaskUpdate` with `status: "in_progress"` BEFORE starting work
+- **WHEN** the orchestrator completes a task successfully
+- **THEN** it SHALL call `TaskUpdate` with `status: "completed"` AFTER verifying output
+
+#### Scenario: Task list refresh between tasks
+- **WHEN** the orchestrator completes a task
+- **THEN** it SHALL call `TaskList` to refresh the view of remaining work
+- **THEN** it SHALL identify the next `pending` task and continue execution
+
+#### Scenario: Completion requirement enforcement
+- **WHEN** the orchestrator executes the workflow
+- **THEN** it SHALL NOT stop execution until ALL tasks show `status: "completed"`
+- **THEN** the workflow SHALL be considered complete only when `TaskList` shows all tasks completed
+
+#### Scenario: Blocked task handling
+- **WHEN** a task cannot proceed due to a blocker
+- **THEN** the orchestrator SHALL keep the task as `in_progress`
+- **THEN** the orchestrator MAY create a new task describing the blocker if needed
+- **THEN** the orchestrator SHALL NOT mark the task as `completed` if work is incomplete
