@@ -11,6 +11,79 @@ Research your JUDO project codebase to gather context before making changes. Thi
 
 @.claude/rules/xml-rule.md
 
+## Task Management Protocol
+
+> **CRITICAL: You are an ORCHESTRATOR. You must use task management tools to track workflow progress.**
+
+### Initialization Requirement
+
+**Before executing ANY step**, you MUST call `TaskCreate` to map out the entire workflow. This is NOT optional.
+
+When this skill is invoked, your **FIRST ACTION** must be to create the following tasks:
+
+```
+TaskCreate calls (execute sequentially):
+1. subject: "Parse command arguments"
+   description: "Extract flags (--global, --new-change, --change <id>) and topic from user command. Prompt for topic if missing."
+   activeForm: "Parsing arguments"
+
+2. subject: "Determine output destination"
+   description: "Resolve output path based on flags or judospec/state.md. Generate slug if needed."
+   activeForm: "Determining destination"
+
+3. subject: "Check for existing research"
+   description: "Check if research files exist at destination. If so, prompt user for append/merge/replace strategy."
+   activeForm: "Checking existing research"
+
+4. subject: "Run setup script"
+   description: "Execute judospec-research script to create directories and scaffolds."
+   activeForm: "Running setup script"
+
+5. subject: "Detect project content"
+   description: "Use Glob to detect model, backend, and frontend content. Track which domains have content."
+   activeForm: "Detecting project content"
+
+6. subject: "Handle empty project or spawn researchers"
+   description: "If no content, prompt for spec. Otherwise spawn domain researchers in parallel using Task tool."
+   activeForm: "Spawning researchers"
+
+7. subject: "Wait and handle researcher results"
+   description: "Collect results from all researchers. Handle partial/total failures appropriately."
+   activeForm: "Processing researcher results"
+
+8. subject: "Aggregate research results"
+   description: "Read domain research files and create aggregated research.md with cross-domain synthesis."
+   activeForm: "Aggregating results"
+
+9. subject: "Update judospec state"
+   description: "Update judospec/state.md with research completion status."
+   activeForm: "Updating state"
+
+10. subject: "Display completion summary"
+    description: "Output formatted summary showing domains researched, files created, and next steps."
+    activeForm: "Displaying summary"
+```
+
+### State Management Rules
+
+1. **Starting a task**: Call `TaskUpdate` with `status: "in_progress"` BEFORE beginning work.
+2. **Completing a task**: Call `TaskUpdate` with `status: "completed"` ONLY after verifying the task output is correct.
+3. **Blocked tasks**: If a task cannot proceed, mark it as `in_progress` and note the blocker. Create a new task if needed.
+4. **Context refresh**: Call `TaskList` periodically to refresh your view of the global plan.
+
+### Completion Requirement
+
+**DO NOT STOP** until ALL tasks are marked as `completed`.
+
+After each task completion:
+1. Call `TaskList` to see remaining work
+2. Find the next `pending` task
+3. Continue execution
+
+The workflow is only complete when `TaskList` shows all tasks with `status: "completed"`.
+
+---
+
 ## Usage
 
 ```
