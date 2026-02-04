@@ -41,16 +41,15 @@ Delete any orphaned files before regenerating.
 
 ### Step 3: Generate
 
-Run from template repository root (version is extracted automatically):
+Get the local SNAPSHOT version from pom.xml and update judo-version.properties:
 
 ```bash
-cd $0 && ./judo.sh generate-root -Djudo-esm-fullstack-project-template-version=$(grep -oP '<revision>\K[^<]+' ./pom.xml)
-```
+cd $0
+SNAPSHOT_VERSION=$(grep -oP '<revision>\K[^<]+' ./pom.xml)
+echo "judo-esm-fullstack-project-template-version=${SNAPSHOT_VERSION}" > application/judo-version.properties
 
-**Note**: If you encounter checksum errors, add the `-i` flag to ignore checksums:
-
-```bash
-cd $0 && ./judo.sh generate-root -i -Djudo-esm-fullstack-project-template-version=$(grep -oP '<revision>\K[^<]+' ./pom.xml)
+# Generate with ignore-checksums flag
+./judo.sh generate-root -i -Djudo-esm-fullstack-project-template-version=${SNAPSHOT_VERSION}
 ```
 
 ### Step 4: Validate Links

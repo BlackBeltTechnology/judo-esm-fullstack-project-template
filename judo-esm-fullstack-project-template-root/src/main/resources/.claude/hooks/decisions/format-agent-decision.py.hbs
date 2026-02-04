@@ -6,7 +6,7 @@ SubagentStop hook that formats agent completion as XML for orchestrator parsing.
 Uses convention-based artifact mapping for researcher agents.
 
 Features:
-- XML <agent_result> format output to stderr
+- XML <agent_result> format output to stdout (for orchestrator parsing)
 - Convention-based artifact mapping for researchers
 - Status codes: complete, blocked, error
 - Includes delegate_to and error details on failure
@@ -24,6 +24,7 @@ AGENT_ARTIFACTS = {
     "judo-model-researcher": "research/model.md",
     "judo-backend-researcher": "research/backend.md",
     "judo-frontend-researcher": "research/frontend.md",
+    "judo-research-summarizer": "research.md",
 }
 
 
@@ -132,7 +133,7 @@ def main():
         error_context=error_context
     )
 
-    print(xml_result, file=sys.stderr)
+    print(xml_result, file=sys.stdout)
     sys.exit(0)
 
 

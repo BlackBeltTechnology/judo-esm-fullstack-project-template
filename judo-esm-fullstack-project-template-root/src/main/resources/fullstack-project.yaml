@@ -1021,6 +1021,12 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  - name: .claude/agents/judo-research-summarizer.md
+    pathExpression: "'.claude/agents/judo-research-summarizer.md'"
+    templateName: .claude/agents/judo-research-summarizer.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   # JUDOSPEC - Per-Agent Guard Hooks (only when enableAgentCli=true)
   - name: .claude/hooks/guards/model-researcher-guard.py
     pathExpression: "'.claude/hooks/guards/model-researcher-guard.py'"

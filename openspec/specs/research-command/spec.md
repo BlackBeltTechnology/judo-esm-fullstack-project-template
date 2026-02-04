@@ -16,6 +16,7 @@ The `/judospec:research` command SHALL be defined as a flat command file at `.cl
 - **THEN** frontmatter SHALL include `disable-model-invocation: true`
 - **THEN** frontmatter SHALL include `user-invocable: true`
 - **THEN** frontmatter SHALL include `argument-hint: [topic]`
+- **THEN** frontmatter SHALL include `disallowedTools: [Read, Write, Edit]` to enforce pure orchestrator behavior
 
 #### Scenario: Command embeds XML rule
 - **WHEN** research.md content is loaded
@@ -194,16 +195,35 @@ The skill SHALL spawn all applicable domain researchers in parallel using the Ta
 - **WHEN** domain researchers are spawned
 - **THEN** the orchestrator SHALL wait for all spawned researchers to complete before aggregation
 
-### Requirement: Skill-level aggregation
-The skill SHALL aggregate domain research files into a unified research.md file.
+#### Scenario: Researcher prompts use file references
+- **WHEN** spawning a domain researcher
+- **THEN** the prompt SHALL use `@` file reference syntax instead of reading file content
+- **THEN** model-researcher SHALL receive: topic and output path only
+- **THEN** backend-researcher SHALL receive: topic, output path, and `@research/model.md` for entity context
+- **THEN** frontend-researcher SHALL receive: topic, output path, and `@research/model.md` for entity context
+- **THEN** the orchestrator SHALL NOT read any artifact files directly
 
-#### Scenario: Aggregate after researchers complete
-- **WHEN** all spawned domain researchers have completed
-- **THEN** the skill SHALL read each domain research file produced
-- **THEN** the skill SHALL create `research.md` with summary and links to domain files
+### Requirement: Skill-level aggregation
+The skill SHALL delegate aggregation to the `judo-research-summarizer` agent instead of performing it directly.
+
+#### Scenario: Spawn summarizer after researchers complete
+- **WHEN** all domain researchers have completed successfully
+- **THEN** the orchestrator SHALL spawn `judo-research-summarizer` agent
+- **THEN** the summarizer prompt SHALL include ONLY the relevant file references:
+  - `@<destination>/research/model.md` (if model researcher ran)
+  - `@<destination>/research/backend.md` (if backend researcher ran)
+  - `@<destination>/research/frontend.md` (if frontend researcher ran)
+- **THEN** the orchestrator SHALL NOT read or aggregate files itself
+
+#### Scenario: Orchestrator cannot read or write files
+- **WHEN** the research command executes
+- **THEN** the Read tool SHALL be blocked by disallowedTools
+- **THEN** the Write tool SHALL be blocked by disallowedTools
+- **THEN** the Edit tool SHALL be blocked by disallowedTools
+- **THEN** all file operations SHALL be delegated to subagents
 
 #### Scenario: Aggregation structure
-- **WHEN** the skill creates research.md
+- **WHEN** the summarizer creates research.md
 - **THEN** it SHALL include a Summary section with high-level overview
 - **THEN** it SHALL include links to each domain file (e.g., `[Model Research](research/model.md)`)
 - **THEN** it SHALL include key findings extracted from each domain
@@ -251,17 +271,15 @@ The skill SHALL use Claude Code's task management tools (TaskCreate, TaskUpdate,
 
 #### Scenario: Task list reflects workflow steps
 - **WHEN** the orchestrator creates the task list
-- **THEN** it SHALL create exactly 10 tasks corresponding to workflow steps:
+- **THEN** it SHALL create exactly 8 tasks corresponding to workflow steps:
   1. "Parse command arguments"
   2. "Determine output destination"
   3. "Check for existing research"
   4. "Run setup script"
   5. "Detect project content"
-  6. "Handle empty project or spawn researchers"
-  7. "Wait and handle researcher results"
-  8. "Aggregate research results"
-  9. "Update judospec state"
-  10. "Display completion summary"
+  6. "Spawn domain researchers"
+  7. "Spawn research summarizer"
+  8. "Display completion summary"
 - **THEN** each task SHALL include `subject`, `description`, and `activeForm` fields
 
 #### Scenario: Task state transitions during execution

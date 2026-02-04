@@ -41,7 +41,13 @@ The hook SHALL discover the first user message from Claude Code's session storag
 - **WHEN** the hook needs to determine the log filename
 - **THEN** it SHALL look for session files in `~/.claude/projects/<mangled-project-path>/`
 - **THEN** the mangled path converts `/path/to/project` to `-path-to-project`
-- **THEN** session files are named `chat_<UUID>.jsonl`
+- **THEN** session files matching `*.jsonl` pattern SHALL be discovered (not limited to `chat_*.jsonl`)
+
+#### Scenario: Session file glob pattern
+- **WHEN** the hook searches for session files
+- **THEN** it SHALL use glob pattern `*.jsonl` instead of `chat_*.jsonl`
+- **THEN** this ensures compatibility with Claude Code's evolving session file naming conventions
+- **THEN** the most recently modified matching file SHALL be selected
 
 #### Scenario: Parse first user message from session
 - **WHEN** the hook reads the session JSONL file

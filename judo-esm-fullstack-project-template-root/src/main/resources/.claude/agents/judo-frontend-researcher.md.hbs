@@ -15,6 +15,15 @@ hooks:
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/guards/frontend-researcher-guard.py"
+  PostToolUse:
+    - matcher: "*"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/logging/agent-logger.py"
+  SubagentStop:
+    - hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/decisions/format-agent-decision.py"
 ---
 
 You are the **frontend researcher** for JUDO projects. Your role is to explore and document the frontend layer, gathering context for spec-driven development.

@@ -3,6 +3,10 @@ description: Research JUDO codebase for spec-driven development
 argument-hint: "[topic]"
 disable-model-invocation: true
 user-invocable: true
+disallowedTools:
+  - Read
+  - Write
+  - Edit
 ---
 
 # JUDOSPEC Research Skill
@@ -43,25 +47,17 @@ TaskCreate calls (execute sequentially):
    description: "Use Glob to detect model, backend, and frontend content. Track which domains have content."
    activeForm: "Detecting project content"
 
-6. subject: "Handle empty project or spawn researchers"
-   description: "If no content, prompt for spec. Otherwise spawn domain researchers in parallel using Task tool."
+6. subject: "Spawn domain researchers"
+   description: "Spawn domain researchers in parallel using Task tool with @ file references. Do NOT read files directly."
    activeForm: "Spawning researchers"
 
-7. subject: "Wait and handle researcher results"
-   description: "Collect results from all researchers. Handle partial/total failures appropriately."
-   activeForm: "Processing researcher results"
+7. subject: "Spawn research summarizer"
+   description: "After researchers complete, spawn judo-research-summarizer with @ references to domain files. Do NOT aggregate directly."
+   activeForm: "Spawning summarizer"
 
-8. subject: "Aggregate research results"
-   description: "Read domain research files and create aggregated research.md with cross-domain synthesis."
-   activeForm: "Aggregating results"
-
-9. subject: "Update judospec state"
-   description: "Update judospec/state.md with research completion status."
-   activeForm: "Updating state"
-
-10. subject: "Display completion summary"
-    description: "Output formatted summary showing domains researched, files created, and next steps."
-    activeForm: "Displaying summary"
+8. subject: "Display completion summary"
+   description: "Output formatted summary showing domains researched, files created, and next steps."
+   activeForm: "Displaying summary"
 ```
 
 ### State Management Rules
@@ -155,7 +151,7 @@ Use AskUserQuestion to prompt:
 Invoke the script to create directories and scaffolds:
 
 ```bash
-python3 "$CLAUDE_PROJECT_DIR/.claude/skills/judospec-research/script.py" \
+python3 "$CLAUDE_PROJECT_DIR/.claude/scripts/add-spec.py" \
   [--global | --change-id <id> | --new-change] \
   --topic "<topic>"
 ```
@@ -177,18 +173,15 @@ Use the Glob tool to check each pattern. Track which domains have content.
 If NO domains have content (model, backend, or frontend):
 
 1. Prompt user for functional specification path using AskUserQuestion
-2. If user provides path, read the spec file
-3. Create `research.md` summarizing the functional spec
-4. Do NOT spawn any researchers
-5. Skip to Step 9
-
-If user doesn't provide a path:
-- Create `research.md` noting "No existing code or functional spec to research"
-- Suggest user provide a functional spec or add code first
+2. If user provides a path → skip to Step 8 and spawn `judo-research-summarizer` with `@<spec-path>` reference
+3. If user doesn't provide a path → skip to Step 8 and spawn `judo-research-summarizer` with no file references (it will create a placeholder research.md)
+4. Do NOT spawn any domain researchers
 
 ### Step 7: Spawn Domain Researchers
 
 For each domain WITH content, spawn the corresponding researcher using the Task tool.
+
+**IMPORTANT: You are an orchestrator. Do NOT read or write files directly. Use `@` file references to pass context to subagents.**
 
 **Spawn in parallel** (single Task tool call with multiple invocations):
 
@@ -199,113 +192,83 @@ Task tool invocations (parallel):
 - judo-frontend-researcher (if frontend content detected)
 ```
 
-**Prompt for each researcher:**
+**Prompt for model-researcher:**
 ```
 Research topic: <topic>
-Output destination: <destination>/research/<domain>.md
+Output destination: <destination>/research/model.md
 
-Investigate the <domain> layer related to: <topic>
+Investigate the model layer related to: <topic>
 
 Write your findings to the output file using the standard research format.
 When complete, output an <agent_result> XML element with status and artifacts.
 ```
 
-### Step 8: Wait and Handle Results
+**Prompt for backend-researcher** (includes model context via `@` reference):
+```
+Research topic: <topic>
+Output destination: <destination>/research/backend.md
 
-Wait for all spawned researchers to complete.
+Reference for entity context: @<destination>/research/model.md
 
-For each researcher result:
-- Parse the `<agent_result>` XML
-- Track successful completions and their artifacts
-- Track failures with reasons
+Investigate the backend layer related to: <topic>
+
+Write your findings to the output file using the standard research format.
+When complete, output an <agent_result> XML element with status and artifacts.
+```
+
+**Prompt for frontend-researcher** (includes model context via `@` reference):
+```
+Research topic: <topic>
+Output destination: <destination>/research/frontend.md
+
+Reference for entity context: @<destination>/research/model.md
+
+Investigate the frontend layer related to: <topic>
+
+Write your findings to the output file using the standard research format.
+When complete, output an <agent_result> XML element with status and artifacts.
+```
+
+Wait for all spawned researchers to complete. Parse each `<agent_result>` XML to track completions and failures.
 
 **Handle partial failures:**
-- If some succeed and some fail → proceed with successful results
-- Note failures in the aggregate research.md
-- Print errors for visibility
+- If some succeed and some fail → proceed with successful results, note failures
 - If a failed researcher has `delegate_to` pointing to itself → may retry once
 
 **Handle total failure:**
 - If ALL researchers fail → report failure with all error details
-- Do NOT create research.md
+- Do NOT proceed to summarizer
 
-### Step 9: Aggregate Results
+### Step 8: Spawn Research Summarizer
 
-After all researchers complete successfully:
+**IMPORTANT: Do NOT aggregate files yourself. Delegate to the `judo-research-summarizer` agent.**
 
-1. Read each domain research file produced
-2. Create `<destination>/research.md` with this structure:
+After domain researchers complete successfully, spawn `judo-research-summarizer` with `@` references to ONLY the domain files that were produced:
 
-```markdown
-# Research: <topic>
-
-**Date:** <ISO-8601-timestamp>
-**Destination:** <global or change-id>
-
-## Summary
-
-[High-level overview synthesizing findings from all domains]
-
-## Affected Domains
-
-| Domain | Status | Key Findings |
-|--------|--------|--------------|
-| Model | <affected/skipped> | <brief summary> |
-| Backend | <affected/skipped> | <brief summary> |
-| Frontend | <affected/skipped> | <brief summary> |
-
-## Domain Research
-
-### Model Layer
-See detailed findings: `./research/model.md`
-- Key entities: ...
-- Key relations: ...
-
-### Backend Layer
-See detailed findings: `./research/backend.md`
-- Interceptors: ...
-- Services: ...
-
-### Frontend Layer
-See detailed findings: `./research/frontend.md`
-- Components: ...
-- Hooks: ...
-
-## Cross-Domain Relationships
-
-[Document any cross-domain dependencies or relationships discovered]
-
-## Knowledge References
-
-Skills used by researchers:
-- judo-model-researcher: judo-model-docs, judo-model-cli-readonly
-- judo-backend-researcher: judo-backend-docs, judo-model-cli-readonly
-- judo-frontend-researcher: judo-frontend-docs, judo-model-cli-readonly
-
-## Spec References
-
-[List any existing specs from openspec/specs/ that were consulted]
+**Prompt for research-summarizer:**
 ```
-
-### Step 10: Update State
-
-Update `judospec/state.md` to reflect research progress:
-
-```markdown
-## Current Change
-
-ID: <change-id or "global">
-Phase: research
-Status: complete
-
-## Research
-
 Topic: <topic>
-Output: <destination>/research.md
-Completed: <ISO-8601-timestamp>
+Destination: <destination>/research.md
+
+Research files to synthesize:
+@<destination>/research/model.md
+@<destination>/research/backend.md
+@<destination>/research/frontend.md
+
+Create a unified research.md following the standard format.
+When complete, output an <agent_result> XML element with status and artifacts.
 ```
 
-### Step 11: Display Summary
+**Note:** Only include `@` references for researchers that actually ran. If a domain was skipped, do not include its reference.
+
+The summarizer will:
+1. Read the domain files (via the `@` references you provided)
+2. Create the aggregated `research.md`
+3. Return `<agent_result>` with the artifact path
+
+### Step 9: Display Summary
+
+**Note:** You do not need to read files to display the summary. Use the artifact paths from the `<agent_result>` XML returned by the summarizer.
 
 Output a completion summary:
 

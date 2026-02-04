@@ -84,8 +84,8 @@ def find_session_file(session_id: str = None) -> Path | None:
     if not sessions_dir.exists():
         return None
 
-    # Look for chat_*.jsonl files
-    session_files = list(sessions_dir.glob("chat_*.jsonl"))
+    # Look for *.jsonl files (Claude Code uses various naming conventions)
+    session_files = list(sessions_dir.glob("*.jsonl"))
     if not session_files:
         return None
 
