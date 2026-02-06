@@ -16,9 +16,23 @@ hooks:
 
 Generate Claude Code artifacts from natural language descriptions.
 
-**Templates loaded automatically:**
+**Templates and References loaded automatically:**
 - @command-template.md
 - @agent-template.md
+- @.claude/skills/docwriter/hooks-reference.md
+- @.claude/skills/docwriter/claude-meta.md
+
+## Quick Reference: ~/.claude Paths
+
+| Path | Contains | Use For |
+|------|----------|---------|
+| `~/.claude/projects/{project}/{session}.jsonl` | Conversation transcript | Reading history |
+| `~/.claude/tasks/{session}/*.json` | Task state | Checking/updating tasks |
+| `~/.claude/file-history/{session}/` | File versions | Rollback, comparison |
+| `~/.claude/debug/{session}.txt` | Debug logs | Troubleshooting |
+| `~/.claude/todos/` | Agent task assignments | Cross-agent coordination |
+
+**Note:** Use the `transcript_path` field from hook input JSON for direct transcript access.
 
 ## Workflow
 
@@ -43,18 +57,104 @@ Use the **AskUserQuestion** tool to ask what type of artifact to create:
 #### For Commands:
 - Ask for command path (e.g., `judospec/research` or `mycommand`)
 - Ask for description of what the command does
-- Ask: "Does this command spawn subagents that need to be tracked?"
-  - If yes, ask for agent name pattern for SubagentStop hook
 - File will be created at: `.claude/commands/<path>.md.hbs`
 
 #### For Subagents:
 - Ask for agent name (kebab-case)
 - Ask for detailed description (full sentence/paragraph)
-- Ask about hook configuration:
-  - "Do you need a PreToolUse hook?" → If yes, ask for matcher and command
-  - "Do you need a PostToolUse hook?" → If yes, ask for matcher and command
-  - "Do you need a Stop hook?" → If yes, ask for command
 - File will be created at: `.claude/agents/<name>.md.hbs`
+
+### Step 2.5: Configure Hooks (Hook Wizard)
+
+Use the **AskUserQuestion** tool:
+
+**Question:** "Does this [artifact type] need hooks?"
+
+**Options:**
+1. **Yes** - Configure hooks for this artifact
+2. **No** - Skip hook configuration
+
+#### If Yes: Select Lifecycle Groups
+
+**Question:** "Which lifecycle phases need hooks?"
+
+**Options (multi-select):**
+1. **Tool Lifecycle** - React to tool calls (PreToolUse, PostToolUse, PostToolUseFailure, PermissionRequest)
+2. **Agent Lifecycle** - React to subagents and stopping (SubagentStart, SubagentStop, Stop, Notification)
+3. **Session Lifecycle** - React to session events (SessionStart, SessionEnd) - *Note: Requires settings.json, not frontmatter*
+4. **Prompt Lifecycle** - React to prompts (UserPromptSubmit, PreCompact) - *Note: Requires settings.json, not frontmatter*
+
+#### For Each Selected Group: Select Events
+
+**Tool Lifecycle Events:**
+| Event | Fires When | Can Block? | Matcher |
+|-------|------------|------------|---------|
+| PreToolUse | Before tool executes | Yes | tool_name |
+| PostToolUse | After tool succeeds | No | tool_name |
+| PostToolUseFailure | After tool fails | No | tool_name |
+| PermissionRequest | Permission dialog appears | Yes | tool_name |
+
+**Agent Lifecycle Events:**
+| Event | Fires When | Can Block? | Matcher |
+|-------|------------|------------|---------|
+| SubagentStart | Subagent spawned | No | agent_type |
+| SubagentStop | Subagent finishes | Yes | agent_type |
+| Stop | Claude finishes responding | Yes | No matcher |
+| Notification | Notification sent | No | notification_type |
+
+*Note: `Stop` in subagent frontmatter becomes `SubagentStop` event.*
+
+#### For Each Selected Event: Gather Details
+
+**Question:** "Configure [Event] hook:"
+
+1. **Matcher pattern** (if applicable): Regex to filter when hook fires
+   - Tool events: Match tool name (e.g., `"Bash"`, `"Edit|Write"`, `"mcp__.*"`)
+   - Agent events: Match agent type (e.g., `"Explore"`, `"gsd-.*"`)
+
+2. **Handler type:**
+   - **command** - Shell script (deterministic validation)
+   - **prompt** - Single LLM evaluation
+   - **agent** - Multi-turn LLM with tool access
+
+3. **Script/prompt details:**
+   - For command: Script path (use `$CLAUDE_PROJECT_DIR/.claude/hooks/<name>.py`)
+   - For prompt/agent: Prompt text (use `$ARGUMENTS` for hook input)
+
+4. **Options:**
+   - `async: true` - Run in background (command only, cannot block)
+   - `timeout` - Custom timeout in seconds
+
+#### Explore Integration for ~/.claude Data
+
+**If user's hook description mentions:** session, transcript, task, history, metadata, conversation
+
+**Then spawn Explore subagent:**
+```
+Explore ~/.claude to find paths for [user's data need].
+Return the exact path pattern and example content structure.
+Key starting points:
+- ~/.claude/projects/ for sessions and transcripts
+- ~/.claude/tasks/ for task state
+- ~/.claude/file-history/ for file versions
+```
+
+Use discovered paths in the generated hook script with comment:
+```python
+# Path discovered via Explore: ~/.claude/tasks/{session}/
+```
+
+#### Validate Hook Placement
+
+**Frontmatter-valid hooks (Tool + Agent lifecycle):**
+- PreToolUse, PostToolUse, PostToolUseFailure, PermissionRequest
+- SubagentStart, SubagentStop, Stop, Notification
+
+**Settings.json-only hooks (Session + Prompt lifecycle):**
+- SessionStart, SessionEnd, UserPromptSubmit, PreCompact
+
+If user selects a settings.json-only hook, warn:
+> "SessionStart/SessionEnd/UserPromptSubmit/PreCompact hooks must be placed in `.claude/settings.json`, not in artifact frontmatter. Would you like me to show the settings.json format instead?"
 
 ### Step 3: Get Natural Language Description
 
@@ -66,11 +166,13 @@ Based on the artifact type and description, generate the file:
 
 **For Skills:**
 - Create YAML frontmatter with name, description, user-invocable
+- Include configured hooks from Step 2.5
 - Create content sections appropriate to the skill's purpose
 - Do NOT include Task Management Protocol
 
 **For Commands:**
 - Create YAML frontmatter (see @command-template.md)
+- Include configured hooks from Step 2.5
 - Include `@.claude/rules/xml-rule.md.hbs` reference
 - Include complete Task Management Protocol section with tasks derived from steps
 - Include Usage section
@@ -79,16 +181,53 @@ Based on the artifact type and description, generate the file:
 
 **For Subagents:**
 - Create YAML frontmatter with detailed description (see @agent-template.md)
-- Include configured hooks (PreToolUse, PostToolUse, Stop)
+- Include configured hooks from Step 2.5 (Stop becomes SubagentStop)
 - Include `@.claude/rules/xml-rule.md.hbs` reference
 - Include: Your Domain, Output File, Research Process, Output Format, Constraints sections
+
+**Hook Frontmatter Format:**
+```yaml
+hooks:
+  PreToolUse:
+    - matcher: "Bash"  # Regex pattern
+      hooks:
+        - type: command
+          command: "$CLAUDE_PROJECT_DIR/.claude/hooks/validate.py"
+  PostToolUse:
+    - matcher: "Write"
+      hooks:
+        - type: command
+          command: "$CLAUDE_PROJECT_DIR/.claude/hooks/process.py"
+          async: true
+  Stop:  # Becomes SubagentStop for subagents
+    - hooks:
+        - type: command
+          command: "$CLAUDE_PROJECT_DIR/.claude/hooks/cleanup.py"
+```
 
 **Important:**
 - All generated files use `.md.hbs` extension
 - Use `{{model.name}}` where the project name is needed
 - All file references use `@.claude/...` format (never absolute paths)
+- Hook scripts should be placed in `.claude/hooks/` directory
+- Reference @hooks-reference.md for detailed hook schemas
 
-### Step 5: Prompt for Additional Artifacts
+### Step 5: Generate Hook Scripts (if configured)
+
+For each hook configured in Step 2.5, generate the corresponding script:
+
+**Use templates from:** `.claude/skills/docwriter/templates/`
+- `pretooluse-validator.py` - For PreToolUse permission decisions
+- `posttooluse-processor.py` - For PostToolUse result processing
+- `subagent-stop-cleanup.py` - For SubagentStop/Stop cleanup
+- `bash-hook-template.sh` - For Bash-based hooks
+
+**Customize each script:**
+1. Copy the appropriate template to `.claude/hooks/<artifact-name>-<event>.py`
+2. Modify the `# MODIFY:` sections based on user requirements
+3. If hook needs `~/.claude` data, add paths discovered via Explore
+
+### Step 6: Prompt for Additional Artifacts
 
 After creating the primary artifact, ask: "Do you also need any of these?"
 
@@ -111,7 +250,7 @@ After creating the primary artifact, ask: "Do you also need any of these?"
 - Make script executable
 - Provide invocation pattern: `$CLAUDE_PROJECT_DIR/.claude/scripts/<name>`
 
-### Step 6: Check for Template Updates
+### Step 7: Check for Template Updates
 
 If the generated artifact introduces a pattern not in the current templates:
 - Ask: "This introduces a new pattern. Would you like to update the template?"
@@ -123,7 +262,8 @@ If the generated artifact introduces a pattern not in the current templates:
 After generation, summarize:
 - File(s) created with paths
 - Key sections included
-- Any additional artifacts created
+- Hook configuration (events, matchers, handlers)
+- Any additional artifacts created (scripts, rules)
 - How to invoke (for skills/commands)
 
 ## Notes
@@ -133,3 +273,7 @@ After generation, summarize:
 - Subagents need detailed descriptions in frontmatter
 - Use `{{model.name}}` for project-specific references
 - Never use absolute paths - always use `@.claude/...` syntax
+- **Hook Lifecycle Scoping:** Frontmatter hooks only fire while the component is active
+- **Stop → SubagentStop:** Stop hooks in subagent frontmatter become SubagentStop events
+- **Two Data Sources:** Hooks can access stdin JSON (immediate context) AND `~/.claude` filesystem (persistent state)
+- **Explore for Discovery:** When hooks need `~/.claude` data, spawn Explore to find exact paths

@@ -9,14 +9,14 @@ disallowedTools:
   - Task
 hooks:
   PostToolUse:
-    - matcher: "*"
+    - matcher: "Write"
       hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/logging/agent-logger.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/track_files.py"
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/decisions/format-agent-decision.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py"
 ---
 
 You are the **research summarizer** for JUDO projects. Your role is to aggregate domain-specific research files into a unified summary document.

@@ -371,6 +371,104 @@ done < <(find "$CLAUDE_DIR" -name "*.md" -type f)
 echo ""
 
 # ----------------------------------------
+# 7. Validate hook command references
+# ----------------------------------------
+echo "--- Checking hook command references ---"
+
+# Function to extract and validate hook commands from a file
+validate_hook_commands() {
+    local md_file="$1"
+    local rel_path="${md_file#$CLAUDE_DIR/}"
+
+    # Extract command: lines from hooks sections
+    # Patterns: command: "path" or command: 'path' or command: path
+    local hook_commands=$(grep -E '^\s*command:\s*["\047]?(\$CLAUDE_PROJECT_DIR/)?\.?claude/' "$md_file" 2>/dev/null || true)
+
+    while IFS= read -r cmd_line; do
+        [[ -z "$cmd_line" ]] && continue
+
+        # Extract the path, handling various formats:
+        # command: "$CLAUDE_PROJECT_DIR/.claude/hooks/script.py"
+        # command: ".claude/hooks/script.py"
+        # command: $CLAUDE_PROJECT_DIR/.claude/hooks/script.py
+        local cmd_path=$(echo "$cmd_line" | sed -E 's/.*command:[[:space:]]*["\047]?(\$CLAUDE_PROJECT_DIR\/)?//' | sed -E 's/["\047]?[[:space:]]*$//')
+
+        [[ -z "$cmd_path" ]] && continue
+
+        # Skip if it doesn't look like a .claude path
+        [[ ! "$cmd_path" =~ ^\.?claude/ ]] && continue
+
+        # Normalize path (remove leading dot if present)
+        cmd_path="${cmd_path#.}"
+        cmd_path="${cmd_path#/}"
+
+        increment_checked
+
+        local target_path="$PROJECT_ROOT/$cmd_path"
+
+        if [[ -f "$target_path" ]]; then
+            log_success "$rel_path -> hook command '$cmd_path'"
+        else
+            log_error "$rel_path -> hook command '$cmd_path' NOT FOUND (expected: $target_path)"
+        fi
+    done <<< "$hook_commands"
+}
+
+# Check hooks in skills
+if [[ -d "$CLAUDE_DIR/skills" ]]; then
+    while IFS= read -r md_file; do
+        [[ -f "$md_file" ]] || continue
+        validate_hook_commands "$md_file"
+    done < <(find "$CLAUDE_DIR/skills" -name "*.md" -type f)
+fi
+
+# Check hooks in commands
+if [[ -d "$CLAUDE_DIR/commands" ]]; then
+    while IFS= read -r md_file; do
+        [[ -f "$md_file" ]] || continue
+        validate_hook_commands "$md_file"
+    done < <(find "$CLAUDE_DIR/commands" -name "*.md" -type f)
+fi
+
+# Check hooks in agents
+if [[ -d "$CLAUDE_DIR/agents" ]]; then
+    while IFS= read -r md_file; do
+        [[ -f "$md_file" ]] || continue
+        validate_hook_commands "$md_file"
+    done < <(find "$CLAUDE_DIR/agents" -name "*.md" -type f)
+fi
+
+# Check hooks in settings files
+for settings_file in "$CLAUDE_DIR/settings.json" "$CLAUDE_DIR/settings.local.json" "$PROJECT_ROOT/.claude/settings.json"; do
+    if [[ -f "$settings_file" ]]; then
+        rel_path="${settings_file#$PROJECT_ROOT/}"
+
+        # Extract command paths from JSON (handles both single and double quotes)
+        hook_commands=$(grep -oE '"command"[[:space:]]*:[[:space:]]*"[^"]*"' "$settings_file" 2>/dev/null | sed 's/"command"[[:space:]]*:[[:space:]]*"//' | sed 's/"$//' || true)
+
+        while IFS= read -r cmd_path; do
+            [[ -z "$cmd_path" ]] && continue
+
+            # Expand $CLAUDE_PROJECT_DIR
+            cmd_path="${cmd_path/\$CLAUDE_PROJECT_DIR/$PROJECT_ROOT}"
+
+            # Skip if not a .claude path
+            [[ ! "$cmd_path" =~ \.claude/ ]] && continue
+
+            increment_checked
+
+            if [[ -f "$cmd_path" ]]; then
+                log_success "$rel_path -> hook command '${cmd_path#$PROJECT_ROOT/}'"
+            else
+                log_error "$rel_path -> hook command '${cmd_path#$PROJECT_ROOT/}' NOT FOUND"
+            fi
+        done <<< "$hook_commands"
+    fi
+done
+
+echo ""
+
+# ----------------------------------------
 # Summary
 # ----------------------------------------
 errors=$(cat "$ERRORS_FILE")

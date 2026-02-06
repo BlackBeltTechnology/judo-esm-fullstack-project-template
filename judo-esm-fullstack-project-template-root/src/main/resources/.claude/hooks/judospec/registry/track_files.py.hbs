@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""
+JUDOSPEC File Tracker Hook - Tracks files touched by Write and Edit tools.
+
+This hook is triggered on PostToolUse events for Write and Edit tools.
+It updates the files_touched array in the registry for the current session.
+
+Performance target: <100ms execution time.
+
+Project: {{model.name}}
+"""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+# Add scripts directory to path for judospec_registry import
+scripts_dir = Path(__file__).parent.parent.parent / "scripts"
+sys.path.insert(0, str(scripts_dir))
+
+from judospec_registry import update_files_touched
+
+
+def main() -> int:
+    """
+    Process PostToolUse hook event for Write and Edit tools.
+
+    Reads hook input from stdin, extracts file_path from tool_input,
+    resolves relative paths, and updates the registry.
+
+    Returns:
+        0 on success (non-blocking hook)
+        Non-zero exit codes are logged but don't block the tool
+    """
+    try:
+        # Read hook input from stdin
+        hook_input = json.load(sys.stdin)
+    except json.JSONDecodeError as e:
+        # Silent failure - don't block on malformed input
+        return 0
+
+    # Extract required fields
+    tool_name = hook_input.get("tool_name", "")
+    tool_input = hook_input.get("tool_input", {})
+    session_id = hook_input.get("session_id")
+    cwd = hook_input.get("cwd", "")
+
+    # Only process Write and Edit tools
+    if tool_name not in ("Write", "Edit"):
+        return 0
+
+    # No session - nothing to track
+    if not session_id:
+        return 0
+
+    # Extract file_path from tool_input
+    file_path = tool_input.get("file_path")
+    if not file_path:
+        return 0
+
+    # Resolve relative paths to absolute using cwd from hook input
+    if not os.path.isabs(file_path):
+        if cwd:
+            file_path = os.path.normpath(os.path.join(cwd, file_path))
+        else:
+            # Fall back to current working directory if cwd not provided
+            file_path = os.path.abspath(file_path)
+
+    # Update registry atomically
+    # update_files_touched handles deduplication and concurrent access
+    try:
+        update_files_touched(session_id, file_path)
+    except Exception:
+        # Silent failure - don't block the tool on registry errors
+        pass
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

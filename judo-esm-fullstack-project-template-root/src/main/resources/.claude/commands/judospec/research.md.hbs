@@ -7,6 +7,11 @@ disallowedTools:
   - Read
   - Write
   - Edit
+hooks:
+  Stop:
+    - hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/register_change.py"
 ---
 
 # JUDOSPEC Research Skill

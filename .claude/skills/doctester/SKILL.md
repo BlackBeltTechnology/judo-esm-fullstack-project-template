@@ -49,7 +49,7 @@ SNAPSHOT_VERSION=$(grep -oP '<revision>\K[^<]+' ./pom.xml)
 echo "judo-esm-fullstack-project-template-version=${SNAPSHOT_VERSION}" > application/judo-version.properties
 
 # Generate with ignore-checksums flag
-./judo.sh generate-root -i -Djudo-esm-fullstack-project-template-version=${SNAPSHOT_VERSION}
+./judo.sh generate-root -i
 ```
 
 ### Step 4: Validate Links
@@ -88,6 +88,7 @@ grep "pathExpression:" "$TEMPLATE_DIR/judo-esm-fullstack-project-template-root/s
 | Relative links | `[text](file.md)` | Target file exists relative to source |
 | @filename refs | `` `@path/to/file` `` | File exists at project root |
 | Agent refs | `` Agent: `name` `` | Agent exists in agents/*.md |
+| Hook commands | `command: ".claude/hooks/..."` | Hook script exists at specified path |
 
 ## Error Resolution
 
@@ -97,6 +98,7 @@ grep "pathExpression:" "$TEMPLATE_DIR/judo-esm-fullstack-project-template-root/s
 | `'file.md' NOT FOUND` | File renamed/moved - update link in source `.hbs` template |
 | `ORPHAN: path/file` | Delete the orphaned file from target project |
 | `MISSING: path/file` | File not generated - check `conditionExpression` in `fullstack-project.yaml`, or verify template exists |
+| `hook command 'X' NOT FOUND` | Hook script missing - create at `.claude/hooks/` or fix path in frontmatter/settings |
 
 ## Report Format
 

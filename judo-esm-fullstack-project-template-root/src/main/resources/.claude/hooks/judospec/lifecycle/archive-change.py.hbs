@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""
+Archive Change Hook (Command Stop) - Updates Registry for Change Archival
+
+This hook fires when the /judospec:archive command completes, updating the
+registry to mark the change as archived.
+
+Hook Type: Stop
+Binding: commands/judospec/archive.md.hbs frontmatter
+
+Behavior:
+1. Extract change_id from command arguments or environment
+2. Update registry: status='archived', active_phase='archived'
+3. Exit gracefully (don't block command completion)
+
+Project: {{model.name}}
+"""
+
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+# Import registry module
+sys.path.insert(0, os.path.join(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()), ".claude", "scripts"))
+try:
+    from judospec_registry import archive_change
+    REGISTRY_AVAILABLE = True
+except ImportError:
+    REGISTRY_AVAILABLE = False
+
+
+def get_project_dir():
+    """Get the project directory path."""
+    return Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()))
+
+
+def extract_change_id(input_data: dict) -> str:
+    """
+    Extract change_id from command context.
+
+    Looks for change_id in:
+    1. Command arguments
+    2. Environment variable JUDOSPEC_CHANGE_ID
+    3. judospec/state.md current change
+    """
+    # Check command arguments
+    args = input_data.get("arguments", "")
+    if args:
+        return args.strip()
+
+    # Check environment
+    env_change = os.environ.get("JUDOSPEC_CHANGE_ID")
+    if env_change:
+        return env_change
+
+    # Check state.md
+    state_file = get_project_dir() / "judospec" / "state.md"
+    if state_file.exists():
+        try:
+            content = state_file.read_text()
+            match = re.search(r"##\s*Current\s+Change.*?ID:\s*([^\n\s]+)", content, re.IGNORECASE | re.DOTALL)
+            if match:
+                change_id = match.group(1).strip()
+                if change_id and change_id.lower() != "none":
+                    return change_id
+        except IOError:
+            pass
+
+    return ""
+
+
+def main():
+    """Command Stop hook entry point."""
+    try:
+        input_data = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        input_data = {}
+
+    if not REGISTRY_AVAILABLE:
+        print("Warning: Registry module not available, skipping archive update", file=sys.stderr)
+        sys.exit(0)
+
+    change_id = extract_change_id(input_data)
+
+    if not change_id:
+        print("Warning: No change_id found, skipping archive update", file=sys.stderr)
+        sys.exit(0)
+
+    try:
+        success = archive_change(change_id)
+        if success:
+            print(f"Archived change: {change_id}", file=sys.stderr)
+        else:
+            print(f"Change not found in registry: {change_id}", file=sys.stderr)
+    except Exception as e:
+        print(f"Failed to archive change: {e}", file=sys.stderr)
+
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()
