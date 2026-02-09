@@ -8,6 +8,11 @@ disallowedTools:
   - Write
   - Edit
 hooks:
+  PreToolUse:
+    - matcher: "Task"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/context/inject-change-context.py"
   Stop:
     - hooks:
         - type: command
@@ -71,6 +76,11 @@ TaskCreate calls (execute sequentially):
 2. **Completing a task**: Call `TaskUpdate` with `status: "completed"` ONLY after verifying the task output is correct.
 3. **Blocked tasks**: If a task cannot proceed, mark it as `in_progress` and note the blocker. Create a new task if needed.
 4. **Context refresh**: Call `TaskList` periodically to refresh your view of the global plan.
+
+### Settings-Driven Limits
+
+**Iteration limit:** Respect the configured `max_iterations` (default: 20) from `.claude/settings.json` — do not exceed this many agent spawns or retry cycles.
+**Concurrency:** Spawn at most `max_concurrent` agents (default: 3) from `.claude/settings.json` when running researchers in parallel.
 
 ### Completion Requirement
 

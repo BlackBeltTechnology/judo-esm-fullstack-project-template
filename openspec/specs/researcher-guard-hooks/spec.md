@@ -5,17 +5,17 @@ Each researcher agent SHALL have its own dedicated guard hook with hardcoded all
 
 #### Scenario: Model researcher guard hook
 - **WHEN** the template is generated
-- **THEN** `.claude/hooks/guards/model-researcher-guard.py` SHALL exist
+- **THEN** `.claude/hooks/judospec/guards/model-researcher-guard.py` SHALL exist
 - **THEN** this hook SHALL be registered in `judo-model-researcher` agent frontmatter
 
 #### Scenario: Backend researcher guard hook
 - **WHEN** the template is generated
-- **THEN** `.claude/hooks/guards/backend-researcher-guard.py` SHALL exist
+- **THEN** `.claude/hooks/judospec/guards/backend-researcher-guard.py` SHALL exist
 - **THEN** this hook SHALL be registered in `judo-backend-researcher` agent frontmatter
 
 #### Scenario: Frontend researcher guard hook
 - **WHEN** the template is generated
-- **THEN** `.claude/hooks/guards/frontend-researcher-guard.py` SHALL exist
+- **THEN** `.claude/hooks/judospec/guards/frontend-researcher-guard.py` SHALL exist
 - **THEN** this hook SHALL be registered in `judo-frontend-researcher` agent frontmatter
 
 ### Requirement: PreToolUse hook registration
@@ -27,7 +27,7 @@ Each guard hook SHALL be registered as a PreToolUse hook for its specific resear
   ```yaml
   hooks:
     pre_tool_use:
-      - path: .claude/hooks/guards/<agent>-researcher-guard.py
+      - path: .claude/hooks/judospec/guards/<agent>-researcher-guard.py
   ```
 - **THEN** the hook SHALL be invoked before tool execution for that agent only
 
@@ -126,8 +126,31 @@ Each hook SHALL allow execution of read-only tools without interference.
 - **THEN** the hook SHALL exit with status 0 immediately
 
 #### Scenario: Bash read-only commands allowed
-- **WHEN** a researcher agent uses Bash for read-only commands (ls, cat, grep, find)
-- **THEN** the hook SHALL exit with status 0 immediately
+- **WHEN** a researcher agent uses the Bash tool
+- **THEN** the hook SHALL extract the first command word from the command string
+- **AND** strip any path prefix (e.g., `/usr/bin/python3` → `python3`)
+- **AND** check against whitelist: ls, cat, grep, find, head, tail, wc, python3, test, echo, stat, file, diff
+- **AND** exit with status 0 (allow) if command is whitelisted
+
+#### Scenario: JUDO CLI commands allowed with model file constraint
+- **WHEN** a researcher uses Bash with `java -jar ... judo-cli.jar`
+- **THEN** the hook SHALL verify the command references `model/` directory
+- **AND** exit with status 0 (allow) if model file constraint is met
+- **AND** block if CLI command does not reference model files
+
+#### Scenario: Piped commands with allowed first segment
+- **WHEN** a researcher uses Bash with piped commands (e.g., `java ... | jq ...`)
+- **THEN** the hook SHALL validate the first pipe segment against the whitelist
+- **AND** allow if the first segment is a permitted command
+
+#### Scenario: Bash destructive commands blocked
+- **WHEN** a researcher uses Bash with a non-whitelisted command (rm, mv, git, chmod, etc.)
+- **THEN** the hook SHALL block with a message listing allowed commands and CLI pattern
+
+#### Scenario: Guard hook registered for Bash and Write tools
+- **WHEN** the agent frontmatter is generated
+- **THEN** the PreToolUse matcher SHALL be `"Bash|Write"` (not just `Write`)
+- **AND** the hook SHALL fire for both Bash and Write tool calls
 
 ### Requirement: Minimal performance overhead
 Each hook SHALL minimize latency by using efficient filtering.

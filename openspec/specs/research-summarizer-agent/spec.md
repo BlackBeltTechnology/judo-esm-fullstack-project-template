@@ -18,12 +18,10 @@ The `judo-research-summarizer` agent SHALL be created to aggregate domain resear
 - **THEN** the agent SHALL be able to read domain files but NOT spawn subagents
 
 ### Requirement: Hook configuration
-The agent SHALL have appropriate hooks for logging and decision capture.
+The agent SHALL have appropriate hooks for decision capture.
 
-#### Scenario: PostToolUse logging hook
-- **WHEN** the agent makes a tool call
-- **THEN** the `agent-logger.py` hook SHALL be invoked
-- **THEN** tool usage SHALL be logged to `.claude/logs/`
+> **Note:** Tool usage logging is handled by Claude Code's native logging at `~/.claude/projects/`.
+> Custom PostToolUse logging hooks were deprecated per `agent-logging-hooks` spec.
 
 #### Scenario: SubagentStop decision hook
 - **WHEN** the agent completes execution

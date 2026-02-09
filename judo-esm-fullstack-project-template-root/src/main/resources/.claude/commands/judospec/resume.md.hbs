@@ -6,7 +6,6 @@ disallowedTools:
   - Read
   - Write
   - Edit
-  - Task
   - NotebookEdit
   - WebFetch
   - WebSearch
@@ -68,6 +67,11 @@ TaskCreate calls (execute sequentially):
 3. **Blocked tasks**: Keep as `in_progress`, note the blocker in your response.
 4. **Context refresh**: Call `TaskList` periodically to refresh your view of task state.
 
+### Settings-Driven Limits
+
+**Iteration limit:** Respect the configured `max_iterations` (default: 20) from `.claude/settings.json` — do not exceed this many agent spawns or retry cycles.
+**Concurrency:** Spawn at most `max_concurrent` agents (default: 3) from `.claude/settings.json` when running agents in parallel.
+
 ### Completion Requirement
 
 **DO NOT STOP** until ALL tasks are marked as completed. After completing a task:
@@ -95,32 +99,6 @@ TaskCreate calls (execute sequentially):
 /judospec:resume add-customer-feature
 /judospec:resume refactor-payment-flow
 ```
-
----
-
-## Strict Sandbox Constraints
-
-> **CRITICAL:** This command operates under strict tool constraints to prevent accidental modifications during hydration.
-
-**ALLOWED tools:**
-- `TaskCreate` - Create tasks in current session
-- `TaskUpdate` - Update task status and dependencies
-- `TaskList` - List current tasks
-- `TaskGet` - Get task details
-- `Bash` - ONLY for invoking `get_tasks.py` and registry queries
-- `AskUserQuestion` - For change selection and user prompts
-
-**BLOCKED tools (via disallowedTools):**
-- `Read` - No direct file reading
-- `Write` - No file writing
-- `Edit` - No file editing
-- `Task` - No subagent spawning
-- `NotebookEdit` - No notebook editing
-- `WebFetch` - No web fetching
-- `WebSearch` - No web searching
-- `Skill` - No skill invocation
-
-This ensures hydration is purely a state reconstruction operation with no side effects.
 
 ---
 

@@ -2,6 +2,10 @@
 description: Apply a JUDOSPEC change
 argument-hint: "<change-id>"
 user-invocable: true
+disallowedTools:
+  - Read
+  - Write
+  - Edit
 hooks:
   Stop:
     - hooks:

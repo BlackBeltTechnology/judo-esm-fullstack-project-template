@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""
+Change Context Injection Hook
+
+PreToolUse hook on Task tool. When the orchestrator spawns a subagent,
+this hook auto-injects @path references for change context files into
+the subagent prompt. This ensures all parallel subagents receive the
+same baseline context without the orchestrator needing to read files.
+
+Discovery order:
+1. Read judospec/state.md for current change ID
+2. Fall back to scanning judospec/changes/*/meta.json for most recently updated change
+3. If no active change found, pass through without modification
+
+Generated from judo-esm-fullstack-project-template.
+"""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+
+# Context files to inject (in order), relative to change directory
+CONTEXT_FILES = [
+    "description.md",
+    "research.md",
+    "research/model.md",
+    "research/backend.md",
+    "research/frontend.md",
+    "proposal.md",
+    "spec.md",
+]
+
+# Marker to prevent double-injection
+INJECTION_MARKER = "## Change Context (auto-injected)"
+
+
+def pass_through() -> None:
+    """Allow the tool call without modification."""
+    sys.exit(0)
+
+
+def inject_response(updated_input: dict) -> None:
+    """Return updatedInput to modify the Task prompt."""
+    response = {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "allow",
+            "updatedInput": updated_input
+        }
+    }
+    print(json.dumps(response))
+    sys.exit(0)
+
+
+def find_active_change_id(project_dir: Path) -> str | None:
+    """Find the active change ID from state.md or meta.json scan."""
+    # Strategy 1: Read judospec/state.md for current change pointer
+    state_file = project_dir / "judospec" / "state.md"
+    if state_file.exists():
+        try:
+            content = state_file.read_text()
+            # Look for "## Current Change" section with an ID
+            for line in content.splitlines():
+                line = line.strip()
+                if line.startswith("change_id:"):
+                    change_id = line.split(":", 1)[1].strip()
+                    if change_id:
+                        return change_id
+        except IOError:
+            pass
+
+    # Strategy 2: Scan meta.json files, pick most recently updated
+    changes_dir = project_dir / "judospec" / "changes"
+    if not changes_dir.exists():
+        return None
+
+    best_id = None
+    best_time = ""
+    for meta_file in changes_dir.glob("*/meta.json"):
+        try:
+            with open(meta_file) as f:
+                meta = json.load(f)
+            phase = meta.get("phase", "")
+            # Skip archived changes
+            if phase == "archived":
+                continue
+            last_updated = meta.get("last_updated", "")
+            if last_updated > best_time:
+                best_time = last_updated
+                best_id = meta.get("change_id", meta_file.parent.name)
+        except (json.JSONDecodeError, IOError):
+            continue
+
+    return best_id
+
+
+def discover_context_files(project_dir: Path, change_id: str) -> list[str]:
+    """Discover existing context files for a change, return relative paths."""
+    change_dir = project_dir / "judospec" / "changes" / change_id
+    if not change_dir.exists():
+        return []
+
+    found = []
+    for rel_path in CONTEXT_FILES:
+        full_path = change_dir / rel_path
+        if full_path.exists() and full_path.stat().st_size > 0:
+            # Return path relative to project root for @-injection
+            found.append(f"judospec/changes/{change_id}/{rel_path}")
+    return found
+
+
+def main():
+    try:
+        input_data = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        pass_through()
+
+    tool_name = input_data.get("tool_name", "")
+    tool_input = input_data.get("tool_input", {})
+
+    # Only intercept Task tool calls
+    if tool_name != "Task":
+        pass_through()
+
+    prompt = tool_input.get("prompt", "")
+
+    # Skip if already injected (prevents double-injection on retries)
+    if INJECTION_MARKER in prompt:
+        pass_through()
+
+    # Determine project directory
+    project_dir = Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()))
+
+    # Find active change
+    change_id = find_active_change_id(project_dir)
+    if not change_id:
+        pass_through()
+
+    # Discover context files
+    context_files = discover_context_files(project_dir, change_id)
+    if not context_files:
+        pass_through()
+
+    # Build injection header with @path references
+    at_refs = "\n".join(f"@{path}" for path in context_files)
+    injection = f"{INJECTION_MARKER}\n{at_refs}\n---\n\n"
+
+    # Prepend to existing prompt
+    updated_prompt = injection + prompt
+
+    # Return updated input — preserve all other Task fields
+    updated_input = dict(tool_input)
+    updated_input["prompt"] = updated_prompt
+    inject_response(updated_input)
+
+
+if __name__ == "__main__":
+    main()

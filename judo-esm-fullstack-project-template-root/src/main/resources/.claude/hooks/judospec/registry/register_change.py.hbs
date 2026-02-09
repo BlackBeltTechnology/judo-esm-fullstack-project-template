@@ -40,7 +40,7 @@ scripts_dir = Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())) / ".claude
 sys.path.insert(0, str(scripts_dir))
 
 try:
-    from judospec_registry import ensure_registry, upsert_change
+    from judospec_registry import ensure_registry, upsert_change, load_settings
 except ImportError as e:
     # Graceful degradation - log and exit if registry module not available
     print(f"Warning: Could not import judospec_registry: {e}", file=sys.stderr)
@@ -298,6 +298,12 @@ def main():
     5. Upsert registry entry
     6. Write meta.json anchor file
     """
+    # Load settings and configure logging
+    import logging
+    settings = load_settings()
+    log_level = settings["logging"]["level"].upper()
+    logging.getLogger().setLevel(getattr(logging, log_level, logging.INFO))
+
     # Read hook input
     hook_input = read_hook_input()
     if not hook_input:
@@ -353,6 +359,11 @@ def main():
     except Exception as e:
         print(f"Warning: Registry upsert failed: {e}", file=sys.stderr)
         # Continue to write meta.json anyway
+
+    # Phase boundary supervision signal
+    supervision_level = settings["workflow"]["supervision_level"]
+    if supervision_level >= 2:
+        print("[JUDOSPEC] Phase boundary — review before continuing", file=sys.stderr)
 
     # Write meta.json anchor file
     write_meta_json(change_id, session_id, native_log_dir, phase, cwd)

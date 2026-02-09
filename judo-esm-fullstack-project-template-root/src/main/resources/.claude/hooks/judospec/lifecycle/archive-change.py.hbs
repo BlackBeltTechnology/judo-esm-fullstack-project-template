@@ -17,15 +17,17 @@ Project: {{model.name}}
 """
 
 import json
+import logging
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 # Import registry module
 sys.path.insert(0, os.path.join(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()), ".claude", "scripts"))
 try:
-    from judospec_registry import archive_change
+    from judospec_registry import archive_change, load_settings
     REGISTRY_AVAILABLE = True
 except ImportError:
     REGISTRY_AVAILABLE = False
@@ -71,8 +73,47 @@ def extract_change_id(input_data: dict) -> str:
     return ""
 
 
+def run_auto_commit(change_id: str) -> None:
+    """
+    Run git add -A && git commit if auto_commit is enabled in settings.
+
+    Never exits non-zero — logs warnings on failure.
+    """
+    try:
+        project_dir = os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())
+        result = subprocess.run(
+            ["git", "add", "-A"],
+            capture_output=True, text=True, cwd=project_dir
+        )
+        if result.returncode != 0:
+            print(f"Warning: git add failed: {result.stderr.strip()}", file=sys.stderr)
+            return
+
+        commit_msg = f"judospec: archived — {change_id}"
+        result = subprocess.run(
+            ["git", "commit", "-m", commit_msg],
+            capture_output=True, text=True, cwd=project_dir
+        )
+        if result.returncode != 0:
+            if "nothing to commit" in result.stdout or "nothing to commit" in result.stderr:
+                print(f"Auto-commit: nothing to commit for {change_id}", file=sys.stderr)
+            else:
+                print(f"Warning: git commit failed: {result.stderr.strip()}", file=sys.stderr)
+        else:
+            print(f"Auto-committed archive: {change_id}", file=sys.stderr)
+    except Exception as e:
+        print(f"Warning: auto-commit failed: {e}", file=sys.stderr)
+
+
 def main():
     """Command Stop hook entry point."""
+    # Load settings and configure logging
+    settings = None
+    if REGISTRY_AVAILABLE:
+        settings = load_settings()
+        log_level = settings["logging"]["level"].upper()
+        logging.getLogger().setLevel(getattr(logging, log_level, logging.INFO))
+
     try:
         input_data = json.load(sys.stdin)
     except json.JSONDecodeError:
@@ -96,6 +137,10 @@ def main():
             print(f"Change not found in registry: {change_id}", file=sys.stderr)
     except Exception as e:
         print(f"Failed to archive change: {e}", file=sys.stderr)
+
+    # Auto-commit if enabled
+    if settings and settings["integration"]["version_control"]["auto_commit"]:
+        run_auto_commit(change_id)
 
     sys.exit(0)
 

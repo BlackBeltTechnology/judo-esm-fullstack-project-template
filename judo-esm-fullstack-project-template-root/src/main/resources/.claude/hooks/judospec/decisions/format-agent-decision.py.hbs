@@ -15,8 +15,20 @@ Generated from judo-esm-fullstack-project-template.
 """
 
 import json
+import logging
 import os
 import sys
+from pathlib import Path
+
+# Import registry module for settings
+scripts_dir = Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())) / ".claude" / "scripts"
+sys.path.insert(0, str(scripts_dir))
+
+try:
+    from judospec_registry import load_settings
+    SETTINGS_AVAILABLE = True
+except ImportError:
+    SETTINGS_AVAILABLE = False
 
 
 # Convention-based artifact mapping
@@ -34,7 +46,9 @@ def format_xml_result(
     artifacts: list = None,
     reason: str = "",
     delegate_to: str = None,
-    error_context: str = None
+    error_context: str = None,
+    supervision_level: int = 0,
+    stop_on_error: bool = True
 ) -> str:
     """Format agent result as XML."""
     artifacts = artifacts or []
@@ -60,6 +74,9 @@ def format_xml_result(
     if error_context:
         error_context = error_context.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         lines.append(f"  <error_context>{error_context}</error_context>")
+
+    stop_on_error_str = "true" if stop_on_error else "false"
+    lines.append(f'  <supervision level="{supervision_level}" stop_on_error="{stop_on_error_str}"/>')
 
     lines.append("</agent_result>")
 
@@ -98,6 +115,16 @@ def determine_status(input_data: dict) -> tuple[str, str, str]:
 
 def main():
     """Main hook handler for SubagentStop event."""
+    # Load settings and configure logging
+    supervision_level = 0
+    stop_on_error = True
+    if SETTINGS_AVAILABLE:
+        settings = load_settings()
+        supervision_level = settings["workflow"]["supervision_level"]
+        stop_on_error = settings["workflow"]["stop_on_critical_error"]
+        log_level = settings["logging"]["level"].upper()
+        logging.getLogger().setLevel(getattr(logging, log_level, logging.INFO))
+
     try:
         input_data = json.load(sys.stdin)
     except json.JSONDecodeError:
@@ -130,7 +157,9 @@ def main():
         artifacts=artifacts if status == "complete" else [],
         reason=reason,
         delegate_to=delegate_to,
-        error_context=error_context
+        error_context=error_context,
+        supervision_level=supervision_level,
+        stop_on_error=stop_on_error
     )
 
     print(xml_result, file=sys.stdout)

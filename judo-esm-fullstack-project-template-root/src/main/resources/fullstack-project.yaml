@@ -1048,6 +1048,14 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  # JUDOSPEC - Context Injection Hook (only when enableAgentCli=true)
+  - name: .claude/hooks/judospec/context/inject-change-context.py
+    pathExpression: "'.claude/hooks/judospec/context/inject-change-context.py'"
+    templateName: .claude/hooks/judospec/context/inject-change-context.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   # JUDOSPEC - Shared Hooks (only when enableAgentCli=true)
   - name: .claude/hooks/judospec/decisions/format-agent-decision.py
     pathExpression: "'.claude/hooks/judospec/decisions/format-agent-decision.py'"

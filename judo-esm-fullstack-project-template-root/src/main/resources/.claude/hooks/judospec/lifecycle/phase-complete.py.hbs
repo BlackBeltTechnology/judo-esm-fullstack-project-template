@@ -17,15 +17,17 @@ Project: {{model.name}}
 """
 
 import json
+import logging
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 # Import registry module
 sys.path.insert(0, os.path.join(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()), ".claude", "scripts"))
 try:
-    from judospec_registry import ensure_registry, execute_with_retry
+    from judospec_registry import ensure_registry, execute_with_retry, load_settings
     REGISTRY_AVAILABLE = True
 except ImportError:
     REGISTRY_AVAILABLE = False
@@ -98,8 +100,49 @@ def update_phase(change_id: str) -> bool:
         conn.close()
 
 
+def auto_commit(change_id: str, phase: str) -> None:
+    """
+    Run git add -A && git commit if auto_commit is enabled in settings.
+
+    Never exits non-zero — logs warnings on failure.
+    """
+    try:
+        result = subprocess.run(
+            ["git", "add", "-A"],
+            capture_output=True, text=True,
+            cwd=os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())
+        )
+        if result.returncode != 0:
+            print(f"Warning: git add failed: {result.stderr.strip()}", file=sys.stderr)
+            return
+
+        commit_msg = f"judospec: phase complete — {change_id} ({phase})"
+        result = subprocess.run(
+            ["git", "commit", "-m", commit_msg],
+            capture_output=True, text=True,
+            cwd=os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())
+        )
+        if result.returncode != 0:
+            # "nothing to commit" is not an error
+            if "nothing to commit" in result.stdout or "nothing to commit" in result.stderr:
+                print(f"Auto-commit: nothing to commit for {change_id}", file=sys.stderr)
+            else:
+                print(f"Warning: git commit failed: {result.stderr.strip()}", file=sys.stderr)
+        else:
+            print(f"Auto-committed phase complete: {change_id} ({phase})", file=sys.stderr)
+    except Exception as e:
+        print(f"Warning: auto-commit failed: {e}", file=sys.stderr)
+
+
 def main():
     """Command Stop hook entry point."""
+    # Load settings and configure logging
+    settings = None
+    if REGISTRY_AVAILABLE:
+        settings = load_settings()
+        log_level = settings["logging"]["level"].upper()
+        logging.getLogger().setLevel(getattr(logging, log_level, logging.INFO))
+
     try:
         input_data = json.load(sys.stdin)
     except json.JSONDecodeError:
@@ -123,6 +166,10 @@ def main():
             print(f"Change not found or not active: {change_id}", file=sys.stderr)
     except Exception as e:
         print(f"Failed to update phase: {e}", file=sys.stderr)
+
+    # Auto-commit if enabled
+    if settings and settings["integration"]["version_control"]["auto_commit"]:
+        auto_commit(change_id, "apply-complete")
 
     sys.exit(0)
 
