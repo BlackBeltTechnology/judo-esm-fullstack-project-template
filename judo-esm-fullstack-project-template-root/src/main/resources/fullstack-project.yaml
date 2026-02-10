@@ -986,6 +986,13 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  # JUDOSPEC - Proposal Command (only when enableAgentCli=true)
+  - name: .claude/commands/judospec/proposal.md
+    pathExpression: "'.claude/commands/judospec/proposal.md'"
+    templateName: .claude/commands/judospec/proposal.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   # JUDOSPEC - Apply Command (only when enableAgentCli=true)
   - name: .claude/commands/judospec/apply.md
     pathExpression: "'.claude/commands/judospec/apply.md'"
