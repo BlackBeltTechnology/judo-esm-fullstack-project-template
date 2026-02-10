@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-10)
 
 **Core value:** Complete the JUDOSPEC execution pipeline so changes flow from research through proposal, apply, verification, and archive end-to-end.
-**Current focus:** Phase 3 - Proposal Command
+**Current focus:** Phase 4 - Apply Execution Engine
 
 ## Current Position
 
-Phase: 3 of 5 (Proposal Command)
-Plan: 1 of 1 in current phase (COMPLETE)
-Status: Phase 3 complete. All plans executed.
-Last activity: 2026-02-10 -- Phase 3 Plan 1 executed (proposal command template + YAML registration)
+Phase: 4 of 5 (Apply Execution Engine)
+Plan: 1 of 5 in current phase
+Status: Plan 04-01 complete. Plan 04-02 next.
+Last activity: 2026-02-10 -- 04-01 apply command wave execution engine
 
-Progress: [######....] 60%
+Progress: [######....] 64%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 7
+- Total plans completed: 8
 - Average duration: 3min
-- Total execution time: 0.42 hours
+- Total execution time: 0.47 hours
 
 **By Phase:**
 
@@ -30,9 +30,10 @@ Progress: [######....] 60%
 | 01-guard-hardening | 1 | 4min | 4min |
 | 02-agent-creation | 5 | 19min | 4min |
 | 03-proposal-command | 1 | 3min | 3min |
+| 04-apply-execution-engine | 1 | 3min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 02-02 (4min), 02-04 (4min), 02-03 (5min), 02-05 (3min), 03-01 (3min)
+- Last 5 plans: 02-04 (4min), 02-03 (5min), 02-05 (3min), 03-01 (3min), 04-01 (3min)
 - Trend: stable
 
 *Updated after each plan completion*
@@ -68,6 +69,10 @@ Recent decisions affecting current work:
 - 03-01: Proposal command uses identical frontmatter to research command -- same orchestrator sandbox pattern
 - 03-01: 5-step workflow (vs 9-step research) -- simpler single-agent delegation, no content detection or parallel spawning
 - 03-01: No state.md direct updates -- relies on register_change.py Stop hook and meta.json for state tracking
+- 04-01: 10-task protocol covers full apply lifecycle including conditional steps (model finalize, verification, backpropagation)
+- 04-01: Dual-write uses Bash inline Python (Option B) for tasks.md status within orchestrator sandbox
+- 04-01: Wave loop stale_count deadlock detection (3 consecutive identical snapshots)
+- 04-01: Cascade failure marks transitive dependents, not just direct dependents
 
 ### Roadmap Evolution
 
@@ -84,5 +89,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-10
-Stopped at: Completed 03-01-PLAN.md (proposal command template and YAML registration) -- Phase 3 COMPLETE
+Stopped at: Completed 04-01-PLAN.md (apply command wave execution engine)
 Resume file: None

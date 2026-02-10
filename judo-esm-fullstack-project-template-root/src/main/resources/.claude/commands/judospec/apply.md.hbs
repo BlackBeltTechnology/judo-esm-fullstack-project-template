@@ -359,4 +359,84 @@ LOOP:
 - The orchestrator should track which tasks are currently in-progress to respect max_concurrent
 - If a task has no `agent` field, default to `judo-backend-developer`
 
-<!-- Steps 6-10 are defined in subsequent sections below -->
+### Step 6: Run Model Finalize Sequence (Conditional)
+
+This step runs ONLY if the parsed tasks.md contained a task with `id: T-FINALIZE` (the `has_finalize` flag from Step 4).
+
+If `has_finalize` is false, skip this step entirely and proceed to Step 7.
+
+**When T-FINALIZE becomes unblocked** (all its blockedBy tasks are completed -- detected during the wave loop in Step 5):
+
+1. Mark T-FINALIZE as `in_progress` via TaskUpdate
+2. Create the logs directory:
+   ```bash
+   mkdir -p judospec/changes/<change-id>/logs
+   ```
+3. Spawn `judo-model-designer` via Task with the following prompt:
+
+   ```
+   Execute model finalization sequence for change: <change-id>
+
+   Run these steps in order. Stop on first failure.
+
+   1. Validate ESM:
+      judo_cli graphql '{ esm { _validation { errors { message } } } }'
+      If errors array is non-empty, STOP and report validation errors.
+
+   2. Transform:
+      ./judo.sh build model
+      If exit code non-zero, STOP and report transform failure.
+
+   3. Validate derived models:
+      judo_cli graphql '{ psm { _validation { errors { message } } } }'
+      If errors array is non-empty, STOP and report derived validation errors.
+
+   4. Save:
+      judo_cli save
+      If exit code non-zero, STOP and report save failure.
+
+   5. Build:
+      ./judo.sh build > judospec/changes/<change-id>/logs/build.log 2>&1
+      BUILD_EXIT=$?
+      echo "BUILD_EXIT_CODE=$BUILD_EXIT"
+      tail -20 judospec/changes/<change-id>/logs/build.log
+
+      If BUILD_EXIT non-zero, STOP and report build failure.
+      Do NOT print full build output -- only exit code + last 20 lines.
+
+   When complete, output an <agent_result> XML element with status and any error details.
+   ```
+
+4. Parse `<agent_result>` from the model-designer response:
+
+   - **Success:** Mark T-FINALIZE as `completed` via TaskUpdate. Update tasks.md via Bash (dual-write):
+     ```bash
+     python3 -c "
+     from pathlib import Path
+     tasks_file = Path('judospec/changes/<change-id>/tasks.md')
+     content = tasks_file.read_text()
+     lines = content.split('\n')
+     updated = []
+     for line in lines:
+         updated.append(line)
+         if '- id: \"T-FINALIZE\"' in line or '- id: T-FINALIZE' in line:
+             updated.append('  status: completed')
+     tasks_file.write_text('\n'.join(updated))
+     print('Updated tasks.md: T-FINALIZE -> completed')
+     "
+     ```
+     Continue wave loop -- code tasks that were blocked by T-FINALIZE will now become unblocked.
+
+   - **Failure:** Mark T-FINALIZE as failed via TaskUpdate. **CASCADE FAIL all tasks that depend on T-FINALIZE** -- these are typically all code tasks (backend-developer, frontend-developer, integration-testing tasks). For each task that has T-FINALIZE in its blockedBy chain (directly or transitively):
+     - Mark as failed via TaskUpdate with description: "CASCADE FAILED: dependency T-FINALIZE failed"
+     - Update tasks.md via Bash inline Python to add `status: failed` for each cascade-failed task
+     Report the finalize failure to the user with error details from `<agent_result>`. The wave loop will detect that remaining tasks are all failed and exit.
+
+**Important notes:**
+- The model-designer agent has `judo-model-cli` skill loaded and knows how to run CLI commands
+- Build output MUST go to the log file, not to the orchestrator's context (prevents context overflow)
+- The model-designer agent CAN read the full build.log if it needs to diagnose errors
+- Only exit code + last 20 lines should be returned via `<agent_result>`
+- Replace `<change-id>` with the actual resolved change ID from Step 2 in all paths above
+
+<!-- Steps 7-10 are defined in subsequent sections below -->
