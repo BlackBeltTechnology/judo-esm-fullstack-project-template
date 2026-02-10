@@ -9,6 +9,10 @@ PreToolUse hook for judo-model-researcher agent.
 - Allows Write only to paths ending with research/model.md
 
 Generated from judo-esm-fullstack-project-template.
+
+HOOK CONVENTION: GUARD (fail-closed)
+On any error (parse failure, missing fields, unexpected input), this hook
+blocks the tool call. See .claude/docs/hook-conventions.md for details.
 """
 
 import json
@@ -49,7 +53,7 @@ def block_response(reason: str, allowed_paths: str = None) -> None:
 </hook_response>"""
 
     print(xml, file=sys.stderr)
-    sys.exit(1)
+    sys.exit(2)
 
 
 def allow_response() -> None:
@@ -91,11 +95,18 @@ def main():
     try:
         input_data = json.load(sys.stdin)
     except json.JSONDecodeError:
-        # On parse error, allow to not block agent
-        allow_response()
+        # GUARD CONVENTION: Fail closed on parse errors
+        block_response("Guard hook failed to parse input JSON. Tool call blocked for safety.")
 
-    tool_name = input_data.get("tool_name", "")
-    tool_input = input_data.get("tool_input", {})
+    # GUARD-02: Validate required fields exist before processing
+    tool_name = input_data.get("tool_name")
+    tool_input = input_data.get("tool_input")
+
+    if not tool_name:
+        block_response("Guard hook received input without tool_name. Tool call blocked for safety.")
+
+    if tool_input is None:
+        block_response("Guard hook received input without tool_input. Tool call blocked for safety.")
 
     # Quick exit for read-only tools
     if tool_name in ("Read", "Grep", "Glob"):
