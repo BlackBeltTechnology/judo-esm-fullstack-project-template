@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""
+Proposal Writer Guard Hook
+
+PreToolUse hook for judo-proposal-writer agent.
+- Allows Read, Grep, Glob tools immediately
+- Allows Write only to paths ending with proposal.md, tasks.md, or spec.md
+- Blocks Edit, Bash, Task tools always (agent uses Write-only workflow)
+- Blocks unknown tools (fail closed)
+
+Generated from judo-esm-fullstack-project-template.
+
+HOOK CONVENTION: GUARD (fail-closed)
+On any error (parse failure, missing fields, unexpected input), this hook
+blocks the tool call. See .claude/docs/hook-conventions.md for details.
+"""
+
+import json
+import sys
+
+
+# Allowed path suffixes for proposal writer
+ALLOWED_SUFFIXES = ("proposal.md", "tasks.md", "spec.md")
+
+# Domain-specific guidance message
+GUIDANCE = """Write your proposal and task plan to the designated output files (proposal.md, tasks.md, spec.md) instead of modifying other files."""
+
+
+def block_response(reason: str, allowed_paths: str = None) -> None:
+    """Output block response to stderr and exit with non-zero status."""
+    response = {
+        "decision": "block",
+        "reason": reason
+    }
+    if allowed_paths:
+        response["allowed_paths"] = allowed_paths
+
+    # Output as XML format for consistency with agent_result
+    xml = f"""<hook_response>
+  <decision>block</decision>
+  <reason>{reason}</reason>
+  {"<allowed_paths>" + allowed_paths + "</allowed_paths>" if allowed_paths else ""}
+</hook_response>"""
+
+    print(xml, file=sys.stderr)
+    sys.exit(2)
+
+
+def allow_response() -> None:
+    """Allow the tool call by exiting with status 0."""
+    sys.exit(0)
+
+
+def main():
+    try:
+        input_data = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        # GUARD CONVENTION: Fail closed on parse errors
+        block_response("Guard hook failed to parse input JSON. Tool call blocked for safety.")
+
+    # GUARD-02: Validate required fields exist before processing
+    tool_name = input_data.get("tool_name")
+    tool_input = input_data.get("tool_input")
+
+    if not tool_name:
+        block_response("Guard hook received input without tool_name. Tool call blocked for safety.")
+
+    if tool_input is None:
+        block_response("Guard hook received input without tool_input. Tool call blocked for safety.")
+
+    # Quick exit for read-only tools
+    if tool_name in ("Read", "Grep", "Glob"):
+        allow_response()
+
+    # Block Edit tool always (defense in depth - also in disallowedTools)
+    if tool_name == "Edit":
+        block_response(
+            f"Edit not allowed for judo-proposal-writer. {GUIDANCE}",
+            "**/proposal.md, **/tasks.md, **/spec.md"
+        )
+
+    # Block Bash tool always (defense in depth - also in disallowedTools)
+    if tool_name == "Bash":
+        block_response(
+            f"Bash not allowed for judo-proposal-writer. {GUIDANCE}"
+        )
+
+    # Block Task tool always (defense in depth - also in disallowedTools)
+    if tool_name == "Task":
+        block_response(
+            f"Task not allowed for judo-proposal-writer. {GUIDANCE}"
+        )
+
+    # Check Write tool path against allowed suffixes
+    if tool_name == "Write":
+        file_path = tool_input.get("file_path", "")
+
+        # Allow if path ends with any allowed suffix
+        for suffix in ALLOWED_SUFFIXES:
+            if file_path.endswith(suffix):
+                allow_response()
+
+        # Block with helpful message
+        block_response(
+            f"Write blocked: judo-proposal-writer can only write to paths ending with {', '.join(ALLOWED_SUFFIXES)}. {GUIDANCE}",
+            "**/proposal.md, **/tasks.md, **/spec.md"
+        )
+
+    # Unknown tool - block (fail closed)
+    block_response(
+        f"Unknown tool '{tool_name}' not allowed for judo-proposal-writer. {GUIDANCE}"
+    )
+
+
+if __name__ == "__main__":
+    main()

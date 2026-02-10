@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""
+Backpropagator Guard Hook
+
+PreToolUse hook for judo-change-backpropagator agent.
+- Allows Read, Glob tools immediately
+- Allows Write only to paths ending with proposal.md or tasks.md
+- Blocks Edit, Bash, Task tools always
+
+Generated from judo-esm-fullstack-project-template.
+
+HOOK CONVENTION: GUARD (fail-closed)
+On any error (parse failure, missing fields, unexpected input), this hook
+blocks the tool call. See .claude/docs/hook-conventions.md for details.
+"""
+
+import json
+import sys
+
+
+# Allowed path suffixes for backpropagator writes
+ALLOWED_SUFFIXES = ("proposal.md", "tasks.md")
+
+# Domain-specific guidance message
+GUIDANCE = """Document gap fixes in proposal.md and add fix tasks to tasks.md."""
+
+
+def block_response(reason: str, allowed_paths: str = None) -> None:
+    """Output block response to stderr and exit with non-zero status."""
+    response = {
+        "decision": "block",
+        "reason": reason
+    }
+    if allowed_paths:
+        response["allowed_paths"] = allowed_paths
+
+    # Output as XML format for consistency with agent_result
+    xml = f"""<hook_response>
+  <decision>block</decision>
+  <reason>{reason}</reason>
+  {"<allowed_paths>" + allowed_paths + "</allowed_paths>" if allowed_paths else ""}
+</hook_response>"""
+
+    print(xml, file=sys.stderr)
+    sys.exit(2)
+
+
+def allow_response() -> None:
+    """Allow the tool call by exiting with status 0."""
+    sys.exit(0)
+
+
+def main():
+    try:
+        input_data = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        # GUARD CONVENTION: Fail closed on parse errors
+        block_response("Guard hook failed to parse input JSON. Tool call blocked for safety.")
+
+    # GUARD-02: Validate required fields exist before processing
+    tool_name = input_data.get("tool_name")
+    tool_input = input_data.get("tool_input")
+
+    if not tool_name:
+        block_response("Guard hook received input without tool_name. Tool call blocked for safety.")
+
+    if tool_input is None:
+        block_response("Guard hook received input without tool_input. Tool call blocked for safety.")
+
+    # Quick exit for read-only tools
+    if tool_name in ("Read", "Glob", "Grep"):
+        allow_response()
+
+    # Block Edit tool always
+    if tool_name == "Edit":
+        block_response(
+            f"Edit not allowed for judo-change-backpropagator. Use Write for append-only updates. {GUIDANCE}",
+            "**/proposal.md, **/tasks.md"
+        )
+
+    # Block Bash tool always
+    if tool_name == "Bash":
+        block_response(
+            f"Bash not allowed for judo-change-backpropagator. {GUIDANCE}"
+        )
+
+    # Block Task tool always
+    if tool_name == "Task":
+        block_response(
+            f"Task (subagent) not allowed for judo-change-backpropagator. {GUIDANCE}"
+        )
+
+    # Check Write tool path
+    if tool_name == "Write":
+        file_path = tool_input.get("file_path", "")
+
+        # Allow if path ends with any allowed suffix
+        if any(file_path.endswith(suffix) for suffix in ALLOWED_SUFFIXES):
+            allow_response()
+
+        # Block with helpful message
+        block_response(
+            f"Write blocked: judo-change-backpropagator can only write to paths ending with {' or '.join(ALLOWED_SUFFIXES)}. {GUIDANCE}",
+            ", ".join(f"**/{s}" for s in ALLOWED_SUFFIXES)
+        )
+
+    # Unknown tool - block (fail closed)
+    block_response(
+        f"Unknown tool '{tool_name}' not allowed for judo-change-backpropagator. {GUIDANCE}"
+    )
+
+
+if __name__ == "__main__":
+    main()
