@@ -1048,6 +1048,13 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  # JUDOSPEC - Hook Conventions Documentation (only when enableAgentCli=true)
+  - name: .claude/docs/hook-conventions.md
+    pathExpression: "'.claude/docs/hook-conventions.md'"
+    templateName: .claude/docs/hook-conventions.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   # JUDOSPEC - Context Injection Hook (only when enableAgentCli=true)
   - name: .claude/hooks/judospec/context/inject-change-context.py
     pathExpression: "'.claude/hooks/judospec/context/inject-change-context.py'"
