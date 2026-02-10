@@ -20,7 +20,6 @@ import json
 import logging
 import os
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -100,40 +99,6 @@ def update_phase(change_id: str) -> bool:
         conn.close()
 
 
-def auto_commit(change_id: str, phase: str) -> None:
-    """
-    Run git add -A && git commit if auto_commit is enabled in settings.
-
-    Never exits non-zero — logs warnings on failure.
-    """
-    try:
-        result = subprocess.run(
-            ["git", "add", "-A"],
-            capture_output=True, text=True,
-            cwd=os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())
-        )
-        if result.returncode != 0:
-            print(f"Warning: git add failed: {result.stderr.strip()}", file=sys.stderr)
-            return
-
-        commit_msg = f"judospec: phase complete — {change_id} ({phase})"
-        result = subprocess.run(
-            ["git", "commit", "-m", commit_msg],
-            capture_output=True, text=True,
-            cwd=os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())
-        )
-        if result.returncode != 0:
-            # "nothing to commit" is not an error
-            if "nothing to commit" in result.stdout or "nothing to commit" in result.stderr:
-                print(f"Auto-commit: nothing to commit for {change_id}", file=sys.stderr)
-            else:
-                print(f"Warning: git commit failed: {result.stderr.strip()}", file=sys.stderr)
-        else:
-            print(f"Auto-committed phase complete: {change_id} ({phase})", file=sys.stderr)
-    except Exception as e:
-        print(f"Warning: auto-commit failed: {e}", file=sys.stderr)
-
-
 def main():
     """Command Stop hook entry point."""
     # Load settings and configure logging
@@ -167,9 +132,8 @@ def main():
     except Exception as e:
         print(f"Failed to update phase: {e}", file=sys.stderr)
 
-    # Auto-commit if enabled
-    if settings and settings["integration"]["version_control"]["auto_commit"]:
-        auto_commit(change_id, "apply-complete")
+    # Git delegation handled by orchestrator command body (judo-git-manager agent)
+    # Auto-commit removed per WIP #14 — hooks only update registry
 
     sys.exit(0)
 
