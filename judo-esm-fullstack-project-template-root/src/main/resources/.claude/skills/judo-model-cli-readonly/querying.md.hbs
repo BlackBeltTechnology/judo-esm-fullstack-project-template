@@ -88,9 +88,42 @@ judo_cli graphql '{
 
 | Type | Operators |
 |------|-----------|
-| String | `eq`, `contains`, `startsWith`, `endsWith`, `regex` |
-| Boolean | `eq`, `ne` |
+| String | `eq`, `contains`, `startsWith`, `endsWith`, `regex`, `icontains`, `istartsWith`, `iendsWith`, `iregex` |
+| Boolean | `eq` |
 | Integer | `eq`, `lt`, `lte`, `gt`, `gte` |
+
+> **WARNING**: `like`, `in`, `ne`, `isNull` do NOT exist. Use `contains` instead of `like`.
+
+## Getting Full Attribute Details (memberType, dataType)
+
+The `attributes` nested collection returns `ESM_DataFeature` (interface, limited fields). For `memberType`, `dataType`, etc., use the **top-level `datamembers` query**:
+
+```bash
+# Full attribute details with memberType and dataType
+judo_cli graphql '{
+  esm {
+    datamembers(where: {fqn: {contains: "entities::Person."}}, limit: 20) {
+      items { fqn name memberType dataType { fqn name } required }
+      totalCount
+    }
+  }
+}'
+```
+
+## Getting Full Relation Details (target)
+
+For `target`, use **top-level `onewayrelationmembers` or `twowayrelationmembers`**:
+
+```bash
+judo_cli graphql '{
+  esm {
+    onewayrelationmembers(where: {fqn: {contains: "entities::Person."}}, limit: 20) {
+      items { fqn name target { fqn name } memberType relationKind lower upper }
+      totalCount
+    }
+  }
+}'
+```
 
 ## Cross-Model Queries
 
@@ -179,6 +212,13 @@ judo_cli discard --derived --force
 ### Unknown Field
 
 ```bash
-# Export schema to see available fields
-judo_cli graphql --schema | grep -A 20 "type ESM_EntityType"
+# Introspect the type from the error message to discover available fields
+judo_cli graphql '{ __type(name: "ESM_DataFeature") { fields { name type { name kind } } } }'
+
+# Common mistake: attributes returns ESM_DataFeature (limited fields)
+# Use top-level datamembers for memberType, dataType
+judo_cli graphql '{ esm { datamembers(where: {fqn: {contains: "Person."}}, limit: 20) { items { name memberType dataType { name } } totalCount } } }'
+
+# Discover all top-level ESM collections
+judo_cli graphql '{ __type(name: "ESMQuery") { fields { name } } }'
 ```

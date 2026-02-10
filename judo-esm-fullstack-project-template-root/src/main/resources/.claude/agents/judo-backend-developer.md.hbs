@@ -6,16 +6,11 @@ model: inherit
 permissionMode: default
 skills: judo-backend-docs, judo-model-cli-readonly
 hooks:
-  PreToolUse:
-    - matcher: Bash
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
   PostToolUse:
-    - matcher: Bash
+    - matcher: "Write|Edit"
       hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/track_files.py"
 ---
 
 # Backend Developer Subagent

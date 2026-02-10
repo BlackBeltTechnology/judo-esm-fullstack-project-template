@@ -3,18 +3,14 @@ name: judo-integration-testing
 description: Expert in writing integration tests for JUDO applications. Specialized in @JudoTest, ReferenceInjector, test data management, and testing patterns. Invoke for creating tests, debugging test failures, or test architecture guidance.
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: inherit
+permissionMode: default
 skills: judo-integration-testing-docs, judo-model-cli-readonly
 hooks:
-  PreToolUse:
-    - matcher: Bash
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
   PostToolUse:
-    - matcher: Bash
+    - matcher: "Write|Edit"
       hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/track_files.py"
 ---
 
 # Integration Testing Subagent

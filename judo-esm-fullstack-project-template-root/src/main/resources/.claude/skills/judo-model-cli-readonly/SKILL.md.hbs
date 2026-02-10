@@ -1,6 +1,21 @@
 ---
 name: judo-model-cli-readonly
 description: Read-only JUDO Model CLI for querying, transforming, and tracing models. Use for model introspection, transformation validation, and cross-model debugging WITHOUT model mutations.
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/inject.py"
+  PostToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/strip.py"
+  Stop:
+    - hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/whole-model.py"
 ---
 
 # Model CLI Skill (Read-Only)
@@ -109,6 +124,158 @@ java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model 
 java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force
 ```
 
+## ESM GraphQL Schema Reference
+
+### CRITICAL: Interface vs Concrete Types
+
+The ESM GraphQL schema uses **interface types** for nested collections and **concrete types** for top-level queries. This means nested `attributes` and `relations` have **fewer fields** than their top-level counterparts.
+
+| Nested Collection | Returns Interface | Available Fields |
+|-------------------|-------------------|-----------------|
+| `attributes` (on EntityType/TO) | `ESM_DataFeature` | `fqn, _type, xmiId, name, documentation, isQuery, required, defaultExpression` |
+| `relations` (on EntityType/TO) | `ESM_RelationFeature` | `fqn, _type, xmiId, name, documentation, lower, upper, isQuery, createable, updateable, deleteable, exportable, reverseCascadeDelete, defaultExpression, rangeExpression, relationKind, memberType, rangeType` |
+
+| Top-Level Query | Returns Concrete | Additional Fields (beyond interface) |
+|-----------------|------------------|--------------------------------------|
+| `datamembers` | `ESM_DataMember` | `memberType`, `dataType { fqn name }`, `getterExpression`, `identifier`, `binding`, `input`, `inherited` |
+| `onewayrelationmembers` | `ESM_OneWayRelationMember` | `target { fqn name }`, `getterExpression`, `binding`, `input`, `inherited` |
+| `twowayrelationmembers` | `ESM_TwoWayRelationMember` | `target { fqn name }`, `partner { fqn name }`, `primary`, `input`, `inherited` |
+
+**To get `memberType`, `dataType`, or `target` you MUST use the top-level query, NOT the nested collection.**
+
+```bash
+# WRONG - attributes returns ESM_DataFeature which has NO memberType or dataType
+judo_cli graphql '{ esm { entitytypes(where: {name: {eq: "Person"}}) { items { attributes(limit: 20) { items { name memberType dataType { name } } } } } } }'
+# ERROR: Field 'memberType' in type 'ESM_DataFeature' is undefined
+
+# CORRECT - use top-level datamembers query for full field access
+judo_cli graphql '{ esm { datamembers(where: {fqn: {contains: "entities::Person."}}, limit: 20) { items { fqn name memberType dataType { fqn name } required } totalCount } } }'
+
+# WRONG - relations returns ESM_RelationFeature which has NO target
+judo_cli graphql '{ esm { entitytypes(where: {name: {eq: "Person"}}) { items { relations(limit: 20) { items { name target { name } } } } } } }'
+# ERROR: Field 'target' in type 'ESM_RelationFeature' is undefined
+
+# CORRECT - use top-level onewayrelationmembers for target access
+judo_cli graphql '{ esm { onewayrelationmembers(where: {fqn: {contains: "entities::Person."}}, limit: 20) { items { fqn name target { fqn name } memberType relationKind lower upper } totalCount } } }'
+```
+
+### ESMQuery Top-Level Collections
+
+All available queries under `{ esm { ... } }`:
+
+**Core Domain:**
+
+| Collection | Type | Description |
+|-----------|------|-------------|
+| `entitytypes` | EntityType | Domain entities (persistent objects) |
+| `transferobjecttypes` | TransferObjectType | Service layer DTOs |
+| `actortypes` | ActorType | User roles with access permissions |
+| `operations` | Operation | Business logic methods |
+| `datamembers` | DataMember | Attributes with full details (`memberType`, `dataType`) |
+| `onewayrelationmembers` | OneWayRelationMember | Relations with `target` |
+| `twowayrelationmembers` | TwoWayRelationMember | Bidirectional relations with `target` + `partner` |
+| `accesses` | Access | Actor entry points to data |
+| `parameters` | Parameter | Operation input/output params |
+
+**Primitive Types:**
+
+| Collection | Type |
+|-----------|------|
+| `stringtypes` | StringType |
+| `numerictypes` | NumericType |
+| `booleantypes` | BooleanType |
+| `binarytypes` | BinaryType |
+| `datetypes` | DateType |
+| `timestamptypes` | TimestampType |
+| `timetypes` | TimeType |
+| `enumerationtypes` | EnumerationType |
+| `enumerationmembers` | EnumerationMember |
+| `customtypes` | CustomType |
+
+**UI/Form Elements (ESM-level):**
+
+| Collection | Type |
+|-----------|------|
+| `operationforms` | OperationForm |
+| `transferobjectforms` | TransferObjectForm |
+| `transferobjectviews` | TransferObjectView |
+| `transferobjecttables` | TransferObjectTable |
+
+**Other:**
+
+| Collection | Type |
+|-----------|------|
+| `packages` | Package |
+| `models` | Model |
+| `annotations` | Annotation |
+| `mappings` | Mapping |
+| `resolve(fqn: "...")` | Resolve element by FQN |
+| `count(type: "...")` | Count elements by type name |
+
+### Key Type Field References
+
+**ESM_EntityType** fields:
+- Scalars: `fqn, _type, xmiId, name, documentation, createable, updateable, deleteable, abstract`
+- Collections: `attributes` (→DataFeature), `relations` (→RelationFeature), `operations`, `generalizations`, `queries`, `constraints`, `sequences`
+- References: `mapping`, `form`, `table`, `view`, `actorType`
+
+**ESM_TransferObjectType** fields:
+- Scalars: `fqn, _type, xmiId, name, documentation, createable, updateable, deleteable`
+- Collections: `attributes` (→DataFeature), `relations` (→RelationFeature), `operations`, `generalizations`, `queries`
+- References: `mapping`, `form`, `table`, `view`, `actorType`
+- Note: NO `views` (plural), `forms` (plural), `tables` (plural), or `members` fields
+
+**ESM_ActorType** fields:
+- Scalars: `fqn, _type, xmiId, name, documentation, realm, anonymous, managed, kind, defaultLanguage, ...`
+- Collections: `accesses`, `claims`, `menuItems`
+- References: `principal` (→TransferObjectType)
+- Note: NO `operations` field — operations belong to TransferObjectTypes, not ActorTypes
+
+**ESM_Operation** fields:
+- Scalars: `fqn, _type, xmiId, name, documentation, customImplementation, body, stateful, operationType, binding, initializer`
+- Collections: `faults` (→ParameterConnection — note: plural, NOT `fault`)
+- References: `input` (→Parameter), `output` (→Parameter), `inherited`
+
+**ESM_Parameter** fields:
+- Scalars: `fqn, _type, xmiId, name, documentation, lower, upper, isQuery, createable, updateable, deleteable, exportable, wrapAsOptional, rangeExpression`
+- Enums: `rangeType`
+- References: `target` (→ESM_Class), `input` (→TransferObjectType)
+- Note: NO `type` field — use `target` to get the parameter's type
+
+### Filter Operators (Validated)
+
+**StringFilter** (for `name`, `fqn`, `documentation`):
+
+| Operator | Description | Example |
+|----------|-------------|---------|
+| `eq` | Exact match | `{name: {eq: "Person"}}` |
+| `contains` | Substring match | `{name: {contains: "User"}}` |
+| `startsWith` | Prefix match | `{fqn: {startsWith: "{{ model.name }}::"}}` |
+| `endsWith` | Suffix match | `{name: {endsWith: "Type"}}` |
+| `regex` | Regular expression | `{name: {regex: "^User.*"}}` |
+| `icontains` | Case-insensitive substring | `{name: {icontains: "user"}}` |
+| `istartsWith` | Case-insensitive prefix | `{name: {istartsWith: "user"}}` |
+| `iendsWith` | Case-insensitive suffix | `{name: {iendsWith: "type"}}` |
+| `iregex` | Case-insensitive regex | `{name: {iregex: "^user.*"}}` |
+
+> **WARNING**: `like`, `in`, `ne`, and `isNull` do NOT exist in StringFilter. Use `contains` instead of `like`, use `regex` for complex patterns.
+
+**BooleanFilter**: Only `eq` is available. No `ne` or `isNull`.
+
+**IntFilter**: `eq`, `gt`, `lt`, `gte`, `lte`. No `ne`, `in`, or `isNull`.
+
+### Self-Help: Discovering Schema Fields
+
+When you get a `FieldUndefined` error, use introspection:
+
+```bash
+# Discover fields on any type
+judo_cli graphql '{ __type(name: "ESM_TransferObjectType") { fields { name type { name kind } } } }'
+
+# Discover available top-level ESM collections
+judo_cli graphql '{ __type(name: "ESMQuery") { fields { name } } }'
+```
+
 ## Querying Models
 
 ### Basic Queries
@@ -148,9 +315,17 @@ java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model 
 - `eq` - Exact match: `{name: {eq: "Person"}}`
 - `contains` - Substring: `{name: {contains: "User"}}`
 - `startsWith` - Prefix: `{fqn: {startsWith: "{{ model.name }}::"}}`
+- `endsWith` - Suffix: `{name: {endsWith: "Type"}}`
+- `regex` - Regex: `{name: {regex: "^User.*"}}`
+- Case-insensitive: `icontains`, `istartsWith`, `iendsWith`, `iregex`
+
+> **WARNING**: `like`, `in`, `ne`, `isNull` do NOT exist. Use `contains` instead of `like`.
 
 **BooleanFilter** (for `createable`, `abstract`, etc.):
-- `eq` - Exact match: `{createable: {eq: true}}`
+- `eq` - Exact match only: `{createable: {eq: true}}`
+
+**IntFilter** (for `lower`, `upper`, `precision`, `scale`):
+- `eq`, `gt`, `lt`, `gte`, `lte`
 
 See [querying.md](querying.md) for complete filter reference.
 

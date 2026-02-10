@@ -162,51 +162,36 @@ Where clauses use nested filter objects. Each field has a typed filter input bas
 | Operator | Description | Example |
 |----------|-------------|---------|
 | `eq` | Exact match | `{name: {eq: "Person"}}` |
-| `ne` | Not equal | `{name: {ne: "Deprecated"}}` |
 | `contains` | Substring match | `{name: {contains: "User"}}` |
 | `startsWith` | Prefix match | `{fqn: {startsWith: "{{ model.name }}::"}}` |
 | `endsWith` | Suffix match | `{name: {endsWith: "Type"}}` |
 | `regex` | Regular expression | `{name: {regex: "^User.*"}}` |
-| `in` | Match any in list | `{name: {in: ["Person", "User"]}}` |
-| `isNull` | Check for null | `{documentation: {isNull: true}}` |
-
-**Case-insensitive variants:**
-
-| Operator | Description | Example |
-|----------|-------------|---------|
 | `icontains` | Case-insensitive substring | `{name: {icontains: "address"}}` |
 | `istartsWith` | Case-insensitive prefix | `{name: {istartsWith: "user"}}` |
 | `iendsWith` | Case-insensitive suffix | `{name: {iendsWith: "type"}}` |
 | `iregex` | Case-insensitive regex | `{name: {iregex: "^user.*"}}` |
+
+> **WARNING**: `like`, `in`, `ne`, and `isNull` do NOT exist in StringFilter. Use `contains` for substring matching, `regex` for complex patterns.
 
 **BooleanFilter** (for boolean fields like `createable`, `updateable`, `abstract`):
 
 | Operator | Description | Example |
 |----------|-------------|---------|
 | `eq` | Exact match | `{createable: {eq: true}}` |
-| `ne` | Not equal | `{abstract: {ne: true}}` |
-| `isNull` | Check for null | `{queryable: {isNull: false}}` |
 
-**IntFilter** (for integer fields like `lowerBound`, `upperBound`, `precision`):
+> **Note**: Only `eq` is available. `ne` and `isNull` do NOT exist.
 
-| Operator | Description | Example |
-|----------|-------------|---------|
-| `eq` | Exact match | `{lowerBound: {eq: 1}}` |
-| `ne` | Not equal | `{upperBound: {ne: -1}}` |
-| `lt` | Less than | `{precision: {lt: 10}}` |
-| `lte` | Less than or equal | `{scale: {lte: 2}}` |
-| `gt` | Greater than | `{lowerBound: {gt: 0}}` |
-| `gte` | Greater than or equal | `{upperBound: {gte: 1}}` |
-| `in` | Match any in list | `{precision: {in: [8, 10, 12]}}` |
-| `isNull` | Check for null | `{maxLength: {isNull: false}}` |
-
-**EnumFilter** (for enum fields like `memberType`, `relationKind`, `operationType`):
+**IntFilter** (for integer fields like `lower`, `upper`, `precision`, `scale`):
 
 | Operator | Description | Example |
 |----------|-------------|---------|
-| `eq` | Exact match | `{memberType: {eq: "STORED"}}` |
-| `ne` | Not equal | `{relationKind: {ne: "ASSOCIATION"}}` |
-| `in` | Match any in list | `{memberType: {in: ["STORED", "DERIVED"]}}` |
+| `eq` | Exact match | `{lower: {eq: 1}}` |
+| `gt` | Greater than | `{lower: {gt: 0}}` |
+| `lt` | Less than | `{upper: {lt: 10}}` |
+| `gte` | Greater than or equal | `{upper: {gte: 1}}` |
+| `lte` | Less than or equal | `{upper: {lte: -1}}` |
+
+> **Note**: `ne`, `in`, and `isNull` do NOT exist in IntFilter.
 
 ### Combining Filters
 
@@ -517,6 +502,89 @@ judo_cli graphql '{
   }
 }'
 ```
+
+## Getting Full Attribute Details (memberType, dataType)
+
+The `attributes` nested collection on EntityType/TransferObjectType returns `ESM_DataFeature` (interface) which has only basic fields. To get `memberType`, `dataType`, `identifier`, etc., use the **top-level `datamembers` query**:
+
+```bash
+# Get full attribute details for an entity
+judo_cli graphql '{
+  esm {
+    datamembers(where: {fqn: {contains: "entities::Person."}}, limit: 20) {
+      items {
+        fqn
+        name
+        memberType
+        dataType { fqn name }
+        required
+        identifier
+      }
+      totalCount
+    }
+  }
+}'
+
+# Compare: basic attributes (ESM_DataFeature - limited fields)
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {name: {eq: "Person"}}, limit: 1) {
+      items {
+        attributes(limit: 20) {
+          items { fqn name required }
+          totalCount
+        }
+      }
+    }
+  }
+}'
+```
+
+## Getting Full Relation Details (target, relationKind)
+
+Similarly, the `relations` nested collection returns `ESM_RelationFeature` (interface). For `target`, use **top-level `onewayrelationmembers` or `twowayrelationmembers`**:
+
+```bash
+# Get one-way relations with target info
+judo_cli graphql '{
+  esm {
+    onewayrelationmembers(where: {fqn: {contains: "entities::Person."}}, limit: 20) {
+      items {
+        fqn
+        name
+        target { fqn name }
+        memberType
+        relationKind
+        lower
+        upper
+      }
+      totalCount
+    }
+  }
+}'
+
+# Get two-way relations with partner info
+judo_cli graphql '{
+  esm {
+    twowayrelationmembers(where: {fqn: {contains: "entities::Person."}}, limit: 20) {
+      items {
+        fqn
+        name
+        target { fqn name }
+        partner { fqn name }
+        primary
+        memberType
+        relationKind
+        lower
+        upper
+      }
+      totalCount
+    }
+  }
+}'
+```
+
+> **Note**: `relations` on a type still returns `lower`, `upper`, `relationKind`, `memberType` — these are on the `ESM_RelationFeature` interface. Only `target` and `partner` require the concrete types.
 
 ## Reference Chaining
 
@@ -975,13 +1043,22 @@ judo_cli graphql '{ psm { count(type: "EntityType") } }'
 
 ### Unknown Field Error
 
-**Problem**: Querying non-existent field
+**Problem**: Querying a field that doesn't exist on a type (e.g., `memberType` on `ESM_DataFeature`)
 
-**Solution**:
+**Solution - Introspect the type**:
 ```bash
-# Export schema to see available fields
+# Discover what fields ARE available on the type mentioned in the error
+judo_cli graphql '{ __type(name: "ESM_DataFeature") { fields { name type { name kind } } } }'
+
+# Common mistake: attributes returns ESM_DataFeature (interface, limited fields)
+# Use top-level datamembers query for full fields like memberType, dataType
+judo_cli graphql '{ esm { datamembers(where: {fqn: {contains: "Person."}}, limit: 20) { items { name memberType dataType { name } } totalCount } } }'
+
+# Discover all top-level ESM collections
+judo_cli graphql '{ __type(name: "ESMQuery") { fields { name } } }'
+
+# Export full schema for reference
 judo_cli graphql --schema > schema.graphql
-grep -A 20 "type EntityType" schema.graphql
 ```
 
 ### Syntax Error

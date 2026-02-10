@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+"""
+JUDOSPEC Task Fetcher - Retrieves task state from Claude Code's native task storage.
+
+This script implements JUDOSPEC state management task fetching:
+- Session UUID lookup from registry by change_id
+- Native task storage parsing (~/.claude/tasks/<session_uuid>/*.json)
+- Defensive JSON parsing with fallbacks
+- Task ordering by creation sequence with dependency topological sort
+- Standardized JSON output format
+- Error handling with JSON error responses
+
+Usage:
+    python get_tasks.py --change <change_id>
+
+Output Format:
+    {
+      "tasks": [...],
+      "metadata": { "session_uuid": "...", "task_count": N, "fetched_at": "..." }
+    }
+
+Error Format:
+    {
+      "error": "error_code",
+      "message": "Human-readable message",
+      "change_id": "..."
+    }
+
+Project: {{model.name}}
+"""
+
+import argparse
+import json
+import os
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+# Import registry module from same directory
+script_dir = Path(__file__).parent
+sys.path.insert(0, str(script_dir))
+
+from judospec_registry import get_session_uuid
+
+# Native task storage location
+CLAUDE_TASKS_DIR = Path.home() / ".claude" / "tasks"
+
+
+def output_error(
+    error_code: str, message: str, change_id: Optional[str] = None
+) -> None:
+    """
+    Output a standardized error response as JSON.
+
+    Args:
+        error_code: Machine-readable error code (change_not_found, session_not_found, permission_denied)
+        message: Human-readable error message
+        change_id: The change_id that was requested (if available)
+    """
+    error_response = {"error": error_code, "message": message}
+    if change_id:
+        error_response["change_id"] = change_id
+
+    print(json.dumps(error_response, indent=2))
+    sys.exit(1)
+
+
+def parse_task_file(file_path: Path) -> Optional[Dict[str, Any]]:
+    """
+    Defensively parse a task JSON file with fallbacks for missing fields.
+
+    Args:
+        file_path: Path to the task JSON file
+
+    Returns:
+        Parsed task dict with guaranteed fields, or None if parsing fails
+    """
+    try:
+        with open(file_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+
+        # Extract task ID from filename (e.g., "1.json" -> "1")
+        task_id = file_path.stem
+
+        # Defensive field extraction with fallbacks
+        task = {
+            "id": data.get("id", task_id),
+            "subject": data.get("subject", f"Task {task_id}"),
+            "description": data.get("description", ""),
+            "status": data.get("status", "pending"),
+            "blockedBy": data.get("blockedBy", []),
+        }
+
+        # Ensure blockedBy is always a list
+        if not isinstance(task["blockedBy"], list):
+            task["blockedBy"] = []
+
+        # Normalize status to known values
+        valid_statuses = {"pending", "in_progress", "completed"}
+        if task["status"] not in valid_statuses:
+            task["status"] = "pending"
+
+        return task
+
+    except json.JSONDecodeError as e:
+        # Log but don't fail - skip malformed task files
+        print(f"Warning: Failed to parse {file_path}: {e}", file=sys.stderr)
+        return None
+    except OSError as e:
+        print(f"Warning: Failed to read {file_path}: {e}", file=sys.stderr)
+        return None
+
+
+def topological_sort_tasks(tasks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """
+    Sort tasks respecting dependencies (blockedBy) while maintaining creation order.
+
+    Tasks without dependencies appear first, then tasks whose dependencies
+    have been satisfied. Within the same dependency level, original order is preserved.
+
+    Args:
+        tasks: List of task dicts with "id" and "blockedBy" fields
+
+    Returns:
+        Topologically sorted list of tasks
+    """
+    if not tasks:
+        return []
+
+    # Build lookup map
+    task_map = {t["id"]: t for t in tasks}
+    task_ids = [t["id"] for t in tasks]
+
+    # Track which tasks have been placed
+    placed = set()
+    result = []
+
+    # Iteratively place tasks whose dependencies are satisfied
+    max_iterations = len(tasks) + 1  # Prevent infinite loops
+    iteration = 0
+
+    while len(result) < len(tasks) and iteration < max_iterations:
+        iteration += 1
+        made_progress = False
+
+        for task_id in task_ids:
+            if task_id in placed:
+                continue
+
+            task = task_map[task_id]
+            blocked_by = task.get("blockedBy", [])
+
+            # Check if all dependencies are satisfied (placed) or don't exist
+            deps_satisfied = all(
+                dep_id in placed or dep_id not in task_map for dep_id in blocked_by
+            )
+
+            if deps_satisfied:
+                result.append(task)
+                placed.add(task_id)
+                made_progress = True
+
+        # If no progress made, we have a cycle - add remaining tasks in original order
+        if not made_progress:
+            for task_id in task_ids:
+                if task_id not in placed:
+                    result.append(task_map[task_id])
+                    placed.add(task_id)
+            break
+
+    return result
+
+
+def get_tasks_for_session(session_uuid: str) -> List[Dict[str, Any]]:
+    """
+    Retrieve all tasks for a session from native task storage.
+
+    Args:
+        session_uuid: The Claude Code session UUID
+
+    Returns:
+        List of task dicts, sorted by dependencies and creation order
+    """
+    tasks_dir = CLAUDE_TASKS_DIR / session_uuid
+
+    if not tasks_dir.exists():
+        return []
+
+    if not tasks_dir.is_dir():
+        return []
+
+    tasks = []
+
+    # Parse all .json files in the session's task directory
+    # Sort by filename to maintain creation order (numeric IDs)
+    task_files = sorted(
+        tasks_dir.glob("*.json"),
+        key=lambda p: (int(p.stem) if p.stem.isdigit() else float("inf"), p.stem),
+    )
+
+    for task_file in task_files:
+        # Skip metadata files
+        if task_file.name.startswith("."):
+            continue
+
+        task = parse_task_file(task_file)
+        if task:
+            tasks.append(task)
+
+    # Apply topological sort respecting dependencies
+    return topological_sort_tasks(tasks)
+
+
+def main() -> int:
+    """
+    Main entry point for the task fetcher script.
+
+    Returns:
+        Exit code (0 for success, 1 for errors)
+    """
+    parser = argparse.ArgumentParser(
+        description="Fetch tasks from Claude Code native task storage for a JUDOSPEC change"
+    )
+    parser.add_argument(
+        "--change", type=str, required=True, help="Change ID to fetch tasks for"
+    )
+
+    args = parser.parse_args()
+    change_id = args.change
+
+    # Step 1: Look up session UUID from registry
+    try:
+        session_uuid = get_session_uuid(change_id)
+    except PermissionError as e:
+        output_error(
+            "permission_denied", f"Permission denied accessing registry: {e}", change_id
+        )
+        return 1  # unreachable but satisfies type checker
+    except Exception as e:
+        output_error("registry_error", f"Failed to access registry: {e}", change_id)
+        return 1
+
+    # Step 2: Check if change exists in registry
+    if session_uuid is None:
+        output_error(
+            "change_not_found", f"Change '{change_id}' not found in registry", change_id
+        )
+        return 1
+
+    # Step 3: Check if session directory exists
+    session_tasks_dir = CLAUDE_TASKS_DIR / session_uuid
+
+    if not session_tasks_dir.exists():
+        output_error(
+            "session_not_found",
+            f"Task storage not found for session '{session_uuid}' (change: {change_id}). "
+            f"The session may have been cleaned up or never created tasks.",
+            change_id,
+        )
+        return 1
+
+    # Step 4: Check permissions
+    try:
+        if not os.access(session_tasks_dir, os.R_OK):
+            output_error(
+                "permission_denied",
+                f"Permission denied reading task storage for session '{session_uuid}'",
+                change_id,
+            )
+            return 1
+    except OSError as e:
+        output_error("permission_denied", f"Cannot access task storage: {e}", change_id)
+        return 1
+
+    # Step 5: Fetch and format tasks
+    tasks = get_tasks_for_session(session_uuid)
+
+    # Step 6: Build output with metadata
+    output = {
+        "tasks": tasks,
+        "metadata": {
+            "session_uuid": session_uuid,
+            "task_count": len(tasks),
+            "fetched_at": datetime.now(timezone.utc).isoformat(),
+        },
+    }
+
+    # Output as formatted JSON
+    print(json.dumps(output, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

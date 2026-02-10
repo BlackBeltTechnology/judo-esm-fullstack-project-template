@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""
+Frontend Researcher Guard Hook
+
+PreToolUse hook for judo-frontend-researcher agent.
+- Allows Read, Grep, Glob tools immediately
+- Validates Bash commands against whitelist + JUDO CLI with model/ constraint
+- Blocks Edit tool always (researchers are read-only)
+- Allows Write only to paths ending with research/frontend.md
+
+Generated from judo-esm-fullstack-project-template.
+"""
+
+import json
+import sys
+
+
+# Allowed path suffix for this researcher
+ALLOWED_SUFFIX = "research/frontend.md"
+
+# Domain-specific guidance message
+GUIDANCE = """Document your findings about components, hooks, and theming there instead of modifying source files."""
+
+# Bash whitelist: allowed read-only command prefixes
+ALLOWED_BASH_PREFIXES = (
+    "ls", "cat", "grep", "find", "head", "tail", "wc",
+    "python3", "test", "echo", "stat", "file", "diff",
+)
+
+# Frontend can also use judo-cli.jar for model context queries
+ALLOWED_CLI_JAR = "judo-cli.jar"
+ALLOWED_MODEL_GLOB = "model/"
+
+
+def block_response(reason: str, allowed_paths: str = None) -> None:
+    """Output block response to stderr and exit with non-zero status."""
+    response = {
+        "decision": "block",
+        "reason": reason
+    }
+    if allowed_paths:
+        response["allowed_paths"] = allowed_paths
+
+    # Output as XML format for consistency with agent_result
+    xml = f"""<hook_response>
+  <decision>block</decision>
+  <reason>{reason}</reason>
+  {"<allowed_paths>" + allowed_paths + "</allowed_paths>" if allowed_paths else ""}
+</hook_response>"""
+
+    print(xml, file=sys.stderr)
+    sys.exit(1)
+
+
+def allow_response() -> None:
+    """Allow the tool call by exiting with status 0."""
+    sys.exit(0)
+
+
+def validate_bash_command(command: str) -> None:
+    """Validate a Bash command against the domain-specific whitelist."""
+    if not command:
+        block_response(f"Empty Bash command not allowed. {GUIDANCE}")
+
+    # Split on pipe and check first command segment
+    pipe_segments = command.split("|")
+    first_segment = pipe_segments[0].strip()
+    first_word = first_segment.split()[0] if first_segment else ""
+    # Strip path prefix (e.g., /usr/bin/python3 → python3)
+    first_word = first_word.rsplit("/", 1)[-1]
+
+    # Allow judo-cli.jar commands if they reference model/ directory
+    if first_word == "java" and ALLOWED_CLI_JAR in first_segment:
+        if ALLOWED_MODEL_GLOB in first_segment:
+            allow_response()
+        block_response(
+            f"CLI command must reference {ALLOWED_MODEL_GLOB} files. {GUIDANCE}"
+        )
+
+    # Simple read-only commands
+    if first_word in ALLOWED_BASH_PREFIXES:
+        allow_response()
+
+    block_response(
+        f"Bash command '{first_word}' not allowed. "
+        f"Permitted: {', '.join(ALLOWED_BASH_PREFIXES)}, or java -jar ...{ALLOWED_CLI_JAR} with {ALLOWED_MODEL_GLOB}. {GUIDANCE}"
+    )
+
+
+def main():
+    try:
+        input_data = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        # On parse error, allow to not block agent
+        allow_response()
+
+    tool_name = input_data.get("tool_name", "")
+    tool_input = input_data.get("tool_input", {})
+
+    # Quick exit for read-only tools
+    if tool_name in ("Read", "Grep", "Glob"):
+        allow_response()
+
+    # Bash: domain-aware whitelist check
+    if tool_name == "Bash":
+        validate_bash_command(tool_input.get("command", "").strip())
+
+    # Block Edit tool always
+    if tool_name == "Edit":
+        block_response(
+            f"Edit not allowed for judo-frontend-researcher. {GUIDANCE}",
+            f"**/{ALLOWED_SUFFIX}"
+        )
+
+    # Check Write tool path
+    if tool_name == "Write":
+        file_path = tool_input.get("file_path", "")
+
+        # Allow if path ends with allowed suffix
+        if file_path.endswith(ALLOWED_SUFFIX):
+            allow_response()
+
+        # Block with helpful message
+        block_response(
+            f"Write blocked: judo-frontend-researcher can only write to paths ending with {ALLOWED_SUFFIX}. {GUIDANCE}",
+            f"**/{ALLOWED_SUFFIX}"
+        )
+
+    # Unknown tool - allow by default
+    allow_response()
+
+
+if __name__ == "__main__":
+    main()
