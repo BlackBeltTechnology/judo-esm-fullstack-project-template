@@ -1,12 +1,18 @@
 ---
 description: Apply a JUDOSPEC change
 argument-hint: "<change-id>"
+disable-model-invocation: true
 user-invocable: true
 disallowedTools:
   - Read
   - Write
   - Edit
 hooks:
+  PreToolUse:
+    - matcher: "Task"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/context/inject-change-context.py"
   Stop:
     - hooks:
         - type: command
@@ -14,3 +20,343 @@ hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/lifecycle/phase-complete.py"
 ---
+
+# JUDOSPEC Apply Skill
+
+Transform a proposal's task plan into working code by orchestrating domain-specific agents in dependency order. This skill reads `tasks.md`, creates execution entries with dependency tracking, and dispatches agents wave-by-wave until all tasks complete.
+
+@.claude/rules/xml-rule.md
+
+## Task Management Protocol
+
+> **CRITICAL: You are an ORCHESTRATOR. You must use task management tools to track workflow progress.**
+
+### Initialization Requirement
+
+**Before executing ANY step**, you MUST call `TaskCreate` to map out the entire workflow. This is NOT optional.
+
+When this skill is invoked, your **FIRST ACTION** must be to create the following tasks:
+
+```
+TaskCreate calls (execute sequentially):
+1. subject: "Parse command arguments and flags"
+   description: "Extract optional change-id from user command. Detect --user-check flag (forces supervision level 3) and --skip-verify flag (bypasses verification)."
+   activeForm: "Parsing arguments"
+
+2. subject: "Resolve active change"
+   description: "Determine change ID: argument > state.md > meta.json scan > prompt user. Validate change directory and tasks.md exist."
+   activeForm: "Resolving change"
+
+3. subject: "Read settings.json"
+   description: "Load supervision_level, max_concurrent, max_iterations, auto_commit from .claude/settings.json via Bash inline Python."
+   activeForm: "Reading settings"
+
+4. subject: "Parse tasks.md"
+   description: "Read and parse YAML task list from tasks.md via Bash inline Python. Extract task entries with IDs, subjects, agents, and dependencies."
+   activeForm: "Parsing tasks"
+
+5. subject: "Create task entries with dependencies"
+   description: "Call TaskCreate for each parsed task. Build ID mapping table (tasks.md T-id -> session ID). Set blockedBy dependencies via TaskUpdate."
+   activeForm: "Creating task entries"
+
+6. subject: "Execute wave loop"
+   description: "Poll TaskList, dispatch agents for unblocked tasks (up to max_concurrent), handle completions with dual-write, cascade failures, and detect deadlocks."
+   activeForm: "Executing waves"
+
+7. subject: "Run model finalize sequence"
+   description: "Conditional: only if T-FINALIZE task is present in tasks.md. Spawn judo-model-designer for the 6-step finalize sequence (validate ESM, transform, validate derived, verify, save, build)."
+   activeForm: "Finalizing model"
+
+8. subject: "Run verification"
+   description: "Conditional: respects --skip-verify flag and supervision_level. Spawn judo-verifier to check acceptance criteria from proposal.md."
+   activeForm: "Running verification"
+
+9. subject: "Handle backpropagation"
+   description: "Conditional: only if verification finds gaps. Spawn judo-change-backpropagator to create fix tasks, re-execute affected waves, max 3 retries."
+   activeForm: "Handling backpropagation"
+
+10. subject: "Commit and display summary"
+    description: "Delegate git commit to judo-git-manager if auto_commit is enabled. Output formatted completion summary with change ID, task results, and next steps."
+    activeForm: "Committing and summarizing"
+```
+
+### State Management Rules
+
+1. **Starting a task**: Call `TaskUpdate` with `status: "in_progress"` BEFORE beginning work.
+2. **Completing a task**: Call `TaskUpdate` with `status: "completed"` ONLY after verifying the task output is correct.
+3. **Blocked tasks**: If a task cannot proceed, mark it as `in_progress` and note the blocker. Create a new task if needed.
+4. **Context refresh**: Call `TaskList` periodically to refresh your view of the global plan.
+
+### Settings-Driven Limits
+
+**Iteration limit:** Respect the configured `max_iterations` (default: 20) from `.claude/settings.json` -- do not exceed this many agent spawns or retry cycles.
+**Concurrency:** Spawn at most `max_concurrent` agents (default: 3) from `.claude/settings.json` when dispatching wave tasks in parallel.
+**Supervision:** Respect `supervision_level` from `.claude/settings.json` -- controls verification flow (0=auto, 1=errors-only, 2=phase-boundary, 3=debug/skip).
+
+### Completion Requirement
+
+**DO NOT STOP** until ALL tasks are marked as `completed`.
+
+After each task completion:
+1. Call `TaskList` to see remaining work
+2. Find the next `pending` task
+3. Continue execution
+
+The workflow is only complete when `TaskList` shows all tasks with `status: "completed"`.
+
+---
+
+## Usage
+
+```
+/judospec:apply [change-id] [--user-check] [--skip-verify]
+```
+
+- If `change-id` is provided, use that change
+- If not provided, read `judospec/state.md` for the active change
+- If no active change found, prompt user with AskUserQuestion
+
+### Flags
+
+| Flag | Description |
+|------|-------------|
+| `--user-check` | Forces supervision level 3: skip auto-verification, return control to user for manual review |
+| `--skip-verify` | Bypass verification entirely: skip Steps 8-9 (verification and backpropagation) |
+
+### Examples
+
+```
+/judospec:apply customer-feature
+/judospec:apply customer-feature --user-check
+/judospec:apply --skip-verify
+/judospec:apply
+```
+
+## Orchestrator Instructions
+
+When this skill is invoked, follow these steps:
+
+### Step 1: Parse Arguments
+
+Extract the optional `change-id` and flags from the user's command.
+
+- If a change-id is provided after `/judospec:apply`, that is the target change. Store it.
+- Detect `--user-check` flag: if present, override supervision_level to 3 (Step 3 applies override).
+- Detect `--skip-verify` flag: if present, skip Steps 8 and 9 entirely.
+- If no change-id is provided, proceed to Step 2 to resolve from state.
+
+### Step 2: Resolve Active Change
+
+**Resolution order:**
+
+1. If a `change-id` argument was provided in Step 1 -> use that
+2. Read `judospec/state.md` -> look for `change_id:` line in `## Current Change` section -> if found and not "none", use it
+3. As fallback, use Bash to scan `judospec/changes/*/meta.json` for most recent non-archived change:
+   ```bash
+   python3 -c "
+   import json, os
+   from pathlib import Path
+   changes_dir = Path('judospec/changes')
+   if changes_dir.exists():
+       for meta in sorted(changes_dir.glob('*/meta.json'), key=os.path.getmtime, reverse=True):
+           data = json.load(open(meta))
+           if data.get('phase') != 'archived':
+               print(data.get('change_id', meta.parent.name))
+               break
+   "
+   ```
+4. If still no change found -> prompt user with AskUserQuestion: "No active change found. Please provide a change ID or run `/judospec:research` first."
+
+**Validate** the change directory exists: `judospec/changes/<change-id>/` must be a real directory.
+
+If the directory does not exist, inform the user: "Change directory `judospec/changes/<change-id>/` does not exist. Please check the change ID or run `/judospec:research` first."
+
+**Validate** that `tasks.md` exists for this change:
+
+```bash
+test -f judospec/changes/<change-id>/tasks.md
+```
+
+If `tasks.md` does **not** exist, inform the user:
+
+> No task plan found for change '<change-id>'. Run `/judospec:proposal` first to create a proposal and task plan.
+
+Then **STOP** -- do not proceed to Step 3.
+
+### Step 3: Read Settings
+
+Use Bash inline Python to read `.claude/settings.json`:
+
+```bash
+python3 -c "
+import json, os
+from pathlib import Path
+settings_path = Path(os.environ.get('CLAUDE_PROJECT_DIR', os.getcwd())) / '.claude' / 'settings.json'
+if settings_path.exists():
+    settings = json.load(open(settings_path))
+    print(json.dumps(settings))
+else:
+    print(json.dumps({'workflow': {'supervision_level': 0, 'max_iterations': 20}, 'agents': {'max_concurrent': 3}, 'integration': {'version_control': {'auto_commit': True}}}))
+"
+```
+
+Extract and store the following values:
+- `supervision_level` from `settings.workflow.supervision_level` (default: 0)
+- `max_concurrent` from `settings.agents.max_concurrent` (default: 3)
+- `max_iterations` from `settings.workflow.max_iterations` (default: 20)
+- `auto_commit` from `settings.integration.version_control.auto_commit` (default: true)
+
+If `--user-check` flag was set in Step 1, override `supervision_level` to 3 regardless of settings.json value.
+
+### Step 4: Parse tasks.md and Create Task Entries
+
+Use Bash inline Python to parse the tasks.md YAML task list:
+
+```bash
+python3 -c "
+import json, re, sys
+from pathlib import Path
+
+tasks_file = Path('judospec/changes/<change-id>/tasks.md')
+if not tasks_file.exists():
+    print(json.dumps({'error': 'tasks_not_found'}))
+    sys.exit(1)
+
+content = tasks_file.read_text()
+
+# Extract YAML from markdown code fence if present
+yaml_match = re.search(r'\`\`\`ya?ml\n(.*?)\`\`\`', content, re.DOTALL)
+yaml_text = yaml_match.group(1) if yaml_match else content
+
+# Parse task entries (simple line-based YAML parser)
+tasks = []
+current = {}
+for line in yaml_text.splitlines():
+    stripped = line.strip()
+    if stripped.startswith('- id:'):
+        if current: tasks.append(current)
+        current = {'id': stripped.split(':', 1)[1].strip().strip('\"\\'')}
+    elif ':' in stripped and current:
+        key = stripped.split(':', 1)[0].strip()
+        val = stripped.split(':', 1)[1].strip().strip('\"\\''')
+        if key == 'blockedBy':
+            if val == '[]': current[key] = []
+            else: current[key] = [v.strip().strip('\"\\'' + ' ') for v in val.strip('[]').split(',') if v.strip()]
+        elif key in ('subject', 'agent', 'description'):
+            current[key] = val
+if current: tasks.append(current)
+
+has_finalize = any(t['id'] == 'T-FINALIZE' for t in tasks)
+print(json.dumps({'tasks': tasks, 'has_finalize': has_finalize, 'task_count': len(tasks)}))
+"
+```
+
+Replace `<change-id>` with the actual resolved change ID from Step 2.
+
+For each task in the parsed output:
+1. Call `TaskCreate` with:
+   - `subject`: from the task's `subject` field
+   - `description`: Include the `agent` name and any task-specific context from the `description` field
+   - `activeForm`: Derived from the subject (e.g., "Implementing customer entity" for "Implement customer entity")
+2. Store the returned ID in a mapping table: `{ "T1": "<new-id>", "T2": "<new-id>", "T-FINALIZE": "<new-id>" }`
+
+After all TaskCreate calls complete, wire up dependencies using the ID mapping:
+- For each task that has `blockedBy` entries in tasks.md, call `TaskUpdate(taskId: mapping[task_id], addBlockedBy: [mapping[dep] for dep in blockedBy])`
+- Translate ALL blockedBy references through the mapping table before calling TaskUpdate
+
+### Step 5: Execute Wave Loop
+
+Enter the main execution loop:
+
+```
+stale_count = 0
+previous_task_snapshot = ""
+
+LOOP:
+1. Call TaskList to get current state of all execution tasks (from Step 4, not the orchestrator tasks from initialization)
+
+2. Serialize the result to a string snapshot
+
+3. Deadlock detection:
+   If snapshot == previous_task_snapshot:
+     stale_count += 1
+     if stale_count >= 3: REPORT DEADLOCK and STOP
+       Output: "DEADLOCK DETECTED: No progress after 3 consecutive polls. Tasks stuck: [list stuck tasks]"
+   else:
+     stale_count = 0
+     previous_task_snapshot = snapshot
+
+4. Find unblocked tasks:
+   - status == "pending"
+   - AND all blockedBy tasks have status == "completed"
+
+5. Exit conditions:
+   - If no unblocked tasks AND all tasks have status "completed": EXIT LOOP (success)
+   - If no unblocked tasks AND some tasks have status "failed": EXIT LOOP (partial failure)
+     Report which tasks failed and which were cascade-failed
+
+6. For each unblocked task (up to max_concurrent from Step 3):
+   a. Call TaskUpdate(taskId: <id>, status: "in_progress")
+
+   b. Determine agent from the task description (agent field stored during TaskCreate in Step 4)
+      Common agents: judo-model-designer, judo-backend-developer, judo-frontend-developer, judo-integration-testing
+
+   c. Spawn agent via Task tool:
+      "Execute task: <subject>
+
+       Agent: <agent-name>
+       Task ID: <original T-id from tasks.md>
+
+       <task description/instructions from tasks.md>
+
+       When complete, output an <agent_result> XML element with:
+       - status: success or failure
+       - artifacts: list of files created/modified
+       - summary: brief description of what was done"
+
+      The inject-change-context.py hook automatically prepends @path references
+      for proposal.md, tasks.md, research.md, etc. to each Task prompt.
+      Do NOT manually add these references.
+
+   d. Parse <agent_result> from the agent response
+
+   e. On SUCCESS:
+      - TaskUpdate(taskId: <id>, status: "completed")
+      - Dual-write to tasks.md (APPLY-06): update the task entry with status via Bash inline Python:
+        python3 -c "
+        from pathlib import Path
+        import re
+        tasks_file = Path('judospec/changes/<change-id>/tasks.md')
+        content = tasks_file.read_text()
+        # Add status: completed after the matching task ID line
+        lines = content.split('\n')
+        updated = []
+        for line in lines:
+            updated.append(line)
+            if '- id: \"<task-id>\"' in line or '- id: <task-id>' in line:
+                updated.append('  status: completed')
+        tasks_file.write_text('\n'.join(updated))
+        print('Updated tasks.md: <task-id> -> completed')
+        "
+
+   f. On FAILURE:
+      - Log the failure reason from <agent_result>
+      - CASCADE FAIL: Find all tasks that transitively depend on this task
+        (any task whose blockedBy includes this task, plus their dependents recursively)
+        and mark them as failed via TaskUpdate with a note:
+        TaskUpdate(taskId: <dependent-id>, status: "completed")
+        with description noting: "CASCADE FAILED: dependency <failed-task-id> failed"
+      - Update tasks.md via Bash inline Python for the failed task:
+        Add status: failed to the task entry
+      - Continue loop (other independent waves may still have work)
+
+7. GOTO LOOP
+```
+
+**Important notes for agent dispatch:**
+- Look at the `agent` field from tasks.md to determine which agent to spawn
+- Each agent has its own guard hooks and tool restrictions -- the orchestrator does not need to enforce these
+- The orchestrator should track which tasks are currently in-progress to respect max_concurrent
+- If a task has no `agent` field, default to `judo-backend-developer`
+
+<!-- Steps 6-10 are defined in subsequent sections below -->
