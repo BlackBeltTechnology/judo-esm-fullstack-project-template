@@ -439,4 +439,94 @@ If `has_finalize` is false, skip this step entirely and proceed to Step 7.
 - Only exit code + last 20 lines should be returned via `<agent_result>`
 - Replace `<change-id>` with the actual resolved change ID from Step 2 in all paths above
 
-<!-- Steps 7-10 are defined in subsequent sections below -->
+### Step 7: Run Verification (Conditional)
+
+This step runs AFTER the wave loop completes (all tasks either completed or failed). Even if some tasks failed, run verification on whatever DID complete -- partial verification is better than none.
+
+**Flag and supervision level checks (in priority order):**
+
+**Check 1: --skip-verify flag**
+
+If `--skip-verify` was set in Step 1, skip this step entirely:
+
+> Verification skipped (--skip-verify flag). Proceeding to Step 9 (git delegation).
+
+Proceed to Step 9.
+
+**Check 2: supervision_level 3 OR --user-check flag**
+
+If `supervision_level` is 3 (from Step 3, or overridden by `--user-check` in Step 1):
+
+> Supervision level 3: Skipping automatic verification. Review changes manually.
+
+List all completed tasks and their artifacts for manual review:
+```
+Completed tasks:
+- <task-id>: <subject> (agent: <agent-name>)
+  Artifacts: <files created/modified>
+...
+```
+
+Do NOT spawn the verifier. Proceed to Step 9 (git delegation).
+
+**Check 3: supervision_level 2**
+
+If `supervision_level` is 2:
+
+Use AskUserQuestion to prompt the user:
+
+> All tasks complete. Run automatic verification? (yes/no)
+
+- If the user responds **no**: Proceed to Step 9 (git delegation).
+- If the user responds **yes**: Continue to spawn the verifier below.
+
+**Check 4: supervision_level 0 or 1**
+
+If `supervision_level` is 0 or 1, proceed directly to spawn the verifier (fully automatic).
+
+---
+
+**Spawn judo-verifier via Task:**
+
+After passing the supervision level checks above, spawn the verifier agent:
+
+```
+Verify implementation for change: <change-id>
+
+Output destination: judospec/changes/<change-id>/verification.md
+
+Read acceptance criteria from proposal.md and verify each criterion.
+Use CLI queries for model checks and build/test commands for code checks.
+
+When complete, output an <agent_result> XML element with:
+- status: pass/fail
+- gaps: array of { criterion, reason, severity } for any failures
+- artifacts: [verification.md path]
+```
+
+Replace `<change-id>` with the actual resolved change ID from Step 2.
+
+The context injection hook (`inject-change-context.py`) automatically adds `@proposal.md`, `@tasks.md`, and other change context files to the Task prompt. Do NOT manually add these references.
+
+**Parse verification result from `<agent_result>`:**
+
+- **If `status: pass`** (all acceptance criteria met):
+  - Log: "Verification PASSED -- all acceptance criteria met."
+  - Skip Step 8 (backpropagation is not needed).
+  - Proceed directly to Step 9 (git delegation).
+
+- **If `status: fail`** (one or more gaps found):
+  - Store the `gaps` array from the verification result for use in Step 8.
+  - **If `supervision_level` is 1:**
+    - Display the gap summary to the user:
+      ```
+      Verification found gaps:
+      - <criterion>: <reason> (severity: <severity>)
+      ...
+      Proceeding to backpropagation (Step 8) to address gaps.
+      ```
+    - Then proceed to Step 8 (backpropagation).
+  - **If `supervision_level` is 0:**
+    - Proceed to Step 8 (backpropagation) automatically without displaying gaps to the user.
+
+<!-- Steps 8-10 are defined in subsequent sections below -->
