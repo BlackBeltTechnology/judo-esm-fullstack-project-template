@@ -529,4 +529,125 @@ The context injection hook (`inject-change-context.py`) automatically adds `@pro
   - **If `supervision_level` is 0:**
     - Proceed to Step 8 (backpropagation) automatically without displaying gaps to the user.
 
-<!-- Steps 8-10 are defined in subsequent sections below -->
+### Step 8: Handle Backpropagation (Conditional)
+
+This step runs ONLY if Step 7 produced verification gaps (`status: fail`). If verification passed or was skipped, skip this step and proceed to Step 9.
+
+**Supervision level check:**
+
+- **Level 3** (`--user-check`): Skip backpropagation entirely. Display the gaps and return control to the user.
+  > Supervision level 3: Skipping backpropagation. Review verification gaps manually in `judospec/changes/<change-id>/verification.md`.
+
+- **Level 2**: Use AskUserQuestion to prompt:
+  > Verification found N gap(s). Attempt automatic fix? (yes/no)
+
+  - If the user responds **no**: Display gaps and proceed to Step 9.
+  - If the user responds **yes**: Continue to the retry loop below.
+
+- **Level 0-1**: Proceed automatically to the retry loop.
+
+---
+
+**Retry loop:**
+
+```
+retry_count = 0
+MAX_RETRIES = 3
+
+while verification_gaps exist AND retry_count < MAX_RETRIES:
+
+  1. Spawn judo-change-backpropagator via Task:
+
+     "Fix verification gaps for change: <change-id>
+
+      Verification found the following gaps:
+      <gap list from verification result -- include criterion, reason, severity for each>
+
+      Analyze the gaps and:
+      1. Append a '## Gap Fixes (Retry <retry_count + 1>)' section to proposal.md
+      2. Add fix tasks to tasks.md with appropriate agent assignments
+
+      Output destination: judospec/changes/<change-id>/
+
+      When complete, output an <agent_result> XML element with:
+      - status: success/failure
+      - new_tasks: array of { id, subject, agent, blockedBy } for created fix tasks"
+
+     The context injection hook automatically provides proposal.md, tasks.md,
+     verification.md, and other change context files. Do NOT manually add
+     @path references.
+
+  2. Parse <agent_result> from the backpropagator response:
+     - If backpropagator failed (status: failure): Break loop, escalate to user.
+     - If success: Parse new_tasks array from the result.
+
+  3. Create new TaskCreate entries for fix tasks:
+     - For each task in new_tasks:
+       - Call TaskCreate with subject, description (include agent name), activeForm
+       - Add the new ID to the mapping table: { "<fix-task-id>": "<new-session-id>" }
+     - Set blockedBy dependencies via TaskUpdate:
+       - Translate all blockedBy references through the mapping table (which now includes
+         both original task IDs and new fix task IDs)
+
+  4. Re-enter wave loop (Step 5 logic):
+     - Reset stale_count to 0
+     - Poll TaskList to get current state of ALL tasks (original + fix tasks)
+     - Dispatch agents for unblocked fix tasks (up to max_concurrent)
+     - Handle completions with dual-write (TaskUpdate + tasks.md update)
+     - Handle failures with cascade-fail logic
+     - If fix tasks include model changes (agent: judo-model-designer),
+       T-FINALIZE may need to re-run -- handle via Step 6 logic
+
+  5. Re-run verification (Step 7 logic):
+     - Spawn judo-verifier again with the same prompt format as Step 7
+     - Parse <agent_result>:
+       - If status: pass -> Break loop (success!)
+       - If status: fail -> verification_gaps = new gaps from result
+
+  6. retry_count += 1
+
+  7. If supervision_level is 2 AND retry_count < MAX_RETRIES:
+     - Use AskUserQuestion to prompt:
+       > Retry <retry_count>/3 still found gaps. Continue automatic fix? (yes/no)
+     - If the user responds **no**: Break loop.
+```
+
+**After loop exits:**
+
+- **If verification passed** (loop broke on success): Log success and proceed to Step 9.
+  > Backpropagation successful after <retry_count> retry(ies). All gaps resolved.
+
+- **If backpropagator failed** (loop broke on agent failure):
+  > Backpropagator agent failed during retry <retry_count>. Manual intervention required.
+
+  Display the remaining gaps and proceed to Step 9 (still commit what was accomplished).
+
+- **If MAX_RETRIES exceeded** (retry_count reached 3 with gaps remaining):
+
+  ```
+  ============================================================
+  BACKPROPAGATION LIMIT REACHED
+  ============================================================
+
+  Maximum retry attempts (3) exceeded.
+  Remaining gaps:
+    - <gap 1: criterion -- reason (severity)>
+    - <gap 2: criterion -- reason (severity)>
+    ...
+
+  Options:
+    1. Fix manually and re-run: /judospec:apply <change-id>
+    2. Accept current state: /judospec:apply <change-id> --skip-verify
+    3. Review gaps: judospec/changes/<change-id>/verification.md
+
+  ============================================================
+  ```
+
+  Proceed to Step 9 (still commit what was accomplished).
+
+- **If user declined retry** (level 2, user said no):
+  > User declined further retries. Proceeding with remaining gaps.
+
+  Display the remaining gaps and proceed to Step 9.
+
+<!-- Steps 9-10 are defined in subsequent sections below -->
