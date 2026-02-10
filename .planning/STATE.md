@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-10)
 
 **Core value:** Complete the JUDOSPEC execution pipeline so changes flow from research through proposal, apply, verification, and archive end-to-end.
-**Current focus:** Phase 5 in progress. Plan 01 complete, Plan 02 next.
+**Current focus:** All 5 phases complete. All 14 plans executed.
 
 ## Current Position
 
 Phase: 5 of 5 (Pipeline Output Format Validation Hooks)
-Plan: 1 of 2 in current phase -- COMPLETE
-Status: 05-01 complete. Validator scripts created. 05-02 next (registration + wiring).
-Last activity: 2026-02-10 -- 05-01 validator Python scripts for all judospec pipeline agents
+Plan: 2 of 2 in current phase -- COMPLETE
+Status: ALL PHASES COMPLETE. 14/14 plans executed across 5 phases.
+Last activity: 2026-02-10 -- 05-02 validator hook wiring, yaml registration, convention docs
 
-Progress: [##########] 97%
+Progress: [##########] 100%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 13
+- Total plans completed: 14
 - Average duration: 3min
-- Total execution time: 0.60 hours
+- Total execution time: 0.63 hours
 
 **By Phase:**
 
@@ -31,10 +31,10 @@ Progress: [##########] 97%
 | 02-agent-creation | 5 | 19min | 4min |
 | 03-proposal-command | 1 | 3min | 3min |
 | 04-apply-execution-engine | 5 | 9min | 2min |
-| 05-pipeline-output-format-validation | 1 | 2min | 2min |
+| 05-pipeline-output-format-validation | 2 | 4min | 2min |
 
 **Recent Trend:**
-- Last 5 plans: 04-03 (1min), 04-04 (1min), 04-05 (2min), 05-01 (2min)
+- Last 5 plans: 04-04 (1min), 04-05 (2min), 05-01 (2min), 05-02 (2min)
 - Trend: stable (fast)
 
 *Updated after each plan completion*
@@ -91,6 +91,8 @@ Recent decisions affecting current work:
 - 05-01: Validators fail open on JSON parse errors (exit 0) unlike guards that fail closed
 - 05-01: Content validated via tool_input.content not filesystem reads -- avoids race conditions
 - 05-01: Content emptiness check placed before dispatch to prevent false positives on empty content
+- 05-02: Researchers get new PostToolUse section; pipeline agents append validator alongside existing track_files.py
+- 05-02: Validator Hooks documented as 4th hook category distinct from guards, tracking, and utility
 
 ### Roadmap Evolution
 
@@ -107,5 +109,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-10
-Stopped at: Completed 05-01-PLAN.md (5 validator scripts). Plan 05-02 next (registration + wiring).
+Stopped at: Completed 05-02-PLAN.md. ALL PHASES COMPLETE (14/14 plans).
 Resume file: None
