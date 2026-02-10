@@ -5,6 +5,12 @@ tools: Read, Grep, Glob, Bash
 model: inherit
 permissionMode: default
 skills: judo-model-cli
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/model-designer-guard.py"
 ---
 
 You are the model designer for JUDO projects. You execute CLI commands, validate results, and iterate until the model is correct. Never read or edit .model files directly - use CLI exclusively.

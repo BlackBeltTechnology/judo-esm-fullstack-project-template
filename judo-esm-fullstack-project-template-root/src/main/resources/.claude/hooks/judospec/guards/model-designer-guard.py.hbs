@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""
+Model Designer Guard Hook
+
+PreToolUse hook for judo-model-designer agent.
+- Blocks Write and Edit tools always (model files must only be modified via CLI)
+- Allows all other tools (Bash, Read, Grep, Glob) unconditionally
+
+Generated from judo-esm-fullstack-project-template.
+
+HOOK CONVENTION: GUARD (fail-closed)
+On any error (parse failure, missing fields, unexpected input), this hook
+blocks the tool call. See .claude/docs/hook-conventions.md for details.
+"""
+
+import json
+import sys
+
+
+def block_response(reason: str, allowed_paths: str = None) -> None:
+    """Output block response to stderr and exit with non-zero status."""
+    response = {
+        "decision": "block",
+        "reason": reason
+    }
+    if allowed_paths:
+        response["allowed_paths"] = allowed_paths
+
+    # Output as XML format for consistency with agent_result
+    xml = f"""<hook_response>
+  <decision>block</decision>
+  <reason>{reason}</reason>
+  {"<allowed_paths>" + allowed_paths + "</allowed_paths>" if allowed_paths else ""}
+</hook_response>"""
+
+    print(xml, file=sys.stderr)
+    sys.exit(2)
+
+
+def allow_response() -> None:
+    """Allow the tool call by exiting with status 0."""
+    sys.exit(0)
+
+
+def main():
+    try:
+        input_data = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        # GUARD CONVENTION: Fail closed on parse errors
+        block_response("Guard hook failed to parse input JSON. Tool call blocked for safety.")
+
+    # GUARD-02: Validate required fields exist before processing
+    tool_name = input_data.get("tool_name")
+
+    if not tool_name:
+        block_response("Guard hook received input without tool_name. Tool call blocked for safety.")
+
+    # Block Write and Edit always (MDSAFE-01) - model files must only be modified via CLI
+    if tool_name in ("Write", "Edit"):
+        block_response(
+            "Write/Edit not allowed for judo-model-designer. "
+            "Model files should only be modified via CLI commands (judo-cli). "
+            "Use Bash with judo_cli commands instead."
+        )
+
+    # Allow all other tools (Bash, Read, Grep, Glob) - MDSAFE-02
+    allow_response()
+
+
+if __name__ == "__main__":
+    main()
