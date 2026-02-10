@@ -650,4 +650,96 @@ while verification_gaps exist AND retry_count < MAX_RETRIES:
 
   Display the remaining gaps and proceed to Step 9.
 
-<!-- Steps 9-10 are defined in subsequent sections below -->
+### Step 9: Commit Changes (Conditional)
+
+This step handles git delegation based on the `auto_commit` setting from Step 3.
+
+**If `auto_commit` is false:**
+
+Output:
+
+> Auto-commit disabled. Changes are staged but not committed.
+> Change directory: `judospec/changes/<change-id>/`
+
+Proceed to Step 10.
+
+**If `auto_commit` is true:**
+
+1. Collect the list of files to commit. Use Bash to query the registry for `files_touched`:
+
+```bash
+python3 -c "
+import json, os, sys
+sys.path.insert(0, os.path.join(os.environ.get('CLAUDE_PROJECT_DIR', os.getcwd()), '.claude', 'scripts'))
+from judospec_registry import ensure_registry, execute_with_retry
+conn = ensure_registry()
+cursor = execute_with_retry(conn, 'SELECT files_touched FROM changes WHERE change_id = ?', ('<change-id>',))
+row = cursor.fetchone()
+conn.close()
+if row and row[0]:
+    print(row[0])
+else:
+    print('judospec/changes/<change-id>/')
+"
+```
+
+Replace `<change-id>` with the actual resolved change ID from Step 2.
+
+2. Spawn `judo-git-manager` via Task:
+
+```
+Commit changes for JUDOSPEC apply phase.
+
+Change ID: <change-id>
+Description: judospec: apply complete -- <change-id>
+
+Files to commit:
+<file list from registry query, or fallback to change directory>
+
+When complete, output an <agent_result> XML element with status.
+```
+
+3. Parse `<agent_result>` from the git-manager response:
+   - **Success:** Note the commit hash in the summary for Step 10.
+   - **Failure:** Warn the user that the commit failed and suggest manual recovery:
+     > Git commit failed. You can commit manually:
+     > ```
+     > git add <files>
+     > git commit -m "judospec: apply complete -- <change-id>"
+     > ```
+
+### Step 10: Display Completion Summary
+
+Output a formatted completion summary. Replace all `<placeholder>` values with actual data collected during execution (task counts from the wave loop, verification status from Step 7, backpropagation status from Step 8, commit status from Step 9).
+
+```
+============================================================
+JudoSpec Apply Complete
+============================================================
+
+Change ID: <change-id>
+
+Task Summary:
+  Total tasks: <count>
+  Completed: <count>
+  Failed: <count>
+  Skipped: <count> (cascade failures)
+
+Model Finalize: <passed/failed/skipped>
+Verification: <passed/failed/skipped/N gaps remaining>
+Backpropagation: <N retries used / not needed>
+Git Commit: <committed (hash) / skipped (auto_commit=false) / failed>
+
+Output Files:
+  + judospec/changes/<change-id>/proposal.md
+  + judospec/changes/<change-id>/tasks.md
+  + judospec/changes/<change-id>/verification.md (if verification ran)
+  + judospec/changes/<change-id>/logs/build.log (if model finalize ran)
+
+Next Steps:
+  1. If all passed: Change is ready for review
+  2. If gaps remain: Review verification.md and fix manually
+  3. Archive when done: /judospec:archive <change-id>
+
+============================================================
+```
