@@ -15,6 +15,11 @@ hooks:
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/frontend-researcher-guard.py"
+  PostToolUse:
+    - matcher: "Write"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/validators/researcher-validator.py"
   SubagentStop:
     - hooks:
         - type: command

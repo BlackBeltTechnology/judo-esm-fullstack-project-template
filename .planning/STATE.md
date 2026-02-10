@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-10)
 
 **Core value:** Complete the JUDOSPEC execution pipeline so changes flow from research through proposal, apply, verification, and archive end-to-end.
-**Current focus:** Phase 4 complete. Phase 5 next.
+**Current focus:** Phase 5 in progress. Plan 01 complete, Plan 02 next.
 
 ## Current Position
 
-Phase: 4 of 5 (Apply Execution Engine) -- COMPLETE
-Plan: 5 of 5 in current phase -- COMPLETE
-Status: Phase 04 complete. All 5 plans executed. Phase 05 next.
-Last activity: 2026-02-10 -- 04-05 git delegation and completion summary
+Phase: 5 of 5 (Pipeline Output Format Validation Hooks)
+Plan: 1 of 2 in current phase -- COMPLETE
+Status: 05-01 complete. Validator scripts created. 05-02 next (registration + wiring).
+Last activity: 2026-02-10 -- 05-01 validator Python scripts for all judospec pipeline agents
 
-Progress: [#########.] 95%
+Progress: [##########] 97%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 12
+- Total plans completed: 13
 - Average duration: 3min
-- Total execution time: 0.57 hours
+- Total execution time: 0.60 hours
 
 **By Phase:**
 
@@ -31,9 +31,10 @@ Progress: [#########.] 95%
 | 02-agent-creation | 5 | 19min | 4min |
 | 03-proposal-command | 1 | 3min | 3min |
 | 04-apply-execution-engine | 5 | 9min | 2min |
+| 05-pipeline-output-format-validation | 1 | 2min | 2min |
 
 **Recent Trend:**
-- Last 5 plans: 04-01 (3min), 04-02 (2min), 04-03 (1min), 04-04 (1min), 04-05 (2min)
+- Last 5 plans: 04-03 (1min), 04-04 (1min), 04-05 (2min), 05-01 (2min)
 - Trend: stable (fast)
 
 *Updated after each plan completion*
@@ -87,6 +88,9 @@ Recent decisions affecting current work:
 - 04-05: Step 10 displays a completion summary with task counts, verification status, and next steps
 - 04-05: phase-complete.py.hbs has auto_commit function removed -- only updates registry (WIP #14)
 - 04-05: archive-change.py.hbs has run_auto_commit function removed -- only updates registry (WIP #14)
+- 05-01: Validators fail open on JSON parse errors (exit 0) unlike guards that fail closed
+- 05-01: Content validated via tool_input.content not filesystem reads -- avoids race conditions
+- 05-01: Content emptiness check placed before dispatch to prevent false positives on empty content
 
 ### Roadmap Evolution
 
@@ -103,5 +107,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-10
-Stopped at: Completed 04-05-PLAN.md (git delegation + completion summary). Phase 04 complete.
+Stopped at: Completed 05-01-PLAN.md (5 validator scripts). Plan 05-02 next (registration + wiring).
 Resume file: None

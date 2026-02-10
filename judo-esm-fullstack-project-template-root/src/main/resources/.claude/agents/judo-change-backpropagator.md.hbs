@@ -19,6 +19,8 @@ hooks:
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/track_files.py"
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/validators/backpropagator-validator.py"
   SubagentStop:
     - hooks:
         - type: command
