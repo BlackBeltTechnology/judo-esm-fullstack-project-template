@@ -1116,6 +1116,42 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  # JUDOSPEC - Output Format Validator Hooks (only when enableAgentCli=true)
+  - name: .claude/hooks/judospec/validators/researcher-validator.py
+    pathExpression: "'.claude/hooks/judospec/validators/researcher-validator.py'"
+    templateName: .claude/hooks/judospec/validators/researcher-validator.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/validators/summarizer-validator.py
+    pathExpression: "'.claude/hooks/judospec/validators/summarizer-validator.py'"
+    templateName: .claude/hooks/judospec/validators/summarizer-validator.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/validators/proposal-writer-validator.py
+    pathExpression: "'.claude/hooks/judospec/validators/proposal-writer-validator.py'"
+    templateName: .claude/hooks/judospec/validators/proposal-writer-validator.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/validators/verifier-validator.py
+    pathExpression: "'.claude/hooks/judospec/validators/verifier-validator.py'"
+    templateName: .claude/hooks/judospec/validators/verifier-validator.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/validators/backpropagator-validator.py
+    pathExpression: "'.claude/hooks/judospec/validators/backpropagator-validator.py'"
+    templateName: .claude/hooks/judospec/validators/backpropagator-validator.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   # JUDOSPEC - Hook Conventions Documentation (only when enableAgentCli=true)
   - name: .claude/docs/hook-conventions.md
     pathExpression: "'.claude/docs/hook-conventions.md'"

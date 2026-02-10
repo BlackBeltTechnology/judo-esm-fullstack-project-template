@@ -53,6 +53,41 @@ prevent work from proceeding.
 - `lifecycle/phase-complete.py` -- generates phase completion artifacts
 - `lifecycle/archive-change.py` -- moves change to archive
 
+## Validator Hooks (feedback)
+
+Validator hooks check output format after an agent writes a file. They are
+registered as PostToolUse hooks on the Write tool matcher and provide feedback
+to the agent via exit code 2 when the output is malformed.
+
+**Convention:** Validator hooks MUST fail open on input errors. If the hook
+cannot parse its JSON input, it exits 0 silently. When the written content
+is malformed, the hook exits 2 with a descriptive stderr message that the
+agent receives as feedback to self-correct.
+
+**Key distinction from guards:** Guard hooks (PreToolUse) prevent the action.
+Validator hooks (PostToolUse) give feedback after the action -- the file has
+already been written, but the agent receives the stderr message and rewrites.
+
+| Condition | Behavior | Rationale |
+|-----------|----------|-----------|
+| JSON parse error | ALLOW (silent) | File already written; unhelpful error wastes agent tokens |
+| Missing required sections | FEEDBACK (exit 2) | Agent can self-correct by rewriting |
+| Invalid YAML structure | FEEDBACK (exit 2) | Agent can fix structure and rewrite |
+| Non-matching file path | ALLOW (silent) | Not a file this validator checks |
+
+**Implementation requirements:**
+- `except json.JSONDecodeError` must `sys.exit(0)`, never `sys.exit(2)` (unlike guards)
+- Validate using `tool_input.content` (not filesystem reads)
+- stderr message must describe what is wrong and how to fix it
+- `sys.exit(2)` for feedback, `sys.exit(0)` for pass or skip
+
+**Current validator hooks:**
+- `validators/researcher-validator.py` -- validates model/backend/frontend research output format
+- `validators/summarizer-validator.py` -- validates aggregated research.md format
+- `validators/proposal-writer-validator.py` -- validates proposal.md sections and tasks.md YAML
+- `validators/verifier-validator.py` -- validates verification.md report format
+- `validators/backpropagator-validator.py` -- validates append-only proposal.md and fix tasks
+
 ## Utility Hooks (fail-open, may modify)
 
 Utility hooks transform or inject data. They fail open to avoid
@@ -80,3 +115,7 @@ execution to continue.
 
 **For tracking/utility hooks:** Use `sys.exit(0)` for all cases (success and failure).
 Tracking hooks should never exit with non-zero codes.
+
+**For validator hooks:** Use `sys.exit(2)` to give feedback on malformed output,
+`sys.exit(0)` for all other cases (pass, skip, or input errors). Exit 2 in
+PostToolUse does NOT block the write -- it feeds stderr to the agent as feedback.
