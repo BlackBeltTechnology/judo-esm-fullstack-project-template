@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-10)
 
 **Core value:** Complete the JUDOSPEC execution pipeline so changes flow from research through proposal, apply, verification, and archive end-to-end.
-**Current focus:** Phase 4 - Apply Execution Engine
+**Current focus:** Phase 4 complete. Phase 5 next.
 
 ## Current Position
 
-Phase: 4 of 5 (Apply Execution Engine)
-Plan: 4 of 5 in current phase
-Status: Plan 04-04 complete. Plan 04-05 next.
-Last activity: 2026-02-10 -- 04-04 backpropagation retry loop
+Phase: 4 of 5 (Apply Execution Engine) -- COMPLETE
+Plan: 5 of 5 in current phase -- COMPLETE
+Status: Phase 04 complete. All 5 plans executed. Phase 05 next.
+Last activity: 2026-02-10 -- 04-05 git delegation and completion summary
 
-Progress: [########..] 85%
+Progress: [#########.] 95%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 11
+- Total plans completed: 12
 - Average duration: 3min
-- Total execution time: 0.54 hours
+- Total execution time: 0.57 hours
 
 **By Phase:**
 
@@ -30,11 +30,11 @@ Progress: [########..] 85%
 | 01-guard-hardening | 1 | 4min | 4min |
 | 02-agent-creation | 5 | 19min | 4min |
 | 03-proposal-command | 1 | 3min | 3min |
-| 04-apply-execution-engine | 4 | 7min | 2min |
+| 04-apply-execution-engine | 5 | 9min | 2min |
 
 **Recent Trend:**
-- Last 5 plans: 03-01 (3min), 04-01 (3min), 04-02 (2min), 04-03 (1min), 04-04 (1min)
-- Trend: improving
+- Last 5 plans: 04-01 (3min), 04-02 (2min), 04-03 (1min), 04-04 (1min), 04-05 (2min)
+- Trend: stable (fast)
 
 *Updated after each plan completion*
 
@@ -83,6 +83,10 @@ Recent decisions affecting current work:
 - 04-04: MAX_RETRIES=3 hard cap prevents infinite backpropagation loops
 - 04-04: Fix tasks re-enter existing wave loop (Step 5) rather than a separate execution path
 - 04-04: Four exit conditions: verification passed, backpropagator failed, MAX_RETRIES exceeded, user declined
+- 04-05: Step 9 delegates git commit to judo-git-manager agent instead of direct git commands, respecting auto_commit setting
+- 04-05: Step 10 displays a completion summary with task counts, verification status, and next steps
+- 04-05: phase-complete.py.hbs has auto_commit function removed -- only updates registry (WIP #14)
+- 04-05: archive-change.py.hbs has run_auto_commit function removed -- only updates registry (WIP #14)
 
 ### Roadmap Evolution
 
@@ -99,5 +103,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-10
-Stopped at: Completed 04-04-PLAN.md (backpropagation retry loop)
+Stopped at: Completed 04-05-PLAN.md (git delegation + completion summary). Phase 04 complete.
 Resume file: None
