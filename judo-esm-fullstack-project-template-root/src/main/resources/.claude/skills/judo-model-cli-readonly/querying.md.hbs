@@ -94,6 +94,113 @@ judo_cli graphql '{
 
 > **WARNING**: `like`, `in`, `ne`, `isNull` do NOT exist. Use `contains` instead of `like`.
 
+## ESM Navigation Recipes
+
+### Find What an Actor Can Access
+
+ActorTypes have `accesses` and `principal`, but NOT `operations`:
+
+```bash
+judo_cli graphql '{
+  esm {
+    actortypes(where: {name: {eq: "MyActor"}}, limit: 1) {
+      items {
+        fqn name
+        principal { fqn name }
+        accesses(limit: 20) {
+          items { fqn name target { fqn name } }
+          totalCount
+        }
+      }
+    }
+  }
+}'
+```
+
+### Find Operations on a Transfer Object (with Input/Output Types)
+
+Operations belong to TransferObjectTypes, NOT ActorTypes. Use `input.target` for parameter types:
+
+```bash
+judo_cli graphql '{
+  esm {
+    transferobjecttypes(where: {name: {eq: "MyDashboard"}}, limit: 1) {
+      items {
+        fqn name
+        operations(limit: 20) {
+          items {
+            fqn name
+            input { fqn name target { fqn name } }
+            output { fqn name target { fqn name } }
+            faults(limit: 5) { items { fqn name } totalCount }
+          }
+          totalCount
+        }
+      }
+    }
+  }
+}'
+```
+
+> **Key points**: `faults` is plural (collection), NOT `fault`. Parameters have `target`, NOT `type`.
+
+### Explore an Entity's Full Structure
+
+```bash
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {name: {eq: "User"}}, limit: 1) {
+      items {
+        fqn name abstract createable updateable deleteable
+        attributes(limit: 20) {
+          items { fqn name required }
+          totalCount
+        }
+        relations(limit: 20) {
+          items { fqn name _type lower upper relationKind memberType }
+          totalCount
+        }
+      }
+    }
+  }
+}'
+```
+
+> **Note**: `relations` returns `relationKind`, `memberType` (on RelationFeature interface). But NOT `target` — use top-level `onewayrelationmembers`/`twowayrelationmembers` for that.
+
+### Find a Transfer Object's UI Representations
+
+```bash
+judo_cli graphql '{
+  esm {
+    transferobjecttypes(where: {name: {eq: "MyTO"}}, limit: 1) {
+      items {
+        fqn name
+        form { fqn name }
+        view { fqn name }
+        table { fqn name }
+        mapping { fqn }
+      }
+    }
+  }
+}'
+```
+
+> **Key point**: `form`, `view`, `table` are singular — NOT `forms`, `views`, `tables`.
+
+### Find All Operations Matching a Pattern
+
+```bash
+judo_cli graphql '{
+  esm {
+    operations(where: {name: {contains: "invite"}}, limit: 20) {
+      items { fqn name input { name target { fqn name } } }
+      totalCount
+    }
+  }
+}'
+```
+
 ## Getting Full Attribute Details (memberType, dataType)
 
 The `attributes` nested collection returns `ESM_DataFeature` (interface, limited fields). For `memberType`, `dataType`, etc., use the **top-level `datamembers` query**:

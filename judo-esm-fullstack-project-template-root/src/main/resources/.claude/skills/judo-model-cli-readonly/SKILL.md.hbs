@@ -20,481 +20,69 @@ hooks:
 
 # Model CLI Skill (Read-Only)
 
-Command-line interface for JUDO model querying, transformation, and tracing. This is a **read-only skill** - it does NOT include model mutation capabilities.
+Command-line interface for JUDO model querying, transformation, and tracing. This is a **read-only skill** — no mutation operations.
 
-## Overview
+## Topic Routing
 
-This skill covers the JUDO Model CLI for:
-- **Querying** models via GraphQL (ESM, PSM, ASM, RDBMS, UI)
-- **Transforming** ESM through the Tatami pipeline
-- **Tracing** elements across model transformations
-- **Validating** models
+**LOAD the appropriate guide based on what you need to do:**
 
-**Note**: This skill does NOT include mutation operations. For creating, updating, or deleting model elements, use the full `judo-model-cli` skill.
+| If you need to... | LOAD this file |
+|---|---|
+| Query models, filter, paginate, introspect schema | [querying.md](querying.md) |
+| Run transformation pipeline (ESM→PSM→ASM→RDBMS) | [transform.md](transform.md) |
+| Trace elements across model transformations | [tracing.md](tracing.md) |
 
-## Pagination Requirements
+> **IMPORTANT**: Always LOAD the relevant guide before executing commands. The guides contain schema details, field references, filter operators, and working examples that are essential for correct usage.
 
-> **CRITICAL**: Always use `limit` and `offset` in queries. Without pagination, large result sets WILL be truncated by output buffers, causing silent data loss.
-
-### Recommended Limits
-
-| Query Context | Limit | Example |
-|--------------|-------|---------|
-| Top-level collections | 50 | `entitytypes(limit: 50)` |
-| Nested collections | 20 | `attributes(limit: 20)` |
-| Deeply nested | 10 | `parameters(limit: 10)` |
-
-Always request `totalCount` to know if more pages exist. See [querying.md](querying.md) for details.
+> **Note**: This skill does NOT include mutation operations. For creating, updating, or deleting model elements, use the full `judo-model-cli` skill.
 
 ## CLI Invocation
 
 **JAR Location:** `application/model/target/judo-cli.jar`
 **Model Path:** `model/{{ model.name }}.model`
 
-**Standard invocation pattern:**
-
 ```bash
 java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model <command> [options]
 ```
 
-## Tatami Transformation Pipeline
+For help: `java -jar application/model/target/judo-cli.jar --help` or `java -jar application/model/target/judo-cli.jar <command> --help`
 
-The CLI runs the Tatami transformation pipeline to generate derived models:
-
-```
-ESM ──────► PSM ──────► ASM ──────► RDBMS ──────► Liquibase
-             │           │
-             │           ├──► Expression
-             │           ├──► Script ──► Operation
-             │           └──► Keycloak
-             │
-             └──► Measure
-```
-
-| Model | Description |
-|-------|-------------|
-| **ESM** | Editor Specific Model - source domain model |
-| **PSM** | Platform Specific Model - resolved inheritance |
-| **ASM** | Architecture Specific Model - EMF Ecore |
-| **RDBMS** | Database schema (tables, columns, FK) |
-| **UI** | User interface definitions |
-
-## Quick Reference Card
-
-| Task | Command |
-|------|---------|
-| **Queries** | |
-| List loaded models | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ _models { name loaded } }'` |
-| Count entity types | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { count(type: "EntityType") } }'` |
-| List entities | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes(limit: 50) { items { fqn name } totalCount } } }'` |
-| Filter entities | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes(where: {name: {eq: "Person"}}, limit: 50) { items { fqn } totalCount } } }'` |
-| **Transform & Validate** | |
-| Transform and load | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --load` |
-| Skip heavy steps | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --skip rdbms,keycloak,liquibase --load` |
-| Validate ESM | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate` |
-| Validate all models | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate --all` |
-| **Model Reloading** | |
-| Reset to official build | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force` |
-| Check server status | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -v server status` |
-| **Tracing** | |
-| Forward trace | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ trace { forward(fqn: "...", sourceModel: "esm", targetModel: "rdbms") { derivedElements { fqn } } } }'` |
-| Backward trace | `java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ trace { backward(fqn: "...", sourceModel: "rdbms", targetModel: "esm") { hops { modelType fqn } } } }'` |
-
-## Critical Workflow: Transform and Load
-
-**IMPORTANT**: Use `transform --load` to transform and automatically load the new derived models:
-
-```bash
-# 1. Transform and load in one step
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --skip liquibase --load
-
-# 2. Query the newly transformed PSM (paginated)
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ psm { entitytypes(limit: 50) { items { fqn } totalCount } } }'
-
-# 3. Verify with forward trace to RDBMS
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
-  trace {
-    forward(fqn: "{{ model.name }}::entities::Person", sourceModel: "esm", targetModel: "rdbms") {
-      derivedElements { fqn element { _type } }
-    }
-  }
-}'
-
-# 4. Reset to official Maven build when done
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force
-```
-
-## ESM GraphQL Schema Reference
-
-### CRITICAL: Interface vs Concrete Types
-
-The ESM GraphQL schema uses **interface types** for nested collections and **concrete types** for top-level queries. This means nested `attributes` and `relations` have **fewer fields** than their top-level counterparts.
-
-| Nested Collection | Returns Interface | Available Fields |
-|-------------------|-------------------|-----------------|
-| `attributes` (on EntityType/TO) | `ESM_DataFeature` | `fqn, _type, xmiId, name, documentation, isQuery, required, defaultExpression` |
-| `relations` (on EntityType/TO) | `ESM_RelationFeature` | `fqn, _type, xmiId, name, documentation, lower, upper, isQuery, createable, updateable, deleteable, exportable, reverseCascadeDelete, defaultExpression, rangeExpression, relationKind, memberType, rangeType` |
-
-| Top-Level Query | Returns Concrete | Additional Fields (beyond interface) |
-|-----------------|------------------|--------------------------------------|
-| `datamembers` | `ESM_DataMember` | `memberType`, `dataType { fqn name }`, `getterExpression`, `identifier`, `binding`, `input`, `inherited` |
-| `onewayrelationmembers` | `ESM_OneWayRelationMember` | `target { fqn name }`, `getterExpression`, `binding`, `input`, `inherited` |
-| `twowayrelationmembers` | `ESM_TwoWayRelationMember` | `target { fqn name }`, `partner { fqn name }`, `primary`, `input`, `inherited` |
-
-**To get `memberType`, `dataType`, or `target` you MUST use the top-level query, NOT the nested collection.**
-
-```bash
-# WRONG - attributes returns ESM_DataFeature which has NO memberType or dataType
-judo_cli graphql '{ esm { entitytypes(where: {name: {eq: "Person"}}) { items { attributes(limit: 20) { items { name memberType dataType { name } } } } } } }'
-# ERROR: Field 'memberType' in type 'ESM_DataFeature' is undefined
-
-# CORRECT - use top-level datamembers query for full field access
-judo_cli graphql '{ esm { datamembers(where: {fqn: {contains: "entities::Person."}}, limit: 20) { items { fqn name memberType dataType { fqn name } required } totalCount } } }'
-
-# WRONG - relations returns ESM_RelationFeature which has NO target
-judo_cli graphql '{ esm { entitytypes(where: {name: {eq: "Person"}}) { items { relations(limit: 20) { items { name target { name } } } } } } }'
-# ERROR: Field 'target' in type 'ESM_RelationFeature' is undefined
-
-# CORRECT - use top-level onewayrelationmembers for target access
-judo_cli graphql '{ esm { onewayrelationmembers(where: {fqn: {contains: "entities::Person."}}, limit: 20) { items { fqn name target { fqn name } memberType relationKind lower upper } totalCount } } }'
-```
-
-### ESMQuery Top-Level Collections
-
-All available queries under `{ esm { ... } }`:
-
-**Core Domain:**
-
-| Collection | Type | Description |
-|-----------|------|-------------|
-| `entitytypes` | EntityType | Domain entities (persistent objects) |
-| `transferobjecttypes` | TransferObjectType | Service layer DTOs |
-| `actortypes` | ActorType | User roles with access permissions |
-| `operations` | Operation | Business logic methods |
-| `datamembers` | DataMember | Attributes with full details (`memberType`, `dataType`) |
-| `onewayrelationmembers` | OneWayRelationMember | Relations with `target` |
-| `twowayrelationmembers` | TwoWayRelationMember | Bidirectional relations with `target` + `partner` |
-| `accesses` | Access | Actor entry points to data |
-| `parameters` | Parameter | Operation input/output params |
-
-**Primitive Types:**
-
-| Collection | Type |
-|-----------|------|
-| `stringtypes` | StringType |
-| `numerictypes` | NumericType |
-| `booleantypes` | BooleanType |
-| `binarytypes` | BinaryType |
-| `datetypes` | DateType |
-| `timestamptypes` | TimestampType |
-| `timetypes` | TimeType |
-| `enumerationtypes` | EnumerationType |
-| `enumerationmembers` | EnumerationMember |
-| `customtypes` | CustomType |
-
-**UI/Form Elements (ESM-level):**
-
-| Collection | Type |
-|-----------|------|
-| `operationforms` | OperationForm |
-| `transferobjectforms` | TransferObjectForm |
-| `transferobjectviews` | TransferObjectView |
-| `transferobjecttables` | TransferObjectTable |
-
-**Other:**
-
-| Collection | Type |
-|-----------|------|
-| `packages` | Package |
-| `models` | Model |
-| `annotations` | Annotation |
-| `mappings` | Mapping |
-| `resolve(fqn: "...")` | Resolve element by FQN |
-| `count(type: "...")` | Count elements by type name |
-
-### Key Type Field References
-
-**ESM_EntityType** fields:
-- Scalars: `fqn, _type, xmiId, name, documentation, createable, updateable, deleteable, abstract`
-- Collections: `attributes` (→DataFeature), `relations` (→RelationFeature), `operations`, `generalizations`, `queries`, `constraints`, `sequences`
-- References: `mapping`, `form`, `table`, `view`, `actorType`
-
-**ESM_TransferObjectType** fields:
-- Scalars: `fqn, _type, xmiId, name, documentation, createable, updateable, deleteable`
-- Collections: `attributes` (→DataFeature), `relations` (→RelationFeature), `operations`, `generalizations`, `queries`
-- References: `mapping`, `form`, `table`, `view`, `actorType`
-- Note: NO `views` (plural), `forms` (plural), `tables` (plural), or `members` fields
-
-**ESM_ActorType** fields:
-- Scalars: `fqn, _type, xmiId, name, documentation, realm, anonymous, managed, kind, defaultLanguage, ...`
-- Collections: `accesses`, `claims`, `menuItems`
-- References: `principal` (→TransferObjectType)
-- Note: NO `operations` field — operations belong to TransferObjectTypes, not ActorTypes
-
-**ESM_Operation** fields:
-- Scalars: `fqn, _type, xmiId, name, documentation, customImplementation, body, stateful, operationType, binding, initializer`
-- Collections: `faults` (→ParameterConnection — note: plural, NOT `fault`)
-- References: `input` (→Parameter), `output` (→Parameter), `inherited`
-
-**ESM_Parameter** fields:
-- Scalars: `fqn, _type, xmiId, name, documentation, lower, upper, isQuery, createable, updateable, deleteable, exportable, wrapAsOptional, rangeExpression`
-- Enums: `rangeType`
-- References: `target` (→ESM_Class), `input` (→TransferObjectType)
-- Note: NO `type` field — use `target` to get the parameter's type
-
-### Filter Operators (Validated)
-
-**StringFilter** (for `name`, `fqn`, `documentation`):
-
-| Operator | Description | Example |
-|----------|-------------|---------|
-| `eq` | Exact match | `{name: {eq: "Person"}}` |
-| `contains` | Substring match | `{name: {contains: "User"}}` |
-| `startsWith` | Prefix match | `{fqn: {startsWith: "{{ model.name }}::"}}` |
-| `endsWith` | Suffix match | `{name: {endsWith: "Type"}}` |
-| `regex` | Regular expression | `{name: {regex: "^User.*"}}` |
-| `icontains` | Case-insensitive substring | `{name: {icontains: "user"}}` |
-| `istartsWith` | Case-insensitive prefix | `{name: {istartsWith: "user"}}` |
-| `iendsWith` | Case-insensitive suffix | `{name: {iendsWith: "type"}}` |
-| `iregex` | Case-insensitive regex | `{name: {iregex: "^user.*"}}` |
-
-> **WARNING**: `like`, `in`, `ne`, and `isNull` do NOT exist in StringFilter. Use `contains` instead of `like`, use `regex` for complex patterns.
-
-**BooleanFilter**: Only `eq` is available. No `ne` or `isNull`.
-
-**IntFilter**: `eq`, `gt`, `lt`, `gte`, `lte`. No `ne`, `in`, or `isNull`.
-
-### Self-Help: Discovering Schema Fields
-
-When you get a `FieldUndefined` error, use introspection:
-
-```bash
-# Discover fields on any type
-judo_cli graphql '{ __type(name: "ESM_TransferObjectType") { fields { name type { name kind } } } }'
-
-# Discover available top-level ESM collections
-judo_cli graphql '{ __type(name: "ESMQuery") { fields { name } } }'
-```
-
-## Querying Models
-
-### Basic Queries
-
-```bash
-# List entity types (paginated)
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
-  esm {
-    entitytypes(limit: 50) {
-      items { fqn name createable }
-      totalCount
-    }
-  }
-}'
-
-# Filter by name (paginated)
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
-  esm {
-    entitytypes(where: {name: {eq: "Person"}}, limit: 50) {
-      items { fqn name }
-      totalCount
-    }
-  }
-}'
-
-# Cross-model query (counts don't need pagination)
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
-  esm { count(type: "EntityType") }
-  psm { count(type: "EntityType") }
-  rdbms { count(type: "RdbmsTable") }
-}'
-```
-
-### Available Where Operators
-
-**StringFilter** (for `name`, `fqn`, etc.):
-- `eq` - Exact match: `{name: {eq: "Person"}}`
-- `contains` - Substring: `{name: {contains: "User"}}`
-- `startsWith` - Prefix: `{fqn: {startsWith: "{{ model.name }}::"}}`
-- `endsWith` - Suffix: `{name: {endsWith: "Type"}}`
-- `regex` - Regex: `{name: {regex: "^User.*"}}`
-- Case-insensitive: `icontains`, `istartsWith`, `iendsWith`, `iregex`
-
-> **WARNING**: `like`, `in`, `ne`, `isNull` do NOT exist. Use `contains` instead of `like`.
-
-**BooleanFilter** (for `createable`, `abstract`, etc.):
-- `eq` - Exact match only: `{createable: {eq: true}}`
-
-**IntFilter** (for `lower`, `upper`, `precision`, `scale`):
-- `eq`, `gt`, `lt`, `gte`, `lte`
-
-See [querying.md](querying.md) for complete filter reference.
-
-## Transformations
-
-### Run Transformation
-
-```bash
-# Full transformation and load
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --load
-
-# Skip heavy steps (faster development)
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --skip rdbms,keycloak,liquibase --load
-
-# Sequential (for debugging)
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --sequential --load
-```
-
-### Skip Options
+## Global Options
 
 | Option | Description |
 |--------|-------------|
-| `esm2psm` | Skip ESM to PSM |
-| `psm2asm` | Skip PSM to ASM |
-| `rdbms` | Skip ASM to RDBMS |
-| `keycloak` | Skip ASM to Keycloak |
-| `liquibase` | Skip RDBMS to Liquibase |
+| `-m, --model-path` | Path to source ESM model file |
+| `-v, --verbose` | Enable debug logging |
+| `-q, --quiet` | Suppress log output (use when piping to jq) |
+| `-h, --help` | Show help message |
 
-### Custom Output Directory
+## Critical Rules
+
+1. **Always paginate queries** — use `limit` and `offset` with `totalCount`. Without pagination, large result sets WILL be silently truncated
+2. **Never read .model files** — the XML files are huge. Use CLI queries instead
+3. **Use `transform --load`** — transforms and loads derived models in one step
+4. **Use `--skip` during dev** — `--skip rdbms,liquibase --load` for faster iteration
+
+## Server Management
 
 ```bash
-# Transform to custom directory and load
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform -o /tmp/cli-generated --load
+# Check server status
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -v server status
 
-# Reset to official Maven build when done
+# Reset derived models to official Maven build
 java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force
+
+# Stop server
+java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model server stop --force
 ```
-
-See [transform.md](transform.md) for complete transformation documentation.
-
-## Cross-Model Tracing
-
-### Forward Tracing
-
-Find derived elements in target model:
-
-```bash
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
-  trace {
-    forward(fqn: "{{ model.name }}::entities::Person", sourceModel: "esm", targetModel: "rdbms") {
-      derivedElements {
-        fqn
-        element { _type }
-      }
-    }
-  }
-}'
-```
-
-### Backward Tracing
-
-Trace transformation history:
-
-```bash
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{
-  trace {
-    backward(fqn: "{{ model.name }}::entities::Person", sourceModel: "rdbms", targetModel: "esm") {
-      targetFqn
-      hops {
-        modelType
-        fqn
-        xmiId
-      }
-    }
-  }
-}'
-```
-
-See [tracing.md](tracing.md) for complete tracing documentation.
 
 ## Using jq with Query Output
 
-> **Remember**: Always use `limit` to prevent output truncation. Check `totalCount` to see if more pages exist.
+Use `-q` (quiet) flag and redirect stderr when piping to jq:
 
 ```bash
-# Extract just the items array (paginated)
 java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes(limit: 50) { items { fqn name } totalCount } } }' 2>/dev/null \
   | jq '.data.esm.entitytypes.items'
-
-# Get only FQNs as a flat list (paginated)
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes(limit: 50) { items { fqn } totalCount } } }' 2>/dev/null \
-  | jq -r '.data.esm.entitytypes.items[].fqn'
-
-# Filter with jq (paginated)
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes(limit: 50) { items { fqn name createable } totalCount } } }' 2>/dev/null \
-  | jq '.data.esm.entitytypes.items[] | select(.createable == true)'
-```
-
-## Validation
-
-```bash
-# Validate ESM
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate
-
-# Validate all models
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate --all
-
-# Strict mode (fail on warnings)
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model validate --all --strict
-```
-
-## Detailed Documentation
-
-| Topic | File |
-|-------|------|
-| Query Patterns | [querying.md](querying.md) |
-| Transformations | [transform.md](transform.md) |
-| Cross-Model Tracing | [tracing.md](tracing.md) |
-
-## Key Principles
-
-1. **Use GraphQL for all queries**: The `graphql` command is the primary interface
-2. **Always paginate queries**: Use `limit` and `offset` to prevent output truncation:
-   ```bash
-   # Good - paginated query
-   java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes(limit: 50) { items { fqn name } totalCount } } }'
-
-   # Bad - unbounded query risks truncation
-   java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ esm { entitytypes { items { fqn name } } } }'
-   ```
-3. **Never read .model files**: The XML files are huge and complex. Use CLI queries instead
-4. **Use transform --load**: Transforms and loads derived models in one step
-5. **Skip heavy steps during dev**: `--skip rdbms,liquibase --load` for faster iteration
-6. **Use forward tracing for debugging**: Understand what elements are derived
-7. **Use backward tracing for lineage**: Trace where an element came from
-
-## Troubleshooting
-
-### Query Returns Null After Transform
-
-**Solution**: Use `--load` flag to automatically load transformed models:
-```bash
-# Transform and load in one step
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --load
-
-# Verify models loaded
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ _models { name loaded } }'
-```
-
-### Transformation Fails
-
-**Solution**:
-```bash
-# Run with verbose logging
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -v transform
-
-# Run sequential for clearer errors
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --sequential
-```
-
-### Trace Returns Empty
-
-**Solution**:
-```bash
-# Ensure transformation has run with --load
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model transform --load
-
-# Try trace again
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model graphql '{ trace { forward(...) { ... } } }'
 ```
 
 ## Related Skills
