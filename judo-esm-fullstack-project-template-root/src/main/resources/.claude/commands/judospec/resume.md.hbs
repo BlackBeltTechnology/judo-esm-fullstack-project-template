@@ -471,12 +471,9 @@ If `get_tasks.py` returns `{"error": "session_not_found"}`:
 
 ## Notes
 
-- This command implements the **Clone & Hydrate** pattern (Design Decision #2)
 - Task IDs are session-scoped in Claude Code - the ID remapping is essential
 - Large task lists (>15) are optimized by collapsing completed tasks (Design Risk mitigation)
 - Phase context enables the AI to adopt the correct workflow behavior
-- The strict sandbox prevents accidental modifications during hydration
-- Orphaned sessions are handled gracefully with user-controlled cleanup
 
 ## Related Commands
 

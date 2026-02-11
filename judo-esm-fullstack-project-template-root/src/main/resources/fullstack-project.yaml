@@ -168,12 +168,6 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
-  # Claude commands (new workflow-based commands)
-  - name: .claude/commands/judo-help.md
-    pathExpression: "'.claude/commands/judo-help.md'"
-    templateName: .claude/commands/judo-help.md.hbs
-    actorTypeBased: false
-
   - name: .claude/commands/judo-model-documentation.md
     pathExpression: "'.claude/commands/judo-model-documentation.md'"
     templateName: .claude/commands/judo-model-documentation.md.hbs
@@ -976,6 +970,13 @@ templates:
   - name: .claude/rules/xml-rule.md
     pathExpression: "'.claude/rules/xml-rule.md'"
     templateName: .claude/rules/xml-rule.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Help Command (only when enableAgentCli=true)
+  - name: .claude/commands/judospec/help.md
+    pathExpression: "'.claude/commands/judospec/help.md'"
+    templateName: .claude/commands/judospec/help.md.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
