@@ -500,7 +500,6 @@ Use CLI queries for model checks and build/test commands for code checks.
 
 When complete, output an <agent_result> XML element with:
 - status: pass/fail
-- gaps: array of { criterion, reason, severity } for any failures
 - artifacts: [verification.md path]
 ```
 
@@ -516,18 +515,15 @@ The context injection hook (`inject-change-context.py`) automatically adds `@pro
   - Proceed directly to Step 9 (git delegation).
 
 - **If `status: fail`** (one or more gaps found):
-  - Store the `gaps` array from the verification result for use in Step 8.
   - **If `supervision_level` is 1:**
-    - Display the gap summary to the user:
+    - Display to the user:
       ```
-      Verification found gaps:
-      - <criterion>: <reason> (severity: <severity>)
-      ...
+      Verification found gaps. See: judospec/changes/<change-id>/verification.md
       Proceeding to backpropagation (Step 8) to address gaps.
       ```
     - Then proceed to Step 8 (backpropagation).
   - **If `supervision_level` is 0:**
-    - Proceed to Step 8 (backpropagation) automatically without displaying gaps to the user.
+    - Proceed to Step 8 (backpropagation) automatically.
 
 ### Step 8: Handle Backpropagation (Conditional)
 
@@ -554,16 +550,13 @@ This step runs ONLY if Step 7 produced verification gaps (`status: fail`). If ve
 retry_count = 0
 MAX_RETRIES = 3
 
-while verification_gaps exist AND retry_count < MAX_RETRIES:
+while verification_status == fail AND retry_count < MAX_RETRIES:
 
   1. Spawn judo-change-backpropagator via Task:
 
      "Fix verification gaps for change: <change-id>
 
-      Verification found the following gaps:
-      <gap list from verification result -- include criterion, reason, severity for each>
-
-      Analyze the gaps and:
+      Analyze verification.md for gaps and:
       1. Append a '## Gap Fixes (Retry <retry_count + 1>)' section to proposal.md
       2. Add fix tasks to tasks.md with appropriate agent assignments
 
@@ -573,9 +566,8 @@ while verification_gaps exist AND retry_count < MAX_RETRIES:
       - status: success/failure
       - new_tasks: array of { id, subject, agent, blockedBy } for created fix tasks"
 
-     The context injection hook automatically provides proposal.md, tasks.md,
-     verification.md, and other change context files. Do NOT manually add
-     @path references.
+     The context injection hook automatically provides change context files.
+     Do NOT manually add @path references.
 
   2. Parse <agent_result> from the backpropagator response:
      - If backpropagator failed (status: failure): Break loop, escalate to user.
@@ -602,7 +594,7 @@ while verification_gaps exist AND retry_count < MAX_RETRIES:
      - Spawn judo-verifier again with the same prompt format as Step 7
      - Parse <agent_result>:
        - If status: pass -> Break loop (success!)
-       - If status: fail -> verification_gaps = new gaps from result
+       - If status: fail -> Continue to next retry iteration
 
   6. retry_count += 1
 
@@ -630,10 +622,7 @@ while verification_gaps exist AND retry_count < MAX_RETRIES:
   ============================================================
 
   Maximum retry attempts (3) exceeded.
-  Remaining gaps:
-    - <gap 1: criterion -- reason (severity)>
-    - <gap 2: criterion -- reason (severity)>
-    ...
+  Remaining gaps: see judospec/changes/<change-id>/verification.md
 
   Options:
     1. Fix manually and re-run: /judospec:apply <change-id>
