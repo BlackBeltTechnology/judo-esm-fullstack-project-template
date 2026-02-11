@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""
+Agent Decision Hook
+
+SubagentStop hook that formats agent completion as XML for orchestrator parsing.
+Uses convention-based artifact mapping for researcher agents.
+
+Features:
+- XML <agent_result> format output to stdout (for orchestrator parsing)
+- Convention-based artifact mapping for researchers
+- Status codes: complete, blocked, error
+- Includes delegate_to and error details on failure
+
+Generated from judo-esm-fullstack-project-template.
+"""
+
+import json
+import logging
+import os
+import sys
+from pathlib import Path
+
+# Import registry module for settings
+scripts_dir = Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())) / ".claude" / "scripts"
+sys.path.insert(0, str(scripts_dir))
+
+try:
+    from judospec_registry import load_settings
+    SETTINGS_AVAILABLE = True
+except ImportError:
+    SETTINGS_AVAILABLE = False
+
+
+# Convention-based artifact mapping
+AGENT_ARTIFACTS = {
+    "judo-model-researcher": "research/model.md",
+    "judo-backend-researcher": "research/backend.md",
+    "judo-frontend-researcher": "research/frontend.md",
+    "judo-research-summarizer": "research.md",
+    # Pipeline agents (Phase 2)
+    "judo-proposal-writer": "proposal.md",
+    "judo-verifier": "verification.md",
+    "judo-change-backpropagator": "tasks.md",
+}
+
+
+def format_xml_result(
+    agent: str,
+    status: str,
+    artifacts: list = None,
+    reason: str = "",
+    delegate_to: str = None,
+    error_context: str = None,
+    supervision_level: int = 0,
+    stop_on_error: bool = True
+) -> str:
+    """Format agent result as XML."""
+    artifacts = artifacts or []
+
+    lines = ["<agent_result>"]
+    lines.append(f"  <agent>{agent}</agent>")
+    lines.append(f"  <status>{status}</status>")
+
+    if artifacts:
+        lines.append("  <artifacts>")
+        for artifact in artifacts:
+            lines.append(f"    <artifact>{artifact}</artifact>")
+        lines.append("  </artifacts>")
+
+    if reason:
+        # Escape XML special characters
+        reason = reason.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        lines.append(f"  <reason>{reason}</reason>")
+
+    if delegate_to:
+        lines.append(f"  <delegate_to>{delegate_to}</delegate_to>")
+
+    if error_context:
+        error_context = error_context.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        lines.append(f"  <error_context>{error_context}</error_context>")
+
+    stop_on_error_str = "true" if stop_on_error else "false"
+    lines.append(f'  <supervision level="{supervision_level}" stop_on_error="{stop_on_error_str}"/>')
+
+    lines.append("</agent_result>")
+
+    return "\n".join(lines)
+
+
+def get_artifacts_for_agent(agent_name: str) -> list:
+    """Get expected artifacts for an agent based on convention."""
+    if agent_name in AGENT_ARTIFACTS:
+        return [AGENT_ARTIFACTS[agent_name]]
+    return []
+
+
+def determine_status(input_data: dict) -> tuple[str, str, str]:
+    """Determine status, reason, and error context from input."""
+    # Check for error indicators
+    error = input_data.get("error")
+    exit_code = input_data.get("exit_code", 0)
+    stop_reason = input_data.get("stop_reason", "")
+
+    if error:
+        return "error", str(error), str(error)
+
+    if exit_code != 0:
+        return "error", f"Agent exited with code {exit_code}", stop_reason
+
+    if "blocked" in stop_reason.lower():
+        return "blocked", stop_reason, None
+
+    if "error" in stop_reason.lower():
+        return "error", stop_reason, stop_reason
+
+    # Default to complete
+    return "complete", stop_reason or "Agent completed successfully", None
+
+
+def main():
+    """Main hook handler for SubagentStop event."""
+    # Load settings and configure logging
+    supervision_level = 0
+    stop_on_error = True
+    if SETTINGS_AVAILABLE:
+        settings = load_settings()
+        supervision_level = settings["workflow"]["supervision_level"]
+        stop_on_error = settings["workflow"]["stop_on_critical_error"]
+        log_level = settings["logging"]["level"].upper()
+        logging.getLogger().setLevel(getattr(logging, log_level, logging.INFO))
+
+    try:
+        input_data = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        sys.exit(0)
+
+    # Get agent name
+    agent_name = input_data.get("agent_name", "")
+    if not agent_name:
+        agent_name = os.environ.get("CLAUDE_AGENT_NAME", "unknown")
+
+    # Only process known researcher agents
+    if agent_name not in AGENT_ARTIFACTS:
+        sys.exit(0)
+
+    # Determine status
+    status, reason, error_context = determine_status(input_data)
+
+    # Get artifacts based on convention
+    artifacts = get_artifacts_for_agent(agent_name)
+
+    # For errors, add delegate_to self for retry hint
+    delegate_to = None
+    if status == "error":
+        delegate_to = agent_name
+
+    # Format and output XML result
+    xml_result = format_xml_result(
+        agent=agent_name,
+        status=status,
+        artifacts=artifacts if status == "complete" else [],
+        reason=reason,
+        delegate_to=delegate_to,
+        error_context=error_context,
+        supervision_level=supervision_level,
+        stop_on_error=stop_on_error
+    )
+
+    print(xml_result, file=sys.stdout)
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()
