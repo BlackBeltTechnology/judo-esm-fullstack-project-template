@@ -97,6 +97,7 @@ Recent decisions affecting current work:
 ### Roadmap Evolution
 
 - Phase 5 added: Pipeline output format validation hooks for all agents that write judospec files
+- Phase 6 updated: Expanded description with per-agent XML schemas, verbose field descriptions, dynamic format-agent-decision.py validation via --output-fields, @-path command integration, and openspec/changes/xml-schema-additions schema location
 
 ### Pending Todos
 
@@ -108,6 +109,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-02-10
-Stopped at: Completed 05-02-PLAN.md. ALL PHASES COMPLETE (14/14 plans).
+Last session: 2026-02-11
+Stopped at: Completed quick-1 (fix apply.md.hbs verification-to-backpropagation data flow).
 Resume file: None
