@@ -11,10 +11,10 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 
 Phase: 9 of 11 (Orchestrator Schema Awareness & E2E Integration)
 Plan: 3 of 3 in current phase
-Status: Executing Phase 9
-Last activity: 2026-02-13 -- Completed 09-03 proposal command schema awareness
+Status: Executing Phase 9 (09-01 remaining)
+Last activity: 2026-02-13 -- Completed 09-02 research command domain awareness
 
-Progress: [####################-] 96% phase 9 (21/22 v1.1 plans complete, 1/3 phase 9)
+Progress: [#####################] 97% phase 9 (22/23 v1.1 plans complete, 2/3 phase 9)
 
 ## Performance Metrics
 
@@ -26,8 +26,8 @@ Progress: [####################-] 96% phase 9 (21/22 v1.1 plans complete, 1/3 ph
 - Files modified: 39
 
 **v1.1:**
-- Total plans completed: 10
-- Total execution time: 0.35 hours
+- Total plans completed: 11
+- Total execution time: 0.38 hours
 
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
@@ -40,6 +40,7 @@ Progress: [####################-] 96% phase 9 (21/22 v1.1 plans complete, 1/3 ph
 | 08 | 02 | 1.5min | 1 | 2 |
 | 08 | 03 | 2.5min | 2 | 5 |
 | 08 | 04 | 3.1min | 2 | 3 |
+| 09 | 02 | 1.6min | 1 | 1 |
 | 09 | 03 | 1.4min | 2 | 3 |
 
 ## Accumulated Context
@@ -89,6 +90,9 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Dispatch prompts simplified: no output format instructions, agents know their contract via Output Schema
 - xml-rule.md extensibility section added per Claude's Discretion from CONTEXT.md
 - ORCH-02 reworded: agents know XML contract via Output Schema sections, dispatch prompts focus on the task
+- Research domain tracking uses three lists (dispatched/completed/failed) for set-based completion check
+- Partial failures pass only completed domain references to summarizer
+- Step 9 summary uses <reason> from researcher agent_result for domain detail descriptions
 
 ### Roadmap Evolution
 
@@ -115,5 +119,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Completed 09-03-PLAN.md (proposal command schema awareness). Phase 9 in progress (1/3 plans complete).
+Stopped at: Completed 09-02-PLAN.md (research command domain awareness). Phase 9 in progress (2/3 plans complete, 09-01 remaining).
 Resume file: None
