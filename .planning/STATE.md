@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 9 -- Orchestrator Schema Awareness & E2E Integration
+**Current focus:** Phase 9 Complete -- Ready for Phase 10
 
 ## Current Position
 
 Phase: 9 of 11 (Orchestrator Schema Awareness & E2E Integration)
-Plan: 3 of 3 in current phase
-Status: Executing Phase 9 (09-01 remaining)
-Last activity: 2026-02-13 -- Completed 09-02 research command domain awareness
+Plan: 3 of 3 in current phase (PHASE COMPLETE)
+Status: Phase 9 Complete
+Last activity: 2026-02-13 -- Completed 09-01 apply schema awareness + E2E integration
 
-Progress: [#####################] 97% phase 9 (22/23 v1.1 plans complete, 2/3 phase 9)
+Progress: [######################] 100% phase 9 (23/23 v1.1 plans complete, 3/3 phase 9)
 
 ## Performance Metrics
 
@@ -26,8 +26,8 @@ Progress: [#####################] 97% phase 9 (22/23 v1.1 plans complete, 2/3 ph
 - Files modified: 39
 
 **v1.1:**
-- Total plans completed: 11
-- Total execution time: 0.38 hours
+- Total plans completed: 12
+- Total execution time: 0.47 hours
 
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
@@ -41,6 +41,7 @@ Progress: [#####################] 97% phase 9 (22/23 v1.1 plans complete, 2/3 ph
 | 08 | 03 | 2.5min | 2 | 5 |
 | 08 | 04 | 3.1min | 2 | 3 |
 | 09 | 02 | 1.6min | 1 | 1 |
+| 09 | 01 | 5.2min | 2 | 1 |
 | 09 | 03 | 1.4min | 2 | 3 |
 
 ## Accumulated Context
@@ -93,6 +94,15 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Research domain tracking uses three lists (dispatched/completed/failed) for set-based completion check
 - Partial failures pass only completed domain references to summarizer
 - Step 9 summary uses <reason> from researcher agent_result for domain detail descriptions
+- Apply Steps 5-10 use inline per-agent-type XML field parsing (no output format instructions in dispatch prompts)
+- Gaps presence/absence determines verifier pass/fail in apply Step 7 (not status text)
+- Backpropagator parsing uses verdict/task_count/new_tasks structured XML with task child elements
+- Git-manager parsing uses commit sub-elements (hash, branch, files_committed, message)
+- E2E auto-detected from frontend agent type or application/frontend-react/ file paths
+- Backend pre-flight (build+start) gates E2E dispatch; skips build if T-FINALIZE passed
+- E2E failures route to backpropagation loop (not a hard gate)
+- Task Management Protocol renumbered: E2E item 7, finalize 8, verification 9, backpropagation 10, commit+summary 11
+- Cumulative wave progress tracking displays wave count, task progress, and file counts after each wave
 
 ### Roadmap Evolution
 
@@ -119,5 +129,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Completed 09-02-PLAN.md (research command domain awareness). Phase 9 in progress (2/3 plans complete, 09-01 remaining).
+Stopped at: Completed 09-01-PLAN.md (apply schema awareness + E2E integration). Phase 9 COMPLETE (3/3 plans). Ready for Phase 10.
 Resume file: None

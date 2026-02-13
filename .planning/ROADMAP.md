@@ -27,7 +27,7 @@ See: `.planning/milestones/v1.0-ROADMAP.md` for full details.
 - [x] **Phase 6: Schema Foundation & Validation Hook** -- Decentralized schema via --output-fields, validation hook as generic presence validator, all 14 agents self-describing -- completed 2026-02-13
 - [x] **Phase 7: Critical Blocker Agents** -- Verifier and model-designer get structured XML output, unblocking apply pipeline verification and task tracking -- completed 2026-02-13
 - [x] **Phase 8: Pipeline Agent Schemas** -- Remaining 9 agents produce structured XML with role-specific fields -- completed 2026-02-13
-- [ ] **Phase 9: Orchestrator Schema Awareness & E2E Integration** -- Commands consume structured XML fields, E2E testing wired into apply pipeline
+- [x] **Phase 9: Orchestrator Schema Awareness & E2E Integration** -- Commands consume structured XML fields, E2E testing wired into apply pipeline -- completed 2026-02-13
 - [ ] **Phase 10: Meta-Agent & Model Tiers** -- Intelligent entry point routes work by scope, model tier propagation optimizes cost/quality
 - [ ] **Phase 11: Resume Enhancement & Pipeline Cleanup** -- Rich status display, dead code removal, settings and lifecycle standardization
 
@@ -95,9 +95,9 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 09-01-PLAN.md -- Apply command schema-aware wave loop + E2E auto-detection and pre-flight
-- [ ] 09-02-PLAN.md -- Research command domain completion tracking via `<domain>` and `<domains_synthesized>`
-- [ ] 09-03-PLAN.md -- Proposal command `<proposal>` display + xml-rule.md extensibility note + ORCH-02 update
+- [x] 09-01-PLAN.md -- Apply command schema-aware wave loop + E2E auto-detection and pre-flight
+- [x] 09-02-PLAN.md -- Research command domain completion tracking via `<domain>` and `<domains_synthesized>`
+- [x] 09-03-PLAN.md -- Proposal command `<proposal>` display + xml-rule.md extensibility note + ORCH-02 update
 
 ### Phase 10: Meta-Agent & Model Tiers
 **Goal**: Users interact with a single intelligent entry point that routes work by scope, and agents run on cost-appropriate models based on their tier
@@ -108,11 +108,12 @@ Plans:
   2. Meta-agent performs scope-check research and routes small changes to mini-apply (1-2 task simplified execution) and large changes to the full research/proposal/apply pipeline
   3. `settings.json` defines model tier categories and each agent's `model:` frontmatter field reflects its tier (reasoning=opus, implementation=sonnet, utility=haiku)
   4. Orchestrator can override agent model at runtime via Task tool's `model` parameter when settings differ from build-time defaults
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 10-01: TBD
-- [ ] 10-02: TBD
+- [ ] 10-01-PLAN.md -- Model tier infrastructure (settings.json tiers, resolve_tier.py, setting-rule.md, agent frontmatter updates)
+- [ ] 10-02-PLAN.md -- Meta-agent entry point (AGENTS.md.hbs rewrite with routing logic and mini-apply)
+- [ ] 10-03-PLAN.md -- Config command + orchestrator tier preloads (judospec:config, setting-rule.md in apply/research/proposal)
 
 ### Phase 11: Resume Enhancement & Pipeline Cleanup
 **Goal**: Resume command shows rich status without restoring sessions, dead code is removed, and settings/lifecycle patterns are standardized
@@ -146,6 +147,6 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11
 | 6. Schema Foundation & Validation Hook | v1.1 | 3/3 | Complete | 2026-02-13 |
 | 7. Critical Blocker Agents | v1.1 | 2/2 | Complete | 2026-02-13 |
 | 8. Pipeline Agent Schemas | v1.1 | 4/4 | Complete | 2026-02-13 |
-| 9. Orchestrator Awareness & E2E | v1.1 | 0/3 | Planned | - |
+| 9. Orchestrator Awareness & E2E | v1.1 | 3/3 | Complete | 2026-02-13 |
 | 10. Meta-Agent & Model Tiers | v1.1 | 0/TBD | Not started | - |
 | 11. Resume & Cleanup | v1.1 | 0/TBD | Not started | - |
