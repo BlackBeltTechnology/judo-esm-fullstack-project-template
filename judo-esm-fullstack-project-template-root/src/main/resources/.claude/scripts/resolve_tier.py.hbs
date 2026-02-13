@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Resolve the model tier for a given agent name.
+
+Usage: python3 resolve_tier.py <agent-name>
+
+Reads .claude/settings.json to look up the agent's tier assignment,
+then resolves the tier to a model alias. Falls back to "sonnet" on
+any error (missing file, missing agent, parse error).
+"""
+
+import json
+import os
+import sys
+
+DEFAULT_MODEL = "sonnet"
+
+
+def resolve_tier(agent_name):
+    """Look up agent_name in settings.json and return its model alias."""
+    try:
+        project_dir = os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())
+        settings_path = os.path.join(project_dir, ".claude", "settings.json")
+
+        with open(settings_path, "r") as f:
+            settings = json.load(f)
+
+        agent_tiers = settings.get("agent_tiers", {})
+        model_tiers = settings.get("model_tiers", {})
+
+        tier_name = agent_tiers.get(agent_name, "implementation")
+        model_alias = model_tiers.get(tier_name, DEFAULT_MODEL)
+
+        return model_alias
+    except Exception:
+        return DEFAULT_MODEL
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print(DEFAULT_MODEL, end="")
+        sys.exit(0)
+
+    agent_name = sys.argv[1]
+    result = resolve_tier(agent_name)
+    print(result, end="")

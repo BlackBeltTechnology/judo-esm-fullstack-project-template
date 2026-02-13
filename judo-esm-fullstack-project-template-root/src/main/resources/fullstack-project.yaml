@@ -973,6 +973,13 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  # JUDOSPEC - Model Tier Protocol Rule (only when enableAgentCli=true)
+  - name: .claude/rules/setting-rule.md
+    pathExpression: "'.claude/rules/setting-rule.md'"
+    templateName: .claude/rules/setting-rule.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   # JUDOSPEC - Help Command (only when enableAgentCli=true)
   - name: .claude/commands/judospec/help.md
     pathExpression: "'.claude/commands/judospec/help.md'"
@@ -1005,6 +1012,13 @@ templates:
   - name: .claude/scripts/add-spec.py
     pathExpression: "'.claude/scripts/add-spec.py'"
     templateName: .claude/scripts/add-spec.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/scripts/resolve_tier.py
+    pathExpression: "'.claude/scripts/resolve_tier.py'"
+    templateName: .claude/scripts/resolve_tier.py.hbs
     permission: rwxrwx---
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
@@ -1246,6 +1260,13 @@ templates:
   - name: .claude/scripts/parse_tasks.py
     pathExpression: "'.claude/scripts/parse_tasks.py'"
     templateName: .claude/scripts/parse_tasks.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/scripts/update_state.py
+    pathExpression: "'.claude/scripts/update_state.py'"
+    templateName: .claude/scripts/update_state.py.hbs
     permission: rwxrwx---
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
