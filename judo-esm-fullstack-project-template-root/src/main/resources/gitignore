@@ -65,3 +65,6 @@ tools/judo-cli.jar
 
 # Profiler
 .profiler
+
+# JUDOSPEC agent logs (per-session log files)
+judospec/.logs/*.log

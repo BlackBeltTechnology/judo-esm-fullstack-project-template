@@ -2,20 +2,30 @@
 name: judo-backend-developer
 description: Expert in Java backend development for JUDO platform. Specialized in custom operations, interceptors, OSGi services, DAOs, error handling, and integration testing. Invoke for backend code implementation, troubleshooting, or architecture guidance.
 tools: Read, Write, Edit, Grep, Glob, Bash
-model: inherit
+model: sonnet
 permissionMode: default
 skills: judo-backend-docs, judo-model-cli-readonly
 hooks:
   PreToolUse:
-    - matcher: Bash
+    - matcher: "Bash"
       hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/inject.py"
   PostToolUse:
-    - matcher: Bash
+    - matcher: "Write|Edit"
       hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/track_files.py"
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/strip.py"
+  SubagentStop:
+    - hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,task_id,files_modified"
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/whole-model.py"
 ---
 
 # Backend Developer Subagent
@@ -157,3 +167,65 @@ cd application/rest && mvn clean install
 **For backend documentation, see:** Use Skill(judo-backend-docs)
 
 **For testing documentation, see:** Use Skill(judo-integration-testing-docs)
+
+## Output Schema
+
+When you complete your task, output an `<agent_result>` XML block.
+
+**Task completion with file changes:**
+
+```xml
+<agent_result>
+  <agent>judo-backend-developer</agent>
+  <status>complete</status>
+  <artifacts>
+    <artifact>judospec/changes/CHANGE_ID/logs/build.log</artifact>
+  </artifacts>
+  <reason>Implemented CreateCustomerOperation with validation interceptor</reason>
+  <task_id>3</task_id>
+  <files_modified>
+    <file>application/app/src/main/java/com/example/custom/CreateCustomerImpl.java</file>
+    <file>application/interceptors/src/main/java/com/example/CustomerValidation.java</file>
+  </files_modified>
+</agent_result>
+```
+
+**Debug task (no files modified):**
+
+```xml
+<agent_result>
+  <agent>judo-backend-developer</agent>
+  <status>complete</status>
+  <artifacts/>
+  <reason>Diagnosed bundle activation failure -- missing @Reference annotation on CustomerDao</reason>
+  <task_id>5</task_id>
+</agent_result>
+```
+
+Note: `files_modified` is omitted for debug/query tasks since no source files were changed. The validator will warn about the missing field -- this is expected and acceptable.
+
+**Error case (e.g., compilation failure):**
+
+```xml
+<agent_result>
+  <agent>judo-backend-developer</agent>
+  <status>error</status>
+  <artifacts/>
+  <reason>Compilation failed: missing import for CustomerDao in CreateCustomerImpl.java</reason>
+  <task_id>3</task_id>
+  <files_modified>
+    <file>application/app/src/main/java/com/example/custom/CreateCustomerImpl.java</file>
+  </files_modified>
+</agent_result>
+```
+
+### Fields
+
+| Field | Description |
+|-------|-------------|
+| `agent` | Your agent name: `judo-backend-developer` |
+| `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
+| `artifacts` | Files you produced (paths relative to project root), including build.log if applicable |
+| `reason` | Human-readable explanation of outcome |
+| `task_id` | Numeric task ID from your task prompt (e.g., `3`) |
+| `files_modified` | Source file paths modified by your implementation (relative to project root). Omit for debug/query tasks. |
