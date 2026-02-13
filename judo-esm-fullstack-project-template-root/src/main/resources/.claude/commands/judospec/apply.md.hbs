@@ -150,7 +150,7 @@ Extract the optional `change-id` and flags from the user's command.
 **Resolution order:**
 
 1. If a `change-id` argument was provided in Step 1 -> use that
-2. Read `judospec/state.md` -> look for `change_id:` line in `## Current Change` section -> if found and not "none", use it
+2. Read `judospec/state.md` -> look for `ID:` line in `## Current Change` section -> if found and not "none", use it
 3. As fallback, use Bash to scan `judospec/changes/*/meta.json` for most recent non-archived change:
    ```bash
    python3 -c "
@@ -182,6 +182,14 @@ If `tasks.md` does **not** exist, inform the user:
 > No task plan found for change '<change-id>'. Run `/judospec:proposal` first to create a proposal and task plan.
 
 Then **STOP** -- do not proceed to Step 3.
+
+**Register active change in state.md** (required for hooks to discover change context):
+
+```bash
+python3 "$CLAUDE_PROJECT_DIR/.claude/scripts/update_state.py" --change-id "<change-id>" --phase apply --status in_progress
+```
+
+Replace `<change-id>` with the actual resolved change ID.
 
 ### Step 3: Read Settings
 
@@ -274,21 +282,26 @@ LOOP:
        Agent: <agent-name>
        Task ID: <original T-id from tasks.md>
 
-       <task description/instructions from tasks.md>
-
-       When complete, output an <agent_result> XML element with:
-       - status: success or failure
-       - artifacts: list of files created/modified
-       - summary: brief description of what was done"
+       <task description/instructions from tasks.md>"
 
       The inject-change-context.py hook automatically prepends @path references
       for proposal.md, tasks.md, research.md, etc. to each Task prompt.
       Do NOT manually add these references.
+      Do NOT include output format instructions -- agents know their own XML contract via ## Output Schema.
 
-   d. Parse <agent_result> from the agent response
+   d. Parse `<agent_result>` from the agent response:
+      - Extract `<status>`: must be `complete`, `error`, or `blocked`
+      - Extract `<task_id>`: validate it matches the dispatched task's T-id
+      - Extract `<files_modified>`: note file count and names for wave progress
+      - If agent is judo-frontend-developer: also extract `<components_affected>` for coverage tracking
+      - If agent is judo-model-designer: also extract `<affected_models>` for finalize tracking
 
-   e. On SUCCESS:
+      Display key-field summary:
+      > <agent-name> completed <task-id>, modified N files: <file1>, <file2>
+
+   e. On SUCCESS (status == "complete"):
       - TaskUpdate(taskId: <id>, status: "completed")
+      - Add files from `<files_modified>` to cumulative file tracker
       - Dual-write to tasks.md (APPLY-06): update the task entry with status via Bash inline Python:
         python3 -c "
         from pathlib import Path
@@ -306,8 +319,8 @@ LOOP:
         print('Updated tasks.md: <task-id> -> completed')
         "
 
-   f. On FAILURE:
-      - Log the failure reason from <agent_result>
+   f. On FAILURE (status == "error" or "blocked"):
+      - Log the failure reason from `<reason>`
       - CASCADE FAIL: Find all tasks that transitively depend on this task
         (any task whose blockedBy includes this task, plus their dependents recursively)
         and mark them as failed via TaskUpdate with a note:
@@ -317,7 +330,26 @@ LOOP:
         Add status: failed to the task entry
       - Continue loop (other independent waves may still have work)
 
-7. GOTO LOOP
+7. After each wave of dispatched tasks completes, display cumulative progress:
+
+   ```
+   ============================================================
+   Wave <N> -- <completed>/<total> tasks complete
+   ============================================================
+
+   Completed this wave:
+     <task-id>: <agent> -- <reason> (<file-count> files)
+     <task-id>: <agent> -- <reason> (<file-count> files)
+
+   Files modified this wave: <count>
+   Total files modified: <running-total>
+   ============================================================
+   ```
+
+   Track wave count incrementally (Wave 1 = first batch of unblocked tasks, Wave N+1 = next batch after Wave N completes).
+   Track cumulative file count by noting file counts from each agent's `<files_modified>` as they complete.
+
+8. GOTO LOOP
 ```
 
 **Important notes for agent dispatch:**
@@ -370,34 +402,42 @@ If `has_finalize` is false, skip this step entirely and proceed to Step 7.
 
       If BUILD_EXIT non-zero, STOP and report build failure.
       Do NOT print full build output -- only exit code + last 20 lines.
-
-   When complete, output an <agent_result> XML element with status and any error details.
    ```
 
-4. Parse `<agent_result>` from the model-designer response:
+   Do NOT include output format instructions -- the agent knows its XML contract via ## Output Schema.
 
-   - **Success:** Mark T-FINALIZE as `completed` via TaskUpdate. Update tasks.md via Bash (dual-write):
-     ```bash
-     python3 -c "
-     from pathlib import Path
-     tasks_file = Path('judospec/changes/<change-id>/tasks.md')
-     content = tasks_file.read_text()
-     lines = content.split('\n')
-     updated = []
-     for line in lines:
-         updated.append(line)
-         if '- id: \"T-FINALIZE\"' in line or '- id: T-FINALIZE' in line:
-             updated.append('  status: completed')
-     tasks_file.write_text('\n'.join(updated))
-     print('Updated tasks.md: T-FINALIZE -> completed')
-     "
-     ```
-     Continue wave loop -- code tasks that were blocked by T-FINALIZE will now become unblocked.
+4. Parse `<agent_result>` from the model-designer:
+   - Extract `<status>`: must be `complete`, `error`, or `blocked`
+   - If status is `complete`:
+     - Extract `<task_id>`: should be `T-FINALIZE`
+     - Extract `<files_modified>`: note files for wave progress
+     - Extract `<affected_models>`: note models for summary
+     - Mark T-FINALIZE as `completed` via TaskUpdate
+     - Display: "Model finalize completed. N files modified, models: <affected_models>"
+     - Update tasks.md via Bash (dual-write):
+       ```bash
+       python3 -c "
+       from pathlib import Path
+       tasks_file = Path('judospec/changes/<change-id>/tasks.md')
+       content = tasks_file.read_text()
+       lines = content.split('\n')
+       updated = []
+       for line in lines:
+           updated.append(line)
+           if '- id: \"T-FINALIZE\"' in line or '- id: T-FINALIZE' in line:
+               updated.append('  status: completed')
+       tasks_file.write_text('\n'.join(updated))
+       print('Updated tasks.md: T-FINALIZE -> completed')
+       "
+       ```
+     - Continue wave loop -- code tasks that were blocked by T-FINALIZE will now become unblocked.
 
-   - **Failure:** Mark T-FINALIZE as failed via TaskUpdate. **CASCADE FAIL all tasks that depend on T-FINALIZE** -- these are typically all code tasks (backend-developer, frontend-developer, integration-testing tasks). For each task that has T-FINALIZE in its blockedBy chain (directly or transitively):
-     - Mark as failed via TaskUpdate with description: "CASCADE FAILED: dependency T-FINALIZE failed"
-     - Update tasks.md via Bash inline Python to add `status: failed` for each cascade-failed task
-     Report the finalize failure to the user with error details from `<agent_result>`. The wave loop will detect that remaining tasks are all failed and exit.
+   - If status is `error` or `blocked`:
+     - Extract `<reason>` for error context
+     - Mark T-FINALIZE as failed via TaskUpdate. **CASCADE FAIL all tasks that depend on T-FINALIZE** -- these are typically all code tasks (backend-developer, frontend-developer, integration-testing tasks). For each task that has T-FINALIZE in its blockedBy chain (directly or transitively):
+       - Mark as failed via TaskUpdate with description: "CASCADE FAILED: dependency T-FINALIZE failed"
+       - Update tasks.md via Bash inline Python to add `status: failed` for each cascade-failed task
+     - Report the finalize failure to the user with error details from `<reason>`. The wave loop will detect that remaining tasks are all failed and exit.
 
 **Important notes:**
 - The model-designer agent has `judo-model-cli` skill loaded and knows how to run CLI commands
@@ -464,37 +504,37 @@ Output destination: judospec/changes/<change-id>/verification.md
 
 Read acceptance criteria from proposal.md and verify each criterion.
 Use CLI queries for model checks and build/test commands for code checks.
-
-When complete, output an <agent_result> XML element with:
-- status: pass/fail
-- artifacts: [verification.md path]
 ```
 
 Replace `<change-id>` with the actual resolved change ID from Step 2.
 
 The context injection hook (`inject-change-context.py`) automatically adds `@proposal.md`, `@tasks.md`, and other change context files to the Task prompt. Do NOT manually add these references.
+Do NOT include output format instructions -- the agent knows its XML contract via ## Output Schema.
 
-**Parse verification result from `<agent_result>`:**
+**Parse `<agent_result>` from the verifier:**
 
-- **If `status: pass`** (all acceptance criteria met):
-  - Log: "Verification PASSED -- all acceptance criteria met."
-  - Skip Step 8 (backpropagation is not needed).
-  - Proceed directly to Step 9 (git delegation).
+- Extract `<status>`: must be `complete`, `error`, or `blocked`
+- If status is `error` or `blocked`:
+  - Display: "Verification agent error: <reason>. Skipping backpropagation."
+  - Proceed to Step 9.
 
-- **If `status: fail`** (one or more gaps found):
-  - **If `supervision_level` is 1:**
-    - Display to the user:
-      ```
-      Verification found gaps. See: judospec/changes/<change-id>/verification.md
-      Proceeding to backpropagation (Step 8) to address gaps.
-      ```
-    - Then proceed to Step 8 (backpropagation).
-  - **If `supervision_level` is 0:**
-    - Proceed to Step 8 (backpropagation) automatically.
+- If status is `complete`, determine pass/fail from `<gaps>` element:
+  - If `<gaps>` is ABSENT: verification PASSED -- all criteria met
+    Display: "Verification PASSED: <reason>"
+    Reference: judospec/changes/<change-id>/verification.md
+    Skip Step 8, proceed to Step 9.
+
+  - If `<gaps>` is PRESENT: verification FAILED
+    Extract `<verification_results>` for summary.
+    Display brief gap summary:
+    > Verification found gaps. See: judospec/changes/<change-id>/verification.md
+    - **If `supervision_level` is 1:**
+      Display: "Proceeding to backpropagation (Step 8) to address gaps."
+    - Proceed to Step 8 (backpropagation).
 
 ### Step 8: Handle Backpropagation (Conditional)
 
-This step runs ONLY if Step 7 produced verification gaps (`status: fail`). If verification passed or was skipped, skip this step and proceed to Step 9.
+This step runs ONLY if Step 7 found verification gaps (`<gaps>` present). If verification passed or was skipped, skip this step and proceed to Step 9.
 
 **Supervision level check:**
 
@@ -527,23 +567,29 @@ while verification_status == fail AND retry_count < MAX_RETRIES:
       1. Append a '## Gap Fixes (Retry <retry_count + 1>)' section to proposal.md
       2. Add fix tasks to tasks.md with appropriate agent assignments
 
-      Output destination: judospec/changes/<change-id>/
-
-      When complete, output an <agent_result> XML element with:
-      - status: success/failure
-      - new_tasks: array of { id, subject, agent, blockedBy } for created fix tasks"
+      Output destination: judospec/changes/<change-id>/"
 
      The context injection hook automatically provides change context files.
      Do NOT manually add @path references.
+     Do NOT include output format instructions -- the agent knows its XML contract via ## Output Schema.
 
-  2. Parse <agent_result> from the backpropagator response:
-     - If backpropagator failed (status: failure): Break loop, escalate to user.
-     - If success: Parse new_tasks array from the result.
+  2. Parse `<agent_result>` from the backpropagator:
+     - Extract `<status>`: must be `complete` or `error`
+     - If status is `error`: Break loop, escalate to user.
+     - Extract `<verdict>`: `pass` or `fail`
+       - If verdict is `pass`: verification gaps resolved, break loop (success)
+     - Extract `<task_count>`: number of fix tasks created
+     - Extract `<new_tasks>`: iterate `<task>` child elements
 
-  3. Create new TaskCreate entries for fix tasks:
-     - For each task in new_tasks:
-       - Call TaskCreate with subject, description (include agent name), activeForm
-       - Add the new ID to the mapping table: { "<fix-task-id>": "<new-session-id>" }
+     Display: "<verdict> -- <task_count> fix tasks created"
+
+  3. For each `<task>` in `<new_tasks>`:
+     - Read `<id>`, `<description>`, `<agent>`, `<severity>`, `<source>`
+     - Call TaskCreate with:
+       - subject: value from `<description>`
+       - description: "Fix task (severity: <severity>). Agent: <agent>. Source: <source>"
+       - activeForm: derived from description
+     - Add to ID mapping table: { "<id>": "<new-session-id>" }
      - Set blockedBy dependencies via TaskUpdate:
        - Translate all blockedBy references through the mapping table (which now includes
          both original task IDs and new fix task IDs)
@@ -559,9 +605,9 @@ while verification_status == fail AND retry_count < MAX_RETRIES:
 
   5. Re-run verification (Step 7 logic):
      - Spawn judo-verifier again with the same prompt format as Step 7
-     - Parse <agent_result>:
-       - If status: pass -> Break loop (success!)
-       - If status: fail -> Continue to next retry iteration
+     - Parse `<agent_result>`:
+       - If `<gaps>` is ABSENT -> Break loop (success!)
+       - If `<gaps>` is PRESENT -> Continue to next retry iteration
 
   6. retry_count += 1
 
@@ -651,18 +697,27 @@ Description: judospec: apply complete -- <change-id>
 
 Files to commit:
 <file list from registry query, or fallback to change directory>
-
-When complete, output an <agent_result> XML element with status.
 ```
 
-3. Parse `<agent_result>` from the git-manager response:
-   - **Success:** Note the commit hash in the summary for Step 10.
-   - **Failure:** Warn the user that the commit failed and suggest manual recovery:
-     > Git commit failed. You can commit manually:
-     > ```
-     > git add <files>
-     > git commit -m "judospec: apply complete -- <change-id>"
-     > ```
+Do NOT include output format instructions -- the agent knows its XML contract via ## Output Schema.
+
+3. Parse `<agent_result>` from the git-manager:
+   - Extract `<status>`: `complete`, `blocked`, or `error`
+   - If status is `complete`:
+     - Extract `<commit>` sub-elements:
+       - `<hash>`: store for completion summary
+       - `<branch>`: store for completion summary
+       - `<files_committed>`: store for completion summary
+       - `<message>`: store for completion summary
+     - Display: "Committed <hash> on <branch> (<files_committed> files)"
+   - If status is `blocked` or `error`:
+     - Extract `<reason>`: display to user
+     - Suggest manual commit:
+       > Git commit failed: <reason>. You can commit manually:
+       > ```
+       > git add <files>
+       > git commit -m "judospec: apply complete -- <change-id>"
+       > ```
 
 ### Step 10: Display Completion Summary
 
@@ -681,10 +736,11 @@ Task Summary:
   Failed: <count>
   Skipped: <count> (cascade failures)
 
+Waves: <wave-count> wave(s)
 Model Finalize: <passed/failed/skipped>
 Verification: <passed/failed/skipped/N gaps remaining>
 Backpropagation: <N retries used / not needed>
-Git Commit: <committed (hash) / skipped (auto_commit=false) / failed>
+Git Commit: <committed hash on branch (N files) / skipped (auto_commit=false) / failed>
 
 Output Files:
   + judospec/changes/<change-id>/proposal.md
