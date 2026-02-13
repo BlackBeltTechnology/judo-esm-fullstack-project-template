@@ -26,7 +26,7 @@ See: `.planning/milestones/v1.0-ROADMAP.md` for full details.
 
 - [x] **Phase 6: Schema Foundation & Validation Hook** -- Decentralized schema via --output-fields, validation hook as generic presence validator, all 14 agents self-describing -- completed 2026-02-13
 - [x] **Phase 7: Critical Blocker Agents** -- Verifier and model-designer get structured XML output, unblocking apply pipeline verification and task tracking -- completed 2026-02-13
-- [ ] **Phase 8: Pipeline Agent Schemas** -- Remaining 9 agents produce structured XML with role-specific fields
+- [x] **Phase 8: Pipeline Agent Schemas** -- Remaining 9 agents produce structured XML with role-specific fields -- completed 2026-02-13
 - [ ] **Phase 9: Orchestrator Schema Awareness & E2E Integration** -- Commands consume structured XML fields, E2E testing wired into apply pipeline
 - [ ] **Phase 10: Meta-Agent & Model Tiers** -- Intelligent entry point routes work by scope, model tier propagation optimizes cost/quality
 - [ ] **Phase 11: Resume Enhancement & Pipeline Cleanup** -- Rich status display, dead code removal, settings and lifecycle standardization
@@ -77,10 +77,10 @@ Plans:
 **Plans**: 4 plans
 
 Plans:
-- [ ] 08-01-PLAN.md -- Extend implementation agents (backend-developer + frontend-developer) with task tracking XML
-- [ ] 08-02-PLAN.md -- Extend test agents (integration-testing + e2e-testing) with structured test results XML
-- [ ] 08-03-PLAN.md -- Extend planning agents (proposal-writer + 3 researchers + research-summarizer) with role-specific XML
-- [ ] 08-04-PLAN.md -- Extend operational agents (backpropagator + git-manager) with structured XML + update docs
+- [x] 08-01-PLAN.md -- Extend implementation agents (backend-developer + frontend-developer) with task tracking XML
+- [x] 08-02-PLAN.md -- Extend test agents (integration-testing + e2e-testing) with structured test results XML
+- [x] 08-03-PLAN.md -- Extend planning agents (proposal-writer + 3 researchers + research-summarizer) with role-specific XML
+- [x] 08-04-PLAN.md -- Extend operational agents (backpropagator + git-manager) with structured XML + update docs
 
 ### Phase 9: Orchestrator Schema Awareness & E2E Integration
 **Goal**: Orchestrator commands parse structured XML fields from agents instead of pattern-matching text, and E2E testing is available as a pipeline task type
@@ -88,15 +88,16 @@ Plans:
 **Requirements**: ORCH-01, ORCH-02, ORCH-03, ORCH-04, E2E-01, E2E-02, E2E-03
 **Success Criteria** (what must be TRUE):
   1. `apply.md.hbs` Steps 5-10 reference per-agent schema documentation so the orchestrator knows which XML fields to parse from each agent type
-  2. Agent dispatch prompts in apply command include expected output fields so agents know their XML contract before producing output
+  2. Agents know their XML contract via `## Output Schema` sections; dispatch prompts focus on the task, not the output format
   3. `research.md.hbs` uses `<domain>` field for researcher completion tracking (knows which domains have reported)
   4. `proposal.md.hbs` uses `<proposal>` field for summary display
   5. `judo-e2e-testing` agent is spawnable by apply command, proposal-writer can include E2E tasks, and apply handles backend pre-flight check before E2E dispatch
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 09-01: TBD
-- [ ] 09-02: TBD
+- [ ] 09-01-PLAN.md -- Apply command schema-aware wave loop + E2E auto-detection and pre-flight
+- [ ] 09-02-PLAN.md -- Research command domain completion tracking via `<domain>` and `<domains_synthesized>`
+- [ ] 09-03-PLAN.md -- Proposal command `<proposal>` display + xml-rule.md extensibility note + ORCH-02 update
 
 ### Phase 10: Meta-Agent & Model Tiers
 **Goal**: Users interact with a single intelligent entry point that routes work by scope, and agents run on cost-appropriate models based on their tier
@@ -144,7 +145,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11
 | 5. Output Format Validation | v1.0 | 2/2 | Complete | 2026-02-10 |
 | 6. Schema Foundation & Validation Hook | v1.1 | 3/3 | Complete | 2026-02-13 |
 | 7. Critical Blocker Agents | v1.1 | 2/2 | Complete | 2026-02-13 |
-| 8. Pipeline Agent Schemas | v1.1 | 0/TBD | Not started | - |
-| 9. Orchestrator Awareness & E2E | v1.1 | 0/TBD | Not started | - |
+| 8. Pipeline Agent Schemas | v1.1 | 4/4 | Complete | 2026-02-13 |
+| 9. Orchestrator Awareness & E2E | v1.1 | 0/3 | Planned | - |
 | 10. Meta-Agent & Model Tiers | v1.1 | 0/TBD | Not started | - |
 | 11. Resume & Cleanup | v1.1 | 0/TBD | Not started | - |

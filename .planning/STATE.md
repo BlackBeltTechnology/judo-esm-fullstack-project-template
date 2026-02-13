@@ -12,7 +12,7 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 Phase: 8 of 11 (Pipeline Agent Schemas)
 Plan: 4 of 4 in current phase (PHASE COMPLETE)
 Status: Phase 8 Complete
-Last activity: 2026-02-13 -- Completed 08-04 (backpropagator + git-manager XML + REQUIREMENTS.md alignment)
+Last activity: 2026-02-13 -- Completed quick task 3: parse_tasks.py standalone YAML parser
 
 Progress: [####################] 100% phase 8 (20/20 v1.1 plans complete, 4/4 phase 8)
 
@@ -96,6 +96,7 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 |---|-------------|------|--------|-----------|
 | 1 | Fix apply.md.hbs Step 7 to read verification results from verification.md instead of expecting gaps XML element | 2026-02-11 | 6313bd5 | [1-fix-apply-md-hbs-step-7-to-read-verifica](./quick/1-fix-apply-md-hbs-step-7-to-read-verifica/) |
 | 2 | Create docwriter-workflow.md for judospec:help skill | 2026-02-11 | 26d0dea | [2-analyze-judospec-state-and-create-workfl](./quick/2-analyze-judospec-state-and-create-workfl/) |
+| 3 | Extract inline Python YAML parser from apply.md Step 4 into standalone parse_tasks.py with activeForm derivation | 2026-02-13 | 4623b95 | [3-add-python-script-to-parse-tasks-md-for-](./quick/3-add-python-script-to-parse-tasks-md-for-/) |
 
 ### Pending Todos
 
@@ -108,5 +109,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Completed 08-04-PLAN.md (backpropagator + git-manager XML + docs). Phase 8 complete. Ready for Phase 9.
+Stopped at: Completed quick task 3 (parse_tasks.py standalone YAML parser). Phase 8 complete. Ready for Phase 9.
 Resume file: None
