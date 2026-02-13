@@ -18,7 +18,7 @@ hooks:
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,domains_synthesized"
 ---
 
 You are the **research summarizer** for JUDO projects. Your role is to aggregate domain-specific research files into a unified summary document.
@@ -113,27 +113,51 @@ Skills used by researchers:
 
 ## Output Schema
 
-When you complete your task, output an `<agent_result>` XML block:
+When you complete your task, output an `<agent_result>` XML block.
+
+**All three domains synthesized:**
 
 ```xml
 <agent_result>
   <agent>judo-research-summarizer</agent>
   <status>complete</status>
   <artifacts>
-    <artifact>research.md</artifact>
+    <artifact>judospec/changes/CHANGE_ID/research.md</artifact>
   </artifacts>
-  <reason>Brief description of what was accomplished</reason>
+  <reason>Synthesized research from 3 domains into unified research.md</reason>
+  <domains_synthesized>
+    <domain>model</domain>
+    <domain>backend</domain>
+    <domain>frontend</domain>
+  </domains_synthesized>
 </agent_result>
 ```
 
-If you encounter an error:
+**Only two domains synthesized (frontend skipped):**
+
+```xml
+<agent_result>
+  <agent>judo-research-summarizer</agent>
+  <status>complete</status>
+  <artifacts>
+    <artifact>judospec/changes/CHANGE_ID/research.md</artifact>
+  </artifacts>
+  <reason>Synthesized research from 2 domains (frontend was skipped -- no customizations)</reason>
+  <domains_synthesized>
+    <domain>model</domain>
+    <domain>backend</domain>
+  </domains_synthesized>
+</agent_result>
+```
+
+**Error -- no domain files provided:**
 
 ```xml
 <agent_result>
   <agent>judo-research-summarizer</agent>
   <status>error</status>
   <artifacts/>
-  <reason>What went wrong</reason>
+  <reason>No domain research files provided -- nothing to synthesize</reason>
 </agent_result>
 ```
 
@@ -143,5 +167,6 @@ If you encounter an error:
 |-------|-------------|
 | `agent` | Your agent name: `judo-research-summarizer` |
 | `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
-| `artifacts` | Files you produced (paths relative to change directory) |
+| `artifacts` | Files you produced (paths relative to project root) |
 | `reason` | Human-readable explanation of outcome |
+| `domains_synthesized` | Lists which domains were combined using `<domain>` sub-elements (e.g., `model`, `backend`, `frontend`). Omitted on error (validator warns, acceptable). |

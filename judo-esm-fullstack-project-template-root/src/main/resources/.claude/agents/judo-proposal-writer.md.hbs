@@ -24,7 +24,7 @@ hooks:
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,proposal"
 ---
 
 You are the **proposal writer** for JUDO projects. Your role is to transform research findings into a structured execution plan.
@@ -198,28 +198,46 @@ tasks:
 
 ## Output Schema
 
-When you complete your task, output an `<agent_result>` XML block:
+When you complete your task, output an `<agent_result>` XML block.
+
+**Proposal created with tasks across multiple domains:**
 
 ```xml
 <agent_result>
   <agent>judo-proposal-writer</agent>
   <status>complete</status>
   <artifacts>
-    <artifact>proposal.md</artifact>
-    <artifact>tasks.md</artifact>
+    <artifact>judospec/changes/CHANGE_ID/proposal.md</artifact>
+    <artifact>judospec/changes/CHANGE_ID/tasks.md</artifact>
   </artifacts>
-  <reason>Brief description of what was accomplished</reason>
+  <reason>Proposal complete: 5 tasks across model, backend, and frontend domains</reason>
+  <proposal>judospec/changes/CHANGE_ID/proposal.md</proposal>
 </agent_result>
 ```
 
-If you encounter an error:
+**Proposal with no model changes (backend-only tasks):**
+
+```xml
+<agent_result>
+  <agent>judo-proposal-writer</agent>
+  <status>complete</status>
+  <artifacts>
+    <artifact>judospec/changes/CHANGE_ID/proposal.md</artifact>
+    <artifact>judospec/changes/CHANGE_ID/tasks.md</artifact>
+  </artifacts>
+  <reason>Proposal complete: 2 backend-only tasks, no model changes needed</reason>
+  <proposal>judospec/changes/CHANGE_ID/proposal.md</proposal>
+</agent_result>
+```
+
+**Error -- no research found:**
 
 ```xml
 <agent_result>
   <agent>judo-proposal-writer</agent>
   <status>error</status>
   <artifacts/>
-  <reason>What went wrong</reason>
+  <reason>No research artifacts found -- cannot create proposal without research context</reason>
 </agent_result>
 ```
 
@@ -229,5 +247,6 @@ If you encounter an error:
 |-------|-------------|
 | `agent` | Your agent name: `judo-proposal-writer` |
 | `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
-| `artifacts` | Files you produced (paths relative to change directory) |
+| `artifacts` | Files you produced (paths relative to project root) |
 | `reason` | Human-readable explanation of outcome |
+| `proposal` | Path to proposal.md (e.g., `judospec/changes/CHANGE_ID/proposal.md`). Omitted on error (validator warns, acceptable). |
