@@ -86,7 +86,7 @@ def get_model_files_hash() -> str:
         return ""
 
     hasher = hashlib.md5()
-    model_files = sorted(model_dir.rglob("*.jsl"))  # JSL model files
+    model_files = sorted(model_dir.rglob("*.model"))  # JUDO model files
 
     for model_file in model_files:
         try:
@@ -163,8 +163,11 @@ def execute_cli_query() -> tuple:
     """
     jar_path = get_cli_jar_path()
 
+    model_path = get_project_dir() / "model" / "{{ model.name }}.model"
+
     cmd = [
         "java", "-jar", str(jar_path),
+        "-m", str(model_path),
         "--mermaid", "graphql", "-q", WHOLE_MODEL_QUERY
     ]
 

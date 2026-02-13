@@ -18,6 +18,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from typing import List, Optional
 
 logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
 log = logging.getLogger(__name__)
@@ -32,7 +33,7 @@ def parse_args():
     return [f.strip() for f in args.output_fields.split(',')]
 
 
-def find_agent_xml(transcript_path: str) -> str | None:
+def find_agent_xml(transcript_path: str) -> Optional[str]:
     """Scan agent transcript JSONL for <agent_result> XML block.
 
     Reads the transcript file line-by-line in reverse order so the most recent
@@ -83,7 +84,7 @@ def find_agent_xml(transcript_path: str) -> str | None:
     return None
 
 
-def validate_xml(xml_string: str, expected_fields: list[str]) -> list[str]:
+def validate_xml(xml_string: str, expected_fields: List[str]) -> List[str]:
     """Validate XML presence of expected fields. Returns list of warnings.
 
     Only checks that expected elements exist as direct children of <agent_result>.
@@ -109,7 +110,7 @@ def validate_xml(xml_string: str, expected_fields: list[str]) -> list[str]:
     return warnings
 
 
-def format_warnings_xml(warnings: list[str]) -> str:
+def format_warnings_xml(warnings: List[str]) -> str:
     """Format warnings as XML section for orchestrator visibility.
 
     Only produces output when there ARE warnings. Returns empty string otherwise.
@@ -148,7 +149,9 @@ def main():
     if xml_output is None:
         # Agent didn't output XML -- warn but don't block
         warnings = [f"Agent {agent_type} did not output <agent_result> XML"]
-        print(format_warnings_xml(warnings))
+        warnings_xml = format_warnings_xml(warnings)
+        if warnings_xml:
+            print(json.dumps({"systemMessage": warnings_xml}))
         sys.exit(0)
 
     # Validate field presence
@@ -156,7 +159,9 @@ def main():
 
     if warnings:
         log.info("Validation warnings for %s: %s", agent_type, warnings)
-        print(format_warnings_xml(warnings))
+        warnings_xml = format_warnings_xml(warnings)
+        if warnings_xml:
+            print(json.dumps({"systemMessage": warnings_xml}))
 
     sys.exit(0)  # Always exit 0
 

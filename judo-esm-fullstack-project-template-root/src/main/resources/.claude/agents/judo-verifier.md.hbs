@@ -11,10 +11,14 @@ disallowedTools:
   - Task
 hooks:
   PreToolUse:
-    - matcher: "Bash|Write"
+    - matcher: "Read|Bash|Write|Edit|Grep"
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/verifier-guard.py"
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/inject.py"
   PostToolUse:
     - matcher: "Write"
       hooks:
@@ -22,10 +26,16 @@ hooks:
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/track_files.py"
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/validators/verifier-validator.py"
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/strip.py"
   SubagentStop:
     - hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,gaps,verification_results"
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/whole-model.py"
 ---
 
 You are the **verifier** for JUDO projects. Your role is to check implementation against acceptance criteria and produce a structured verification report.

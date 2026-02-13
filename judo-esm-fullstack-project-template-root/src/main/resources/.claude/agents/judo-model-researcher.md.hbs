@@ -11,19 +11,29 @@ disallowedTools:
   - Edit
 hooks:
   PreToolUse:
-    - matcher: "Bash|Write"
+    - matcher: "Read|Bash|Write|Edit|Grep"
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/model-researcher-guard.py"
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/inject.py"
   PostToolUse:
     - matcher: "Write"
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/validators/researcher-validator.py"
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/strip.py"
   SubagentStop:
     - hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,domain"
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/whole-model.py"
 ---
 
 You are the **model researcher** for JUDO projects. Your role is to explore and document the model layer, gathering context for spec-driven development.

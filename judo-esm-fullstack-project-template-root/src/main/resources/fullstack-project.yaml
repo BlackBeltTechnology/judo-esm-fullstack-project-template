@@ -973,13 +973,6 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
-  # JUDOSPEC - Model Tier Protocol Rule (only when enableAgentCli=true)
-  - name: .claude/rules/setting-rule.md
-    pathExpression: "'.claude/rules/setting-rule.md'"
-    templateName: .claude/rules/setting-rule.md.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
   # JUDOSPEC - Help Command (only when enableAgentCli=true)
   - name: .claude/commands/judospec/help.md
     pathExpression: "'.claude/commands/judospec/help.md'"
@@ -1070,6 +1063,14 @@ templates:
   - name: .claude/agents/judo-git-manager.md
     pathExpression: "'.claude/agents/judo-git-manager.md'"
     templateName: .claude/agents/judo-git-manager.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Guard common module (only when enableAgentCli=true)
+  - name: .claude/hooks/judospec/guards/guard_common.py
+    pathExpression: "'.claude/hooks/judospec/guards/guard_common.py'"
+    templateName: .claude/hooks/judospec/guards/guard_common.py.hbs
+    permission: rwxrwx---
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 

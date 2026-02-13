@@ -264,11 +264,20 @@ def main():
         sys.exit(0)
 
     # Get the output from tool_response
+    # PostToolUse Bash: tool_response may be a string (stdout content),
+    # a dict with stdout/output keys, or another format. Handle all cases.
     output = ""
-    if isinstance(tool_response, dict):
-        output = tool_response.get("stdout", "") or tool_response.get("output", "") or str(tool_response)
-    elif isinstance(tool_response, str):
+    if isinstance(tool_response, str):
         output = tool_response
+    elif isinstance(tool_response, dict):
+        # Try common field names, fall back to joining all string values
+        output = (tool_response.get("stdout", "")
+                  or tool_response.get("output", "")
+                  or tool_response.get("content", "")
+                  or "")
+        if not output:
+            # Last resort: concatenate all string values from the dict
+            output = "\n".join(v for v in tool_response.values() if isinstance(v, str))
 
     # Only log if there's mermaid content
     if MERMAID_MARKER not in output:

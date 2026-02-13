@@ -18,7 +18,11 @@ import sys
 scripts_dir = os.path.join(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()), ".claude", "scripts")
 sys.path.insert(0, scripts_dir)
 
-from judospec_registry import update_files_touched
+try:
+    from judospec_registry import update_files_touched
+except ImportError:
+    # Graceful degradation - exit silently if registry module not available
+    sys.exit(0)
 
 
 def main() -> int:

@@ -10,7 +10,7 @@ disallowedTools:
   - Bash
 hooks:
   PreToolUse:
-    - matcher: "Write"
+    - matcher: "Read|Write|Edit|Bash|Task|Grep"
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/proposal-writer-guard.py"

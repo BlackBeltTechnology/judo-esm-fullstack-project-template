@@ -7,14 +7,25 @@ permissionMode: default
 skills: judo-model-cli
 hooks:
   PreToolUse:
-    - matcher: "Write|Edit"
+    - matcher: "Read|Write|Edit|Grep|Bash"
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/model-designer-guard.py"
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/inject.py"
+  PostToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/strip.py"
   SubagentStop:
     - hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,task_id,files_modified,affected_models"
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/whole-model.py"
 ---
 
 You are the model designer for JUDO projects. You execute CLI commands, validate results, and iterate until the model is correct. Never read or edit .model files directly - use CLI exclusively.

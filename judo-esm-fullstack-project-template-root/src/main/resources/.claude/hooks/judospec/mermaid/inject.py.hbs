@@ -107,11 +107,18 @@ def main():
     # Inject --mermaid flag
     modified_command = inject_mermaid_flag(command)
 
-    # Output modified tool_input via updatedInput
+    # Output modified tool_input via hookSpecificOutput
     modified_input = tool_input.copy()
     modified_input["command"] = modified_command
 
-    output = {"updatedInput": modified_input}
+    output = {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "allow",
+            "permissionDecisionReason": "Injected --mermaid flag into JUDO CLI graphql command",
+            "updatedInput": modified_input
+        }
+    }
     print(json.dumps(output))
     sys.exit(0)
 

@@ -4,7 +4,9 @@ Model Designer Guard Hook
 
 PreToolUse hook for judo-model-designer agent.
 - Blocks Write and Edit tools always (model files must only be modified via CLI)
-- Allows all other tools (Bash, Read, Grep, Glob) unconditionally
+- Blocks Read/Grep/Bash from accessing .model file content
+- Allows Glob and location-only commands (ls, find, stat) for .model discovery
+- Allows judo-cli.jar Bash commands unconditionally
 
 Generated from judo-esm-fullstack-project-template.
 
@@ -13,49 +15,55 @@ On any error (parse failure, missing fields, unexpected input), this hook
 blocks the tool call. See .claude/docs/hook-conventions.md for details.
 """
 
-import json
+import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from guard_common import (
+    block_response, allow_response, parse_hook_input, validate_required_fields,
+    check_model_file_access, reject_shell_metacharacters, check_bash_model_access,
+    check_supervision,
+)
 
-def block_response(reason: str, allowed_paths: str = None) -> None:
-    """Output block response to stderr and exit with non-zero status."""
-    response = {
-        "decision": "block",
-        "reason": reason
-    }
-    if allowed_paths:
-        response["allowed_paths"] = allowed_paths
+AGENT_NAME = "judo-model-designer"
 
-    # Output as XML format for consistency with agent_result
-    xml = f"""<hook_response>
-  <decision>block</decision>
-  <reason>{reason}</reason>
-  {"<allowed_paths>" + allowed_paths + "</allowed_paths>" if allowed_paths else ""}
-</hook_response>"""
-
-    print(xml, file=sys.stderr)
-    sys.exit(2)
+# judo-cli.jar is the only sanctioned way to query/modify model content
+ALLOWED_CLI_JAR = "judo-cli.jar"
 
 
-def allow_response() -> None:
-    """Allow the tool call by exiting with status 0."""
-    sys.exit(0)
+def validate_bash_command(command: str) -> None:
+    """Validate Bash commands for model-designer.
+
+    Model designer has broad Bash access but must not read .model files directly.
+    judo-cli.jar commands are always allowed.
+    """
+    if not command:
+        block_response("Empty Bash command not allowed for judo-model-designer.")
+
+    stripped = command.strip()
+
+    # Always allow judo-cli.jar commands (the sanctioned model access method)
+    if ALLOWED_CLI_JAR in stripped:
+        allow_response()
+
+    # Reject shell metacharacters that bypass first-word validation
+    reject_shell_metacharacters(stripped, "judo-model-designer")
+
+    # Block Bash commands that read .model file content
+    check_bash_model_access(stripped)
+
+    # All other Bash commands are allowed for model-designer
+    allow_response()
 
 
 def main():
-    try:
-        input_data = json.load(sys.stdin)
-    except json.JSONDecodeError:
-        # GUARD CONVENTION: Fail closed on parse errors
-        block_response("Guard hook failed to parse input JSON. Tool call blocked for safety.")
+    input_data = parse_hook_input()
+    tool_name, tool_input = validate_required_fields(input_data)
 
-    # GUARD-02: Validate required fields exist before processing
-    tool_name = input_data.get("tool_name")
+    # Supervision level gating (blocks + asks user before proceeding)
+    check_supervision(tool_name, AGENT_NAME)
 
-    if not tool_name:
-        block_response("Guard hook received input without tool_name. Tool call blocked for safety.")
-
-    # Block Write and Edit always (MDSAFE-01) - model files must only be modified via CLI
+    # Block Write and Edit always — model files must only be modified via CLI
     if tool_name in ("Write", "Edit"):
         block_response(
             "Write/Edit not allowed for judo-model-designer. "
@@ -63,7 +71,18 @@ def main():
             "Use Bash with judo_cli commands instead."
         )
 
-    # Allow all other tools (Bash, Read, Grep, Glob) - MDSAFE-02
+    # Glob is always safe (returns paths only)
+    if tool_name == "Glob":
+        allow_response()
+
+    # Protect .model files from Read and Grep content access
+    check_model_file_access(tool_name, tool_input)
+
+    # Bash: allow broadly but block .model content reads
+    if tool_name == "Bash":
+        validate_bash_command(tool_input.get("command", ""))
+
+    # Allow remaining tools (Read/Grep on non-.model files)
     allow_response()
 
 

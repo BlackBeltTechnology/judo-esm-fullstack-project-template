@@ -19,6 +19,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from typing import List, Optional
 
 
 # Context files to inject (in order), relative to change directory
@@ -55,20 +56,21 @@ def inject_response(updated_input: dict) -> None:
     sys.exit(0)
 
 
-def find_active_change_id(project_dir: Path) -> str | None:
+def find_active_change_id(project_dir: Path) -> Optional[str]:
     """Find the active change ID from state.md or meta.json scan."""
+    import re
+
     # Strategy 1: Read judospec/state.md for current change pointer
     state_file = project_dir / "judospec" / "state.md"
     if state_file.exists():
         try:
             content = state_file.read_text()
-            # Look for "## Current Change" section with an ID
-            for line in content.splitlines():
-                line = line.strip()
-                if line.startswith("change_id:"):
-                    change_id = line.split(":", 1)[1].strip()
-                    if change_id:
-                        return change_id
+            # Parse "ID: <change-id>" from Current Change section
+            match = re.search(r"##\s*Current\s+Change.*?ID:\s*([^\n\s]+)", content, re.IGNORECASE | re.DOTALL)
+            if match:
+                change_id = match.group(1).strip()
+                if change_id and change_id.lower() != "none":
+                    return change_id
         except IOError:
             pass
 
@@ -97,7 +99,7 @@ def find_active_change_id(project_dir: Path) -> str | None:
     return best_id
 
 
-def discover_context_files(project_dir: Path, change_id: str) -> list[str]:
+def discover_context_files(project_dir: Path, change_id: str) -> List[str]:
     """Discover existing context files for a change, return relative paths."""
     change_dir = project_dir / "judospec" / "changes" / change_id
     if not change_dir.exists():
