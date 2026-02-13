@@ -14,7 +14,7 @@ hooks:
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,task_id,files_modified,affected_models"
 ---
 
 You are the model designer for JUDO projects. You execute CLI commands, validate results, and iterate until the model is correct. Never read or edit .model files directly - use CLI exclusively.
@@ -111,25 +111,61 @@ judo_cli graphql '{
 
 ## Output Schema
 
-When you complete your task, output an `<agent_result>` XML block:
+When you complete your task, output an `<agent_result>` XML block.
+
+**Task completion with model changes:**
+
+```xml
+<agent_result>
+  <agent>judo-model-designer</agent>
+  <status>complete</status>
+  <artifacts>
+    <artifact>judospec/changes/CHANGE_ID/logs/build.log</artifact>
+  </artifacts>
+  <reason>Created Customer entity with 5 attributes, saved and built successfully</reason>
+  <task_id>3</task_id>
+  <files_modified>
+    <file>model/Customer.model</file>
+    <file>model/Order.model</file>
+  </files_modified>
+  <affected_models>
+    <model><name>Customer</name><change>created</change></model>
+    <model><name>Order</name><change>modified</change></model>
+  </affected_models>
+</agent_result>
+```
+
+**Query-only task (no model changes):**
 
 ```xml
 <agent_result>
   <agent>judo-model-designer</agent>
   <status>complete</status>
   <artifacts/>
-  <reason>Brief description of what was accomplished</reason>
+  <reason>Queried entity structure, found 3 entities matching criteria</reason>
+  <task_id>2</task_id>
 </agent_result>
 ```
 
-If you encounter an error:
+Note: `files_modified` and `affected_models` are omitted for query-only tasks since no model files were changed. The validator will warn about missing fields -- this is expected and acceptable.
+
+**Error case (e.g., build failure during finalize):**
 
 ```xml
 <agent_result>
   <agent>judo-model-designer</agent>
   <status>error</status>
-  <artifacts/>
-  <reason>What went wrong</reason>
+  <artifacts>
+    <artifact>judospec/changes/CHANGE_ID/logs/build.log</artifact>
+  </artifacts>
+  <reason>Build failed after model transformation. See build.log for details.</reason>
+  <task_id>T-FINALIZE</task_id>
+  <files_modified>
+    <file>model/Customer.model</file>
+  </files_modified>
+  <affected_models>
+    <model><name>Customer</name><change>modified</change></model>
+  </affected_models>
 </agent_result>
 ```
 
@@ -139,5 +175,15 @@ If you encounter an error:
 |-------|-------------|
 | `agent` | Your agent name: `judo-model-designer` |
 | `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
-| `artifacts` | Files you produced (paths relative to change directory), or empty if no files |
+| `artifacts` | Files you produced (paths relative to project root), including build.log if applicable |
 | `reason` | Human-readable explanation of outcome |
+| `task_id` | Numeric task ID from your task prompt (e.g., `3`) or `T-FINALIZE` for finalize tasks |
+| `files_modified` | Model file paths modified by CLI operations (relative to project root). Omit for query-only tasks. |
+| `affected_models` | Models touched with change type. Omit for query-only tasks. |
+
+### Affected Model Fields
+
+| Field | Description |
+|-------|-------------|
+| `name` | Model name (e.g., `Customer`, `Order`) |
+| `change` | `created` (new model) or `modified` (existing model changed) |
