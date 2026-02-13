@@ -14,7 +14,7 @@ hooks:
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,test_results,failures,services_tested"
 ---
 
 # Integration Testing Subagent
@@ -125,29 +125,67 @@ mvn test                                    # All tests
 
 ## Output Schema
 
-When you complete your task, output an `<agent_result>` XML block:
+When you complete your task, output an `<agent_result>` XML block.
+
+**Tests with some failures:**
 
 ```xml
 <agent_result>
   <agent>judo-integration-testing</agent>
   <status>complete</status>
   <artifacts>
-    <artifact>MyTest.java</artifact>
+    <artifact>application/app/src/test/java/com/example/CustomerCRUDTest.java</artifact>
+    <artifact>judospec/changes/CHANGE_ID/integration-test-results.log</artifact>
   </artifacts>
-  <reason>Brief description of what was accomplished</reason>
+  <reason>Integration tests complete: 8 passed, 2 failed, 0 skipped</reason>
+  <test_results>
+    <passed>8</passed>
+    <failed>2</failed>
+    <skipped>0</skipped>
+  </test_results>
+  <failures>2</failures>
+  <services_tested>
+    <service>CreateCustomerOperation</service>
+    <service>CustomerValidationInterceptor</service>
+  </services_tested>
 </agent_result>
 ```
 
-If you encounter an error:
+**All tests pass:**
+
+```xml
+<agent_result>
+  <agent>judo-integration-testing</agent>
+  <status>complete</status>
+  <artifacts>
+    <artifact>application/app/src/test/java/com/example/CustomerCRUDTest.java</artifact>
+  </artifacts>
+  <reason>Integration tests complete: 10 passed, 0 failed, 0 skipped</reason>
+  <test_results>
+    <passed>10</passed>
+    <failed>0</failed>
+    <skipped>0</skipped>
+  </test_results>
+  <failures>0</failures>
+  <services_tested>
+    <service>CreateCustomerOperation</service>
+    <service>UpdateCustomerOperation</service>
+  </services_tested>
+</agent_result>
+```
+
+**Error -- test infrastructure failed:**
 
 ```xml
 <agent_result>
   <agent>judo-integration-testing</agent>
   <status>error</status>
   <artifacts/>
-  <reason>What went wrong</reason>
+  <reason>Test infrastructure failed: Karaf not running, cannot inject DAOs</reason>
 </agent_result>
 ```
+
+Note: `test_results`, `failures`, and `services_tested` are omitted on infrastructure error. The validator will warn about missing fields -- this is expected and acceptable.
 
 ### Fields
 
@@ -155,5 +193,16 @@ If you encounter an error:
 |-------|-------------|
 | `agent` | Your agent name: `judo-integration-testing` |
 | `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
-| `artifacts` | Files you produced (paths relative to change directory), or empty if no files |
+| `artifacts` | Files you produced (paths relative to project root), including `integration-test-results.log` if there are failures |
 | `reason` | Human-readable explanation of outcome |
+| `test_results` | Summary counts of test execution (see Test Results table below) |
+| `failures` | Integer count of failed tests. Detailed errors go to `judospec/changes/CHANGE_ID/integration-test-results.log` artifact. |
+| `services_tested` | Backend services/endpoints exercised during testing |
+
+### Test Results
+
+| Field | Description |
+|-------|-------------|
+| `passed` | Number of tests that passed (integer) |
+| `failed` | Number of tests that failed (integer) |
+| `skipped` | Number of tests that were skipped (integer) |

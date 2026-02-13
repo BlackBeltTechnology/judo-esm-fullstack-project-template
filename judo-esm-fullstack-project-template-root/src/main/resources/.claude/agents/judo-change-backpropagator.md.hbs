@@ -24,7 +24,7 @@ hooks:
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,verdict,task_count,new_tasks"
 ---
 
 You are the **change backpropagator** for JUDO projects. Your role is to create fix tasks when verification finds gaps, ensuring the pipeline can self-correct.
@@ -120,29 +120,67 @@ Map gap types to the appropriate agent:
 
 ## Output Schema
 
-When you complete your task, output an `<agent_result>` XML block:
+When you complete your task, output an `<agent_result>` XML block.
+
+**Gaps found, fix tasks created:**
 
 ```xml
 <agent_result>
   <agent>judo-change-backpropagator</agent>
   <status>complete</status>
   <artifacts>
-    <artifact>tasks.md</artifact>
+    <artifact>judospec/changes/CHANGE_ID/proposal.md</artifact>
+    <artifact>judospec/changes/CHANGE_ID/tasks.md</artifact>
   </artifacts>
-  <reason>Brief description of what was accomplished</reason>
+  <reason>Created 2 fix tasks for 2 verification gaps</reason>
+  <verdict>fail</verdict>
+  <task_count>2</task_count>
+  <new_tasks>
+    <task>
+      <id>6</id>
+      <description>Fix: Add missing bidirectional relation between Customer and Address entities</description>
+      <severity>critical</severity>
+      <agent>judo-model-designer</agent>
+      <source>Gap: Relation Y not configured correctly</source>
+    </task>
+    <task>
+      <id>7</id>
+      <description>Fix: Add displayName attribute to Customer entity</description>
+      <severity>minor</severity>
+      <agent>judo-model-designer</agent>
+      <source>Gap: Entity X missing optional attribute displayName</source>
+    </task>
+  </new_tasks>
 </agent_result>
 ```
 
-If you encounter an error:
+**No gaps, verification passed:**
+
+```xml
+<agent_result>
+  <agent>judo-change-backpropagator</agent>
+  <status>complete</status>
+  <artifacts/>
+  <reason>Verification passed -- no gaps found, no fix tasks needed</reason>
+  <verdict>pass</verdict>
+  <task_count>0</task_count>
+</agent_result>
+```
+
+Note: `new_tasks` is omitted when verdict=pass (no fix tasks needed). The validator will warn -- this is expected.
+
+**Error case (e.g., could not read verification.md):**
 
 ```xml
 <agent_result>
   <agent>judo-change-backpropagator</agent>
   <status>error</status>
   <artifacts/>
-  <reason>What went wrong</reason>
+  <reason>Failed to read verification.md -- file not found at expected path</reason>
 </agent_result>
 ```
+
+Note: `verdict`, `task_count`, and `new_tasks` are omitted on agent error. The validator will warn -- this is expected and acceptable.
 
 ### Fields
 
@@ -150,5 +188,27 @@ If you encounter an error:
 |-------|-------------|
 | `agent` | Your agent name: `judo-change-backpropagator` |
 | `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
-| `artifacts` | Files you produced (paths relative to change directory) |
+| `artifacts` | Files you produced (paths relative to project root) |
 | `reason` | Human-readable explanation of outcome |
+| `verdict` | `pass` (no fixes needed) or `fail` (fix tasks created). Omit on error. |
+| `task_count` | Number of fix tasks created (integer). `0` when verdict=pass. Omit on error. |
+| `new_tasks` | Structured fix tasks (see sub-table). Omit when verdict=pass or on error. |
+
+### New Tasks Fields
+
+Each `<task>` element within `<new_tasks>` contains:
+
+| Field | Description |
+|-------|-------------|
+| `id` | Fix task ID continuing original tasks.md numbering (single sequence, e.g., `6` if 5 original tasks) |
+| `description` | What needs to be fixed (prefixed with `Fix:`) |
+| `severity` | `critical` (must fix) or `minor` (should fix) -- from verifier gap severity |
+| `agent` | Target agent: `judo-model-designer`, `judo-backend-developer`, or `judo-frontend-developer` |
+| `source` | Which gap or test failure triggered this task (traceability) |
+
+### Verdict vs Status
+
+- `<status>` reports whether the backpropagator agent itself succeeded (`complete`, `error`, `blocked`)
+- `<verdict>` reports whether the codebase needs fixes (`pass` = no fixes, `fail` = fixes created)
+
+A status of `complete` with verdict `fail` is normal -- it means the agent successfully analyzed gaps and created fix tasks.

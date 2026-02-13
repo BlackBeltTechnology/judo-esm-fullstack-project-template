@@ -20,7 +20,7 @@ hooks:
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,commit"
 ---
 
 You are the **git manager** for JUDO projects. Your role is to commit changes using branch-aware policy enforcement.
@@ -95,27 +95,54 @@ Use AskUserQuestion: "No feature branch detected (current branch: <name>). Pleas
 
 ## Output Schema
 
-When you complete your task, output an `<agent_result>` XML block:
+When you complete your task, output an `<agent_result>` XML block.
+
+**Successful commit:**
 
 ```xml
 <agent_result>
   <agent>judo-git-manager</agent>
   <status>complete</status>
   <artifacts/>
-  <reason>Brief description of what was committed</reason>
+  <reason>Committed 12 files to feature/JNG-1234_customer-entity</reason>
+  <commit>
+    <hash>abc12345</hash>
+    <branch>feature/JNG-1234_customer-entity</branch>
+    <files_committed>12</files_committed>
+    <message>JNG-1234 Added Customer entity with address relation</message>
+  </commit>
 </agent_result>
 ```
 
-If you encounter an error:
+**Commit after user provided branch:**
 
 ```xml
 <agent_result>
   <agent>judo-git-manager</agent>
-  <status>error</status>
+  <status>complete</status>
   <artifacts/>
-  <reason>What went wrong</reason>
+  <reason>Committed 8 files to feature/JNG-5678_order-fix after user switched branches</reason>
+  <commit>
+    <hash>def67890</hash>
+    <branch>feature/JNG-5678_order-fix</branch>
+    <files_committed>8</files_committed>
+    <message>JNG-5678 Fixed order processing validation</message>
+  </commit>
 </agent_result>
 ```
+
+**Error case (e.g., protected branch):**
+
+```xml
+<agent_result>
+  <agent>judo-git-manager</agent>
+  <status>blocked</status>
+  <artifacts/>
+  <reason>Cannot commit to protected branch 'develop'. User declined to switch branches.</reason>
+</agent_result>
+```
+
+Note: `<commit>` is omitted when status=blocked or error. The validator will warn -- this is expected and acceptable.
 
 ### Fields
 
@@ -123,5 +150,15 @@ If you encounter an error:
 |-------|-------------|
 | `agent` | Your agent name: `judo-git-manager` |
 | `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
-| `artifacts` | Files you produced (paths relative to change directory), or empty if no files |
+| `artifacts` | Files you produced (paths relative to project root), or empty if no files |
 | `reason` | Human-readable explanation of outcome |
+| `commit` | Structured commit data (see sub-table). Omit when status=blocked or error. |
+
+### Commit Fields
+
+| Field | Description |
+|-------|-------------|
+| `hash` | Git commit hash (short form, e.g., `abc12345`) |
+| `branch` | Branch the commit was made on (e.g., `feature/JNG-1234_customer-entity`) |
+| `files_committed` | Number of files committed (integer) |
+| `message` | Full commit message (e.g., `JNG-1234 Added Customer entity with address relation`) |
