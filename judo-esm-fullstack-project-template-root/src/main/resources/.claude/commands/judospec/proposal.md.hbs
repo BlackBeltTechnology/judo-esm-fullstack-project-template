@@ -116,7 +116,7 @@ Extract the optional `change-id` from the user's command.
 **Resolution order:**
 
 1. If a `change-id` argument was provided in Step 1 -> use that
-2. Read `judospec/state.md` -> look for `change_id:` line in `## Current Change` section -> if found and not "none", use it
+2. Read `judospec/state.md` -> look for `ID:` line in `## Current Change` section -> if found and not "none", use it
 3. As fallback, use Bash to scan `judospec/changes/*/meta.json` for most recent non-archived change:
    ```bash
    python3 -c "
@@ -136,6 +136,14 @@ Extract the optional `change-id` from the user's command.
 **Validate** the change directory exists: `judospec/changes/<change-id>/` must be a real directory.
 
 If the directory does not exist, inform the user: "Change directory `judospec/changes/<change-id>/` does not exist. Please check the change ID or run `/judospec:research` first."
+
+**Register active change in state.md** (required for hooks to discover change context):
+
+```bash
+python3 "$CLAUDE_PROJECT_DIR/.claude/scripts/update_state.py" --change-id "<change-id>" --phase proposal --status in_progress
+```
+
+Replace `<change-id>` with the actual resolved change ID.
 
 ### Step 3: Validate Research Artifacts
 
@@ -173,13 +181,17 @@ Write your outputs to:
 Research context has been auto-injected via @ references above.
 
 Follow your agent instructions for proposal format and tasks.md YAML schema.
-
-When complete, output an <agent_result> XML element with status and artifacts.
 ```
 
-Wait for the proposal-writer to complete. Parse the `<agent_result>` XML to determine success/failure and extract artifact paths.
-
-**Handle failure:** If the proposal-writer fails or returns an error in `<agent_result>`, report the error details and suggest the user check the research quality or re-run `/judospec:research`.
+Wait for the proposal-writer to complete. Parse `<agent_result>` from the proposal-writer:
+  - Extract `<status>`: must be `complete`, `error`, or `blocked`
+  - If status is `complete`:
+    - Extract `<proposal>` for the proposal.md path
+    - Extract `<reason>` for the approach summary and task count
+    - Extract `<artifacts>` for the full list of output files
+  - If status is `error` or `blocked`:
+    - Extract `<reason>` for error details
+    - Display error and suggest checking research quality or re-running `/judospec:research`
 
 ### Step 5: Display Completion Summary
 
@@ -198,8 +210,8 @@ Output Files:
   + judospec/changes/<change-id>/tasks.md
 
 Proposal Summary:
-  Approach: [brief summary from agent_result]
-  Tasks: [count from agent_result]
+  Path: <value from `<proposal>` field>
+  Details: <value from `<reason>` field>
 
 Next Steps:
   1. Review: judospec/changes/<change-id>/proposal.md
@@ -211,4 +223,4 @@ Next Steps:
 ============================================================
 ```
 
-Replace `<change-id>` with the actual change ID. Extract the approach summary and task count from the `<agent_result>` XML returned by the proposal-writer. If the agent did not return structured data, use reasonable defaults based on the output.
+Replace `<change-id>` with the actual change ID. Extract the proposal path from the `<proposal>` field and the approach summary from the `<reason>` field of the `<agent_result>` XML returned by the proposal-writer. If the agent did not return structured data, use reasonable defaults based on the output.
