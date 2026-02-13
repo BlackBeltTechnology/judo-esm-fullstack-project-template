@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 8 -- Pipeline Agent Schemas
+**Current focus:** Phase 8 -- Pipeline Agent Schemas (COMPLETE)
 
 ## Current Position
 
 Phase: 8 of 11 (Pipeline Agent Schemas)
-Plan: 2 of 4 in current phase
-Status: Executing Phase 8
-Last activity: 2026-02-13 -- Completed 08-02 (integration-testing + e2e-testing test result XML)
+Plan: 4 of 4 in current phase (PHASE COMPLETE)
+Status: Phase 8 Complete
+Last activity: 2026-02-13 -- Completed 08-04 (backpropagator + git-manager XML + REQUIREMENTS.md alignment)
 
-Progress: [################----] 80% phase 8 (18/20 v1.1 plans complete, 2/4 phase 8)
+Progress: [####################] 100% phase 8 (20/20 v1.1 plans complete, 4/4 phase 8)
 
 ## Performance Metrics
 
@@ -26,8 +26,8 @@ Progress: [################----] 80% phase 8 (18/20 v1.1 plans complete, 2/4 pha
 - Files modified: 39
 
 **v1.1:**
-- Total plans completed: 7
-- Total execution time: 0.24 hours
+- Total plans completed: 9
+- Total execution time: 0.33 hours
 
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
@@ -38,6 +38,8 @@ Progress: [################----] 80% phase 8 (18/20 v1.1 plans complete, 2/4 pha
 | 07 | 02 | 2.5min | 2 | 3 |
 | 08 | 01 | 1.5min | 1 | 2 |
 | 08 | 02 | 1.5min | 1 | 2 |
+| 08 | 03 | 2.5min | 2 | 5 |
+| 08 | 04 | 3.1min | 2 | 3 |
 
 ## Accumulated Context
 
@@ -73,6 +75,14 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Artifact paths updated from change-relative to project-root-relative per Phase 7 convention
 - Test agent failures is plain integer count; detailed errors go to artifact log files (integration-test-results.log / e2e-test-results.log)
 - test_results, failures, and coverage fields omitted on infrastructure error (validator warns, acceptable)
+- Researcher domain field always present even on error -- orchestrator uses it for completion tracking
+- Proposal path is convenience duplicate of artifacts entry for orchestrator status display
+- domains_synthesized uses domain sub-elements matching researcher domain values (model, backend, frontend)
+- Backpropagator new_tasks uses child elements (id, description, severity, agent, source) not attributes
+- Git-manager commit includes files_committed count (Claude's Discretion, useful for orchestrator summary)
+- Fix task IDs continue original tasks.md numbering as single sequence
+- Verdict vs status distinction: status=complete/error/blocked (agent execution), verdict=pass/fail (domain assessment)
+- REQUIREMENTS.md XML-03 through XML-11 corrected to match CONTEXT.md decisions
 
 ### Roadmap Evolution
 
@@ -98,5 +108,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Completed 08-02-PLAN.md (integration-testing + e2e-testing test result XML). Phase 8 in progress (2/4).
+Stopped at: Completed 08-04-PLAN.md (backpropagator + git-manager XML + docs). Phase 8 complete. Ready for Phase 9.
 Resume file: None
