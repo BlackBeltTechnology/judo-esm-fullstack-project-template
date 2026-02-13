@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 6 -- Schema Foundation & Validation Hook
+**Current focus:** Phase 7 -- Critical Blocker Agents (COMPLETE)
 
 ## Current Position
 
-Phase: 6 of 11 (Schema Foundation & Validation Hook)
-Plan: 3 of 3 in current phase (PHASE COMPLETE)
-Status: Phase 6 Complete
-Last activity: 2026-02-13 -- Completed 06-03 (agent SubagentStop hooks + xml-rule.md scoping)
+Phase: 7 of 11 (Critical Blocker Agents)
+Plan: 2 of 2 in current phase (PHASE COMPLETE)
+Status: Phase 7 Complete
+Last activity: 2026-02-13 -- Completed 07-02 (model-designer task tracking XML + doc corrections)
 
-Progress: [####################] 100% phase 6 (14/14 v1.0 plans complete, 3/3 phase 6)
+Progress: [####################] 100% phase 7 (16/16 v1.1 plans complete, 2/2 phase 7)
 
 ## Performance Metrics
 
@@ -26,14 +26,16 @@ Progress: [####################] 100% phase 6 (14/14 v1.0 plans complete, 3/3 ph
 - Files modified: 39
 
 **v1.1:**
-- Total plans completed: 3
-- Total execution time: 0.11 hours
+- Total plans completed: 5
+- Total execution time: 0.18 hours
 
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
 | 06 | 01 | 1.1min | 1 | 1 |
 | 06 | 02 | 2.1min | 1 | 7 |
 | 06 | 03 | 3.4min | 2 | 8 |
+| 07 | 01 | 1.5min | 1 | 1 |
+| 07 | 02 | 2.5min | 2 | 3 |
 
 ## Accumulated Context
 
@@ -53,6 +55,15 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - git-manager ## Completion replaced with ## Output Schema (XML output replaces plain-text format)
 - xml-rule.md scoped to commands-only via header comment and title update
 - Three-layer documentation complete: agent Output Schema / xml-rule.md for commands / per-command extensions
+
+**Phase 7 decisions:**
+- Three XML examples per agent: primary success, alternate success, error -- covers all outcome states
+- Gap absence = pass convention: omit `<gaps>` element when all criteria pass, validator warns but does not block
+- Verification result categories: must_haves, artifacts_check, build -- maps to plan must_haves structure
+- File paths project-root-relative in XML (e.g., `judospec/changes/CHANGE_ID/verification.md`)
+- No `<build>` field for model-designer -- verifier owns build verification
+- Query-only tasks omit files_modified and affected_models; validator warnings are expected
+- T-FINALIZE used as task_id for finalize sequence tasks
 
 ### Roadmap Evolution
 
@@ -78,5 +89,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Completed 06-03-PLAN.md (agent SubagentStop hooks + xml-rule.md scoping). Phase 6 complete. Ready for Phase 7.
+Stopped at: Completed 07-02-PLAN.md (model-designer task tracking XML + doc corrections). Phase 7 complete. Ready for Phase 8.
 Resume file: None
