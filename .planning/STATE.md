@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 7 -- Critical Blocker Agents (COMPLETE)
+**Current focus:** Phase 8 -- Pipeline Agent Schemas
 
 ## Current Position
 
-Phase: 7 of 11 (Critical Blocker Agents)
-Plan: 2 of 2 in current phase (PHASE COMPLETE)
-Status: Phase 7 Complete
-Last activity: 2026-02-13 -- Completed 07-02 (model-designer task tracking XML + doc corrections)
+Phase: 8 of 11 (Pipeline Agent Schemas)
+Plan: 2 of 4 in current phase
+Status: Executing Phase 8
+Last activity: 2026-02-13 -- Completed 08-02 (integration-testing + e2e-testing test result XML)
 
-Progress: [####################] 100% phase 7 (16/16 v1.1 plans complete, 2/2 phase 7)
+Progress: [################----] 80% phase 8 (18/20 v1.1 plans complete, 2/4 phase 8)
 
 ## Performance Metrics
 
@@ -26,8 +26,8 @@ Progress: [####################] 100% phase 7 (16/16 v1.1 plans complete, 2/2 ph
 - Files modified: 39
 
 **v1.1:**
-- Total plans completed: 5
-- Total execution time: 0.18 hours
+- Total plans completed: 7
+- Total execution time: 0.24 hours
 
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
@@ -36,6 +36,8 @@ Progress: [####################] 100% phase 7 (16/16 v1.1 plans complete, 2/2 ph
 | 06 | 03 | 3.4min | 2 | 8 |
 | 07 | 01 | 1.5min | 1 | 1 |
 | 07 | 02 | 2.5min | 2 | 3 |
+| 08 | 01 | 1.5min | 1 | 2 |
+| 08 | 02 | 1.5min | 1 | 2 |
 
 ## Accumulated Context
 
@@ -65,6 +67,13 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Query-only tasks omit files_modified and affected_models; validator warnings are expected
 - T-FINALIZE used as task_id for finalize sequence tasks
 
+**Phase 8 decisions:**
+- Backend-developer gets task_id + files_modified only (no build field) per CONTEXT.md
+- Frontend-developer component tracking uses attribute syntax: `<component change="modified|created">Name</component>`
+- Artifact paths updated from change-relative to project-root-relative per Phase 7 convention
+- Test agent failures is plain integer count; detailed errors go to artifact log files (integration-test-results.log / e2e-test-results.log)
+- test_results, failures, and coverage fields omitted on infrastructure error (validator warns, acceptable)
+
 ### Roadmap Evolution
 
 - v1.0 phases 1-5 shipped and archived to `.planning/milestones/v1.0-ROADMAP.md`
@@ -89,5 +98,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Completed 07-02-PLAN.md (model-designer task tracking XML + doc corrections). Phase 7 complete. Ready for Phase 8.
+Stopped at: Completed 08-02-PLAN.md (integration-testing + e2e-testing test result XML). Phase 8 in progress (2/4).
 Resume file: None

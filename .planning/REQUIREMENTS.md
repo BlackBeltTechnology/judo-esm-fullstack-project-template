@@ -17,15 +17,15 @@ Requirements for v1.1 release. Each maps to roadmap phases.
 
 - [ ] **XML-01**: `judo-verifier` outputs `<gaps>` and `<verification_results>` elements enabling orchestrator to determine pass/fail and gap count
 - [ ] **XML-02**: `judo-model-designer` outputs `<task_id>`, `<files_modified>`, and `<affected_models>` enabling wave loop task tracking and finalize readiness
-- [ ] **XML-03**: `judo-backend-developer` outputs `<task_id>`, `<files_modified>`, and `<build>` enabling wave loop tracking and compilation failure detection
-- [ ] **XML-04**: `judo-frontend-developer` outputs `<task_id>` and `<files_modified>` enabling wave loop tracking
-- [ ] **XML-05**: `judo-change-backpropagator` outputs `<new_tasks>` enabling orchestrator to create fix tasks via TaskCreate
+- [ ] **XML-03**: `judo-backend-developer` outputs `<task_id>` and `<files_modified>` enabling wave loop task tracking
+- [ ] **XML-04**: `judo-frontend-developer` outputs `<task_id>`, `<files_modified>`, and `<components_affected>` enabling wave loop tracking with component coverage
+- [ ] **XML-05**: `judo-change-backpropagator` outputs `<verdict>`, `<task_count>`, and `<new_tasks>` enabling orchestrator to determine pass/fail and create fix tasks via TaskCreate
 - [ ] **XML-06**: `judo-proposal-writer` outputs `<proposal>` with approach, task_count, has_finalize, domains
 - [ ] **XML-07**: Three researcher agents each output `<domain>` field (model/backend/frontend) for orchestrator completion tracking
 - [ ] **XML-08**: `judo-research-summarizer` outputs `<domains_synthesized>` for cross-domain coverage tracking
-- [ ] **XML-09**: `judo-git-manager` outputs `<commit>` with hash, branch, files_committed, message
-- [ ] **XML-10**: `judo-integration-testing` outputs `<test_results>` and `<failures>` with SubagentStop hook wired
-- [ ] **XML-11**: `judo-e2e-testing` outputs `<test_results>` and `<failures>` with SubagentStop hook wired
+- [ ] **XML-09**: `judo-git-manager` outputs `<commit>` with hash, branch, files_committed, and message
+- [ ] **XML-10**: `judo-integration-testing` outputs `<test_results>`, `<failures>`, and `<services_tested>` with SubagentStop hook wired
+- [ ] **XML-11**: `judo-e2e-testing` outputs `<test_results>`, `<failures>`, and `<components_tested>` with SubagentStop hook wired
 
 ### Validation Hook
 
