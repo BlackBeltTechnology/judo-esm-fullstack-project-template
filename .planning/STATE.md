@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 8 -- Pipeline Agent Schemas (COMPLETE)
+**Current focus:** Phase 9 -- Orchestrator Schema Awareness & E2E Integration
 
 ## Current Position
 
-Phase: 8 of 11 (Pipeline Agent Schemas)
-Plan: 4 of 4 in current phase (PHASE COMPLETE)
-Status: Phase 8 Complete
-Last activity: 2026-02-13 -- Completed quick task 3: parse_tasks.py standalone YAML parser
+Phase: 9 of 11 (Orchestrator Schema Awareness & E2E Integration)
+Plan: 3 of 3 in current phase
+Status: Executing Phase 9
+Last activity: 2026-02-13 -- Completed 09-03 proposal command schema awareness
 
-Progress: [####################] 100% phase 8 (20/20 v1.1 plans complete, 4/4 phase 8)
+Progress: [####################-] 96% phase 9 (21/22 v1.1 plans complete, 1/3 phase 9)
 
 ## Performance Metrics
 
@@ -26,8 +26,8 @@ Progress: [####################] 100% phase 8 (20/20 v1.1 plans complete, 4/4 ph
 - Files modified: 39
 
 **v1.1:**
-- Total plans completed: 9
-- Total execution time: 0.33 hours
+- Total plans completed: 10
+- Total execution time: 0.35 hours
 
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
@@ -40,6 +40,7 @@ Progress: [####################] 100% phase 8 (20/20 v1.1 plans complete, 4/4 ph
 | 08 | 02 | 1.5min | 1 | 2 |
 | 08 | 03 | 2.5min | 2 | 5 |
 | 08 | 04 | 3.1min | 2 | 3 |
+| 09 | 03 | 1.4min | 2 | 3 |
 
 ## Accumulated Context
 
@@ -84,6 +85,11 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Verdict vs status distinction: status=complete/error/blocked (agent execution), verdict=pass/fail (domain assessment)
 - REQUIREMENTS.md XML-03 through XML-11 corrected to match CONTEXT.md decisions
 
+**Phase 9 decisions:**
+- Dispatch prompts simplified: no output format instructions, agents know their contract via Output Schema
+- xml-rule.md extensibility section added per Claude's Discretion from CONTEXT.md
+- ORCH-02 reworded: agents know XML contract via Output Schema sections, dispatch prompts focus on the task
+
 ### Roadmap Evolution
 
 - v1.0 phases 1-5 shipped and archived to `.planning/milestones/v1.0-ROADMAP.md`
@@ -109,5 +115,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Completed quick task 3 (parse_tasks.py standalone YAML parser). Phase 8 complete. Ready for Phase 9.
+Stopped at: Completed 09-03-PLAN.md (proposal command schema awareness). Phase 9 in progress (1/3 plans complete).
 Resume file: None
