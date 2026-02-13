@@ -14,7 +14,7 @@ hooks:
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,task_id,files_modified,components_affected"
 ---
 
 # Frontend Developer Subagent
@@ -177,27 +177,56 @@ pnpm run dev
 
 ## Output Schema
 
-When you complete your task, output an `<agent_result>` XML block:
+When you complete your task, output an `<agent_result>` XML block.
+
+**Hook creation with component tracking:**
 
 ```xml
 <agent_result>
   <agent>judo-frontend-developer</agent>
   <status>complete</status>
   <artifacts>
-    <artifact>custom/hooks/useMyHook.ts</artifact>
+    <artifact>application/frontend-react/myapp__admin/src/custom/hooks/useEmailValidation.ts</artifact>
   </artifacts>
-  <reason>Brief description of what was accomplished</reason>
+  <reason>Created email validation hook and registered in application-customizer.tsx</reason>
+  <task_id>4</task_id>
+  <files_modified>
+    <file>application/frontend-react/myapp__admin/src/custom/hooks/useEmailValidation.ts</file>
+    <file>application/frontend-react/myapp__admin/src/custom/application-customizer.tsx</file>
+  </files_modified>
+  <components_affected>
+    <component change="modified">CustomerForm</component>
+    <component change="created">useEmailValidation</component>
+  </components_affected>
 </agent_result>
 ```
 
-If you encounter an error:
+**Theme-only change (no new components):**
+
+```xml
+<agent_result>
+  <agent>judo-frontend-developer</agent>
+  <status>complete</status>
+  <artifacts/>
+  <reason>Updated Material-UI theme with custom primary colors</reason>
+  <task_id>6</task_id>
+  <files_modified>
+    <file>application/frontend-react/myapp__admin/src/theme/theme.ts</file>
+  </files_modified>
+</agent_result>
+```
+
+Note: `components_affected` is omitted when no UI components were touched (e.g., theme-only or config changes). The validator will warn about the missing field -- this is expected and acceptable.
+
+**Error case (e.g., TypeScript compilation failure):**
 
 ```xml
 <agent_result>
   <agent>judo-frontend-developer</agent>
   <status>error</status>
   <artifacts/>
-  <reason>What went wrong</reason>
+  <reason>TypeScript compilation failed: cannot find module '@judo/web-react'</reason>
+  <task_id>4</task_id>
 </agent_result>
 ```
 
@@ -207,5 +236,15 @@ If you encounter an error:
 |-------|-------------|
 | `agent` | Your agent name: `judo-frontend-developer` |
 | `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
-| `artifacts` | Files you produced (paths relative to change directory), or empty if no files |
+| `artifacts` | Files you produced (paths relative to project root), or empty if no files |
 | `reason` | Human-readable explanation of outcome |
+| `task_id` | Numeric task ID from your task prompt (e.g., `4`) |
+| `files_modified` | Source file paths modified by your implementation (relative to project root). Omit for error cases with no files changed. |
+| `components_affected` | UI components touched by this task, with change type attribute. Omit when no UI components were affected. |
+
+### Component Fields
+
+| Attribute | Values | Description |
+|-----------|--------|-------------|
+| `change` | `modified` | Existing component was changed |
+| `change` | `created` | New component was created |

@@ -14,7 +14,7 @@ hooks:
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,task_id,files_modified"
 ---
 
 # Backend Developer Subagent
@@ -159,27 +159,52 @@ cd application/rest && mvn clean install
 
 ## Output Schema
 
-When you complete your task, output an `<agent_result>` XML block:
+When you complete your task, output an `<agent_result>` XML block.
+
+**Task completion with file changes:**
 
 ```xml
 <agent_result>
   <agent>judo-backend-developer</agent>
   <status>complete</status>
   <artifacts>
-    <artifact>custom/MyOperation.java</artifact>
+    <artifact>judospec/changes/CHANGE_ID/logs/build.log</artifact>
   </artifacts>
-  <reason>Brief description of what was accomplished</reason>
+  <reason>Implemented CreateCustomerOperation with validation interceptor</reason>
+  <task_id>3</task_id>
+  <files_modified>
+    <file>application/app/src/main/java/com/example/custom/CreateCustomerImpl.java</file>
+    <file>application/interceptors/src/main/java/com/example/CustomerValidation.java</file>
+  </files_modified>
 </agent_result>
 ```
 
-If you encounter an error:
+**Debug task (no files modified):**
+
+```xml
+<agent_result>
+  <agent>judo-backend-developer</agent>
+  <status>complete</status>
+  <artifacts/>
+  <reason>Diagnosed bundle activation failure -- missing @Reference annotation on CustomerDao</reason>
+  <task_id>5</task_id>
+</agent_result>
+```
+
+Note: `files_modified` is omitted for debug/query tasks since no source files were changed. The validator will warn about the missing field -- this is expected and acceptable.
+
+**Error case (e.g., compilation failure):**
 
 ```xml
 <agent_result>
   <agent>judo-backend-developer</agent>
   <status>error</status>
   <artifacts/>
-  <reason>What went wrong</reason>
+  <reason>Compilation failed: missing import for CustomerDao in CreateCustomerImpl.java</reason>
+  <task_id>3</task_id>
+  <files_modified>
+    <file>application/app/src/main/java/com/example/custom/CreateCustomerImpl.java</file>
+  </files_modified>
 </agent_result>
 ```
 
@@ -189,5 +214,7 @@ If you encounter an error:
 |-------|-------------|
 | `agent` | Your agent name: `judo-backend-developer` |
 | `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
-| `artifacts` | Files you produced (paths relative to change directory), or empty if no files |
+| `artifacts` | Files you produced (paths relative to project root), including build.log if applicable |
 | `reason` | Human-readable explanation of outcome |
+| `task_id` | Numeric task ID from your task prompt (e.g., `3`) |
+| `files_modified` | Source file paths modified by your implementation (relative to project root). Omit for debug/query tasks. |
