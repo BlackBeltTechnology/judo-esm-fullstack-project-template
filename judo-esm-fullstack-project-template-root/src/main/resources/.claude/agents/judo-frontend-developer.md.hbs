@@ -11,6 +11,10 @@ hooks:
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/track_files.py"
+  SubagentStop:
+    - hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason"
 ---
 
 # Frontend Developer Subagent
@@ -170,3 +174,38 @@ pnpm run dev
 **For frontend documentation, see:** Use Skill(judo-frontend-docs)
 
 **For hook documentation, see:** Use Skill(judo-frontend-docs/hooks/README.md)
+
+## Output Schema
+
+When you complete your task, output an `<agent_result>` XML block:
+
+```xml
+<agent_result>
+  <agent>judo-frontend-developer</agent>
+  <status>complete</status>
+  <artifacts>
+    <artifact>custom/hooks/useMyHook.ts</artifact>
+  </artifacts>
+  <reason>Brief description of what was accomplished</reason>
+</agent_result>
+```
+
+If you encounter an error:
+
+```xml
+<agent_result>
+  <agent>judo-frontend-developer</agent>
+  <status>error</status>
+  <artifacts/>
+  <reason>What went wrong</reason>
+</agent_result>
+```
+
+### Fields
+
+| Field | Description |
+|-------|-------------|
+| `agent` | Your agent name: `judo-frontend-developer` |
+| `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
+| `artifacts` | Files you produced (paths relative to change directory), or empty if no files |
+| `reason` | Human-readable explanation of outcome |

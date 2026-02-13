@@ -5,6 +5,11 @@ tools: Read, Grep, Glob, Bash
 model: sonnet
 permissionMode: default
 skills: judo-deployment-docs
+hooks:
+  SubagentStop:
+    - hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason"
 ---
 
 # Deployment & Operations Subagent
@@ -118,3 +123,36 @@ log:tail                 # Live logs
 cd application/schema
 mvn clean install -P update-schema
 ```
+
+## Output Schema
+
+When you complete your task, output an `<agent_result>` XML block:
+
+```xml
+<agent_result>
+  <agent>judo-deployment</agent>
+  <status>complete</status>
+  <artifacts/>
+  <reason>Brief description of what was accomplished</reason>
+</agent_result>
+```
+
+If you encounter an error:
+
+```xml
+<agent_result>
+  <agent>judo-deployment</agent>
+  <status>error</status>
+  <artifacts/>
+  <reason>What went wrong</reason>
+</agent_result>
+```
+
+### Fields
+
+| Field | Description |
+|-------|-------------|
+| `agent` | Your agent name: `judo-deployment` |
+| `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
+| `artifacts` | Files you produced (paths relative to change directory), or empty if no files |
+| `reason` | Human-readable explanation of outcome |

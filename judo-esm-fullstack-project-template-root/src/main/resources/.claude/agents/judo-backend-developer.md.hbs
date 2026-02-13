@@ -11,6 +11,10 @@ hooks:
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/track_files.py"
+  SubagentStop:
+    - hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason"
 ---
 
 # Backend Developer Subagent
@@ -152,3 +156,38 @@ cd application/rest && mvn clean install
 **For backend documentation, see:** Use Skill(judo-backend-docs)
 
 **For testing documentation, see:** Use Skill(judo-integration-testing-docs)
+
+## Output Schema
+
+When you complete your task, output an `<agent_result>` XML block:
+
+```xml
+<agent_result>
+  <agent>judo-backend-developer</agent>
+  <status>complete</status>
+  <artifacts>
+    <artifact>custom/MyOperation.java</artifact>
+  </artifacts>
+  <reason>Brief description of what was accomplished</reason>
+</agent_result>
+```
+
+If you encounter an error:
+
+```xml
+<agent_result>
+  <agent>judo-backend-developer</agent>
+  <status>error</status>
+  <artifacts/>
+  <reason>What went wrong</reason>
+</agent_result>
+```
+
+### Fields
+
+| Field | Description |
+|-------|-------------|
+| `agent` | Your agent name: `judo-backend-developer` |
+| `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
+| `artifacts` | Files you produced (paths relative to change directory), or empty if no files |
+| `reason` | Human-readable explanation of outcome |

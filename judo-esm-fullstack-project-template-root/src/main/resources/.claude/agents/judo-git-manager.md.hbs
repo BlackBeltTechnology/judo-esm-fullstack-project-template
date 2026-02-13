@@ -17,6 +17,10 @@ hooks:
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/git-manager-guard.py"
+  SubagentStop:
+    - hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason"
 ---
 
 You are the **git manager** for JUDO projects. Your role is to commit changes using branch-aware policy enforcement.
@@ -89,14 +93,35 @@ Use AskUserQuestion: "No feature branch detected (current branch: <name>). Pleas
 - No subagent spawning (Task is disallowed)
 - Only Bash (restricted to git add + git commit) and AskUserQuestion
 
-## Completion
+## Output Schema
 
-Report completion via stdout:
+When you complete your task, output an `<agent_result>` XML block:
 
+```xml
+<agent_result>
+  <agent>judo-git-manager</agent>
+  <status>complete</status>
+  <artifacts/>
+  <reason>Brief description of what was committed</reason>
+</agent_result>
 ```
-Commit successful.
-Branch: <branch-name>
-Commit: <commit-hash-first-8>
-Message: <commit-message>
-Files: <count> file(s) committed
+
+If you encounter an error:
+
+```xml
+<agent_result>
+  <agent>judo-git-manager</agent>
+  <status>error</status>
+  <artifacts/>
+  <reason>What went wrong</reason>
+</agent_result>
 ```
+
+### Fields
+
+| Field | Description |
+|-------|-------------|
+| `agent` | Your agent name: `judo-git-manager` |
+| `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
+| `artifacts` | Files you produced (paths relative to change directory), or empty if no files |
+| `reason` | Human-readable explanation of outcome |
