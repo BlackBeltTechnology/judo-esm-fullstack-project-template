@@ -25,7 +25,7 @@ See: `.planning/milestones/v1.0-ROADMAP.md` for full details.
 **Milestone Goal:** Make every agent self-describing via customized XML schemas, make orchestrators schema-aware, add an intelligent entry point that triages work scope, and propagate model settings across relative tiers.
 
 - [x] **Phase 6: Schema Foundation & Validation Hook** -- Decentralized schema via --output-fields, validation hook as generic presence validator, all 14 agents self-describing -- completed 2026-02-13
-- [ ] **Phase 7: Critical Blocker Agents** -- Verifier and model-designer get structured XML output, unblocking apply pipeline verification and task tracking
+- [x] **Phase 7: Critical Blocker Agents** -- Verifier and model-designer get structured XML output, unblocking apply pipeline verification and task tracking -- completed 2026-02-13
 - [ ] **Phase 8: Pipeline Agent Schemas** -- Remaining 9 agents produce structured XML with role-specific fields
 - [ ] **Phase 9: Orchestrator Schema Awareness & E2E Integration** -- Commands consume structured XML fields, E2E testing wired into apply pipeline
 - [ ] **Phase 10: Meta-Agent & Model Tiers** -- Intelligent entry point routes work by scope, model tier propagation optimizes cost/quality
@@ -61,25 +61,26 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 07-01-PLAN.md -- Extend judo-verifier Output Schema with gaps and verification_results
-- [ ] 07-02-PLAN.md -- Extend judo-model-designer Output Schema with task tracking fields + doc corrections
+- [x] 07-01-PLAN.md -- Extend judo-verifier Output Schema with gaps and verification_results
+- [x] 07-02-PLAN.md -- Extend judo-model-designer Output Schema with task tracking fields + doc corrections
 
 ### Phase 8: Pipeline Agent Schemas
 **Goal**: Every pipeline agent produces self-describing XML with role-specific fields -- the full agent roster communicates via structured data
 **Depends on**: Phase 6
 **Requirements**: XML-03, XML-04, XML-05, XML-06, XML-07, XML-08, XML-09, XML-10, XML-11
 **Success Criteria** (what must be TRUE):
-  1. Implementation agents (`judo-backend-developer`, `judo-frontend-developer`) output `<task_id>` and `<files_modified>` enabling wave loop tracking for all developer agents
-  2. `judo-change-backpropagator` outputs `<new_tasks>` enabling the orchestrator to create fix tasks via TaskCreate without parsing prose
+  1. Implementation agents (`judo-backend-developer`, `judo-frontend-developer`) output `<task_id>` and `<files_modified>` enabling wave loop tracking; frontend-developer additionally outputs `<components_affected>` for coverage cross-referencing
+  2. `judo-change-backpropagator` outputs `<verdict>`, `<task_count>`, and `<new_tasks>` enabling the orchestrator to determine pass/fail and create fix tasks via TaskCreate without parsing prose
   3. Planning agents (`judo-proposal-writer`, three researchers, `judo-research-summarizer`) output role-specific fields (`<proposal>`, `<domain>`, `<domains_synthesized>`)
-  4. Operational agents (`judo-git-manager`, `judo-integration-testing`, `judo-e2e-testing`) output structured results (`<commit>`, `<test_results>`, `<failures>`)
+  4. Operational agents (`judo-git-manager`, `judo-integration-testing`, `judo-e2e-testing`) output structured results (`<commit>`, `<test_results>`, `<failures>`, `<services_tested>`, `<components_tested>`)
   5. All 9 agents pass format-agent-decision.py schema validation
-**Plans**: TBD
+**Plans**: 4 plans
 
 Plans:
-- [ ] 08-01: TBD
-- [ ] 08-02: TBD
-- [ ] 08-03: TBD
+- [ ] 08-01-PLAN.md -- Extend implementation agents (backend-developer + frontend-developer) with task tracking XML
+- [ ] 08-02-PLAN.md -- Extend test agents (integration-testing + e2e-testing) with structured test results XML
+- [ ] 08-03-PLAN.md -- Extend planning agents (proposal-writer + 3 researchers + research-summarizer) with role-specific XML
+- [ ] 08-04-PLAN.md -- Extend operational agents (backpropagator + git-manager) with structured XML + update docs
 
 ### Phase 9: Orchestrator Schema Awareness & E2E Integration
 **Goal**: Orchestrator commands parse structured XML fields from agents instead of pattern-matching text, and E2E testing is available as a pipeline task type
@@ -142,7 +143,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11
 | 4. Apply Execution Engine | v1.0 | 5/5 | Complete | 2026-02-10 |
 | 5. Output Format Validation | v1.0 | 2/2 | Complete | 2026-02-10 |
 | 6. Schema Foundation & Validation Hook | v1.1 | 3/3 | Complete | 2026-02-13 |
-| 7. Critical Blocker Agents | v1.1 | 0/2 | Not started | - |
+| 7. Critical Blocker Agents | v1.1 | 2/2 | Complete | 2026-02-13 |
 | 8. Pipeline Agent Schemas | v1.1 | 0/TBD | Not started | - |
 | 9. Orchestrator Awareness & E2E | v1.1 | 0/TBD | Not started | - |
 | 10. Meta-Agent & Model Tiers | v1.1 | 0/TBD | Not started | - |
