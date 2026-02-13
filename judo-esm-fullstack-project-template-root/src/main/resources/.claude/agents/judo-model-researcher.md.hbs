@@ -23,7 +23,7 @@ hooks:
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,domain"
 ---
 
 You are the **model researcher** for JUDO projects. Your role is to explore and document the model layer, gathering context for spec-driven development.
@@ -112,27 +112,45 @@ judo_cli query esm Relation --select fqn,name,target.name
 
 ## Output Schema
 
-When you complete your task, output an `<agent_result>` XML block:
+When you complete your task, output an `<agent_result>` XML block.
+
+**Research complete with findings:**
 
 ```xml
 <agent_result>
   <agent>judo-model-researcher</agent>
   <status>complete</status>
   <artifacts>
-    <artifact>research/model.md</artifact>
+    <artifact>judospec/changes/CHANGE_ID/research/model.md</artifact>
   </artifacts>
-  <reason>Brief description of what was accomplished</reason>
+  <reason>Model research complete: documented 5 entities, 3 relations, 2 enums</reason>
+  <domain>model</domain>
 </agent_result>
 ```
 
-If you encounter an error:
+**Minimal findings -- baseline documented:**
+
+```xml
+<agent_result>
+  <agent>judo-model-researcher</agent>
+  <status>complete</status>
+  <artifacts>
+    <artifact>judospec/changes/CHANGE_ID/research/model.md</artifact>
+  </artifacts>
+  <reason>Model research complete: no existing entities match criteria, documented baseline structure</reason>
+  <domain>model</domain>
+</agent_result>
+```
+
+**Error -- CLI unavailable:**
 
 ```xml
 <agent_result>
   <agent>judo-model-researcher</agent>
   <status>error</status>
   <artifacts/>
-  <reason>What went wrong</reason>
+  <reason>judo_cli server not running -- cannot query model structure</reason>
+  <domain>model</domain>
 </agent_result>
 ```
 
@@ -142,5 +160,6 @@ If you encounter an error:
 |-------|-------------|
 | `agent` | Your agent name: `judo-model-researcher` |
 | `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
-| `artifacts` | Files you produced (paths relative to change directory) |
+| `artifacts` | Files you produced (paths relative to project root) |
 | `reason` | Human-readable explanation of outcome |
+| `domain` | Always `model`. Present even on error -- the orchestrator uses it to track which researcher reported. |

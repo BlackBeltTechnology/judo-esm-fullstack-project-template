@@ -23,7 +23,7 @@ hooks:
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,domain"
 ---
 
 You are the **backend researcher** for JUDO projects. Your role is to explore and document the backend layer, gathering context for spec-driven development.
@@ -125,27 +125,45 @@ judo_cli graphql '{ esm { entitytypes { items { name fqn } } } }'
 
 ## Output Schema
 
-When you complete your task, output an `<agent_result>` XML block:
+When you complete your task, output an `<agent_result>` XML block.
+
+**Research complete with findings:**
 
 ```xml
 <agent_result>
   <agent>judo-backend-researcher</agent>
   <status>complete</status>
   <artifacts>
-    <artifact>research/backend.md</artifact>
+    <artifact>judospec/changes/CHANGE_ID/research/backend.md</artifact>
   </artifacts>
-  <reason>Brief description of what was accomplished</reason>
+  <reason>Backend research complete: documented 3 interceptors, 2 custom operations, 1 Guice module</reason>
+  <domain>backend</domain>
 </agent_result>
 ```
 
-If you encounter an error:
+**Minimal findings -- baseline documented:**
+
+```xml
+<agent_result>
+  <agent>judo-backend-researcher</agent>
+  <status>complete</status>
+  <artifacts>
+    <artifact>judospec/changes/CHANGE_ID/research/backend.md</artifact>
+  </artifacts>
+  <reason>Backend research complete: no existing customizations found, documented baseline structure</reason>
+  <domain>backend</domain>
+</agent_result>
+```
+
+**Error -- CLI unavailable:**
 
 ```xml
 <agent_result>
   <agent>judo-backend-researcher</agent>
   <status>error</status>
   <artifacts/>
-  <reason>What went wrong</reason>
+  <reason>judo_cli server not running -- cannot query model-backend relationships</reason>
+  <domain>backend</domain>
 </agent_result>
 ```
 
@@ -155,5 +173,6 @@ If you encounter an error:
 |-------|-------------|
 | `agent` | Your agent name: `judo-backend-researcher` |
 | `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
-| `artifacts` | Files you produced (paths relative to change directory) |
+| `artifacts` | Files you produced (paths relative to project root) |
 | `reason` | Human-readable explanation of outcome |
+| `domain` | Always `backend`. Present even on error -- the orchestrator uses it to track which researcher reported. |
