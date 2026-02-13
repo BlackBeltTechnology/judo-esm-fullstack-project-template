@@ -1284,6 +1284,13 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  # JUDOSPEC - Config Command (only when enableAgentCli=true)
+  - name: .claude/commands/judospec/config.md
+    pathExpression: "'.claude/commands/judospec/config.md'"
+    templateName: .claude/commands/judospec/config.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   # JUDOSPEC - State Template (only when enableAgentCli=true)
   - name: judospec/state.md
     pathExpression: "'judospec/state.md'"

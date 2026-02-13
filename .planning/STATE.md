@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 9 Complete -- Ready for Phase 10
+**Current focus:** Phase 10 -- Meta-Agent & Model Tiers
 
 ## Current Position
 
-Phase: 9 of 11 (Orchestrator Schema Awareness & E2E Integration)
-Plan: 3 of 3 in current phase (PHASE COMPLETE)
-Status: Phase 9 Complete
-Last activity: 2026-02-13 -- Completed 09-01 apply schema awareness + E2E integration
+Phase: 10 of 11 (Meta-Agent & Model Tiers)
+Plan: 2 of 3 in current phase
+Status: In Progress
+Last activity: 2026-02-13 -- Completed 10-02 meta-agent routing in AGENTS.md.hbs
 
-Progress: [######################] 100% phase 9 (23/23 v1.1 plans complete, 3/3 phase 9)
+Progress: [######################--] 92% (24/26 v1.1 plans complete, 2/3 phase 10)
 
 ## Performance Metrics
 
@@ -26,8 +26,8 @@ Progress: [######################] 100% phase 9 (23/23 v1.1 plans complete, 3/3 
 - Files modified: 39
 
 **v1.1:**
-- Total plans completed: 12
-- Total execution time: 0.47 hours
+- Total plans completed: 14
+- Total execution time: 0.55 hours
 
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
@@ -43,6 +43,8 @@ Progress: [######################] 100% phase 9 (23/23 v1.1 plans complete, 3/3 
 | 09 | 02 | 1.6min | 1 | 1 |
 | 09 | 01 | 5.2min | 2 | 1 |
 | 09 | 03 | 1.4min | 2 | 3 |
+| 10 | 01 | 2.5min | 2 | 15 |
+| 10 | 02 | 2.2min | 1 | 1 |
 
 ## Accumulated Context
 
@@ -104,6 +106,17 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Task Management Protocol renumbered: E2E item 7, finalize 8, verification 9, backpropagation 10, commit+summary 11
 - Cumulative wave progress tracking displays wave count, task progress, and file counts after each wave
 
+**Phase 10 decisions:**
+- Three-tier model system: reasoning=opus, implementation=sonnet, utility=haiku
+- resolve_tier.py for display/logging only -- agent model: frontmatter is source of truth
+- Default fallback to sonnet (implementation tier) for unknown agents
+- AGENTS.md.hbs rewritten as active routing meta-agent with 4-step decision tree (not passive delegation guide)
+- Routing: keyword overrides -> scope signals -> route -> magnitude guard
+- Mini-apply uses 7-step inline execution with judospec/quick/ directory structure
+- Full pipeline always recommends commands, never auto-executes
+- Subagent table expanded with tier annotations (reasoning/implementation/utility)
+- 7 commands in reference table (research, proposal, apply, resume, archive, config, help)
+
 ### Roadmap Evolution
 
 - v1.0 phases 1-5 shipped and archived to `.planning/milestones/v1.0-ROADMAP.md`
@@ -129,5 +142,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Completed 09-01-PLAN.md (apply schema awareness + E2E integration). Phase 9 COMPLETE (3/3 plans). Ready for Phase 10.
+Stopped at: Completed 10-01-PLAN.md (model tier infrastructure + agent frontmatter). Phase 10 in progress (2/3 plans). Next: 10-03.
 Resume file: None
