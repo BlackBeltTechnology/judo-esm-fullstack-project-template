@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 ## Current Position
 
 Phase: 6 of 11 (Schema Foundation & Validation Hook)
-Plan: 1 of 3 in current phase
-Status: Executing
-Last activity: 2026-02-13 -- Completed 06-01 (generic XML validator hook)
+Plan: 3 of 3 in current phase (PHASE COMPLETE)
+Status: Phase 6 Complete
+Last activity: 2026-02-13 -- Completed 06-03 (agent SubagentStop hooks + xml-rule.md scoping)
 
-Progress: [##############░░░░░░] 71% overall (14/14 v1.0 plans complete, 1/3 phase 6)
+Progress: [####################] 100% phase 6 (14/14 v1.0 plans complete, 3/3 phase 6)
 
 ## Performance Metrics
 
@@ -26,12 +26,14 @@ Progress: [##############░░░░░░] 71% overall (14/14 v1.0 plans compl
 - Files modified: 39
 
 **v1.1:**
-- Total plans completed: 1
-- Total execution time: 0.02 hours
+- Total plans completed: 3
+- Total execution time: 0.11 hours
 
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
 | 06 | 01 | 1.1min | 1 | 1 |
+| 06 | 02 | 2.1min | 1 | 7 |
+| 06 | 03 | 3.4min | 2 | 8 |
 
 ## Accumulated Context
 
@@ -45,6 +47,12 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - --output-fields CLI argument is sole source of truth for expected fields
 - Transcript JSONL scanning with defensive multi-path content extraction
 - Warnings output as `<validation_warnings>` XML to stdout
+- All 7 agents get identical core fields: agent,status,artifacts,reason (extensions deferred to Phases 7-8)
+- ## Output Schema replaces ## Completion -- self-contained XML output contracts per agent
+- @xml-rule.md removed from agent bodies -- agents no longer load full protocol doc
+- git-manager ## Completion replaced with ## Output Schema (XML output replaces plain-text format)
+- xml-rule.md scoped to commands-only via header comment and title update
+- Three-layer documentation complete: agent Output Schema / xml-rule.md for commands / per-command extensions
 
 ### Roadmap Evolution
 
@@ -70,5 +78,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Completed 06-01-PLAN.md (generic XML validator hook). Ready for 06-02.
+Stopped at: Completed 06-03-PLAN.md (agent SubagentStop hooks + xml-rule.md scoping). Phase 6 complete. Ready for Phase 7.
 Resume file: None
