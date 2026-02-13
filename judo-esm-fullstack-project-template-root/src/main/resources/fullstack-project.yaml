@@ -1243,6 +1243,13 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  - name: .claude/scripts/parse_tasks.py
+    pathExpression: "'.claude/scripts/parse_tasks.py'"
+    templateName: .claude/scripts/parse_tasks.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   # JUDOSPEC v3 - Commands (only when enableAgentCli=true)
   - name: .claude/commands/judospec/resume.md
     pathExpression: "'.claude/commands/judospec/resume.md'"

@@ -210,54 +210,21 @@ If `--user-check` flag was set in Step 1, override `supervision_level` to 3 rega
 
 ### Step 4: Parse tasks.md and Create Task Entries
 
-Use Bash inline Python to parse the tasks.md YAML task list:
+Use the `parse_tasks.py` script to parse the tasks.md YAML task list into structured JSON:
 
 ```bash
-python3 -c "
-import json, re, sys
-from pathlib import Path
-
-tasks_file = Path('judospec/changes/<change-id>/tasks.md')
-if not tasks_file.exists():
-    print(json.dumps({'error': 'tasks_not_found'}))
-    sys.exit(1)
-
-content = tasks_file.read_text()
-
-# Extract YAML from markdown code fence if present
-yaml_match = re.search(r'\`\`\`ya?ml\n(.*?)\`\`\`', content, re.DOTALL)
-yaml_text = yaml_match.group(1) if yaml_match else content
-
-# Parse task entries (simple line-based YAML parser)
-tasks = []
-current = {}
-for line in yaml_text.splitlines():
-    stripped = line.strip()
-    if stripped.startswith('- id:'):
-        if current: tasks.append(current)
-        current = {'id': stripped.split(':', 1)[1].strip().strip('\"\\'')}
-    elif ':' in stripped and current:
-        key = stripped.split(':', 1)[0].strip()
-        val = stripped.split(':', 1)[1].strip().strip('\"\\''')
-        if key == 'blockedBy':
-            if val == '[]': current[key] = []
-            else: current[key] = [v.strip().strip('\"\\'' + ' ') for v in val.strip('[]').split(',') if v.strip()]
-        elif key in ('subject', 'agent', 'description'):
-            current[key] = val
-if current: tasks.append(current)
-
-has_finalize = any(t['id'] == 'T-FINALIZE' for t in tasks)
-print(json.dumps({'tasks': tasks, 'has_finalize': has_finalize, 'task_count': len(tasks)}))
-"
+python3 "$CLAUDE_PROJECT_DIR/.claude/scripts/parse_tasks.py" --change <change-id>
 ```
 
 Replace `<change-id>` with the actual resolved change ID from Step 2.
+
+The script outputs JSON with `tasks` (array), `has_finalize` (boolean), and `task_count` (integer). Each task includes `id`, `subject`, `agent`, `description`, `blockedBy`, and a pre-computed `activeForm` field.
 
 For each task in the parsed output:
 1. Call `TaskCreate` with:
    - `subject`: from the task's `subject` field
    - `description`: Include the `agent` name and any task-specific context from the `description` field
-   - `activeForm`: Derived from the subject (e.g., "Implementing customer entity" for "Implement customer entity")
+   - `activeForm`: from the task's `activeForm` field (pre-computed by the parser script)
 2. Store the returned ID in a mapping table: `{ "T1": "<new-id>", "T2": "<new-id>", "T-FINALIZE": "<new-id>" }`
 
 After all TaskCreate calls complete, wire up dependencies using the ID mapping:
