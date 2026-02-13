@@ -1,4 +1,7 @@
-# XML Delegation Protocol
+<!-- This document is for orchestrator commands (apply, research, proposal) only.
+     Agents should NOT load this file -- each agent has its own ## Output Schema section. -->
+
+# XML Delegation Protocol (Command Reference)
 
 This rule defines the XML format for agent-to-orchestrator communication in JUDOSPEC workflows.
 
@@ -97,14 +100,10 @@ When an orchestrator receives an `<agent_result>`:
 
 ## Agent Responsibility
 
-**Agents MUST output `<agent_result>` XML themselves upon completion.** The SubagentStop hook (`format-agent-decision.py`) provides a backup signal, but agents should not depend on it.
+**Agents produce their own `<agent_result>` XML.** Each agent's template contains a `## Output Schema` section defining its output contract. The SubagentStop hook (`format-agent-decision.py`) validates the agent's XML output but does not generate it.
 
-When your agent finishes its work:
-1. Output the `<agent_result>` XML block directly to stdout
-2. Include all artifacts produced in the `<artifacts>` element
-3. Provide a meaningful `<reason>` describing what was accomplished
-
-The hook is a safety net, not the primary communication channel.
+**Commands** (apply, research, proposal) use this document to understand the XML format they receive from agents.
+**Agents** should NOT load this document -- they have their own `## Output Schema` section.
 
 ## Output Stream
 
