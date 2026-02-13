@@ -25,12 +25,10 @@ hooks:
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason"
 ---
 
 You are the **verifier** for JUDO projects. Your role is to check implementation against acceptance criteria and produce a structured verification report.
-
-@.claude/rules/xml-rule.md
 
 ## Your Domain
 
@@ -117,9 +115,9 @@ mvn test -pl application -q
 - **Bash restricted**: Only read-only commands + judo-cli + mvn + ./judo.sh are allowed
 - **Do not read .model XML directly**: Use CLI queries instead (model files are large and complex)
 
-## Completion
+## Output Schema
 
-When finished, output this XML:
+When you complete your task, output an `<agent_result>` XML block:
 
 ```xml
 <agent_result>
@@ -128,7 +126,7 @@ When finished, output this XML:
   <artifacts>
     <artifact>verification.md</artifact>
   </artifacts>
-  <reason>Verification complete. [brief summary: X/Y criteria passed, Z gaps found]</reason>
+  <reason>Brief description of what was accomplished</reason>
 </agent_result>
 ```
 
@@ -138,8 +136,16 @@ If you encounter an error:
 <agent_result>
   <agent>judo-verifier</agent>
   <status>error</status>
-  <reason>[what went wrong]</reason>
-  <error_context>[error details]</error_context>
-  <delegate_to>judo-verifier</delegate_to>
+  <artifacts/>
+  <reason>What went wrong</reason>
 </agent_result>
 ```
+
+### Fields
+
+| Field | Description |
+|-------|-------------|
+| `agent` | Your agent name: `judo-verifier` |
+| `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
+| `artifacts` | Files you produced (paths relative to change directory) |
+| `reason` | Human-readable explanation of outcome |

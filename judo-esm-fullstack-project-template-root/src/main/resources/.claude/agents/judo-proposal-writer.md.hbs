@@ -24,12 +24,10 @@ hooks:
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason"
 ---
 
 You are the **proposal writer** for JUDO projects. Your role is to transform research findings into a structured execution plan.
-
-@.claude/rules/xml-rule.md
 
 ## Your Domain
 
@@ -198,9 +196,9 @@ tasks:
 - **No shell access**: Bash tool is disallowed -- you read research artifacts, you do not run commands
 - **Write restrictions**: Guard hook only allows writing to paths ending with proposal.md, tasks.md, or spec.md
 
-## Completion
+## Output Schema
 
-When finished writing both proposal.md and tasks.md, output this XML:
+When you complete your task, output an `<agent_result>` XML block:
 
 ```xml
 <agent_result>
@@ -210,7 +208,7 @@ When finished writing both proposal.md and tasks.md, output this XML:
     <artifact>proposal.md</artifact>
     <artifact>tasks.md</artifact>
   </artifacts>
-  <reason>Proposal complete. [brief summary of approach and task count]</reason>
+  <reason>Brief description of what was accomplished</reason>
 </agent_result>
 ```
 
@@ -220,8 +218,16 @@ If you encounter an error:
 <agent_result>
   <agent>judo-proposal-writer</agent>
   <status>error</status>
-  <reason>[what went wrong]</reason>
-  <error_context>[error details]</error_context>
-  <delegate_to>judo-proposal-writer</delegate_to>
+  <artifacts/>
+  <reason>What went wrong</reason>
 </agent_result>
 ```
+
+### Fields
+
+| Field | Description |
+|-------|-------------|
+| `agent` | Your agent name: `judo-proposal-writer` |
+| `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
+| `artifacts` | Files you produced (paths relative to change directory) |
+| `reason` | Human-readable explanation of outcome |
