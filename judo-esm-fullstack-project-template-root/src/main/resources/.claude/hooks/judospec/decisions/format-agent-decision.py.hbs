@@ -1,173 +1,164 @@
 #!/usr/bin/env python3
 """
-Agent Decision Hook
+Agent Decision Validator (v1.1)
 
-SubagentStop hook that formats agent completion as XML for orchestrator parsing.
-Uses convention-based artifact mapping for researcher agents.
+SubagentStop hook that validates agent XML output against expected fields.
+Receives --output-fields as CLI argument, reads agent transcript for XML,
+validates field presence, outputs warnings to stdout.
 
-Features:
-- XML <agent_result> format output to stdout (for orchestrator parsing)
-- Convention-based artifact mapping for researchers
-- Status codes: complete, blocked, error
-- Includes delegate_to and error details on failure
+Always exits 0 (fail-open). Never blocks agent completion.
 
 Generated from judo-esm-fullstack-project-template.
 """
 
+import argparse
 import json
 import logging
-import os
+import re
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
-# Import registry module for settings
-scripts_dir = Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())) / ".claude" / "scripts"
-sys.path.insert(0, str(scripts_dir))
-
-try:
-    from judospec_registry import load_settings
-    SETTINGS_AVAILABLE = True
-except ImportError:
-    SETTINGS_AVAILABLE = False
+logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
+log = logging.getLogger(__name__)
 
 
-# Convention-based artifact mapping
-AGENT_ARTIFACTS = {
-    "judo-model-researcher": "research/model.md",
-    "judo-backend-researcher": "research/backend.md",
-    "judo-frontend-researcher": "research/frontend.md",
-    "judo-research-summarizer": "research.md",
-    # Pipeline agents (Phase 2)
-    "judo-proposal-writer": "proposal.md",
-    "judo-verifier": "verification.md",
-    "judo-change-backpropagator": "tasks.md",
-}
+def parse_args():
+    """Parse CLI arguments. --output-fields is the sole source of truth for expected fields."""
+    parser = argparse.ArgumentParser(description='Validate agent XML output')
+    parser.add_argument('--output-fields', default='agent,status,reason',
+                        help='Comma-separated list of expected XML element names')
+    args, _ = parser.parse_known_args()
+    return [f.strip() for f in args.output_fields.split(',')]
 
 
-def format_xml_result(
-    agent: str,
-    status: str,
-    artifacts: list = None,
-    reason: str = "",
-    delegate_to: str = None,
-    error_context: str = None,
-    supervision_level: int = 0,
-    stop_on_error: bool = True
-) -> str:
-    """Format agent result as XML."""
-    artifacts = artifacts or []
+def find_agent_xml(transcript_path: str) -> str | None:
+    """Scan agent transcript JSONL for <agent_result> XML block.
 
-    lines = ["<agent_result>"]
-    lines.append(f"  <agent>{agent}</agent>")
-    lines.append(f"  <status>{status}</status>")
+    Reads the transcript file line-by-line in reverse order so the most recent
+    agent_result wins if multiple exist. Tries multiple content field paths
+    defensively since the JSONL schema is not fully documented.
+    """
+    path = Path(transcript_path)
 
-    if artifacts:
-        lines.append("  <artifacts>")
-        for artifact in artifacts:
-            lines.append(f"    <artifact>{artifact}</artifact>")
-        lines.append("  </artifacts>")
+    try:
+        lines = path.read_text().strip().split('\n')
+    except (FileNotFoundError, PermissionError) as e:
+        log.warning("Transcript unreadable: %s", e)
+        return None
 
-    if reason:
-        # Escape XML special characters
-        reason = reason.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-        lines.append(f"  <reason>{reason}</reason>")
+    xml_pattern = re.compile(r'<agent_result>.*?</agent_result>', re.DOTALL)
 
-    if delegate_to:
-        lines.append(f"  <delegate_to>{delegate_to}</delegate_to>")
+    for line in reversed(lines):
+        try:
+            entry = json.loads(line)
+        except (json.JSONDecodeError, ValueError):
+            continue
 
-    if error_context:
-        error_context = error_context.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-        lines.append(f"  <error_context>{error_context}</error_context>")
+        # Try multiple content locations defensively
+        for extract in [
+            lambda e: e.get('content', ''),
+            lambda e: e.get('message', {}).get('content', ''),
+            lambda e: str(e.get('text', '')),
+        ]:
+            try:
+                content = extract(entry)
+            except (AttributeError, TypeError):
+                continue
 
-    stop_on_error_str = "true" if stop_on_error else "false"
-    lines.append(f'  <supervision level="{supervision_level}" stop_on_error="{stop_on_error_str}"/>')
+            # If content is a list (Claude API format), join text items
+            if isinstance(content, list):
+                content = ' '.join(
+                    item.get('text', '') for item in content
+                    if isinstance(item, dict)
+                )
 
-    lines.append("</agent_result>")
+            if not content:
+                continue
 
+            match = xml_pattern.search(str(content))
+            if match:
+                return match.group(0)
+
+    return None
+
+
+def validate_xml(xml_string: str, expected_fields: list[str]) -> list[str]:
+    """Validate XML presence of expected fields. Returns list of warnings.
+
+    Only checks that expected elements exist as direct children of <agent_result>.
+    No type checking, no enum validation, no internal structure validation.
+    """
+    warnings = []
+
+    try:
+        root = ET.fromstring(xml_string)
+    except ET.ParseError as e:
+        return [f"XML parse error: {e}"]
+
+    if root.tag != 'agent_result':
+        warnings.append(f"Expected <agent_result> root, found <{root.tag}>")
+        return warnings
+
+    found_fields = {child.tag for child in root}
+
+    for field in expected_fields:
+        if field not in found_fields:
+            warnings.append(f"Missing expected field: <{field}>")
+
+    return warnings
+
+
+def format_warnings_xml(warnings: list[str]) -> str:
+    """Format warnings as XML section for orchestrator visibility.
+
+    Only produces output when there ARE warnings. Returns empty string otherwise.
+    """
+    if not warnings:
+        return ""
+    lines = ["<validation_warnings>"]
+    for w in warnings:
+        escaped = w.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        lines.append(f"  <warning>{escaped}</warning>")
+    lines.append("</validation_warnings>")
     return "\n".join(lines)
-
-
-def get_artifacts_for_agent(agent_name: str) -> list:
-    """Get expected artifacts for an agent based on convention."""
-    if agent_name in AGENT_ARTIFACTS:
-        return [AGENT_ARTIFACTS[agent_name]]
-    return []
-
-
-def determine_status(input_data: dict) -> tuple[str, str, str]:
-    """Determine status, reason, and error context from input."""
-    # Check for error indicators
-    error = input_data.get("error")
-    exit_code = input_data.get("exit_code", 0)
-    stop_reason = input_data.get("stop_reason", "")
-
-    if error:
-        return "error", str(error), str(error)
-
-    if exit_code != 0:
-        return "error", f"Agent exited with code {exit_code}", stop_reason
-
-    if "blocked" in stop_reason.lower():
-        return "blocked", stop_reason, None
-
-    if "error" in stop_reason.lower():
-        return "error", stop_reason, stop_reason
-
-    # Default to complete
-    return "complete", stop_reason or "Agent completed successfully", None
 
 
 def main():
     """Main hook handler for SubagentStop event."""
-    # Load settings and configure logging
-    supervision_level = 0
-    stop_on_error = True
-    if SETTINGS_AVAILABLE:
-        settings = load_settings()
-        supervision_level = settings["workflow"]["supervision_level"]
-        stop_on_error = settings["workflow"]["stop_on_critical_error"]
-        log_level = settings["logging"]["level"].upper()
-        logging.getLogger().setLevel(getattr(logging, log_level, logging.INFO))
+    expected_fields = parse_args()
 
+    # Read SubagentStop input from stdin as JSON
     try:
         input_data = json.load(sys.stdin)
     except json.JSONDecodeError:
+        sys.exit(0)  # Fail-open: can't parse input, skip validation
+
+    # Extract agent info for logging only -- NOT used for schema selection
+    agent_type = input_data.get('agent_type', 'unknown')
+    transcript_path = input_data.get('agent_transcript_path', '')
+
+    if not transcript_path:
+        log.info("No transcript path for %s, skipping validation", agent_type)
         sys.exit(0)
 
-    # Get agent name
-    agent_name = input_data.get("agent_name", "")
-    if not agent_name:
-        agent_name = os.environ.get("CLAUDE_AGENT_NAME", "unknown")
+    # Find agent's XML output in transcript
+    xml_output = find_agent_xml(transcript_path)
 
-    # Only process known researcher agents
-    if agent_name not in AGENT_ARTIFACTS:
+    if xml_output is None:
+        # Agent didn't output XML -- warn but don't block
+        warnings = [f"Agent {agent_type} did not output <agent_result> XML"]
+        print(format_warnings_xml(warnings))
         sys.exit(0)
 
-    # Determine status
-    status, reason, error_context = determine_status(input_data)
+    # Validate field presence
+    warnings = validate_xml(xml_output, expected_fields)
 
-    # Get artifacts based on convention
-    artifacts = get_artifacts_for_agent(agent_name)
+    if warnings:
+        log.info("Validation warnings for %s: %s", agent_type, warnings)
+        print(format_warnings_xml(warnings))
 
-    # For errors, add delegate_to self for retry hint
-    delegate_to = None
-    if status == "error":
-        delegate_to = agent_name
-
-    # Format and output XML result
-    xml_result = format_xml_result(
-        agent=agent_name,
-        status=status,
-        artifacts=artifacts if status == "complete" else [],
-        reason=reason,
-        delegate_to=delegate_to,
-        error_context=error_context,
-        supervision_level=supervision_level,
-        stop_on_error=stop_on_error
-    )
-
-    print(xml_result, file=sys.stdout)
-    sys.exit(0)
+    sys.exit(0)  # Always exit 0
 
 
 if __name__ == "__main__":

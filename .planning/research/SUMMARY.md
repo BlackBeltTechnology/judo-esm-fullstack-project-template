@@ -1,199 +1,239 @@
 # Project Research Summary
 
-**Project:** JUDOSPEC Execution Pipeline
-**Domain:** Claude Code agent orchestration -- spec-driven task execution, verification loops, git automation for JUDO ESM fullstack development
-**Researched:** 2026-02-10
+**Project:** JUDOSPEC v1.1 XML Schema Additions & Agent Intelligence
+**Domain:** Claude Code agent orchestration with structured XML output schemas
+**Researched:** 2026-02-12
 **Confidence:** HIGH
 
 ## Executive Summary
 
-This project extends an existing, partially-built Claude Code agent orchestration system (JUDOSPEC) with its execution pipeline: the proposal, apply, verify, and archive phases that turn research artifacts into implemented code in consumer JUDO projects. The foundation layer is solid -- the research phase, registry, context injection, file tracking, and developer/researcher agents are all operational. What remains is the execution engine: a proposal-writer agent that produces machine-readable task plans, an apply command that executes those plans via wave-based parallelism with model integrity gates, a verifier that checks implementation against acceptance criteria, and a backpropagator that auto-fixes gaps. The git automation and cleanup work rounds out the pipeline.
+The v1.1 milestone adds structured XML output schemas across 14 JUDOSPEC agents, transforming the execution pipeline from convention-based communication to schema-validated machine-readable data exchange. The recommended approach uses a single schema registry (`agent-schemas.json`) as the single source of truth, with the `format-agent-decision.py` SubagentStop hook serving as the central validation enforcement point. This architecture preserves the existing 4-layer structure (Commands > Agents > Hooks > Infrastructure) while making three critical improvements: (1) agents produce self-describing XML with role-specific fields, (2) orchestrator commands parse structured data instead of pattern-matching text, and (3) model tier propagation enables cost/quality tradeoffs across the agent roster.
 
-The recommended approach is to build this in four distinct phases, ordered by strict dependency chains. Phase 1 creates the four new agents (proposal-writer, verifier, backpropagator, git-manager) plus the model-designer guard hook -- all of which can be built in parallel since they have zero inter-dependencies. Phase 2 builds the two command bodies (proposal and apply) that consume those agents. Phase 3 wires integration concerns (git delegation, resume enhancement, e2e testing). Phase 4 handles cleanup. This order is dictated by architecture: agents must exist before the commands that spawn them, and the apply command is the keystone that consumes every other component.
+The primary risk is schema-agent XML mismatch, where three independent layers (agent templates, validation hooks, orchestrator parsing) define XML expectations that diverge over time. Prevention requires treating these three layers as a single atomic unit: when adding a new XML field, all three must be updated in the same commit. The second major risk is dual XML writer conflict (agent produces XML, hook produces XML), which can be eliminated by making agents the sole XML source and converting the hook to pure validation.
 
-The primary risks are wave execution deadlocks from partial task failure (Claude Code's `blockedBy` has no failure propagation), context window exhaustion in the apply orchestrator (each Task spawn injects 7 context files), and the verify-fix loop becoming an expensive retry spiral when gaps require human judgment. All three are addressable with specific design patterns identified in research: cascade-fail propagation, selective context injection by agent type, and progressive escalation with attempt-history tracking. The guard hook fail-open vulnerability (JSON parse errors bypass security) must be fixed before creating any new guards.
+Based on the combined research, the optimal implementation order is: (1) schema foundation with two blocking agents first (verifier for `<gaps>`, model-designer for `<task_id>` and `<build>`), (2) hook intelligence upgrade for schema-aware validation, (3) remaining 12 agents in dependency order, (4) orchestrator schema awareness to consume structured fields. This sequence unblocks the apply pipeline's critical verification and task-tracking capabilities immediately, then scales to full schema coverage incrementally.
 
 ## Key Findings
 
 ### Recommended Stack
 
-The execution pipeline builds entirely on Claude Code's native primitives -- no external frameworks, no custom schedulers, no experimental features. The core orchestration uses `TaskCreate` with `blockedBy` dependencies for wave-based parallel execution, which is Claude Code 2.1+ native functionality. Subagents (not Agent Teams) provide isolated execution contexts for each domain-specific worker. Python guard hooks enforce security boundaries. `@path` injection passes context from orchestrator to workers. Settings.json centralizes configuration.
+The v1.1 stack adds five new components to the existing v1.0 foundation: per-agent XML schemas, schema-aware validation, meta-agent routing, model tier propagation, and E2E testing integration.
 
 **Core technologies:**
-- **Claude Code Task System (v2.1+):** Wave-based execution via `TaskCreate`/`blockedBy` -- native dependency resolution replaces manual wave tracking
-- **Claude Code Subagents:** Isolated execution contexts per agent type with tool restrictions and `maxTurns` limits -- flat architecture, no nesting
-- **Python guard hooks:** PreToolUse/PostToolUse security enforcement -- fail-closed for guards, fail-open for tracking hooks
-- **`@path` injection via context hook:** Automatic context passing from orchestrator to agents -- already proven in research phase
-- **SQLite registry (`judospec_registry.py`):** Change lifecycle tracking with concurrent write support -- extend for verification status
-- **haiku model for git-manager:** Cost-optimized agent for simple git operations -- only does `git add` and `git commit`
+- **Python `xml.etree.ElementTree` (stdlib)**: XML parsing and validation in hooks — zero external dependencies, avoids `lxml` complexity that would require pip installation in Java/Maven projects
+- **Custom schema registry (`agent-schemas.json`)**: Per-agent field definitions with types, required flags, and allowed values — single source of truth consumed by format-agent-decision.py and orchestrator documentation
+- **Model tier propagation via `settings.json`**: Centralized quality/budget profiles (reasoning=opus, implementation=sonnet, utility=haiku) — enables cost optimization without sacrificing quality on critical agents like verifier and proposal-writer
+- **Agent frontmatter `model:` field**: Per-agent model selection (official Claude Code v1.0.57+) — supports aliases (opus, sonnet, haiku, inherit) and full model names
+- **SubagentStop hook input `agent_type` field**: Identifies which agent stopped — enables per-agent validation without passing CLI arguments
 
-**Critical version requirements:** Claude Code v2.1+ is mandatory for TaskCreate/blockedBy, `type: "agent"` hooks, and `TaskCompleted` hook events. Do NOT use Agent Teams (experimental, 7x token cost, known session bugs).
+**Critical version compatibility:**
+- `model:` in agent frontmatter requires Claude Code v1.0.57+
+- `Task(agent_type)` restriction requires Claude Code v2.1+ (Jan 2026)
+- All Python code uses stdlib only (xml.etree.ElementTree, json, pathlib) — no pip dependencies
 
 ### Expected Features
 
-**Must have (table stakes -- pipeline breaks without these):**
-- TS-1: Proposal command + proposal-writer agent (produces `proposal.md` + `tasks.md` from research)
-- TS-2: Apply command body with wave execution engine (reads `tasks.md`, spawns agents, manages waves)
-- TS-3: Task dependency resolution via `blockedBy` graph (correct execution order)
-- TS-4: Parallel subagent dispatch (respecting `max_concurrent` from settings)
-- TS-5: Model finalize sequence (validate -> transform -> verify derived -> save -> build)
-- TS-6: Verifier agent (checks implementation against proposal acceptance criteria)
-- TS-7: Supervision level integration (4-level control: auto/errors-only/phase-boundaries/debug)
-- TS-8 through TS-10: Registry tracking, context injection extension, dual task tracking
+**Must have (table stakes):**
+- **Per-agent XML schemas for 14 agents** — without customized output fields, orchestrator parses agent responses by hope and convention. Verifier cannot output `<gaps>`, backpropagator cannot output `<new_tasks>`, implementation agents have zero XML. Apply pipeline's wave loop is currently broken.
+- **format-agent-decision.py `--output-fields` validation** — per-agent schemas are useless without validation. Hook must expand from 4 researcher agents to all 14 agents and validate against declared field lists.
 
-**Should have (quality/safety improvements):**
-- D-1: Backpropagator agent (self-healing fix loop, max 3 retries)
-- D-2: Git manager agent (branch-aware, policy-enforcing commit delegation)
-- D-4: Model-designer guard hook (block Write/Edit, model changes only via CLI)
-- D-7: Build log management (redirect verbose output, preserve context window)
+**Should have (competitive):**
+- **Model tier propagation from settings.json** — currently all agents inherit parent model (usually opus). Wastes budget on utility agents (git-manager, researchers) and under-serves reasoning agents (verifier, backpropagator). Tiered assignment saves 40-60% token cost per pipeline run.
+- **Orchestrator schema awareness** — commands formulate agent requests with knowledge of what fields agents return. Enables precise XML parsing instead of regex-and-hope.
+- **E2E testing integration** — wires the orphaned judo-e2e-testing agent into apply command's wave execution. Proposals can now include E2E test tasks.
+- **Rich status display in `/judospec:resume`** — per-change dashboard showing phase, task progress X/Y, files touched, recent decisions, active blockers. Eliminates need for separate status command.
 
 **Defer (v2+):**
-- D-3: Rich resume with pipeline status (wait for user confusion signals)
-- D-5: CLI mutation tracking (wait for model invisibility to become a real problem)
-- D-8 through D-12: Wave progress, E2E wiring, help rename, dead code removal, skill resolution
-
-**Anti-features (deliberately NOT building):**
-- Separate `/judospec:verify` command (verification is tightly coupled to apply context)
-- Separate `/judospec:status` command (enhance resume with "view only" mode instead)
-- Automatic branch creation (human-intent decision, not agent's job)
-- Real-time inter-agent communication (wave boundaries provide natural sync points)
+- **AGENTS.md.hbs meta-agent** — intelligent entry point that scope-checks requests and routes to full pipeline vs mini-apply. Adds value but pipeline works without it. Complexity is high due to scope detection heuristics.
+- **Full E2E schema extensions** — design document identifies 10 additional fields (assertion_type, screenshots, browser metadata, API traces). Core `<test_results>` and `<failures>` are sufficient for v1.1.
+- **Backpropagator extensions** — 5 gaps identified (retry metadata, gap-to-fix mapping, dependency validation, fix confidence, model change detection). Implement core `<new_tasks>` only; defer extensions until backpropagator is battle-tested.
+- **Pipeline cleanup** — remove judo-deployment dead agent, settings consumption audit, lifecycle hook standardization. Improves maintainability but not blocking.
 
 ### Architecture Approach
 
-The architecture follows a strict four-layer separation: Command Layer (orchestrators with no file I/O), Agent Layer (domain-specific workers with tiered permissions), Hook Layer (lifecycle enforcement for security/tracking/context), and Infrastructure Layer (scripts, registry, filesystem). Commands delegate ALL work to agents via Task. Agents return structured `<agent_result>` XML. Hooks enforce invariants transparently. This pattern is already proven in the research phase and must be extended, not reinvented, for the execution pipeline.
+The v1.1 architecture preserves the existing 4-layer structure (Commands > Agents > Hooks > Infrastructure) because changes are primarily data-shape changes (what XML agents produce) and hook intelligence changes (what format-agent-decision.py validates), not structural changes to pipeline topology.
 
 **Major components:**
-1. **Proposal command + proposal-writer agent** -- reads research artifacts, produces `proposal.md` (design + acceptance criteria) and `tasks.md` (YAML execution plan). The `tasks.md` format is a machine-readable contract that the apply command consumes mechanically.
-2. **Apply command body (the keystone)** -- reads `tasks.md`, creates TaskCreate entries with `blockedBy`, executes waves by spawning domain-specific agents, runs model finalize between model and code phases, triggers verification, manages backpropagation retry, delegates git commit.
-3. **Verifier + backpropagator agents** -- closed feedback loop. Verifier checks acceptance criteria against actual state (model queries, build, file inspection). Backpropagator creates fix tasks from gaps. Bounded by 3 retries with progressive escalation.
-4. **Git manager agent** -- replaces hard-coded `git add -A && git commit` in lifecycle hooks. Branch policy enforcement via guard. Only `git add` and `git commit` allowed. Never creates branches.
-5. **Model finalize gate** -- explicit task in `tasks.md` with all model tasks as dependencies. All code tasks depend on it. Makes the model-to-code synchronization point visible and auditable.
+1. **Schema Registry (Infrastructure layer)** — `.claude/hooks/judospec/schemas/agent-schemas.json.hbs` consolidates field definitions and per-agent allowlists. Single source of truth consumed by hooks and referenced by orchestrator instructions.
+2. **Enhanced format-agent-decision.py (Hook layer)** — upgrades from convention-based artifact mapper to schema-aware XML validator. Reads agent_type from SubagentStop input, loads schema registry, validates XML structure, generates fallback for missing fields. Fails open (exit 0) with warnings, never blocks (exit 2).
+3. **Schema-extended agents (Agent layer)** — 14 agent templates add XML output examples matching their field lists. Agents are sole XML source; hooks validate but never generate.
+4. **Schema-aware orchestrators (Command layer)** — apply.md.hbs, research.md.hbs, proposal.md.hbs update parsing instructions to extract structured fields (task_id, files_modified, gaps, new_tasks, build, test_results, commit).
+
+**Key architectural decisions:**
+- **Single Python module for schema definitions** — one `agent-schemas.json` file contains both field definitions and per-agent allowlists. Follows the `judospec_registry.py` precedent for shared infrastructure modules.
+- **Static model assignment over dynamic resolution** — agent `model:` field is hardcoded at template generation time, not resolved at runtime. Runtime override available via `CLAUDE_CODE_SUBAGENT_MODEL` env var for budget mode.
+- **xml.etree.ElementTree over lxml/xmlschema** — use Python stdlib to avoid external dependencies in Java/Maven consumer projects. Custom validation logic more maintainable than XSD files.
+- **Agents as sole XML source** — convert format-agent-decision.py from generator to pure validator. Eliminates dual XML writer conflict. Agents produce complete XML; hook validates and exits 0 or 2.
 
 ### Critical Pitfalls
 
-1. **Wave execution deadlock from partial task failure** -- Claude Code's `blockedBy` has no failure propagation; failed tasks leave dependents permanently pending. Prevent with cascade-fail logic in the apply orchestrator and a deadlock detector (3 consecutive identical `TaskList` results = deadlock).
+1. **Schema-Agent XML Mismatch (Validation vs Generation Asymmetry)** — three independent layers (agent templates, validation hooks, orchestrator parsing) define XML expectations that diverge. Prevention: treat as atomic unit, update all three in same commit. Create schema registry first as single source of truth.
 
-2. **Model finalize timing errors** -- finalize runs too early (after one model task, not all) or gets skipped entirely. Prevent by making finalize an explicit sentinel task in `tasks.md` with `blockedBy` on ALL model tasks, and ALL code tasks depending on it.
+2. **Dual XML Writer Problem (Agent + SubagentStop Hook Both Produce XML)** — both agent and format-agent-decision.py produce `<agent_result>` XML. Orchestrator receives duplicate blocks and may parse the wrong one. Prevention: choose ONE strategy (agents are sole XML source), convert hook to pure validator that exits 2 with feedback when XML is malformed.
 
-3. **Verify-fix spiral consuming 30+ minutes** -- backpropagator has no memory of previous attempts, creates identical failing fixes. Prevent with attempt-history tracking, progressive escalation (attempt 2 forces user approval, attempt 3 presents full history and asks).
+3. **Handlebars Double-Escaping in Python Hook Templates** — Python hooks use `{}` for dicts/f-strings/JSON, Handlebars interprets as template expressions. Adding `FIELD_SCHEMA` dict to format-agent-decision.py risks escaping hell. Prevention: define schema as JSON file loaded at runtime, never as Python literal in .hbs template. Use json.dumps() for all dict construction, never string templates with literal braces.
 
-4. **Parallel agent file conflicts** -- backend and frontend agents writing the same file in the same wave. Prevent with file ownership partitioning by agent type and guard hooks enforcing path constraints on Write/Edit.
+4. **Context Window Exhaustion from @-Path Injection Scaling** — inject-change-context.py auto-injects ALL context files into every Task prompt. V1.1 adds verification.md, grows to 1600+ lines per Task. Prevention: add agent-type filtering so agents receive only role-relevant files (backpropagator gets verification.md, model-designer does not).
 
-5. **Guard hook bypass via JSON parse failure** -- existing guards fail open on `JSONDecodeError`, allowing unrestricted tool calls. Prevent by changing ALL `*-guard.py` hooks to fail closed. Fix this BEFORE creating new guards.
+5. **Breaking Changes to Downstream Consumers via Template Regeneration** — this is a template repository. Changes to settings.json schema, format-agent-decision.py behavior, agent templates break consumers who regenerate without update. Prevention: schema evolution must be backward-compatible, new fields have defaults, use `.get("field", default)` never `["field"]`, test with consumer project after each change.
 
-6. **Context window exhaustion in apply orchestrator** -- 7 context files injected into every Task spawn across 10+ tasks fills the orchestrator. Prevent with selective injection by agent type and concise `<agent_result>` responses (<10 lines).
+**Existing v1.0 pitfalls still critical:**
+- Wave execution zombie tasks on partial failure (add cascade-fail logic)
+- Model finalize sequence runs too early or skips (explicit gate task after ALL model tasks)
+- Verification loop becomes infinite retry spiral (track attempt history, progressive escalation)
+- Parallel agents create file conflicts (partition file ownership by agent type)
 
 ## Implications for Roadmap
 
-Based on research, suggested phase structure:
+Based on research, the optimal implementation order follows a dependency-driven build sequence starting with the schema foundation, then hook intelligence, then critical blocking agents, finally orchestrator updates.
 
-### Phase 0: Guard Hook Hardening
+### Phase 1: Schema Foundation & Hook Intelligence
+**Rationale:** Schema registry must exist before any agent XML can be validated. The format-agent-decision.py upgrade must happen before agent templates are modified, because the hook needs to handle both old (v1.0 core-only) and new (v1.1 extended) XML gracefully during transition.
 
-**Rationale:** Pitfall 6 (guard bypass via JSON parse) is a security vulnerability in existing code that will be replicated into every new guard created in Phase 1. Fix the pattern BEFORE creating new guards. This is low-effort, high-safety-value work.
-**Delivers:** Fail-closed behavior for all `*-guard.py` hooks; convention documented; existing researcher guards patched.
-**Addresses:** Pitfall 6 (guard bypass), security debt in existing code
-**Avoids:** Replicating fail-open vulnerability across 4 new guard hooks
-**Features:** None directly -- foundational safety fix
+**Delivers:**
+- Schema registry file (`agent-schemas.json.hbs`) with field definitions and per-agent allowlists
+- Enhanced `format-agent-decision.py` that reads schema registry, validates per-agent, and fails open with warnings
+- Updated `xml-rule.md.hbs` documenting extension fields
+- Build-time validation (py_compile check on generated hooks)
 
-### Phase 1: New Agents (all parallelizable)
+**Addresses:** Pitfall #5 (schema-agent XML mismatch), Pitfall #6 (dual XML writer), Pitfall #7 (Handlebars escaping)
 
-**Rationale:** Architecture research shows all four new agents have zero inter-dependencies. Each is a self-contained unit: agent `.md.hbs` template + guard hook `.py.hbs` + `fullstack-project.yaml` registration + `format-agent-decision.py` update. Building them in parallel is the fastest path to Phase 2.
-**Delivers:** judo-proposal-writer, judo-verifier, judo-change-backpropagator, judo-git-manager agents with guards; model-designer-guard hook
-**Addresses:** TS-1 (partially -- agent without command), TS-6 (agent), D-1 (agent), D-2 (agent), D-4 (guard)
-**Avoids:** Pitfall 8 (template escaping) by establishing Handlebars/Python conventions during first agent creation
-**Features from FEATURES.md:** Agents for TS-1, TS-6, D-1, D-2, D-4
+**Research flag:** Standard pattern. Schema definition format specified in design.md lines 402-440. Hook validation pattern follows existing validator hooks.
 
-### Phase 2: Command Bodies (partially parallel)
+### Phase 2: Critical Blocker Agents
+**Rationale:** Two agents are identified in design documents as CRITICAL blockers preventing apply pipeline from functioning: judo-verifier (missing `<gaps>` breaks verification step) and judo-model-designer (zero XML output breaks wave loop task tracking and finalize).
 
-**Rationale:** Commands depend on agents (Phase 1) but proposal and apply have different dependency scopes. Proposal only needs proposal-writer. Apply needs ALL Phase 1 agents. Proposal can start as soon as proposal-writer is done; apply waits for all of Phase 1.
-**Delivers:** `/judospec:proposal` command body (produces `proposal.md` + `tasks.md`), `/judospec:apply` command body (wave execution + model finalize + verification + fix loop + git delegation)
-**Addresses:** TS-1 (command), TS-2, TS-3, TS-4, TS-5, TS-7, TS-8, TS-9, TS-10
-**Avoids:** Pitfall 1 (zombie tasks -- cascade-fail in wave loop), Pitfall 2 (model finalize timing -- sentinel task), Pitfall 3 (retry spiral -- attempt history), Pitfall 4 (file conflicts -- ownership partitioning), Pitfall 7 (context exhaustion -- selective injection)
-**Features from FEATURES.md:** TS-2 through TS-10, D-7 (build log management as part of model finalize)
+**Delivers:**
+- `judo-verifier.md.hbs` with `<gaps>` and `<verification_results>` XML output
+- `judo-model-designer.md.hbs` with `<task_id>`, `<files_modified>`, `<build>`, `<affected_models>` XML output
+- Both agents validated by format-agent-decision.py schema registry
 
-**Apply command build order (incremental within Phase 2):**
-1. Basic wave execution (TaskCreate + blockedBy + agent dispatch)
-2. Model finalize sequence with sentinel gate task
-3. Verification delegation (spawn verifier, process results)
-4. Backpropagation with bounded retry and attempt history
-5. Git commit delegation via git-manager
+**Addresses:** FEATURES.md TS-1 (per-agent XML schemas) for the two highest-priority agents
 
-### Phase 3: Integration and Wiring
+**Avoids:** Pitfall #2 (model finalize timing), Pitfall #3 (verification infinite retry)
 
-**Rationale:** These components depend on Phase 2 commands being testable. Git-manager delegation refactors existing lifecycle hooks. Resume enhancement needs apply's status data. E2E wiring needs apply's agent roster.
-**Delivers:** Git-manager delegation in lifecycle hooks, resume with pipeline status, E2E testing wiring, help command rename
-**Addresses:** D-2 (full integration), D-3 (rich resume), D-8 (wave progress), D-9 (E2E wiring), D-10 (help rename)
-**Avoids:** Pitfall 5 (git branch context -- captured at apply start, passed to git-manager)
+**Research flag:** Medium research needed for model-designer build output parsing. Verifier gap extraction from verification.md is straightforward.
 
-### Phase 4: Cleanup and Deferred Items
+### Phase 3: High-Impact Pipeline Agents
+**Rationale:** Wave loop needs task_id and files_modified from implementation agents. Backpropagator needs `<new_tasks>` for fix task creation. These are high-impact but not as critical as Phase 2 blockers.
 
-**Rationale:** Independent of execution pipeline. Can be done at any time. Low risk, low value relative to pipeline work.
-**Delivers:** Dead code removal, skill assignment decisions, artifact discovery script, CLI mutation tracking
-**Addresses:** D-5, D-6, D-11, D-12
+**Delivers:**
+- `judo-backend-developer.md.hbs` and `judo-frontend-developer.md.hbs` with task_id and files_modified XML
+- `judo-change-backpropagator.md.hbs` with `<new_tasks>` XML
+- Wave loop can now track all task completions and aggregate files for commit
+
+**Addresses:** FEATURES.md TS-1 continuation
+
+**Avoids:** Pitfall #1 (zombie tasks), Pitfall #4 (file conflicts with ownership tracking)
+
+**Research flag:** Standard pattern. Task_id and files_modified are straightforward string/list fields.
+
+### Phase 4: Remaining Agents & Orchestrator Updates
+**Rationale:** Once critical path is unblocked, remaining agents can be updated in parallel. Orchestrator updates depend on all agent XML being available.
+
+**Delivers:**
+- 9 remaining agent templates with XML output (proposal-writer, researchers, summarizer, testing agents, git-manager, deployment)
+- `apply.md.hbs` Steps 5-10 updated for structured XML parsing
+- `research.md.hbs` and `proposal.md.hbs` using domain/proposal fields
+- Context injection filtering (agent-type aware)
+
+**Addresses:** FEATURES.md D-3 (orchestrator schema awareness), D-5 (E2E testing integration)
+
+**Avoids:** Pitfall #10 (context exhaustion), Pitfall #11 (orchestrator prompt bloat)
+
+**Research flag:** Low. All patterns established in earlier phases.
+
+### Phase 5: Model Tier Propagation & Polish
+**Rationale:** Model tier propagation is independent of XML schema work and can proceed in parallel or after core schema work completes. Resume enhancement and pipeline cleanup are polish items.
+
+**Delivers:**
+- `settings.json.hbs` with `agents.model_tiers` section
+- Agent frontmatter `model:` fields set appropriately (opus for reasoning, sonnet for implementation, haiku for utility)
+- Enhanced `/judospec:resume` with rich status display
+- Pipeline cleanup (remove judo-deployment, settings audit, lifecycle standardization)
+
+**Addresses:** FEATURES.md D-2 (model tier propagation), D-4 (resume enhancement), D-6 (pipeline cleanup)
+
+**Avoids:** Cost overruns (estimated 40-60% savings per pipeline run with tiered models)
+
+**Research flag:** None. Model tier assignments specified in design documents. Resume is UI enhancement only.
 
 ### Phase Ordering Rationale
 
-- **Phase 0 before Phase 1** because every new guard hook in Phase 1 would inherit the fail-open vulnerability if not fixed first. The fix is small (~20 lines per guard) and eliminates a class of security bugs.
-- **Phase 1 before Phase 2** because commands spawn agents via Task -- the agent templates must exist before the command body can reference them. Architecture research confirms this is a hard dependency.
-- **Proposal command before apply command** (within Phase 2) because apply reads `tasks.md` which is the output of proposal. Without a working proposal command, apply has no input to test against.
-- **Phase 3 after Phase 2** because integration concerns (git delegation, resume status, E2E wiring) require the apply command to be functional enough to produce testable output.
-- **Phase 4 independent** because cleanup items have no functional dependencies on the execution pipeline.
+- **Schema foundation first** prevents all schema-agent XML mismatch issues. Cannot add XML to agents until validation exists.
+- **Critical blockers immediately after** unblocks apply pipeline's most broken components (verification and task tracking).
+- **High-impact agents before others** maximizes value per implementation effort. Backend/frontend developers and backpropagator are used in every apply run.
+- **Orchestrator updates last** ensures commands never reference fields agents don't yet produce. Prevents "expecting structured XML, receiving text" failures.
+- **Model tier propagation independent** can run parallel to schema work or after, doesn't interact with XML changes.
 
 ### Research Flags
 
-Phases likely needing deeper research during planning:
-- **Phase 2 (Apply command body):** Most complex single component in the system. Combines wave execution, model finalize, verification, backpropagation, and git delegation. The apply command is the keystone -- needs detailed design spec before implementation. Research the exact `TaskCreate`/`TaskUpdate` API surface for edge cases (task cancellation, retry semantics). Also needs research into the model finalize sequence (WIP #20) since it is JUDO-specific with no community precedent.
-- **Phase 1 (Proposal-writer agent):** The `tasks.md` YAML schema is a contract between proposal-writer and apply. The exact schema needs specification. Research the proposal-writer's guard hook (path restrictions on Write) and the SubagentStop hook formatting.
-- **Phase 3 (Git delegation):** Refactoring existing `phase-complete.py` and `archive-change.py` from direct git calls to delegation pattern. The hook-to-command-to-agent indirection is novel (no community precedent for hook output triggering agent spawn).
+**Phases likely needing deeper research during planning:**
+- **Phase 2 (model-designer):** Complex interaction between ESM validation output, build log parsing, and affected_models detection. Design document specifies fields but extraction logic needs validation.
+- **Phase 4 (E2E testing):** Backend lifecycle management (start/stop around E2E tasks) is novel in orchestrator context. Needs validation that `./judo.sh start` is reliable enough for automated test execution.
 
-Phases with standard patterns (skip research-phase):
-- **Phase 0 (Guard hardening):** Well-documented pattern. Change `except JSONDecodeError: allow_response()` to `block_response()`. No research needed.
-- **Phase 1 (Verifier, backpropagator, git-manager agents):** Follow the same template pattern as existing researcher agents. Guard hooks follow the established model-researcher-guard pattern. Standard work.
-- **Phase 4 (Cleanup):** File deletions, renames, and organizational decisions. No technical research needed.
+**Phases with standard patterns (skip research-phase):**
+- **Phase 1:** Schema format directly from design.md FIELD_SCHEMA specification. Validation pattern matches existing validator hooks.
+- **Phase 3:** task_id and files_modified are simple string/list fields with established patterns in track_files.py and wave loop.
+- **Phase 4 (researchers/summarizer):** Trivial one-line XML additions (domain field).
+- **Phase 5:** Model assignments fully specified. Resume is UI enhancement only.
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | HIGH | Verified against official Claude Code v2.1 docs, community implementations, and existing codebase. Core primitives (TaskCreate/blockedBy, subagents, hooks) are stable and well-documented. |
-| Features | HIGH | Feature list derives from direct codebase inspection (state.md WIP items) cross-referenced with community patterns and competitor analysis. The two-system distinction (JUDOSPEC templates vs OPSX commands) is well understood. |
-| Architecture | HIGH | Architecture is largely already implemented in the research phase. The execution pipeline extends existing patterns (orchestrator sandbox, context injection, registry tracking) rather than introducing new ones. Primary source is the codebase itself. |
-| Pitfalls | HIGH | Pitfalls identified from three converging sources: codebase analysis (existing vulnerabilities like fail-open guards), Claude Code platform constraints (no failure propagation in blockedBy), and community failure patterns (infinite retry, context exhaustion). |
+| Stack | HIGH | All technologies verified against official Claude Code docs + codebase analysis. Python stdlib approach avoids external dependency hell. Model tier propagation confirmed via frontmatter `model:` field documentation. |
+| Features | HIGH | All 8 features have complete design documents in openspec/changes/xml-schema-additions/. Table stakes vs differentiators clear from gap analysis showing 2 critical blockers (verifier, model-designer). |
+| Architecture | HIGH | Direct examination of existing 14 agent templates, 3 command templates, format-agent-decision.py, inject-change-context.py. Schema registry pattern follows judospec_registry.py precedent. 4-layer structure preserved. |
+| Pitfalls | HIGH | 7 new v1.1 pitfalls identified from codebase evidence (dual XML writer, Handlebars escaping, context exhaustion). 4 v1.0 critical pitfalls remain valid. All have concrete prevention strategies from design documents and hook-conventions.md. |
 
 **Overall confidence:** HIGH
 
 ### Gaps to Address
 
-- **`tasks.md` YAML schema specification:** The exact format is referenced everywhere but not formally defined. The proposal-writer must produce it and the apply command must parse it. Define the schema as part of Phase 1 (proposal-writer agent) implementation.
-- **Model finalize sequence validation:** The 5-step sequence (validate -> transform -> validate derived -> save -> build) is JUDO-specific with no community precedent. Needs hands-on validation in a consumer project during Phase 2.
-- **Parallel execution reality check:** Claude Code issue #7406 reports that parallel Task calls sometimes execute sequentially. Verify actual parallelism in the consumer project environment during Phase 2.
-- **Context injection filtering:** The current `inject-change-context.py` injects ALL context files for every agent. Selective injection by agent type is recommended but the filtering mechanism (how to pass agent type to the hook) is not designed.
-- **Backpropagator attempt-history format:** Research identifies the need to track fix attempt history, but the exact format (append to proposal.md? separate attempts.md?) is not specified.
-- **Build log size management:** Build logs for large JUDO projects can be 50MB+. The truncation strategy (last 20 lines to orchestrator, full log to file) needs size caps and rotation.
+**Schema validation implementation details:**
+- format-agent-decision.py enhancement requires reading agent transcript to find XML output (SubagentStop input includes `agent_transcript_path`). Pattern exists in verifier-validator.py but needs adaptation for XML extraction vs markdown parsing.
+- Decision on fail-open vs fail-closed for schema validation: recommendation is fail-open (exit 0 with warnings) to avoid blocking agents on validation bugs, but needs validation during implementation.
+
+**Model tier propagation mechanism:**
+- Handlebars templates are processed at Maven build time, but `model:` field in agent frontmatter is read at Claude Code session start. Investigated passing via Task tool's `model` parameter (orchestrator runtime override) vs build-time Handlebars conditionals. Both are valid; recommendation is build-time defaults with CLAUDE_CODE_SUBAGENT_MODEL env var for runtime budget mode.
+- Exact model tier assignments may need tuning based on real-world token usage. Design documents specify reasoning=opus, implementation=sonnet, utility=haiku based on agent complexity analysis, but actual performance should inform final assignments.
+
+**E2E testing prerequisites:**
+- Backend must be running for E2E tests. Design suggests `./judo.sh start` before E2E tasks and `./judo.sh stop` after. Needs validation that this is reliable enough for automated execution or if health-check retry logic is needed.
+- E2E test failures produce Playwright output (test_results, failures with assertion types). Design specifies 10 optional extension fields (screenshots, video paths, browser metadata). Phase 1 implements core fields only; extensions validated during Phase 4 E2E integration if needed.
+
+**Template regeneration impact:**
+- This is a template repository. Every .hbs change affects all consumer projects on next `mvn clean install`. Backward compatibility is critical but hard to test without real consumer projects. Recommendation: maintain a test consumer project in CI that regenerates after every template change.
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- Claude Code Subagents Documentation (code.claude.com/docs/en/sub-agents) -- agent configuration, tools, permissions, hooks, maxTurns
-- Claude Code Hooks Guide (code.claude.com/docs/en/hooks-guide) -- PreToolUse, PostToolUse, Stop hook lifecycle
-- Claude Code Agent Teams Documentation (code.claude.com/docs/en/agent-teams) -- why NOT to use experimental teams
-- Claude Code issue #4277 -- agentic loop detection needs
-- Claude Code issue #7406 -- parallel execution bug
-- Existing codebase: `openspec/state.md`, all `.hbs` templates, registry, hooks, scripts (direct inspection)
+- [Claude Code Subagents Documentation](https://code.claude.com/docs/en/sub-agents) — official docs on `model:` field, `tools`, `skills`, `hooks`, `memory`, `permissionMode`, `maxTurns` frontmatter fields
+- [Claude Code Model Configuration](https://code.claude.com/docs/en/model-config) — official docs on model aliases (opus, sonnet, haiku, opusplan), CLAUDE_CODE_SUBAGENT_MODEL env var, effort levels
+- [Claude Code Hooks Reference](https://code.claude.com/docs/en/hooks) — official documentation for hook events, SubagentStop behavior, exit code semantics, agent_type in input JSON
+- [Python xml.etree.ElementTree Documentation](https://docs.python.org/3/library/xml.etree.elementtree.html) — official stdlib XML parsing API
+- Repository design documents:
+  - `openspec/changes/xml-schema-additions/design.md` — master schema catalog with FIELD_SCHEMA dict (lines 402-440), AGENT_FIELDS mapping (lines 381-399), per-agent gap analysis
+  - 14 per-agent design documents in `openspec/changes/xml-schema-additions/judo-*-design.md` — detailed gap analysis per agent, orchestrator consumption points, recommended XML extensions
+  - `openspec/state.md` — WIP items, agent tool matrix, command graph, hook registry, architecture principles
+- Existing codebase templates:
+  - 14 agent templates in `.claude/agents/*.md.hbs`
+  - 3 command templates in `.claude/commands/judospec/*.md.hbs`
+  - format-agent-decision.py.hbs, inject-change-context.py.hbs, all guard/validator hooks
+  - xml-rule.md.hbs, hook-conventions.md.hbs, settings.json.hbs
 
 ### Secondary (MEDIUM confidence)
-- Claude Code Tasks Guide (claudefa.st/blog) -- task lifecycle, blockedBy, multi-session coordination
-- Claude Code Sub-Agent Best Practices (claudefa.st/blog) -- parallel vs sequential patterns
-- Spec-Driven Development with Claude Code (alexop.dev) -- real-world spec workflow
-- Azure AI Agent Design Patterns (learn.microsoft.com) -- orchestration patterns
-- Ralph Circuit Breaker Pattern (dev.to) -- runaway agent prevention
-- Agents At Work 2026 Playbook (promptengineering.org) -- verification-aware planning
-- OpenSpec Guide and GitHub -- spec-driven development reference
+- [Model Selection in Slash Command Frontmatter (Issue #7795)](https://github.com/anthropics/claude-code/issues/7795) — feature confirmed implemented in v1.0.57
+- [Claude Code Settings Reference](https://claudefa.st/blog/guide/settings-reference) — settings hierarchy, merge behavior (community source verified against official docs)
+- [Claude Code Release Notes (Feb 2026)](https://releasebot.io/updates/anthropic/claude-code) — Task(agent_type) restriction, memory field support
+- [Claude Code Hook Production Patterns](https://www.marc0.dev/en/blog/claude-code-hooks-production-patterns-async-setup-guide-1770480024093) — SubagentStop limitations
+- [Multi-agent orchestration for Claude Code](https://shipyard.build/blog/claude-code-multi-agent/) — orchestrator pattern pitfalls
+- [Claude Code Agentic Loop Detection](https://github.com/anthropics/claude-code/issues/4277) — infinite loop detection patterns
 
 ### Tertiary (LOW confidence)
-- Claude Code Swarm Orchestration Skill (GitHub gist) -- multi-agent coordination patterns; community gist, unverified
-- Claude Code Hidden Swarm (paddo.dev) -- swarm patterns analysis; single-author blog post
+- [Sub-agents Model Inheritance Bug (Issue #5456)](https://github.com/anthropics/claude-code/issues/5456) — known issue about subagents defaulting to Sonnet instead of inheriting. Workaround: set model explicitly in frontmatter.
 
 ---
-*Research completed: 2026-02-10*
+*Research completed: 2026-02-12*
 *Ready for roadmap: yes*

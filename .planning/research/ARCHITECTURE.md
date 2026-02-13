@@ -1,586 +1,750 @@
-# Architecture Research
+# Architecture Patterns
 
-**Domain:** Claude Code Agent Orchestration -- JUDOSPEC Execution Pipeline
-**Researched:** 2026-02-10
-**Confidence:** HIGH (primary source: existing codebase, state.md, hook/command implementations)
+**Domain:** JUDOSPEC v1.1 -- Structured Agent Intelligence (XML Schema Additions)
+**Researched:** 2026-02-12
+**Confidence:** HIGH (based on direct examination of existing source templates and design documents)
 
-## System Overview
+## Executive Summary
 
-```
-                    USER
-                     |
-                     v
-    ============================================
-    |         COMMAND LAYER (Orchestrators)     |
-    |   disallowedTools: Read, Write, Edit     |
-    |   runs: Glob, Grep, Bash(scripts), Task  |
-    |------------------------------------------|
-    |  research  proposal  apply  archive      |
-    |  resume    quick     help                |
-    ============================================
-         |              |             |
-         v              v             v
-    ============================================
-    |         AGENT LAYER (Workers)            |
-    |  Tiered permissions, skill-loaded        |
-    |----|----------|----------|---------------|
-    | T1 Researchers | T2 Summarizer          |
-    | T3 Developers  | T4 Infrastructure      |
-    ============================================
-         |              |             |
-         v              v             v
-    ============================================
-    |          HOOK LAYER (Lifecycle)          |
-    |  PreToolUse | PostToolUse | Stop        |
-    |-----------------------------------------|
-    | guards   context-inject  registry       |
-    | track    mermaid         phase-complete  |
-    | decisions                archive-change  |
-    ============================================
-         |              |             |
-         v              v             v
-    ============================================
-    |       INFRASTRUCTURE LAYER              |
-    |  Scripts | Registry | Filesystem        |
-    |-----------------------------------------|
-    | judospec_registry.py  (SQLite)          |
-    | get_tasks.py          (native storage)  |
-    | add-spec.py           (scaffolding)     |
-    | settings.json         (configuration)   |
-    | meta.json anchors     (per-change)      |
-    ============================================
-```
+The v1.1 milestone introduces structured XML output schemas across 14 agents, a schema-aware validation hook (`format-agent-decision.py`), model tier propagation from settings, and orchestrator schema awareness. All 6 architectural concerns integrate cleanly into the existing 4-layer architecture (Command > Agent > Hook > Infrastructure) because the changes are primarily **data-shape changes** (what XML agents produce) and **hook intelligence changes** (what `format-agent-decision.py` validates), not structural changes to the pipeline topology.
 
-### Component Responsibilities
+The single most important architectural insight: **`format-agent-decision.py` becomes the central schema enforcement point**. Today it is a simple convention-based artifact mapper that only handles 7 agents via `AGENT_ARTIFACTS`. After v1.1 it becomes a per-agent XML schema validator that reads field lists from a new schema registry. This is the keystone component -- everything else (agent templates, orchestrator parsing, model tier propagation) depends on it working correctly.
 
-| Component | Responsibility | Communicates With |
-|-----------|----------------|-------------------|
-| **Commands** | Orchestrate workflow phases; spawn agents via Task; enforce sandbox (no Read/Write/Edit) | Agents (via Task), Scripts (via Bash), Hooks (via frontmatter) |
-| **Agents** | Execute domain-specific work with tiered tool permissions; return `<agent_result>` XML | Commands (parent), Skills (loaded), Hooks (guard/track) |
-| **Hooks** | Enforce security boundaries (guards), inject context (PreToolUse), track state (PostToolUse/Stop) | Registry (write), Filesystem (read state.md, meta.json), Agents (intercept) |
-| **Registry** | SQLite database tracking change lifecycle: session_uuid, phase, files_touched, status | Hooks (write), Scripts (read/write), Commands (read via Bash) |
-| **Scripts** | Data access layer for commands; JSON interface to registry and native task storage | Registry (query), Native storage (~/.claude/tasks/), Commands (stdout) |
-| **Settings** | Configuration source for workflow behavior (supervision_level, auto_commit, max_iterations) | Hooks (read), Commands (read indirectly via embedded protocol) |
-| **Filesystem Artifacts** | Change directory tree: description.md, research.md, proposal.md, tasks.md, verification.md, meta.json | Agents (write), Hooks (inject @path refs), Commands (Glob discovery) |
+---
 
-## Recommended Project Structure
-
-This describes the execution pipeline components and where they live within the existing template structure:
+## Current 4-Layer Architecture (unchanged topology)
 
 ```
-.claude/
-  commands/judospec/
-    research.md.hbs          # DONE - orchestrator with full body
-    resume.md.hbs             # DONE - Clone & Hydrate orchestrator
-    apply.md.hbs              # WIP #4 - needs wave execution body
-    archive.md.hbs            # DONE - frontmatter-only phase marker
-    proposal.md.hbs           # WIP #5 - NOT CREATED
-    help.md.hbs               # WIP #18 - rename from judo-help
-  agents/
-    judo-model-researcher.md.hbs        # DONE
-    judo-backend-researcher.md.hbs      # DONE
-    judo-frontend-researcher.md.hbs     # DONE
-    judo-research-summarizer.md.hbs     # DONE
-    judo-model-designer.md.hbs          # DONE (needs guard - WIP #8)
-    judo-backend-developer.md.hbs       # DONE
-    judo-frontend-developer.md.hbs      # DONE
-    judo-integration-testing.md.hbs     # DONE
-    judo-e2e-testing.md.hbs             # DONE (orphaned - WIP #16)
-    judo-proposal-writer.md.hbs         # WIP #5 - NOT CREATED
-    judo-verifier.md.hbs                # WIP #3 - NOT CREATED
-    judo-change-backpropagator.md.hbs   # WIP #19 - NOT CREATED
-    judo-git-manager.md.hbs             # WIP #14 - NOT CREATED
-  hooks/judospec/
-    guards/
-      model-researcher-guard.py.hbs     # DONE
-      backend-researcher-guard.py.hbs   # DONE
-      frontend-researcher-guard.py.hbs  # DONE
-      model-designer-guard.py.hbs       # WIP #8 - NOT CREATED
-      git-manager-guard.py.hbs          # WIP #14 - NOT CREATED
-      proposal-writer-guard.py.hbs      # WIP #5 - NOT CREATED
-      verifier-guard.py.hbs             # WIP #3 - NOT CREATED
-      backpropagator-guard.py.hbs       # WIP #19 - NOT CREATED
-    context/
-      inject-change-context.py.hbs      # DONE
-    registry/
-      register_change.py.hbs            # DONE
-      track_files.py.hbs                # DONE
-    lifecycle/
-      phase-complete.py.hbs             # DONE (needs git-manager delegation - WIP #14)
-      archive-change.py.hbs             # DONE (needs git-manager delegation - WIP #14)
-    decisions/
-      format-agent-decision.py.hbs      # DONE (add new agents - WIP #3, #5, #19)
-    mermaid/
-      inject.py.hbs                     # DONE
-      strip.py.hbs                      # DONE
-      whole-model.py.hbs                # DONE
-  scripts/
-    judospec_registry.py.hbs            # DONE
-    get_tasks.py.hbs                    # DONE
-    add-spec.py.hbs                     # DONE
-    get_change_artifacts.py.hbs         # WIP #2 - NOT CREATED (may be unnecessary)
-  settings.json.hbs                     # DONE
+Layer 1: COMMANDS (orchestrator sandboxes)
+   apply.md.hbs, research.md.hbs, proposal.md.hbs
+   - Never read/write directly, only spawn via Task
+   - Parse <agent_result> XML from subagent responses
+   - Use TaskCreate/TaskUpdate for wave execution
+
+Layer 2: AGENTS (domain specialists)
+   14 agents with frontmatter: name, model, tools, hooks, skills
+   - Output <agent_result> XML to stdout
+   - Constrained by guards and validators
+
+Layer 3: HOOKS (behavioral enforcement)
+   Guards (PreToolUse, exit 2) - fail-closed blockers
+   Validators (PostToolUse, exit 0) - fail-open feedback
+   Decisions (SubagentStop) - format-agent-decision.py
+   Context (PreToolUse on Task) - inject-change-context.py
+
+Layer 4: INFRASTRUCTURE (shared services)
+   Scripts: judospec_registry.py, add-spec.py, get_tasks.py
+   Rules: xml-rule.md.hbs
+   Config: settings.json.hbs
+   Registry: fullstack-project.yaml
 ```
 
-### Structure Rationale
+**v1.1 does NOT change this topology.** Every new component fits into an existing layer. No new layers or communication patterns are introduced.
 
-- **commands/judospec/**: All JUDOSPEC workflow commands grouped under a namespace. Each command is an orchestrator that delegates to agents.
-- **agents/**: Flat namespace. Agent names use `judo-` prefix for consistency. Each agent has a single responsibility aligned with a domain or workflow function.
-- **hooks/judospec/**: Organized by function (guards, context, registry, lifecycle, decisions, mermaid). This separation makes it clear which hook serves which purpose.
-- **scripts/**: Data access layer. Commands invoke these via Bash to get structured JSON without reading files directly.
+---
 
-## Architectural Patterns
+## Concern-by-Concern Integration Analysis
 
-### Pattern 1: Command Orchestrator Sandbox
+### Concern 1: Per-Agent XML Schemas
 
-**What:** Commands coordinate workflow by spawning agents and invoking scripts. They are forbidden from reading or writing files directly (via `disallowedTools: [Read, Write, Edit]`).
+**Where schema definitions live:**
+New file at Layer 4 (Infrastructure): `.claude/hooks/judospec/schemas/agent-schemas.json.hbs`
 
-**When to use:** Every JUDOSPEC workflow command (research, proposal, apply, archive, resume).
+This single JSON file consolidates the `FIELD_SCHEMA` dict and per-agent `--output-fields` mappings from design.md into a machine-readable registry. It is the single source of truth for what fields each agent should output.
 
-**Trade-offs:**
-- Pro: Commands stay lean (no file content in context window), security boundary enforced
-- Pro: Agents can be parallelized without command-level contention
-- Con: Requires all data access to go through scripts (adds indirection)
-- Con: Context injection hook needed to pass file references to agents
-
-**Example (from research.md.hbs):**
-```
-Command: /judospec:research
-  1. Bash: python3 add-spec.py --new-change --topic "..."  (scaffold)
-  2. Glob: model/*.model  (detect content)
-  3. Task: spawn judo-model-researcher  (parallel)
-  4. Task: spawn judo-backend-researcher  (parallel)
-  5. Task: spawn judo-frontend-researcher  (parallel)
-  6. [wait for all]
-  7. Task: spawn judo-research-summarizer  (sequential)
-  8. Display summary (no file reading)
-```
-
-### Pattern 2: Task-Based Wave Execution
-
-**What:** The apply command reads `tasks.md` (via script), creates `TaskCreate` entries with `blockedBy` dependencies, then executes in waves. Claude Code's native task system handles parallelism within each wave.
-
-**When to use:** The `/judospec:apply` command body (WIP #4).
-
-**Trade-offs:**
-- Pro: Leverages Claude Code's native `TaskCreate`/`blockedBy` for dependency management
-- Pro: Parallel execution within waves is automatic
-- Con: Wave boundaries must be explicitly managed by the orchestrator
-- Con: Model finalize sequence creates a hard boundary between model and code phases
-
-**Example (from state.md WIP #4):**
-```
-tasks.md input:
-  T1: Create enum      (model-designer, blockedBy: [])
-  T2: Create entity    (model-designer, blockedBy: [T1])
-  T3: Add interceptor  (backend-developer, blockedBy: [T2])
-  T4: Add hook         (frontend-developer, blockedBy: [T2])
-
-Wave execution:
-  Wave 1: [T1]           -> model-designer
-  Wave 2: [T2]           -> model-designer
-  --- MODEL FINALIZE ---  (validate, transform, save, build)
-  Wave 3: [T3, T4]       -> backend-dev + frontend-dev (PARALLEL)
+```json
+{
+  "field_definitions": {
+    "agent":           { "type": "string", "required": true },
+    "status":          { "type": "enum", "required": true, "values": ["complete","blocked","error"] },
+    "reason":          { "type": "string", "required": true },
+    "task_id":         { "type": "string" },
+    "files_modified":  { "type": "list", "child": "file", "attrs": ["action"] },
+    "build":           { "type": "container", "children": ["phase","exit_code","log_tail","log_path"] },
+    "gaps":            { "type": "list", "child": "gap", "attrs": ["criterion","severity"] },
+    "new_tasks":       { "type": "list", "child": "task", "attrs": ["id","agent","blockedBy"] },
+    "test_results":    { "type": "container", "children": ["total","passed","failed","skipped"] },
+    "failures":        { "type": "list", "child": "failure", "attrs": ["type","test"] },
+    "commit":          { "type": "container", "children": ["hash","branch","files_committed","message"] },
+    "proposal":        { "type": "container", "children": ["approach","task_count","has_finalize","domains"] },
+    "domain":          { "type": "enum", "values": ["model","backend","frontend"] },
+    "domains_synthesized": { "type": "string" },
+    "affected_models": { "type": "list", "child": "model", "attrs": ["name","action"] },
+    "verification_results": { "type": "container", "children": ["total","passed","failed"] }
+  },
+  "agent_fields": {
+    "judo-model-designer":        ["agent","status","task_id","artifacts","files_modified","reason","build","affected_models"],
+    "judo-backend-developer":     ["agent","status","task_id","artifacts","files_modified","reason"],
+    "judo-frontend-developer":    ["agent","status","task_id","artifacts","files_modified","reason"],
+    "judo-verifier":              ["agent","status","artifacts","reason","gaps","verification_results"],
+    "judo-change-backpropagator": ["agent","status","artifacts","reason","new_tasks"],
+    "judo-proposal-writer":       ["agent","status","artifacts","reason","proposal"],
+    "judo-model-researcher":      ["agent","status","artifacts","reason","domain"],
+    "judo-backend-researcher":    ["agent","status","artifacts","reason","domain"],
+    "judo-frontend-researcher":   ["agent","status","artifacts","reason","domain"],
+    "judo-research-summarizer":   ["agent","status","artifacts","reason","domains_synthesized"],
+    "judo-integration-testing":   ["agent","status","artifacts","reason","test_results","failures"],
+    "judo-e2e-testing":           ["agent","status","artifacts","reason","test_results","failures"],
+    "judo-git-manager":           ["agent","status","reason","commit"],
+    "judo-deployment":            ["agent","status","reason","build"]
+  }
+}
 ```
 
-### Pattern 3: Verify-Fix Loop
+**How agents reference their schemas:**
+Agents do NOT reference schemas directly. The schema enforcement is external -- the `format-agent-decision.py` SubagentStop hook loads the schema registry, looks up the agent name from the `agent_type` field in the SubagentStop input JSON, finds the expected field list, and validates. This keeps agent templates clean and validation logic centralized.
 
-**What:** After all tasks complete, the apply orchestrator spawns `judo-verifier` which reads `proposal.md` acceptance criteria and queries actual model/code state. If gaps are found, `judo-change-backpropagator` creates fix tasks, and the orchestrator re-executes affected waves.
+**Components affected:**
+- NEW: `.claude/hooks/judospec/schemas/agent-schemas.json.hbs`
+- MODIFIED: `format-agent-decision.py.hbs` (reads schema registry, validates per-agent)
+- MODIFIED: Each of 14 agent `.md.hbs` files (add XML output examples matching their field list)
+- MODIFIED: `xml-rule.md.hbs` (document extension fields alongside core fields)
+- MODIFIED: `fullstack-project.yaml` (register schema registry file)
 
-**When to use:** End of the apply command execution (WIP #3, #19).
+---
 
-**Trade-offs:**
-- Pro: Catches drift between proposal intent and actual implementation
-- Pro: Bounded retry (max 3 attempts) prevents infinite loops
-- Pro: Controlled by `supervision_level` setting for different trust levels
-- Con: Each retry cycle adds latency
-- Con: Some gaps require human architectural decisions (cannot be auto-fixed)
+### Concern 2: format-agent-decision.py and `--output-fields`
 
-### Pattern 4: @ File Injection via Context Hook
+**How frontmatter passes per-agent field lists to the hook:**
 
-**What:** The `inject-change-context.py` PreToolUse hook on Task intercepts agent spawning and auto-prepends `@path/to/file` references to the agent prompt. Claude Code expands these into full file content in the agent's context.
+It does NOT use `--output-fields` as a CLI flag passed from frontmatter. Claude Code hook commands are fixed strings in frontmatter -- there is no per-invocation parameterization mechanism. The hook discovers which agent it is validating via the SubagentStop input JSON.
 
-**When to use:** Every command that spawns agents via Task (research, proposal, apply).
+**Verified via Claude Code documentation:** The SubagentStop input JSON includes:
 
-**Trade-offs:**
-- Pro: Orchestrator does not need to know which context files exist (hook discovers them)
-- Pro: All agents in a wave get identical baseline context automatically
-- Con: Files must be small enough to fit in agent context (size constraint)
-- Con: Double-injection risk mitigated by marker check (`INJECTION_MARKER`)
-
-### Pattern 5: Git Manager Delegation
-
-**What:** Instead of hooks directly running `git add -A && git commit`, lifecycle hooks delegate to a `judo-git-manager` agent via Task. The agent validates branch policy, constructs commit messages from ticket numbers, and only commits on feature branches.
-
-**When to use:** End of apply (phase-complete.py) and archive (archive-change.py) commands (WIP #14).
-
-**Trade-offs:**
-- Pro: Branch policy enforced (no commits to develop/main)
-- Pro: Consistent commit message format
-- Con: Extra indirection (hook -> command -> Task -> agent -> git)
-- Con: Requires guard hook to restrict git-manager to only `git add`/`git commit`
-
-## Data Flow
-
-### Full Pipeline Flow
-
-```
-USER: /judospec:research "add customer feature"
-    |
-    v
-[research command]
-    |-- Bash: add-spec.py --new-change --topic "add-customer-feature"
-    |-- Glob: detect project content
-    |-- Task(parallel): model-researcher, backend-researcher, frontend-researcher
-    |       |                                        |
-    |       |-- [inject-change-context.py hooks]     |
-    |       |-- agents write to research/{domain}.md |
-    |       |-- [track_files.py records writes]      |
-    |       |-- [format-agent-decision.py on stop]   |
-    |       v                                        v
-    |-- Task(sequential): research-summarizer
-    |       |-- reads @research/model.md, @research/backend.md, @research/frontend.md
-    |       |-- writes research.md
-    |       v
-    |-- [register_change.py Stop hook: phase=research]
-    v
-OUTPUT: research.md + research/{model,backend,frontend}.md
-
-USER: /judospec:proposal "add-customer-feature"
-    |
-    v
-[proposal command] (WIP #5)
-    |-- [inject-change-context.py injects @research.md, @description.md]
-    |-- Task: judo-proposal-writer
-    |       |-- reads @research.md (auto-injected)
-    |       |-- writes proposal.md (design + acceptance criteria)
-    |       |-- writes tasks.md (YAML task plan for apply)
-    |       v
-    |-- [register_change.py Stop hook: phase=proposal]
-    v
-OUTPUT: proposal.md + tasks.md
-
-USER: /judospec:apply "add-customer-feature"
-    |
-    v
-[apply command] (WIP #4)
-    |-- Bash: read tasks.md via script -> JSON task list
-    |-- TaskCreate: create all tasks with blockedBy dependencies
-    |-- WAVE LOOP:
-    |   |-- Pick unblocked tasks
-    |   |-- Task(parallel): spawn appropriate agents per task
-    |   |       |-- model-designer for model tasks
-    |   |       |-- backend-developer for backend tasks
-    |   |       |-- frontend-developer for frontend tasks
-    |   |       |-- e2e-testing/integration-testing for test tasks
-    |   |       v
-    |   |-- TaskUpdate: mark completed
-    |   |-- CHECK: all model tasks done?
-    |   |       |-- YES: MODEL FINALIZE (validate->transform->save->build)
-    |   |       |-- NO: continue waves
-    |   v
-    |-- VERIFY (WIP #3):
-    |   |-- Task: judo-verifier
-    |   |       |-- reads @proposal.md acceptance criteria
-    |   |       |-- queries model via judo-cli
-    |   |       |-- writes verification.md (pass/fail per check)
-    |   |       v
-    |   |-- IF GAPS:
-    |   |   |-- Task: judo-change-backpropagator (WIP #19)
-    |   |   |       |-- reads verification.md gaps + proposal.md
-    |   |   |       |-- appends Gap Fixes section to proposal.md
-    |   |   |       |-- adds fix tasks to tasks.md
-    |   |   |       v
-    |   |   |-- RE-EXECUTE affected waves (max 3 retries)
-    |   v
-    |-- GIT COMMIT (WIP #14):
-    |   |-- Task: judo-git-manager
-    |   |       |-- validates feature branch
-    |   |       |-- git add <specific-files> && git commit
-    |   v
-    |-- [register_change.py: phase=apply-complete]
-    |-- [phase-complete.py: marks registry]
-    v
-OUTPUT: implemented code + verification.md + commit
-
-USER: /judospec:archive "add-customer-feature"
-    |
-    v
-[archive command]
-    |-- [register_change.py: status=archived]
-    |-- [archive-change.py: archive registry + auto-commit]
-    v
-OUTPUT: registry status=archived
+```json
+{
+  "agent_type": "judo-verifier",
+  "agent_id": "def456",
+  "agent_transcript_path": "~/.claude/projects/.../subagents/agent-def456.jsonl"
+}
 ```
 
-### State Management Flow
+The `agent_type` field identifies which agent stopped. The hook uses this to look up the expected fields from the schema registry.
+
+**Data flow:**
 
 ```
-[Command execution]
-    |
-    v
-[register_change.py] --writes--> [SQLite registry]
-    |                                    ^
-    |                                    |
-    +--writes--> [meta.json]        [track_files.py] --updates--> files_touched
-                                         ^
-                                         |
-                                    [Agent Write/Edit operations]
-
-[Resume command]
-    |
-    +--reads--> [SQLite registry] ---> active changes list
-    |
-    +--invokes--> [get_tasks.py] --reads--> [~/.claude/tasks/<uuid>/]
-    |
-    +--TaskCreate--> [hydrated tasks in current session]
+Agent completes execution
+  |
+  v
+SubagentStop fires
+  | stdin JSON includes: { "agent_type": "judo-verifier", ... }
+  |
+  v
+format-agent-decision.py
+  |-- reads agent_type from stdin JSON
+  |-- loads .claude/hooks/judospec/schemas/agent-schemas.json
+  |-- looks up agent_fields["judo-verifier"]
+  |     --> ["agent","status","artifacts","reason","gaps","verification_results"]
+  |-- reads agent transcript to find <agent_result> XML in agent output
+  |-- validates: required fields present? types correct?
+  |-- if agent didn't output XML: generates fallback from AGENT_ARTIFACTS + field defaults
+  |-- prints validated/generated XML to stdout
+  |
+  v
+Orchestrator (apply.md.hbs) receives response containing XML
 ```
 
-### Key Data Flows
+**Why NOT use CLI args like `--output-fields "agent,status,gaps"`:**
+1. Claude Code hook `command` field is a static string -- no per-invocation parameterization
+2. Would duplicate the schema (once in every frontmatter, once in registry)
+3. `agent_type` in SubagentStop input already identifies the agent
+4. Single source of truth remains in `agent-schemas.json`
 
-1. **Research artifacts flow downstream:** `research/{model,backend,frontend}.md` -> `research.md` -> injected into proposal-writer context -> informs `proposal.md` design decisions.
+**Optional debug override:** The `--output-fields` parameter CAN be supported as an optional CLI override for manual testing:
 
-2. **Proposal feeds execution:** `proposal.md` (acceptance criteria) + `tasks.md` (execution plan) are the two artifacts that bridge the design phase and the execution phase. The apply command consumes `tasks.md` mechanically and passes `proposal.md` to the verifier.
+```python
+# format-agent-decision.py (pseudocode for backward-compatible upgrade)
+import argparse
+parser = argparse.ArgumentParser()
+parser.add_argument('--output-fields', help='Override: comma-separated field list')
+args, _ = parser.parse_known_args()
 
-3. **Registry is the session bridge:** When a Claude Code session ends, all in-memory Task state is lost. The registry (SQLite) + meta.json + native task storage (`~/.claude/tasks/`) provide the persistence layer that `/judospec:resume` uses to reconstruct session state.
-
-4. **Context injection is automatic:** The `inject-change-context.py` hook intercepts every `Task` call from JUDOSPEC commands and prepends `@path` references for the active change's artifacts. Agents never need to discover context themselves.
-
-5. **Verification closes the loop:** `proposal.md` acceptance criteria -> `verification.md` gap analysis -> `backpropagator` fix tasks -> re-execution. This is a closed feedback loop bounded by 3 retries.
-
-## Component Dependency Graph and Build Order
-
-### Dependency Analysis
-
-The execution pipeline has clear dependency chains. Components below depend on components above:
-
-```
-LAYER 0 (Foundation - already DONE):
-  registry.py, settings.json, register_change.py, track_files.py,
-  inject-change-context.py, format-agent-decision.py,
-  existing agents (researchers, summarizer, developers, testers)
-
-LAYER 1 (New Agents - no inter-dependencies):
-  judo-proposal-writer     (needs: guard hook, format-agent-decision entry)
-  judo-verifier             (needs: guard hook, format-agent-decision entry)
-  judo-change-backpropagator (needs: guard hook, format-agent-decision entry)
-  judo-git-manager          (needs: guard hook)
-  model-designer-guard      (standalone guard)
-
-LAYER 2 (Command Bodies - depend on LAYER 1 agents):
-  /judospec:proposal body   (depends on: judo-proposal-writer)
-  /judospec:apply body      (depends on: ALL Layer 1 agents + model finalize logic)
-
-LAYER 3 (Integration - depends on LAYER 2):
-  git-manager delegation    (refactor phase-complete.py + archive-change.py)
-  resume enhancement        (depends on: apply body being testable)
-  e2e-testing wiring        (depends on: apply body spawn list)
-
-LAYER 4 (Cleanup):
-  remove judo-deployment    (standalone)
-  utility skill decisions   (standalone)
-  help rename               (standalone)
+if args.output_fields:
+    expected_fields = args.output_fields.split(',')
+else:
+    agent_name = input_data.get('agent_type') or os.environ.get('CLAUDE_AGENT_NAME')
+    schema = load_schema_registry()
+    expected_fields = schema['agent_fields'].get(agent_name, [])
 ```
 
-### Suggested Build Order
+**Components affected:**
+- MODIFIED: `format-agent-decision.py.hbs` (add schema lookup, field validation, transcript reading)
+- Reads: `agent-schemas.json` (from Concern 1)
 
-Build order must respect these constraints:
-1. Agents before the commands that spawn them
-2. Guard hooks before the agents they protect
-3. Format-agent-decision updates alongside new agents
-4. Apply body after ALL agents it spawns exist
+---
 
-**Phase 1: New Agents (can be built in parallel)**
+### Concern 3: AGENTS.md.hbs Meta-Agent
 
-These four agents have no dependencies on each other. Each requires: agent .md.hbs template, guard hook .py.hbs, fullstack-project.yaml registration, format-agent-decision.py update.
+**Recommendation: Do NOT create a standalone meta-agent.** The existing command orchestrators (apply.md.hbs, research.md.hbs, proposal.md.hbs) already serve as the "meta" layer. They parse `<agent_result>` XML from subagents and make routing decisions. A separate meta-agent would violate the architectural principle that commands are the orchestration layer and agents are the execution layer.
 
-| Component | WIP | Can Parallelize With | Rationale |
-|-----------|-----|----------------------|-----------|
-| judo-proposal-writer + guard | #5 (partial) | verifier, backpropagator, git-manager | Standalone agent, no cross-agent deps |
-| judo-verifier + guard | #3 | proposal-writer, backpropagator, git-manager | Standalone agent, no cross-agent deps |
-| judo-change-backpropagator + guard | #19 | proposal-writer, verifier, git-manager | Standalone agent, no cross-agent deps |
-| judo-git-manager + guard | #14 (partial) | proposal-writer, verifier, backpropagator | Standalone agent, no cross-agent deps |
-| model-designer-guard | #8 | ALL above | Standalone guard, existing agent |
+**What "schema awareness" means for orchestrators:**
+The orchestrator commands learn about schema fields through their **natural language instructions** -- the step-by-step markdown body of each command. When apply.md.hbs Step 7 says "Check for `<gaps>` element presence to determine pass/fail," that IS schema awareness. It doesn't need to load the JSON schema file.
 
-**Phase 2: Command Bodies (sequential within, parallel across)**
-
-| Component | WIP | Depends On | Notes |
-|-----------|-----|------------|-------|
-| /judospec:proposal command body | #5 | judo-proposal-writer (Phase 1) | Creates proposal.md + tasks.md |
-| /judospec:apply command body | #4 | ALL Phase 1 agents | Wave execution + model finalize + verify + fix loop |
-
-The proposal command can be built and tested independently of the apply command. The apply command is the most complex single component.
-
-**Phase 3: Integration (after Phase 2 commands are testable)**
-
-| Component | WIP | Depends On | Notes |
-|-----------|-----|------------|-------|
-| Git-manager delegation in hooks | #14 | git-manager agent + apply body | Refactor phase-complete.py, archive-change.py |
-| Resume enhancement | #15 | Apply body (for status data) | Rich status display |
-| E2E testing wiring | #16 | Apply body spawn list | Wire into apply wave execution |
-| Help rename | #18 | Proposal + apply (for workflow docs) | Reference new commands |
-
-**Phase 4: Cleanup (independent, any time)**
-
-| Component | WIP | Depends On | Notes |
-|-----------|-----|------------|-------|
-| Remove judo-deployment | #7 | Nothing | Dead code removal |
-| Utility skill decisions | #17 | Nothing | Organizational decision |
-| get_change_artifacts.py | #2 | Nothing | May be unnecessary (Glob works) |
-| CLI mutation tracking | #9 | Model-designer guard (#8) | Depends on guard being in place first |
-
-### What Can Be Built in Parallel
+**The schema registry (agent-schemas.json) serves the HOOK layer, not the COMMAND layer.** Commands describe parsing in prose. Hooks validate structure in code. This is the correct separation:
 
 ```
-Phase 1 (ALL in parallel):
-  +-- judo-proposal-writer agent + guard
-  +-- judo-verifier agent + guard
-  +-- judo-change-backpropagator agent + guard
-  +-- judo-git-manager agent + guard
-  +-- model-designer-guard
+apply.md.hbs (prose):
+  "Parse <agent_result>. If <gaps> present, verification FAILED."
 
-Phase 2 (partially parallel):
-  +-- /judospec:proposal command body  (only needs proposal-writer from Phase 1)
-  +-- /judospec:apply command body     (needs ALL Phase 1 -- starts after Phase 1 done)
-
-Phase 3 (partially parallel, after Phase 2):
-  +-- git-manager delegation
-  +-- resume enhancement
-  +-- e2e-testing wiring
-  +-- help rename
-
-Phase 4 (any time, independent):
-  +-- judo-deployment removal
-  +-- utility skill decisions
-  +-- CLI mutation tracking
+format-agent-decision.py (code):
+  if "gaps" in expected_fields and "gaps" not in found_fields:
+      log.warning("judo-verifier missing required <gaps> element")
 ```
 
-## Scaling Considerations
+**If a scope-check utility IS needed** (e.g., "does this change touch model? backend? frontend?"), it should be a script in Layer 4, not a meta-agent:
 
-These are not user-scale concerns but orchestration complexity concerns:
+```python
+# .claude/scripts/scope-check.py (Layer 4: Infrastructure)
+# Reads tasks.md, determines which domains are affected
+# Returns JSON: {"model": true, "backend": true, "frontend": false, "has_finalize": true}
+```
 
-| Scale | Architecture Adjustments |
-|-------|--------------------------|
-| 1-5 tasks per change | Current wave execution is straightforward. Single model-finalize boundary. |
-| 5-20 tasks per change | Task dependency graph gets complex. Apply body must handle multi-wave execution efficiently. Resume must handle >15 task collapse. |
-| 20+ tasks per change | Context window pressure on apply orchestrator. May need task batching or split into sub-changes. Backpropagation retries become expensive. |
+The apply orchestrator can call this via Bash in Step 4 (Parse tasks.md), which already uses inline Python to extract task data.
 
-### Scaling Priorities
+**Components affected:**
+- MODIFIED: `apply.md.hbs` (update XML parsing instructions in Steps 5-10)
+- MODIFIED: `research.md.hbs` (use `<domain>` field for researcher completion tracking)
+- MODIFIED: `proposal.md.hbs` (use `<proposal>` field for summary display)
+- NO NEW meta-agent
 
-1. **First bottleneck: Apply command context window.** Every TaskCreate/TaskUpdate/TaskGet call adds to the orchestrator's context. With 20+ tasks, the apply command could exhaust its context before completing. Mitigation: only use TaskList for status checks, minimize agent result parsing.
+---
 
-2. **Second bottleneck: Model finalize sequence.** The validate-transform-save-build sequence is serial and can take minutes. If model tasks produce errors caught only at finalize, the feedback loop is slow. Mitigation: validate after each model-designer wave (not just once at the end).
+### Concern 4: Model Tier Propagation
 
-## Anti-Patterns
+**Current state of model assignments:**
 
-### Anti-Pattern 1: Command Reads Files Directly
+| Agent | Current `model:` | Category |
+|-------|------------------|----------|
+| judo-model-designer | `inherit` | Developer (needs capability) |
+| judo-backend-developer | `inherit` | Developer |
+| judo-frontend-developer | `inherit` | Developer |
+| judo-e2e-testing | `inherit` | Developer |
+| judo-integration-testing | `inherit` | Developer |
+| judo-verifier | `sonnet` | Analyst |
+| judo-proposal-writer | `sonnet` | Analyst |
+| judo-model-researcher | `sonnet` | Researcher |
+| judo-backend-researcher | `sonnet` | Researcher |
+| judo-frontend-researcher | `sonnet` | Researcher |
+| judo-research-summarizer | `sonnet` | Analyst |
+| judo-change-backpropagator | `sonnet` | Analyst |
+| judo-deployment | `sonnet` | Utility |
+| judo-git-manager | `haiku` | Utility |
 
-**What people do:** Add `Read` to a command's tool list to inspect file contents before spawning agents.
-**Why it's wrong:** Fills the orchestrator's context with file content, breaking the sandbox boundary. Large files can exhaust the command's context budget.
-**Do this instead:** Use scripts via Bash to extract structured data (JSON). Pass `@path` references to agents via Task.
+**The key constraint:** Agent frontmatter `model:` is a static YAML field parsed at session start. It cannot read from settings.json at runtime. Handlebars templates are processed at Maven build time, not at Claude Code runtime.
 
-### Anti-Pattern 2: Agent Self-Discovery of Change Context
+**Recommended approach: Two-tier propagation.**
 
-**What people do:** Agents use Glob/Read to find their own context files (proposal.md, research.md).
-**Why it's wrong:** Duplicates discovery logic across every agent. Agents may find stale or wrong change context.
-**Do this instead:** The `inject-change-context.py` hook auto-injects `@path` references. Agents receive context passively.
-
-### Anti-Pattern 3: Unbounded Verify-Fix Loops
-
-**What people do:** Let the backpropagator retry indefinitely when verification fails.
-**Why it's wrong:** Creates infinite loops when gaps require human architectural decisions (e.g., "should this be a composition or inheritance?").
-**Do this instead:** Hard limit of 3 retries. After 3 failures, escalate to user with gap summary.
-
-### Anti-Pattern 4: Direct Git Operations in Hooks
-
-**What people do:** Run `git add -A && git commit` directly in lifecycle hooks (current implementation in phase-complete.py and archive-change.py).
-**Why it's wrong:** No branch validation, no ticket number extraction, no protection against committing to main/develop.
-**Do this instead:** Delegate to judo-git-manager agent which enforces branch policy via guard hook.
-
-### Anti-Pattern 5: Monolithic Task Lists
-
-**What people do:** Put all tasks into a single flat list with no wave boundaries.
-**Why it's wrong:** Model tasks must complete and finalize before code tasks can start (model artifacts are code dependencies). Mixing them causes runtime failures.
-**Do this instead:** tasks.md groups tasks by agent type. The apply orchestrator inserts a MODEL FINALIZE barrier between model-designer waves and developer waves.
-
-## Integration Points
-
-### Internal Boundaries
-
-| Boundary | Communication | Notes |
-|----------|---------------|-------|
-| Command -> Agent | Task tool with @path injection (auto via hook) | Hook intercepts Task calls, agent returns `<agent_result>` XML |
-| Command -> Script | Bash with JSON stdout | Scripts return structured JSON, commands parse output |
-| Hook -> Registry | Python import of judospec_registry module | Direct SQLite access via shared module |
-| Hook -> Filesystem | Python file I/O for meta.json, state.md | Hooks read/write anchor files in judospec/ tree |
-| Agent -> Agent | NOT directly; via command re-dispatch | Agents never spawn other agents. Commands mediate. |
-| Apply -> Model Finalize | Bash commands for judo-cli validate/transform/save | Sequential pipeline within the apply orchestrator |
-| Apply -> Verify | Task to spawn judo-verifier | Verifier returns structured pass/fail in `<agent_result>` |
-| Verify -> Backpropagate | Task from apply orchestrator (NOT from verifier) | Apply reads verifier result, decides whether to spawn backpropagator |
-
-### Configuration Touchpoints
-
-| Setting | Consumed By | Effect |
-|---------|-------------|--------|
-| `supervision_level` | apply (verify), backpropagator, register_change | Controls auto/manual verification flow |
-| `auto_commit` | phase-complete.py, archive-change.py, (future: git-manager) | Enable/disable automatic git commits |
-| `max_iterations` | research, resume, apply | Bounds agent spawns and retry cycles |
-| `max_concurrent` | research, apply | Limits parallel agent spawns |
-| `logging.level` | All hooks with `load_settings()` | Controls stderr verbosity |
-
-## Critical Implementation Notes
-
-### Apply Command is the Keystone
-
-The `/judospec:apply` command body (WIP #4) is by far the most complex single component. It combines:
-- Task parsing from tasks.md (via script)
-- TaskCreate with dependency mapping
-- Multi-wave execution loop
-- Model finalize sequence (5 sequential steps)
-- Verification delegation
-- Backpropagation with bounded retry
-- Git commit delegation
-- Registry updates
-
-**Recommendation:** Build apply incrementally. Start with basic wave execution (no verify/fix loop), then layer in model finalize, then verification, then backpropagation.
-
-### Two Distinct "Get Tasks" Patterns Must Not Be Confused
-
-| Pattern | Used By | Source | Purpose |
-|---------|---------|--------|---------|
-| `get_tasks.py --change <id>` | `/judospec:resume` | `~/.claude/tasks/<uuid>/` native storage | Reload tasks from previous session |
-| Read `tasks.md` + `TaskCreate` | `/judospec:apply` | `judospec/changes/<id>/tasks.md` | Bootstrap new task list from proposal |
-
-These serve completely different purposes. Resume restores an interrupted session. Apply bootstraps fresh execution from a design document.
-
-### Proposal Writer Output Format is a Contract
-
-The `tasks.md` format is a machine-readable contract between proposal-writer and apply:
+**Tier 1 (build-time defaults via Handlebars):**
+Agent templates already use `.hbs` extension. The `model:` field can use a Handlebars expression for generation-time configuration:
 
 ```yaml
-tasks:
-  - id: T1
-    subject: "Create CustomerType enum"
-    agent: judo-model-designer
-    blockedBy: []
+model: {{ agentModelTier 'researcher' }}
 ```
 
-The apply command parses this to create TaskCreate calls. If the format drifts, apply breaks. The proposal-writer guard hook should enforce that tasks.md follows this exact YAML schema.
+This requires a new helper in `EsmProjectHelper.java` that reads from a template variable or `generator-parameter.properties`:
+
+```properties
+# generator-parameter.properties
+agentModel.researcher=sonnet
+agentModel.developer=inherit
+agentModel.analyst=sonnet
+agentModel.utility=haiku
+```
+
+**Tier 2 (runtime override via Task tool):**
+The apply orchestrator (apply.md.hbs) reads model tier settings from settings.json in Step 3, then passes the `model` field when dispatching agents in Step 5:
+
+```json
+// settings.json addition
+{
+  "agents": {
+    "model_tiers": {
+      "researcher": "sonnet",
+      "developer": "inherit",
+      "analyst": "sonnet",
+      "utility": "haiku"
+    }
+  }
+}
+```
+
+The Task tool accepts a `model` parameter (confirmed via Claude Code docs: `tool_input` for Task includes optional `model` field). The orchestrator can pass this override:
+
+```
+Task { prompt: "...", subagent_type: "judo-verifier", model: "sonnet" }
+```
+
+The agent frontmatter `model:` serves as the DEFAULT. The orchestrator Task `model:` serves as the RUNTIME OVERRIDE.
+
+**Components affected:**
+- MODIFIED: `settings.json.hbs` (add `agents.model_tiers` section)
+- MODIFIED: `apply.md.hbs` (read model tiers in Step 3, pass to Task dispatches in Step 5)
+- OPTIONALLY MODIFIED: `EsmProjectHelper.java` (add `agentModelTier` helper for build-time defaults)
+- OPTIONALLY MODIFIED: Agent `.md.hbs` files (use Handlebars for generation-time defaults)
+
+---
+
+### Concern 5: Orchestrator Schema Awareness
+
+**How commands learn schema definitions for @-path formulation:**
+
+Commands do NOT need to "learn" schemas. The existing patterns already handle this:
+
+1. **@-path injection:** The `inject-change-context.py` hook discovers files on disk and injects `@path` references. This is file-based, not schema-based. No changes needed.
+
+2. **XML parsing in commands:** The orchestrator instructions in apply.md.hbs describe XML fields in natural language prose. The v1.1 change makes these instructions more specific:
+
+**Before (v1.0 apply.md.hbs Step 5):**
+```
+Parse <agent_result> from the agent response
+On SUCCESS: TaskUpdate(taskId: <id>, status: "completed")
+```
+
+**After (v1.1 apply.md.hbs Step 5):**
+```
+Parse <agent_result> from the agent response:
+  - Extract <task_id> to match against mapping table
+  - Extract <files_modified> for git commit aggregation in Step 9
+  - If <build> present and exit_code != 0: treat as failure, include <log_tail> in cascade-fail reason
+  - Accumulate all <files_modified> across wave tasks for Step 9 commit
+On SUCCESS: TaskUpdate(taskId: mapping[<task_id>], status: "completed")
+```
+
+**Step-by-step parsing updates needed in apply.md.hbs:**
+
+| Step | Current Parsing | v1.1 Enhanced Parsing |
+|------|----------------|----------------------|
+| Step 5 (wave loop) | Generic `<agent_result>` with status | + `<task_id>` for mapping, `<files_modified>` accumulation |
+| Step 6 (T-FINALIZE) | Build success/failure from text | + `<build>` element with `exit_code`, `log_tail`, `log_path`; + `<affected_models>` for selective retry |
+| Step 7 (verification) | Status pass/fail from text | + `<gaps>` presence/absence for pass/fail decision; + `<verification_results>` for summary counts |
+| Step 8 (backpropagation) | Parse new tasks from text | + `<new_tasks>` XML with structured id/agent/blockedBy attributes |
+| Step 9 (git commit) | Registry files_touched | + Aggregated `<files_modified>` from all agents; `<commit>` from git-manager |
+| Step 10 (summary) | Basic counts | + Structured data from all above for rich summary |
+
+**For research.md.hbs:**
+| Step | Current | v1.1 |
+|------|---------|------|
+| Step 7 (researcher completion) | Parse generic `<agent_result>` | + `<domain>` field tracks which domains completed |
+| Step 8 (summarizer) | Only include researchers that ran | + Use `<domains_synthesized>` for completion display |
+
+**Components affected:**
+- MODIFIED: `apply.md.hbs` (Steps 5-10 instruction updates)
+- MODIFIED: `research.md.hbs` (Steps 7-9 instruction updates)
+- MODIFIED: `proposal.md.hbs` (Step 5 summary instruction updates)
+- NO new components
+
+---
+
+### Concern 6: E2E Testing Integration
+
+**Where in the apply pipeline judo-e2e-testing fits:**
+
+E2E testing already has a slot. The `judo-e2e-testing` agent is listed as a valid `agent:` assignment in the proposal-writer's documentation (judo-proposal-writer.md.hbs line 130). The wave execution loop (Step 5) dispatches it like any other agent.
+
+**Pipeline position:**
+
+```
+Wave 1: T1, T2 (judo-model-designer)          -- model changes
+Wave 2: T-FINALIZE (judo-model-designer)       -- validate + build
+Wave 3: T3 (judo-backend-developer), T4 (judo-frontend-developer)  -- code
+Wave 4: T5 (judo-integration-testing), T6 (judo-e2e-testing)       -- tests
+```
+
+**E2E testing requires:**
+1. Backend running (`./judo.sh start`)
+2. Full build completed (`./judo.sh build`)
+3. E2E generation enabled (`generateE2eModule=true` in generator-parameter.properties)
+
+**These prerequisites are satisfied by task dependencies:** E2E tasks `blockedBy` T-FINALIZE (which includes the build step) and all code tasks. The proposal-writer already documents this wiring pattern.
+
+**Current gap:** The judo-e2e-testing agent lacks a SubagentStop hook. All other pipeline agents (researchers, summarizer, proposal-writer, verifier, backpropagator) have one. The e2e-testing agent needs this added to its frontmatter:
+
+```yaml
+hooks:
+  PostToolUse:
+    - matcher: "Write|Edit"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/track_files.py"
+  SubagentStop:    # NEW: missing from current template
+    - hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py"
+```
+
+**v1.1 XML additions for E2E:**
+The `<test_results>` and `<failures>` elements give the orchestrator structured test output. Per the design documents, the extended failure attributes (`assertion_type`, `is_flaky`, `retry_count`) would help the backpropagator route fixes, but these are optional enhancements (the core test_results/failures structure is sufficient for Phase 1).
+
+**Backend pre-flight check:** The apply orchestrator should verify backend is running before dispatching E2E tasks. This can be handled by either:
+- A check in the apply command's wave dispatch logic (recommended: simple `./judo.sh status` before spawning)
+- A new guard hook for judo-e2e-testing (more complex, less necessary)
+
+**Components affected:**
+- MODIFIED: `judo-e2e-testing.md.hbs` (add SubagentStop hook + XML output section)
+- MODIFIED: `judo-integration-testing.md.hbs` (add SubagentStop hook + XML output section)
+- MODIFIED: `format-agent-decision.py.hbs` (add both testing agents to AGENT_ARTIFACTS)
+- MODIFIED: `apply.md.hbs` (add E2E-specific parsing in Step 5, optional backend pre-flight)
+
+---
+
+## Component Boundaries Summary
+
+### NEW Components (1 file)
+
+| Component | Layer | Path | Purpose |
+|-----------|-------|------|---------|
+| Schema Registry | Infrastructure | `.claude/hooks/judospec/schemas/agent-schemas.json.hbs` | Single source of truth for per-agent XML field lists and type definitions |
+
+### MODIFIED Components (22 files)
+
+| Component | Layer | What Changes |
+|-----------|-------|-------------|
+| `format-agent-decision.py.hbs` | Hook (Decision) | Load schema registry, validate per-agent fields, read agent transcripts |
+| `xml-rule.md.hbs` | Infrastructure (Rules) | Document all extension fields alongside core fields |
+| `settings.json.hbs` | Infrastructure (Config) | Add `agents.model_tiers` section |
+| `fullstack-project.yaml` | Infrastructure (Registry) | Register schema registry file |
+| `apply.md.hbs` | Command | Update Steps 5-10 parsing instructions for new XML fields |
+| `research.md.hbs` | Command | Use `<domain>` field for researcher completion tracking |
+| `proposal.md.hbs` | Command | Use `<proposal>` field for summary display |
+| `judo-model-designer.md.hbs` | Agent | Add XML output (task_id, build, affected_models, files_modified) |
+| `judo-backend-developer.md.hbs` | Agent | Add XML output (task_id, files_modified) |
+| `judo-frontend-developer.md.hbs` | Agent | Add XML output (task_id, files_modified) |
+| `judo-verifier.md.hbs` | Agent | Add `<gaps>` and `<verification_results>` to XML |
+| `judo-change-backpropagator.md.hbs` | Agent | Add `<new_tasks>` to XML |
+| `judo-proposal-writer.md.hbs` | Agent | Add `<proposal>` to XML |
+| `judo-model-researcher.md.hbs` | Agent | Add `<domain>model</domain>` to XML |
+| `judo-backend-researcher.md.hbs` | Agent | Add `<domain>backend</domain>` to XML |
+| `judo-frontend-researcher.md.hbs` | Agent | Add `<domain>frontend</domain>` to XML |
+| `judo-research-summarizer.md.hbs` | Agent | Add `<domains_synthesized>` to XML |
+| `judo-integration-testing.md.hbs` | Agent | Add SubagentStop hook + XML output (test_results, failures) |
+| `judo-e2e-testing.md.hbs` | Agent | Add SubagentStop hook + XML output (test_results, failures) |
+| `judo-git-manager.md.hbs` | Agent | Add `<commit>` to XML output |
+| `judo-deployment.md.hbs` | Agent | Add `<build>` to XML output |
+
+### UNCHANGED Components
+
+| Component | Why Unchanged |
+|-----------|--------------|
+| Guard hooks (8 files) | Guards enforce tool access, not XML structure -- orthogonal |
+| Validator hooks (5 files) | Validators check markdown output, not XML -- orthogonal |
+| `inject-change-context.py` | Context injection is file-based (@paths), not XML-based |
+| `track_files.py` | Supplemented by `<files_modified>` XML, not replaced |
+| `judospec_registry.py` | SQLite registry unchanged |
+| `add-spec.py`, `get_tasks.py` | Scaffolding/task parsing unchanged |
+
+---
+
+## Data Flow: Schema Propagation (Definition to Validation to Consumption)
+
+```
+DEFINITION (build time):
+  agent-schemas.json.hbs ----[Maven build]----> .claude/hooks/judospec/schemas/agent-schemas.json
+                                                  |
+                                                  | Contains:
+                                                  | - field_definitions: type schema for each XML element
+                                                  | - agent_fields: per-agent expected field lists
+                                                  |
+VALIDATION (runtime, SubagentStop event):         |
+  Agent outputs <agent_result> XML to stdout      |
+    |                                             |
+    v                                             |
+  format-agent-decision.py fires                  |
+    |                                             |
+    +-- reads agent_type from SubagentStop JSON   |
+    +-- loads agent-schemas.json <-----------------+
+    +-- looks up expected fields for this agent
+    +-- reads agent_transcript_path to find agent's XML output
+    +-- validates XML: required fields present? types correct?
+    +-- if agent didn't output XML: generates fallback from AGENT_ARTIFACTS + field defaults
+    +-- prints validated/generated XML to stdout (visible to orchestrator)
+    |
+CONSUMPTION (runtime, orchestrator parses response):
+  Command (apply.md.hbs) receives subagent response
+    |
+    +-- Step 5: Parses <task_id> for TaskUpdate mapping
+    +-- Step 5: Accumulates <files_modified> for Step 9
+    +-- Step 6: Reads <build> exit_code for T-FINALIZE pass/fail
+    +-- Step 6: Reads <affected_models> for selective retry optimization
+    +-- Step 7: Checks <gaps> presence for verification pass/fail
+    +-- Step 7: Reads <verification_results> for summary counts
+    +-- Step 8: Parses <new_tasks> for fix task creation (TaskCreate + blockedBy)
+    +-- Step 9: Aggregates file lists for git commit; reads <commit> from git-manager
+    +-- Step 10: Uses all structured fields for completion summary
+```
+
+### Model Tier Propagation Flow
+
+```
+BUILD TIME:
+  settings.json.hbs ---[Maven build]---> .claude/settings.json
+    {
+      "agents": {
+        "model_tiers": {
+          "researcher": "sonnet",
+          "developer": "inherit",
+          "analyst": "sonnet",
+          "utility": "haiku"
+        }
+      }
+    }
+
+  Agent frontmatter model: field = build-time default
+    (e.g., model: sonnet for researchers, model: inherit for developers)
+
+RUNTIME (apply orchestrator):
+  Step 3: Read settings.json via Bash inline Python
+    |-- Extract agents.model_tiers
+    |
+  Step 5: Dispatch agents via Task tool
+    |-- For each task, look up agent category in model_tiers
+    |-- Pass model override in Task invocation:
+    |     Task { prompt: "...", subagent_type: "judo-verifier", model: "sonnet" }
+    |
+  Agent frontmatter model: = DEFAULT
+  Orchestrator Task model: = RUNTIME OVERRIDE (takes precedence)
+```
+
+---
+
+## Patterns to Follow
+
+### Pattern 1: Schema-Validated Agent Output
+
+**What:** Every agent outputs `<agent_result>` XML with fields specific to its role. The SubagentStop hook validates against the schema registry before the orchestrator sees the result.
+
+**When:** Every agent completion in the JUDOSPEC pipeline.
+
+**Example (judo-verifier with v1.1 schema):**
+
+```xml
+<agent_result>
+  <agent>judo-verifier</agent>
+  <status>complete</status>
+  <artifacts>
+    <artifact>verification.md</artifact>
+  </artifacts>
+  <reason>Verification complete: 3/5 criteria passed, 2 gaps found</reason>
+  <verification_results>
+    <total>5</total>
+    <passed>3</passed>
+    <failed>2</failed>
+  </verification_results>
+  <gaps>
+    <gap criterion="Customer entity exists" severity="high">
+      GraphQL query returned totalCount: 0. Entity not found in ESM.
+    </gap>
+  </gaps>
+</agent_result>
+```
+
+### Pattern 2: Additive Extension (Never Remove Core Fields)
+
+**What:** Extension fields are ALWAYS optional additions to the core `<agent_result>` format defined in xml-rule.md. Core fields (`agent`, `status`, `reason`) are never modified or removed. Orchestrators handle absent extension fields gracefully.
+
+**When:** Adding any new XML element to an agent's output schema.
+
+**Example (graceful handling in apply.md.hbs):**
+```
+For each agent result:
+  - ALWAYS parse: agent, status, reason (required core fields)
+  - IF task_id present: use for TaskUpdate mapping
+  - IF files_modified present: accumulate for Step 9
+  - IF build present: check exit_code for pass/fail
+  - IF absent: fall back to convention (AGENT_ARTIFACTS dict)
+```
+
+### Pattern 3: Fail-Open Validation in Decision Hook
+
+**What:** `format-agent-decision.py` validates XML structure but NEVER blocks agent completion (exit 2). It always exits 0, logs warnings for missing/invalid fields, and generates best-effort XML.
+
+**When:** Every SubagentStop event for a JUDOSPEC agent.
+
+**Why:** SubagentStop with exit 2 prevents the subagent from stopping, which would force the agent to continue looping -- the wrong behavior for malformed XML. The orchestrator should receive the best available data and make its own decisions.
+
+```python
+# format-agent-decision.py validation approach
+def validate_agent_output(agent_name, xml_output, schema):
+    expected = schema['agent_fields'].get(agent_name, [])
+    warnings = []
+
+    for field_name in expected:
+        field_def = schema['field_definitions'].get(field_name, {})
+        if field_def.get('required') and field_name not in found_fields:
+            warnings.append(f"Missing required field: {field_name}")
+
+    if warnings:
+        for w in warnings:
+            logging.warning(w)
+
+    # Always exit 0, never exit 2
+    # Print best-effort XML to stdout
+    sys.exit(0)
+```
+
+---
+
+## Anti-Patterns to Avoid
+
+### Anti-Pattern 1: Schema Definition in Each Agent Frontmatter
+
+**What:** Defining the expected XML field list inside each agent's frontmatter YAML.
+**Why bad:** Duplicates the schema across 14 agents. Changes require updating 14 files. The hook cannot read frontmatter at runtime (it only receives SubagentStop JSON).
+**Instead:** Single schema registry file that the hook reads.
+
+### Anti-Pattern 2: Orchestrator Reads Schema Registry
+
+**What:** Having apply.md.hbs read the agent-schemas.json file to understand what XML to expect.
+**Why bad:** Commands are orchestrator sandboxes that NEVER read/write directly. Adding file reads violates the architectural boundary.
+**Instead:** Orchestrator instructions describe XML fields in natural language prose. Validation happens in the hook layer.
+
+### Anti-Pattern 3: Runtime Model Field in Agent Templates
+
+**What:** Using JavaScript or Handlebars logic inside `.md.hbs` agent files to read settings.json at runtime and set the `model:` field.
+**Why bad:** Handlebars templates are processed at Maven build time, not at Claude Code session startup. The `model:` YAML field is static once rendered.
+**Instead:** Use the Task tool's `model` parameter from the orchestrator, which CAN vary at runtime.
+
+### Anti-Pattern 4: SubagentStop Blocking (exit 2) for XML Validation
+
+**What:** Making format-agent-decision.py exit with code 2 to block agent completion when XML is malformed.
+**Why bad:** SubagentStop exit 2 prevents the subagent from stopping, forcing it to continue indefinitely trying to produce correct XML. This creates infinite loops.
+**Instead:** Always exit 0, log warnings, generate fallback XML.
+
+### Anti-Pattern 5: Creating a Meta-Agent for Schema Dispatch
+
+**What:** Creating a new agent (.md.hbs) that reads schemas and dispatches other agents.
+**Why bad:** Agents cannot spawn other agents (Claude Code constraint: subagents cannot use Task). Only commands can dispatch agents. A "meta-agent" that needs to dispatch would need to be a command, not an agent.
+**Instead:** Enhance existing commands with richer XML parsing instructions.
+
+---
+
+## Build Order (Dependency-Driven)
+
+### Phase 1: Foundation (no dependencies)
+
+| # | Component | Type | Path |
+|---|-----------|------|------|
+| 1 | Schema Registry | NEW | `.claude/hooks/judospec/schemas/agent-schemas.json.hbs` |
+| 2 | XML Rule Documentation | MODIFY | `.claude/rules/xml-rule.md.hbs` |
+
+**Rationale:** The schema registry is the single source of truth that everything else reads. xml-rule.md documents the fields agents must know about. Neither depends on other v1.1 changes.
+
+### Phase 2: Hook Intelligence (depends on Phase 1)
+
+| # | Component | Type | Path |
+|---|-----------|------|------|
+| 3 | format-agent-decision.py | MODIFY | `.claude/hooks/judospec/decisions/format-agent-decision.py.hbs` |
+
+**Rationale:** The decision hook must be upgraded before agent templates are modified, because the hook needs to handle BOTH old (v1.0 core-only XML) and new (v1.1 extended XML) output gracefully during the transition period. It reads from the schema registry (Phase 1).
+
+**Backward compatibility requirement:** When an agent outputs v1.0 XML (core fields only, no extensions), the hook must validate core fields and skip extension validation.
+
+### Phase 3A: Critical Blocker Agents (depends on Phase 2)
+
+| # | Component | Type | Severity | Reason |
+|---|-----------|------|----------|--------|
+| 4 | judo-model-designer.md.hbs | MODIFY | CRITICAL | Has ZERO XML output -- wave loop cannot track task completion |
+| 5 | judo-verifier.md.hbs | MODIFY | CRITICAL | Missing `<gaps>` -- verification/backpropagation loop broken |
+
+**Rationale:** These are the two critical blockers identified in design.md. The apply pipeline cannot function correctly without them.
+
+### Phase 3B: High-Impact Agents (depends on Phase 2, parallel with 3A)
+
+| # | Component | Type | Impact |
+|---|-----------|------|--------|
+| 6 | judo-backend-developer.md.hbs | MODIFY | HIGH -- wave loop needs task_id + files_modified |
+| 7 | judo-frontend-developer.md.hbs | MODIFY | HIGH -- wave loop needs task_id + files_modified |
+| 8 | judo-change-backpropagator.md.hbs | MODIFY | HIGH -- backpropagation needs `<new_tasks>` |
+
+### Phase 3C: Pipeline Agents (depends on Phase 2, parallel with 3A/3B)
+
+| # | Component | Type | Impact |
+|---|-----------|------|--------|
+| 9 | judo-proposal-writer.md.hbs | MODIFY | LOW -- adds `<proposal>` summary metadata |
+| 10 | judo-model-researcher.md.hbs | MODIFY | LOW -- adds `<domain>model</domain>` (one line) |
+| 11 | judo-backend-researcher.md.hbs | MODIFY | LOW -- adds `<domain>backend</domain>` |
+| 12 | judo-frontend-researcher.md.hbs | MODIFY | LOW -- adds `<domain>frontend</domain>` |
+| 13 | judo-research-summarizer.md.hbs | MODIFY | LOW -- adds `<domains_synthesized>` |
+| 14 | judo-git-manager.md.hbs | MODIFY | LOW -- adds `<commit>` |
+| 15 | judo-deployment.md.hbs | MODIFY | LOW -- adds `<build>` |
+
+### Phase 3D: Testing Agents (depends on Phase 2, parallel with 3A/3B/3C)
+
+| # | Component | Type | Notes |
+|---|-----------|------|-------|
+| 16 | judo-integration-testing.md.hbs | MODIFY | Add SubagentStop hook + test_results/failures XML |
+| 17 | judo-e2e-testing.md.hbs | MODIFY | Add SubagentStop hook + test_results/failures XML |
+
+### Phase 4: Orchestrator Updates (depends on ALL Phase 3)
+
+| # | Component | Type | Notes |
+|---|-----------|------|-------|
+| 18 | apply.md.hbs | MODIFY | Update Steps 5-10 for structured XML parsing |
+| 19 | research.md.hbs | MODIFY | Use `<domain>` for completion tracking |
+| 20 | proposal.md.hbs | MODIFY | Use `<proposal>` for summary display |
+
+**Rationale:** Commands must be updated AFTER agents, because command instructions reference the new XML fields. If commands are updated before agents, the orchestrator would expect fields agents don't yet produce.
+
+### Phase 5: Configuration (depends on Phase 4)
+
+| # | Component | Type | Notes |
+|---|-----------|------|-------|
+| 21 | settings.json.hbs | MODIFY | Add `agents.model_tiers` |
+| 22 | fullstack-project.yaml | MODIFY | Register schema registry file |
+
+### Dependency Graph
+
+```
+Phase 1: Schema Registry + xml-rule.md
+    |
+    v
+Phase 2: format-agent-decision.py (schema-aware)
+    |
+    +-------+--------+--------+
+    |       |        |        |
+    v       v        v        v
+Phase 3A  3B       3C       3D
+Critical  High     Pipeline  Testing
+(2)       (3)      (7)       (2)
+    |       |        |        |
+    +-------+--------+--------+
+    |
+    v
+Phase 4: Orchestrator Commands (3)
+    |
+    v
+Phase 5: Configuration (2)
+```
+
+**Total: 1 NEW + 21 MODIFIED = 22 files**
+
+---
+
+## Scalability Considerations
+
+| Concern | At 14 agents (current) | At 25 agents | At 50 agents |
+|---------|------------------------|--------------|--------------|
+| Schema registry size | ~80 lines JSON | ~130 lines | ~300 lines -- still single file |
+| Hook validation | Load schema + validate ~7 fields per agent | Same pattern | May benefit from caching loaded schema |
+| Orchestrator parsing | Inline instructions in command MD | Same pattern | May need extracted inline Python helpers |
+| Model tier config | 4 categories | Same 4 categories | May need per-agent override table |
+
+The architecture scales well because:
+1. Schema registry is declarative (add entries for new agents)
+2. Hook validation is generic (one hook serves all agents via lookup)
+3. Orchestrator parsing is instruction-based (update prose, not code)
+4. Model tiers use categories, not per-agent lists
+
+---
 
 ## Sources
 
-- `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/openspec/state.md` -- PRIMARY: Complete system state, WIP items, architectural principles
-- `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/AGENTS.md` -- Project overview and structure
-- `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/research.md.hbs` -- Research command implementation (reference for orchestrator pattern)
-- `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/resume.md.hbs` -- Resume command implementation (Clone & Hydrate pattern)
-- `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/apply.md.hbs` -- Apply command (frontmatter-only, needs body)
-- `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/context/inject-change-context.py.hbs` -- Context injection hook implementation
-- `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/lifecycle/phase-complete.py.hbs` -- Phase completion hook (has auto-commit to be refactored)
-- `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/lifecycle/archive-change.py.hbs` -- Archive hook (has auto-commit to be refactored)
-- `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/scripts/judospec_registry.py.hbs` -- Registry module implementation
-- `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/scripts/get_tasks.py.hbs` -- Task fetcher implementation
-- `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/registry/register_change.py.hbs` -- Registry indexer hook
-
----
-*Architecture research for: JUDOSPEC execution pipeline*
-*Researched: 2026-02-10*
+- [Claude Code subagent documentation](https://code.claude.com/docs/en/sub-agents) -- frontmatter fields, model options, Task tool parameters
+- [Claude Code hooks reference](https://code.claude.com/docs/en/hooks) -- SubagentStop input schema (`agent_type`, `agent_id`, `agent_transcript_path`), exit codes, JSON output format
+- Direct examination of 14 agent templates in `judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/`
+- Direct examination of commands in `.claude/commands/judospec/` (apply, research, proposal)
+- Direct examination of hooks in `.claude/hooks/judospec/` (format-agent-decision.py, inject-change-context.py)
+- Design documents: `openspec/changes/xml-schema-additions/design.md` (master schema catalog)
+- Per-agent design analyses: `openspec/changes/xml-schema-additions/judo-*-design.md` (14 documents)
+- `fullstack-project.yaml` template registry for registration patterns
+- `settings.json.hbs` for configuration structure
