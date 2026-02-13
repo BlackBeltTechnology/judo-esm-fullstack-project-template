@@ -112,3 +112,14 @@ XML output MUST go to **stdout** for orchestrator parsing:
 - **stderr**: Reserved for errors, warnings, and debug messages that should not be parsed
 
 Orchestrators capture stdout from subagent execution. If XML goes to stderr, orchestrators cannot see or parse it.
+
+## Adding Agents to Command Workflows
+
+When integrating a new agent into a command's workflow:
+
+1. Add inline field parsing at the dispatch step where the agent is spawned
+2. Specify which fields to extract and what action to take with them
+3. Do NOT add agent-specific sections to this protocol document
+4. Each command owns its agent-specific handling -- keep instructions inline at each step
+
+See each agent's `## Output Schema` section for available fields.

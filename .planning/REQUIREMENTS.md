@@ -36,7 +36,7 @@ Requirements for v1.1 release. Each maps to roadmap phases.
 ### Orchestrator Schema Awareness
 
 - [ ] **ORCH-01**: `apply.md.hbs` Steps 5-10 include per-agent schema documentation -- orchestrator knows which fields to parse from each agent type
-- [ ] **ORCH-02**: Agent dispatch prompts in apply command include expected output fields so agents know their XML contract
+- [ ] **ORCH-02**: Agents know their XML contract via `## Output Schema` sections (Phases 6-8); dispatch prompts focus on the task, not the output format
 - [ ] **ORCH-03**: `research.md.hbs` uses `<domain>` field for researcher completion tracking
 - [ ] **ORCH-04**: `proposal.md.hbs` uses `<proposal>` field for summary display
 
