@@ -1,0 +1,149 @@
+# Roadmap: JUDOSPEC Workflow Completion
+
+## Milestones
+
+- ✅ **v1.0 JUDOSPEC Execution Pipeline** -- Phases 1-5 (shipped 2026-02-11)
+- **v1.1 Structured Agent Intelligence** -- Phases 6-11 (in progress)
+
+## Phases
+
+<details>
+<summary>v1.0 JUDOSPEC Execution Pipeline (Phases 1-5) -- SHIPPED 2026-02-11</summary>
+
+- [x] Phase 1: Guard Hardening (1/1 plan) -- completed 2026-02-10
+- [x] Phase 2: Agent Creation (5/5 plans) -- completed 2026-02-10
+- [x] Phase 3: Proposal Command (1/1 plan) -- completed 2026-02-10
+- [x] Phase 4: Apply Execution Engine (5/5 plans) -- completed 2026-02-10
+- [x] Phase 5: Output Format Validation (2/2 plans) -- completed 2026-02-10
+
+See: `.planning/milestones/v1.0-ROADMAP.md` for full details.
+
+</details>
+
+### v1.1 Structured Agent Intelligence (In Progress)
+
+**Milestone Goal:** Make every agent self-describing via customized XML schemas, make orchestrators schema-aware, add an intelligent entry point that triages work scope, and propagate model settings across relative tiers.
+
+- [x] **Phase 6: Schema Foundation & Validation Hook** -- Decentralized schema via --output-fields, validation hook as generic presence validator, all 14 agents self-describing -- completed 2026-02-13
+- [ ] **Phase 7: Critical Blocker Agents** -- Verifier and model-designer get structured XML output, unblocking apply pipeline verification and task tracking
+- [ ] **Phase 8: Pipeline Agent Schemas** -- Remaining 9 agents produce structured XML with role-specific fields
+- [ ] **Phase 9: Orchestrator Schema Awareness & E2E Integration** -- Commands consume structured XML fields, E2E testing wired into apply pipeline
+- [ ] **Phase 10: Meta-Agent & Model Tiers** -- Intelligent entry point routes work by scope, model tier propagation optimizes cost/quality
+- [ ] **Phase 11: Resume Enhancement & Pipeline Cleanup** -- Rich status display, dead code removal, settings and lifecycle standardization
+
+## Phase Details
+
+### Phase 6: Schema Foundation & Validation Hook
+**Goal**: Infrastructure exists for schema-validated XML communication -- each agent declares its fields via --output-fields, hook validates per-agent, agents self-document via ## Output Schema
+**Depends on**: Phase 5 (v1.0 complete)
+**Requirements**: SCHEMA-01, SCHEMA-02, SCHEMA-03, VALID-01, VALID-02, VALID-03
+**Success Criteria** (what must be TRUE):
+  1. Each agent's SubagentStop hook includes `--output-fields` defining its XML schema, providing decentralized schema definition across all 14 agents
+  2. `format-agent-decision.py` accepts `--output-fields` CLI argument and validates XML field presence against those fields (generic, no agent-specific logic)
+  3. Validation is fail-open -- malformed XML triggers stdout warnings but never blocks agent completion (exit 0 on all paths)
+  4. Each agent has a `## Output Schema` section documenting its XML output contract; `xml-rule.md.hbs` is scoped to commands-only as protocol reference
+  5. Hook is fully generic -- accepts any field list via CLI, no v1.0/v1.1 distinction needed
+**Plans**: 3 plans
+
+Plans:
+- [x] 06-01-PLAN.md -- Rewrite format-agent-decision.py as generic validator with --output-fields
+- [x] 06-02-PLAN.md -- Upgrade 7 existing SubagentStop agents (--output-fields + ## Output Schema + remove @xml-rule.md)
+- [x] 06-03-PLAN.md -- Add SubagentStop to 7 new agents + scope xml-rule.md to commands-only
+
+### Phase 7: Critical Blocker Agents
+**Goal**: Apply pipeline's verification step and wave loop task tracking produce structured data -- verifier outputs gap counts and verification results, model-designer outputs task completion and affected models
+**Depends on**: Phase 6
+**Requirements**: XML-01, XML-02
+**Success Criteria** (what must be TRUE):
+  1. `judo-verifier` outputs `<gaps>` and `<verification_results>` elements so the orchestrator can programmatically determine pass/fail and gap count without parsing prose
+  2. `judo-model-designer` outputs `<task_id>`, `<files_modified>`, and `<affected_models>` so the wave loop can track task completion and detect finalize readiness
+  3. Both agents pass format-agent-decision.py schema validation (warnings only, no blocking)
+**Plans**: 2 plans
+
+Plans:
+- [ ] 07-01-PLAN.md -- Extend judo-verifier Output Schema with gaps and verification_results
+- [ ] 07-02-PLAN.md -- Extend judo-model-designer Output Schema with task tracking fields + doc corrections
+
+### Phase 8: Pipeline Agent Schemas
+**Goal**: Every pipeline agent produces self-describing XML with role-specific fields -- the full agent roster communicates via structured data
+**Depends on**: Phase 6
+**Requirements**: XML-03, XML-04, XML-05, XML-06, XML-07, XML-08, XML-09, XML-10, XML-11
+**Success Criteria** (what must be TRUE):
+  1. Implementation agents (`judo-backend-developer`, `judo-frontend-developer`) output `<task_id>` and `<files_modified>` enabling wave loop tracking for all developer agents
+  2. `judo-change-backpropagator` outputs `<new_tasks>` enabling the orchestrator to create fix tasks via TaskCreate without parsing prose
+  3. Planning agents (`judo-proposal-writer`, three researchers, `judo-research-summarizer`) output role-specific fields (`<proposal>`, `<domain>`, `<domains_synthesized>`)
+  4. Operational agents (`judo-git-manager`, `judo-integration-testing`, `judo-e2e-testing`) output structured results (`<commit>`, `<test_results>`, `<failures>`)
+  5. All 9 agents pass format-agent-decision.py schema validation
+**Plans**: TBD
+
+Plans:
+- [ ] 08-01: TBD
+- [ ] 08-02: TBD
+- [ ] 08-03: TBD
+
+### Phase 9: Orchestrator Schema Awareness & E2E Integration
+**Goal**: Orchestrator commands parse structured XML fields from agents instead of pattern-matching text, and E2E testing is available as a pipeline task type
+**Depends on**: Phase 7, Phase 8
+**Requirements**: ORCH-01, ORCH-02, ORCH-03, ORCH-04, E2E-01, E2E-02, E2E-03
+**Success Criteria** (what must be TRUE):
+  1. `apply.md.hbs` Steps 5-10 reference per-agent schema documentation so the orchestrator knows which XML fields to parse from each agent type
+  2. Agent dispatch prompts in apply command include expected output fields so agents know their XML contract before producing output
+  3. `research.md.hbs` uses `<domain>` field for researcher completion tracking (knows which domains have reported)
+  4. `proposal.md.hbs` uses `<proposal>` field for summary display
+  5. `judo-e2e-testing` agent is spawnable by apply command, proposal-writer can include E2E tasks, and apply handles backend pre-flight check before E2E dispatch
+**Plans**: TBD
+
+Plans:
+- [ ] 09-01: TBD
+- [ ] 09-02: TBD
+
+### Phase 10: Meta-Agent & Model Tiers
+**Goal**: Users interact with a single intelligent entry point that routes work by scope, and agents run on cost-appropriate models based on their tier
+**Depends on**: Phase 9
+**Requirements**: META-01, META-02, META-03, META-04, TIER-01, TIER-02, TIER-03
+**Success Criteria** (what must be TRUE):
+  1. `AGENTS.md.hbs` serves as main entry point -- user requests are routed to the appropriate command or agent based on scope assessment
+  2. Meta-agent performs scope-check research and routes small changes to mini-apply (1-2 task simplified execution) and large changes to the full research/proposal/apply pipeline
+  3. `settings.json` defines model tier categories and each agent's `model:` frontmatter field reflects its tier (reasoning=opus, implementation=sonnet, utility=haiku)
+  4. Orchestrator can override agent model at runtime via Task tool's `model` parameter when settings differ from build-time defaults
+**Plans**: TBD
+
+Plans:
+- [ ] 10-01: TBD
+- [ ] 10-02: TBD
+
+### Phase 11: Resume Enhancement & Pipeline Cleanup
+**Goal**: Resume command shows rich status without restoring sessions, dead code is removed, and settings/lifecycle patterns are standardized
+**Depends on**: Phase 6 (cleanup touches settings and hooks modified in Phase 6)
+**Requirements**: RESUME-01, RESUME-02, CLEAN-01, CLEAN-02, CLEAN-03
+**Success Criteria** (what must be TRUE):
+  1. `/judospec:resume` displays per-change status (phase, task progress X/Y, files touched, last activity) in a readable dashboard format
+  2. Resume includes a "just checking" exit option that shows status without restoring any session
+  3. Dead `judo-deployment` agent is fully removed -- template, fullstack-project.yaml registration, and any docs skill referencing it
+  4. Commands and hooks that reference settings.json actually read from it (settings consumption audit complete)
+  5. Lifecycle hooks (`phase-complete.py`, `archive-change.py`) use the git-manager delegation pattern consistently
+**Plans**: TBD
+
+Plans:
+- [ ] 11-01: TBD
+- [ ] 11-02: TBD
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11
+(Phases 7 and 8 can potentially run after 6 completes; both depend on 6 but not on each other.)
+
+| Phase | Milestone | Plans Complete | Status | Completed |
+|-------|-----------|----------------|--------|-----------|
+| 1. Guard Hardening | v1.0 | 1/1 | Complete | 2026-02-10 |
+| 2. Agent Creation | v1.0 | 5/5 | Complete | 2026-02-10 |
+| 3. Proposal Command | v1.0 | 1/1 | Complete | 2026-02-10 |
+| 4. Apply Execution Engine | v1.0 | 5/5 | Complete | 2026-02-10 |
+| 5. Output Format Validation | v1.0 | 2/2 | Complete | 2026-02-10 |
+| 6. Schema Foundation & Validation Hook | v1.1 | 3/3 | Complete | 2026-02-13 |
+| 7. Critical Blocker Agents | v1.1 | 0/2 | Not started | - |
+| 8. Pipeline Agent Schemas | v1.1 | 0/TBD | Not started | - |
+| 9. Orchestrator Awareness & E2E | v1.1 | 0/TBD | Not started | - |
+| 10. Meta-Agent & Model Tiers | v1.1 | 0/TBD | Not started | - |
+| 11. Resume & Cleanup | v1.1 | 0/TBD | Not started | - |
