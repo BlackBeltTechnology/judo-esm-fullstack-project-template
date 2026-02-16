@@ -66,9 +66,9 @@ Requirements for v1.1 release. Each maps to roadmap phases.
 
 ### Pipeline Cleanup
 
-- [ ] **CLEAN-01**: Dead `judo-deployment` agent removed -- template, registration, and docs skill deleted
-- [ ] **CLEAN-02**: Settings consumption audit -- hooks that should read settings.json actually do
-- [ ] **CLEAN-03**: Lifecycle hooks (`phase-complete.py`, `archive-change.py`) standardized for git-manager delegation pattern
+- [ ] **CLEAN-01**: Dead `judo-deployment` agent removed -- template, registration, and docs skill deleted *(Deferred to Phase 12)*
+- [ ] **CLEAN-02**: Settings consumption audit -- hooks that should read settings.json actually do *(Deferred to Phase 12)*
+- [ ] **CLEAN-03**: Lifecycle hooks (`phase-complete.py`, `archive-change.py`) standardized for git-manager delegation pattern *(Deferred to Phase 12)*
 
 ## v2 Requirements
 
@@ -138,9 +138,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | E2E-01 | Phase 9 | Pending |
 | E2E-02 | Phase 9 | Pending |
 | E2E-03 | Phase 9 | Pending |
-| CLEAN-01 | Phase 11 | Pending |
-| CLEAN-02 | Phase 11 | Pending |
-| CLEAN-03 | Phase 11 | Pending |
+| CLEAN-01 | Phase 12 | Pending |
+| CLEAN-02 | Phase 12 | Pending |
+| CLEAN-03 | Phase 12 | Pending |
 
 **Coverage:**
 - v1.1 requirements: 36 total
