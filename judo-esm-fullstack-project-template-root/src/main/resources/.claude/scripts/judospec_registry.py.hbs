@@ -566,6 +566,145 @@ def update_phase_summary_path(change_id: str, path: str) -> bool:
         conn.close()
 
 
+# --- Status Dashboard ---
+
+class Colors:
+    """ANSI color codes for terminal output."""
+    GREEN = '\033[32m'      # Completed phases
+    YELLOW = '\033[33m'     # In-progress states
+    DIM = '\033[2m'         # Idle state
+    CYAN = '\033[36m'       # Change IDs
+    BOLD = '\033[1m'        # Section headers
+    RED = '\033[31m'        # Error states
+    RESET = '\033[0m'       # Reset
+
+
+def colored(text: str, color: str) -> str:
+    """Wrap text with ANSI color code and reset."""
+    return f"{color}{text}{Colors.RESET}"
+
+
+NEXT_STEP_MAP = {
+    'idle':               'Start with: /judospec:research {cid}',
+    'research':           'Research in progress...',
+    'research-complete':  'Next: /judospec:proposal {cid}',
+    'proposal':           'Proposal in progress...',
+    'proposal-complete':  'Next: /judospec:apply {cid}',
+    'apply':              'Apply in progress...',
+    'apply-complete':     'Verify results, then: /judospec:archive {cid}',
+    'verify':             'Verification in progress...',
+    'verify-complete':    'Ready to archive: /judospec:archive {cid}',
+    'mini-apply':         'Mini-apply in progress...',
+    'mini-apply-complete':'Complete',
+}
+
+
+def _color_phase(phase: str) -> str:
+    """Apply color to a phase string based on its state."""
+    if phase.endswith('-complete'):
+        return colored(phase, Colors.GREEN)
+    elif phase == 'idle':
+        return colored(phase, Colors.DIM)
+    else:
+        return colored(phase, Colors.YELLOW)
+
+
+def _get_next_step(phase: str, change_id: str) -> str:
+    """Get the next-step hint for a phase, replacing {cid} placeholder."""
+    hint = NEXT_STEP_MAP.get(phase, f'Unknown phase: {phase}')
+    return hint.replace('{cid}', change_id)
+
+
+def display_status_dashboard() -> None:
+    """
+    Display a rich ANSI-formatted status dashboard of all active changes.
+
+    This function is read-only -- no registry writes, no side effects.
+    It separates changes into Full Pipeline Changes and Quick Changes,
+    and shows per-change task progress, files count, and next-step hints.
+    """
+    changes = get_active_changes()
+
+    if not changes:
+        print("No active changes found. Start with: /judospec:research <topic>")
+        return
+
+    # Import get_tasks for task progress (same .claude/scripts/ directory)
+    get_tasks_func = None
+    try:
+        from get_tasks import get_tasks_for_session
+        get_tasks_func = get_tasks_for_session
+    except ImportError:
+        pass
+
+    # Separate into Full Pipeline and Quick Changes
+    full_pipeline = []
+    quick_changes = []
+    for change in changes:
+        if change['active_phase'].startswith('mini-apply'):
+            quick_changes.append(change)
+        else:
+            full_pipeline.append(change)
+
+    print(colored("=== JUDOSPEC Dashboard ===", Colors.BOLD))
+    print()
+
+    # Full Pipeline Changes section
+    if full_pipeline:
+        print(colored("Full Pipeline Changes:", Colors.BOLD))
+        for change in full_pipeline:
+            _print_change_entry(change, get_tasks_func)
+        print()
+
+    # Quick Changes section
+    if quick_changes:
+        print(colored("Quick Changes:", Colors.BOLD))
+        for change in quick_changes:
+            _print_change_entry(change, get_tasks_func)
+        print()
+
+    if not full_pipeline and not quick_changes:
+        print("No active changes found. Start with: /judospec:research <topic>")
+
+
+def _print_change_entry(change: Dict[str, Any], get_tasks_func) -> None:
+    """Print a single change entry with task progress, files count, and next-step hint."""
+    change_id = change['change_id']
+    phase = change['active_phase']
+    last_updated = change.get('last_updated', 'N/A')
+
+    # Task progress
+    progress = "N/A"
+    if get_tasks_func and change.get('session_uuid'):
+        try:
+            tasks = get_tasks_func(change['session_uuid'])
+            completed = sum(1 for t in tasks if t['status'] == 'completed')
+            total = len(tasks)
+            progress = f"{completed}/{total}"
+        except Exception:
+            progress = "N/A"
+
+    # Files touched count
+    try:
+        files_touched = json.loads(change.get('files_touched', '[]') or '[]')
+        files_count = len(files_touched)
+    except (json.JSONDecodeError, TypeError):
+        files_count = 0
+
+    # Format last_updated to short date if possible
+    date_str = str(last_updated)[:16] if last_updated else 'N/A'
+
+    # Print main line
+    cid_str = colored(change_id, Colors.CYAN)
+    phase_str = _color_phase(phase)
+    print(f"  {cid_str:<40s}  {phase_str:<35s}  Tasks: {progress:<8s}  Files: {files_count:<5d}  {date_str}")
+
+    # Print next-step hint
+    next_step = _get_next_step(phase, change_id)
+    print(f"    {colored('Next:', Colors.DIM)} {next_step}")
+    print()
+
+
 # CLI interface for testing
 if __name__ == "__main__":
     import argparse
@@ -582,6 +721,9 @@ if __name__ == "__main__":
     # get command
     get_parser = subparsers.add_parser("get", help="Get change details")
     get_parser.add_argument("change_id", help="Change ID to retrieve")
+
+    # status command
+    subparsers.add_parser("status", help="Display rich status dashboard")
 
     args = parser.parse_args()
 
@@ -607,6 +749,9 @@ if __name__ == "__main__":
         else:
             print(f"Change not found: {args.change_id}", file=sys.stderr)
             sys.exit(1)
+
+    elif args.command == "status":
+        display_status_dashboard()
 
     else:
         parser.print_help()
