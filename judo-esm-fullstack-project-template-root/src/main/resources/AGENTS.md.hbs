@@ -33,10 +33,14 @@ Analyze the user message for scope indicators:
 - Architectural implications, requires research
 - Cross-cutting concerns (auth, permissions, new entities with full CRUD)
 
-**STATUS/RESEARCH signals** (route to research or status):
-- Question phrasing: "what's the status", "how does", "explain", "show me", "list"
+**STATUS signals** (route to dashboard):
+- Status phrasing: "what's the status", "show me progress", "dashboard", "list changes", "what am I working on"
+- No code change intent, only wants visibility
+
+**RESEARCH signals** (route to research command):
+- Question phrasing: "how does", "explain", "show me how"
 - Investigation language: "research", "investigate", "understand", "analyze"
-- No code change intent
+- Wants deeper understanding before making changes
 
 ### Step 3: Route
 
@@ -46,7 +50,12 @@ Based on the scope assessment:
   - Wait for user confirmation before executing
 - **LARGE** -> Recommend commands (see Full Pipeline Routing below)
   - Do NOT auto-execute the full pipeline
-- **STATUS/RESEARCH** -> Route to appropriate research agent or suggest `/judospec:research`
+- **STATUS** -> Run the dashboard directly:
+  ```bash
+  python3 "$CLAUDE_PROJECT_DIR/.claude/scripts/judospec_registry.py" status
+  ```
+  Display the output and stop. No command invocation needed.
+- **RESEARCH** -> Suggest: `/judospec:research <topic>`
 - **UNCERTAIN** -> Ask: "This looks like it could be small or large. Quick fix or full pipeline?"
 
 ### Step 4: Magnitude Guard
@@ -72,6 +81,26 @@ mkdir -p judospec/quick/<slug>/
 ```
 
 Where `<slug>` is a short kebab-case identifier derived from the user's request (e.g., "add-displayname-to-customer").
+
+Register the quick change in the JUDOSPEC registry:
+
+```bash
+python3 -c "
+import sys, os
+sys.path.insert(0, os.path.join(os.environ.get('CLAUDE_PROJECT_DIR', os.getcwd()), '.claude', 'scripts'))
+from judospec_registry import upsert_change
+upsert_change(
+    change_id='<slug>',
+    session_uuid='mini-apply-<slug>',
+    active_phase='mini-apply',
+    last_command='mini-apply',
+    status='active'
+)
+print('Registered quick change: <slug>')
+"
+```
+
+Where `<slug>` is the same kebab-case identifier used for the directory.
 
 ### Step 2: Write Proposal
 
@@ -148,6 +177,25 @@ Update `judospec/quick-state.md` (create if it does not exist) with the result. 
 Append a new row for each quick change. Increment the `#` counter.
 
 ### Step 7: Display Completion Summary
+
+Update the registry to mark the quick change complete:
+
+```bash
+python3 -c "
+import sys, os
+sys.path.insert(0, os.path.join(os.environ.get('CLAUDE_PROJECT_DIR', os.getcwd()), '.claude', 'scripts'))
+from judospec_registry import ensure_registry, execute_with_retry
+conn = ensure_registry()
+execute_with_retry(conn, '''
+    UPDATE changes
+    SET active_phase = 'mini-apply-complete',
+        last_updated = CURRENT_TIMESTAMP
+    WHERE change_id = ? AND status = 'active'
+''', ('<slug>',))
+conn.close()
+print('Quick change complete: <slug>')
+"
+```
 
 Output a brief summary:
 
