@@ -189,6 +189,7 @@ conn = ensure_registry()
 execute_with_retry(conn, '''
     UPDATE changes
     SET active_phase = 'mini-apply-complete',
+        status = 'archived',
         last_updated = CURRENT_TIMESTAMP
     WHERE change_id = ? AND status = 'active'
 ''', ('<slug>',))

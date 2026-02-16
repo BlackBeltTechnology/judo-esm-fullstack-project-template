@@ -12,7 +12,7 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 Phase: 11 of 11 (Resume Enhancement & Pipeline Cleanup)
 Plan: 3 of 3 in current phase (3/3 complete)
 Status: Phase 11 Complete
-Last activity: 2026-02-16 -- Completed 11-02 pipeline hook wiring and dashboard-first resume
+Last activity: 2026-02-16 - Completed quick task 5: Replace all inline Bash $CLAUDE_PROJECT_DIR references with relative paths
 
 Progress: [#########################] 100% (29/33 plans complete, 3/3 phase 11)
 
