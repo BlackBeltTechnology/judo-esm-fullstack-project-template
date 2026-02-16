@@ -149,6 +149,7 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 | 1 | Fix apply.md.hbs Step 7 to read verification results from verification.md instead of expecting gaps XML element | 2026-02-11 | 6313bd5 | [1-fix-apply-md-hbs-step-7-to-read-verifica](./quick/1-fix-apply-md-hbs-step-7-to-read-verifica/) |
 | 2 | Create docwriter-workflow.md for judospec:help skill | 2026-02-11 | 26d0dea | [2-analyze-judospec-state-and-create-workfl](./quick/2-analyze-judospec-state-and-create-workfl/) |
 | 3 | Extract inline Python YAML parser from apply.md Step 4 into standalone parse_tasks.py with activeForm derivation | 2026-02-13 | 4623b95 | [3-add-python-script-to-parse-tasks-md-for-](./quick/3-add-python-script-to-parse-tasks-md-for-/) |
+| 5 | Replace all inline $CLAUDE_PROJECT_DIR with relative paths in 7 template files (15 references) | 2026-02-16 | 2c12ff6 | [5-replace-all-inline-bash-claude-project-d](./quick/5-replace-all-inline-bash-claude-project-d/) |
 
 ### Pending Todos
 
@@ -161,5 +162,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-16
-Stopped at: Completed 11-02-PLAN.md (pipeline hook wiring + dashboard-first resume + hook docs update)
-Resume file: .planning/phases/11-resume-enhancement-pipeline-cleanup/11-02-SUMMARY.md
+Stopped at: Completed quick-5 (replace inline $CLAUDE_PROJECT_DIR with relative paths in 7 templates)
+Resume file: .planning/quick/5-replace-all-inline-bash-claude-project-d/5-SUMMARY.md
