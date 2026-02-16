@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 ## Current Position
 
 Phase: 11 of 11 (Resume Enhancement & Pipeline Cleanup)
-Plan: 1 of 3 in current phase
+Plan: 3 of 3 in current phase (2/3 complete -- 11-02 pending)
 Status: Executing Phase 11
-Last activity: 2026-02-16 -- Completed 11-01 registry status dashboard and generic phase completion
+Last activity: 2026-02-16 -- Completed 11-03 AGENTS.md routing and mini-apply registry tracking
 
-Progress: [########################-] 96% (26/29 v1.1 plans complete, 1/3 phase 11)
+Progress: [########################--] 96% (28/33 plans complete, 2/3 phase 11)
 
 ## Performance Metrics
 
@@ -26,8 +26,8 @@ Progress: [########################-] 96% (26/29 v1.1 plans complete, 1/3 phase 
 - Files modified: 39
 
 **v1.1:**
-- Total plans completed: 16
-- Total execution time: 0.62 hours
+- Total plans completed: 18
+- Total execution time: 0.69 hours
 
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
@@ -47,6 +47,7 @@ Progress: [########################-] 96% (26/29 v1.1 plans complete, 1/3 phase 
 | 10 | 02 | 2.2min | 1 | 1 |
 | 10 | 03 | 1.9min | 2 | 5 |
 | 11 | 01 | 2.2min | 2 | 2 |
+| 11 | 03 | 1.9min | 2 | 2 |
 
 ## Accumulated Context
 
@@ -126,6 +127,9 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - COMMAND_PHASE_MAP excludes archive (own hook) and resume (read-only)
 - NEXT_STEP_MAP uses {cid} placeholder replaced at render time
 - Default fallback for unknown phases: "Unknown phase: {phase}"
+- STATUS queries route directly to judospec_registry.py status script, bypassing command invocation
+- Mini-apply uses deterministic session UUID pattern mini-apply-<slug> (task progress shows N/A)
+- CLEAN-01/02/03 deferred to Phase 12 in both requirements list and traceability table
 
 ### Roadmap Evolution
 
@@ -153,5 +157,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-16
-Stopped at: Completed 11-01-PLAN.md (registry status dashboard + generic phase completion)
-Resume file: .planning/phases/11-resume-enhancement-pipeline-cleanup/11-01-SUMMARY.md
+Stopped at: Completed 11-03-PLAN.md (AGENTS.md routing + mini-apply registry tracking + REQUIREMENTS.md scope)
+Resume file: .planning/phases/11-resume-enhancement-pipeline-cleanup/11-03-SUMMARY.md
