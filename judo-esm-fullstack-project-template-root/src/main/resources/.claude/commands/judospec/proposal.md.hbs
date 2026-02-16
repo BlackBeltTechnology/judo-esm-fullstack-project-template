@@ -142,7 +142,7 @@ If the directory does not exist, inform the user: "Change directory `judospec/ch
 **Register active change in state.md** (required for hooks to discover change context):
 
 ```bash
-python3 "$CLAUDE_PROJECT_DIR/.claude/scripts/update_state.py" --change-id "<change-id>" --phase proposal --status in_progress
+python3 .claude/scripts/update_state.py --change-id "<change-id>" --phase proposal --status in_progress
 ```
 
 Replace `<change-id>` with the actual resolved change ID.

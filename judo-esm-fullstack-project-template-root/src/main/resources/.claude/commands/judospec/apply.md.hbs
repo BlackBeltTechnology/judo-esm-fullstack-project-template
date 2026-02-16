@@ -190,7 +190,7 @@ Then **STOP** -- do not proceed to Step 3.
 **Register active change in state.md** (required for hooks to discover change context):
 
 ```bash
-python3 "$CLAUDE_PROJECT_DIR/.claude/scripts/update_state.py" --change-id "<change-id>" --phase apply --status in_progress
+python3 .claude/scripts/update_state.py --change-id "<change-id>" --phase apply --status in_progress
 ```
 
 Replace `<change-id>` with the actual resolved change ID.
@@ -225,7 +225,7 @@ If `--user-check` flag was set in Step 1, override `supervision_level` to 3 rega
 Use the `parse_tasks.py` script to parse the tasks.md YAML task list into structured JSON:
 
 ```bash
-python3 "$CLAUDE_PROJECT_DIR/.claude/scripts/parse_tasks.py" --change <change-id>
+python3 .claude/scripts/parse_tasks.py --change <change-id>
 ```
 
 Replace `<change-id>` with the actual resolved change ID from Step 2.

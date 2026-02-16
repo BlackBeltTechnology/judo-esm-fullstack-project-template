@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 ## Current Position
 
 Phase: 11 of 11 (Resume Enhancement & Pipeline Cleanup)
-Plan: 3 of 3 in current phase (2/3 complete -- 11-02 pending)
-Status: Executing Phase 11
-Last activity: 2026-02-16 -- Completed 11-03 AGENTS.md routing and mini-apply registry tracking
+Plan: 3 of 3 in current phase (3/3 complete)
+Status: Phase 11 Complete
+Last activity: 2026-02-16 -- Completed 11-02 pipeline hook wiring and dashboard-first resume
 
-Progress: [########################--] 96% (28/33 plans complete, 2/3 phase 11)
+Progress: [#########################] 100% (29/33 plans complete, 3/3 phase 11)
 
 ## Performance Metrics
 
@@ -26,8 +26,8 @@ Progress: [########################--] 96% (28/33 plans complete, 2/3 phase 11)
 - Files modified: 39
 
 **v1.1:**
-- Total plans completed: 18
-- Total execution time: 0.69 hours
+- Total plans completed: 19
+- Total execution time: 0.75 hours
 
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
@@ -47,6 +47,7 @@ Progress: [########################--] 96% (28/33 plans complete, 2/3 phase 11)
 | 10 | 02 | 2.2min | 1 | 1 |
 | 10 | 03 | 1.9min | 2 | 5 |
 | 11 | 01 | 2.2min | 2 | 2 |
+| 11 | 02 | 3.3min | 3 | 4 |
 | 11 | 03 | 1.9min | 2 | 2 |
 
 ## Accumulated Context
@@ -127,6 +128,9 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - COMMAND_PHASE_MAP excludes archive (own hook) and resume (read-only)
 - NEXT_STEP_MAP uses {cid} placeholder replaced at render time
 - Default fallback for unknown phases: "Unknown phase: {phase}"
+- Dashboard-first resume: show ANSI dashboard FIRST, then Yes/No prompt to resume or exit
+- "Just checking" path has zero registry side effects (read-only exit)
+- All 3 pipeline commands (research, proposal, apply) now wire phase-complete.py as Stop hook
 - STATUS queries route directly to judospec_registry.py status script, bypassing command invocation
 - Mini-apply uses deterministic session UUID pattern mini-apply-<slug> (task progress shows N/A)
 - CLEAN-01/02/03 deferred to Phase 12 in both requirements list and traceability table
@@ -157,5 +161,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-16
-Stopped at: Completed 11-03-PLAN.md (AGENTS.md routing + mini-apply registry tracking + REQUIREMENTS.md scope)
-Resume file: .planning/phases/11-resume-enhancement-pipeline-cleanup/11-03-SUMMARY.md
+Stopped at: Completed 11-02-PLAN.md (pipeline hook wiring + dashboard-first resume + hook docs update)
+Resume file: .planning/phases/11-resume-enhancement-pipeline-cleanup/11-02-SUMMARY.md

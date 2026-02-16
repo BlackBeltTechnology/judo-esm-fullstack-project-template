@@ -42,7 +42,7 @@ If validation fails, display:
 Display current configuration by running:
 
 ```bash
-python3 "$CLAUDE_PROJECT_DIR/.claude/scripts/resolve_tier.py" show
+python3 .claude/scripts/resolve_tier.py show
 ```
 
 Format the output as a markdown table for the user.
@@ -75,7 +75,7 @@ Replace `<tier-name>` and `<model>` with the actual values from the user's comma
 Immediately propagate the change to all agent `model:` frontmatter fields:
 
 ```bash
-python3 "$CLAUDE_PROJECT_DIR/.claude/scripts/resolve_tier.py" sync
+python3 .claude/scripts/resolve_tier.py sync
 ```
 
 This rewrites the `model:` line in every `.claude/agents/*.md` file to match the tier configuration in `settings.json`. Changes take effect immediately for all subsequent subagent dispatches.

@@ -119,7 +119,7 @@ When this skill is invoked, follow these steps:
 Run the dashboard script to display current status of all active changes:
 
 ```bash
-python3 "$CLAUDE_PROJECT_DIR/.claude/scripts/judospec_registry.py" status
+python3 .claude/scripts/judospec_registry.py status
 ```
 
 Display the output directly to the user. The dashboard shows per-change status with phase, task progress, files touched, and next-step hints.
@@ -177,7 +177,7 @@ Query the registry for active changes:
 python3 -c "
 import sys
 import json
-sys.path.insert(0, '\$CLAUDE_PROJECT_DIR/.claude/scripts')
+sys.path.insert(0, '.claude/scripts')
 from judospec_registry import get_active_changes
 
 changes = get_active_changes()
@@ -220,7 +220,7 @@ Store the selected `change_id` for subsequent steps.
 Invoke the task fetcher script:
 
 ```bash
-python3 "\$CLAUDE_PROJECT_DIR/.claude/scripts/get_tasks.py" --change "<change_id>"
+python3 .claude/scripts/get_tasks.py --change "<change_id>"
 ```
 
 **Expected success output:**
@@ -384,10 +384,10 @@ After outputting the phase context message, check if visual context files exist 
 1. **Check file existence using Bash:**
    ```bash
    # Check if visual_changelog_path exists (use actual path from registry response)
-   test -f "$CLAUDE_PROJECT_DIR/<visual_changelog_path>" && echo "VISUAL_CHANGELOG_EXISTS=true" || echo "VISUAL_CHANGELOG_EXISTS=false"
+   test -f "<visual_changelog_path>" && echo "VISUAL_CHANGELOG_EXISTS=true" || echo "VISUAL_CHANGELOG_EXISTS=false"
 
    # Check if phase_summary_path exists (use actual path from registry response)
-   test -f "$CLAUDE_PROJECT_DIR/<phase_summary_path>" && echo "PHASE_SUMMARY_EXISTS=true" || echo "PHASE_SUMMARY_EXISTS=false"
+   test -f "<phase_summary_path>" && echo "PHASE_SUMMARY_EXISTS=true" || echo "PHASE_SUMMARY_EXISTS=false"
    ```
 
 2. **If at least one file exists, output the Visual Context section:**
@@ -489,7 +489,7 @@ If `get_tasks.py` returns `{"error": "session_not_found"}`:
    ```bash
    python3 -c "
    import sys
-   sys.path.insert(0, '\$CLAUDE_PROJECT_DIR/.claude/scripts')
+   sys.path.insert(0, '.claude/scripts')
    from judospec_registry import delete_change
 
    success = delete_change('<change_id>')

@@ -159,7 +159,7 @@ What aspect of the codebase would you like to research?
 If the destination is tied to a change (i.e., not global research), register the active change:
 
 ```bash
-python3 "$CLAUDE_PROJECT_DIR/.claude/scripts/update_state.py" --change-id "<change-id>" --phase research --status in_progress
+python3 .claude/scripts/update_state.py --change-id "<change-id>" --phase research --status in_progress
 ```
 
 Replace `<change-id>` with the actual resolved change ID or generated slug.
@@ -178,7 +178,7 @@ Use AskUserQuestion to prompt:
 Invoke the script to create directories and scaffolds:
 
 ```bash
-python3 "$CLAUDE_PROJECT_DIR/.claude/scripts/add-spec.py" \
+python3 .claude/scripts/add-spec.py \
   [--global | --change-id <id> | --new-change] \
   --topic "<topic>"
 ```
