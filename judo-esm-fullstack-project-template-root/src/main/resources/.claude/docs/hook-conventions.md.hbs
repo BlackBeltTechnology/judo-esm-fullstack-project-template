@@ -28,10 +28,11 @@ or validation MUST result in blocking the tool call.
 - `guards/model-researcher-guard.py` -- restricts model researcher to read-only + designated write path
 - `guards/backend-researcher-guard.py` -- restricts backend researcher to read-only + designated write path
 - `guards/frontend-researcher-guard.py` -- restricts frontend researcher to read-only + designated write path
-
-**Future guard hooks (Phase 2+):**
-- `guards/model-designer-guard.py` -- restricts model designer agent
+- `guards/model-designer-guard.py` -- restricts model designer to CLI-only mutations (blocks Write/Edit)
 - `guards/git-manager-guard.py` -- restricts to git add/commit only
+- `guards/verifier-guard.py` -- restricts verifier agent tool access
+- `guards/proposal-writer-guard.py` -- restricts proposal writer to designated write paths
+- `guards/backpropagator-guard.py` -- restricts backpropagator to proposal.md and tasks.md
 
 ## Tracking Hooks (fail-open)
 
@@ -50,7 +51,7 @@ prevent work from proceeding.
 **Current tracking hooks:**
 - `registry/track_files.py` -- records files modified by Write/Edit
 - `registry/register_change.py` -- registers change sessions in registry
-- `lifecycle/phase-complete.py` -- generates phase completion artifacts
+- `lifecycle/phase-complete.py` -- sets `{phase}-complete` state in registry when pipeline commands finish (derives phase from command context)
 - `lifecycle/archive-change.py` -- moves change to archive
 
 ## Validator Hooks (feedback)
