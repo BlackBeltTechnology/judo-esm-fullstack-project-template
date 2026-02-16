@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """
-Phase Complete Hook (Command Stop) - Updates Registry on Apply Completion
+Phase Complete Hook (Command Stop) - Updates Registry on Command Phase Completion
 
-This hook fires when the /judospec:apply command completes, updating the
-registry to reflect that the apply phase is complete.
+This hook fires when a pipeline command completes, updating the registry
+to reflect that the command's phase is complete. The phase is derived
+from the command context (agent_type) using COMMAND_PHASE_MAP.
 
 Hook Type: Stop
-Binding: commands/judospec/apply.md.hbs frontmatter
+Binding: commands/judospec/research.md.hbs, proposal.md.hbs, apply.md.hbs, verify.md.hbs frontmatter
 
 Behavior:
 1. Extract change_id from command arguments or environment
-2. Update registry: active_phase='apply-complete'
-3. Exit gracefully (don't block command completion)
+2. Derive phase from command context (agent_type -> COMMAND_PHASE_MAP)
+3. Update registry: active_phase='{phase}-complete'
+4. Exit gracefully (don't block command completion)
 
 Project: {{model.name}}
 """
@@ -30,6 +32,15 @@ try:
     REGISTRY_AVAILABLE = True
 except ImportError:
     REGISTRY_AVAILABLE = False
+
+# Map command patterns to phase names for {phase}-complete derivation
+# Note: archive has its own hook, resume is read-only -- neither included here
+COMMAND_PHASE_MAP = {
+    r"judospec:research": "research",
+    r"judospec:proposal": "proposal",
+    r"judospec:apply": "apply",
+    r"judospec:verify": "verify",
+}
 
 
 def get_project_dir():
@@ -72,12 +83,22 @@ def extract_change_id(input_data: dict) -> str:
     return ""
 
 
-def update_phase(change_id: str) -> bool:
+def derive_phase(input_data: dict) -> str:
+    """Derive phase from the command that triggered this Stop hook."""
+    agent_type = input_data.get("agent_type", "")
+    for pattern, phase in COMMAND_PHASE_MAP.items():
+        if re.search(pattern, agent_type, re.IGNORECASE):
+            return phase
+    return ""
+
+
+def update_phase(change_id: str, phase: str) -> bool:
     """
-    Update registry to mark apply phase complete.
+    Update registry to mark a phase complete.
 
     Args:
         change_id: The change identifier
+        phase: The phase name (e.g., "research", "proposal", "apply")
 
     Returns:
         True if updated, False if change not found or error
@@ -88,11 +109,11 @@ def update_phase(change_id: str) -> bool:
             conn,
             """
             UPDATE changes
-            SET active_phase = 'apply-complete',
+            SET active_phase = ?,
                 last_updated = CURRENT_TIMESTAMP
             WHERE change_id = ? AND status = 'active'
             """,
-            (change_id,)
+            (f'{phase}-complete', change_id)
         )
         return cursor.rowcount > 0
     finally:
@@ -123,10 +144,15 @@ def main():
         print("Warning: No change_id found, skipping phase update", file=sys.stderr)
         sys.exit(0)
 
+    phase = derive_phase(input_data)
+    if not phase:
+        print("Warning: Could not derive phase from command context, skipping", file=sys.stderr)
+        sys.exit(0)
+
     try:
-        success = update_phase(change_id)
+        success = update_phase(change_id, phase)
         if success:
-            print(f"Marked apply-complete: {change_id}", file=sys.stderr)
+            print(f"Marked {phase}-complete: {change_id}", file=sys.stderr)
         else:
             print(f"Change not found or not active: {change_id}", file=sys.stderr)
     except Exception as e:
