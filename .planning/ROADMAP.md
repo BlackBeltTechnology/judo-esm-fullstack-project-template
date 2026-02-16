@@ -3,7 +3,7 @@
 ## Milestones
 
 - ✅ **v1.0 JUDOSPEC Execution Pipeline** -- Phases 1-5 (shipped 2026-02-11)
-- **v1.1 Structured Agent Intelligence** -- Phases 6-11 (in progress)
+- **v1.1 Structured Agent Intelligence** -- Phases 6-12 (in progress)
 
 ## Phases
 
@@ -28,7 +28,7 @@ See: `.planning/milestones/v1.0-ROADMAP.md` for full details.
 - [x] **Phase 7: Critical Blocker Agents** -- Verifier and model-designer get structured XML output, unblocking apply pipeline verification and task tracking -- completed 2026-02-13
 - [x] **Phase 8: Pipeline Agent Schemas** -- Remaining 9 agents produce structured XML with role-specific fields -- completed 2026-02-13
 - [x] **Phase 9: Orchestrator Schema Awareness & E2E Integration** -- Commands consume structured XML fields, E2E testing wired into apply pipeline -- completed 2026-02-13
-- [ ] **Phase 10: Meta-Agent & Model Tiers** -- Intelligent entry point routes work by scope, model tier propagation optimizes cost/quality
+- [x] **Phase 10: Meta-Agent & Model Tiers** -- Intelligent entry point routes work by scope, model tier propagation optimizes cost/quality -- completed 2026-02-13
 - [ ] **Phase 11: Resume Enhancement & Pipeline Cleanup** -- Rich status display, dead code removal, settings and lifecycle standardization
 
 ## Phase Details
@@ -108,34 +108,37 @@ Plans:
   2. Meta-agent performs scope-check research and routes small changes to mini-apply (1-2 task simplified execution) and large changes to the full research/proposal/apply pipeline
   3. `settings.json` defines model tier categories and each agent's `model:` frontmatter field reflects its tier (reasoning=opus, implementation=sonnet, utility=haiku)
   4. Orchestrator can override agent model at runtime via Task tool's `model` parameter when settings differ from build-time defaults
-**Plans**: 3 plans
+**Plans**: 3 plans -- completed 2026-02-13
 
 Plans:
-- [ ] 10-01-PLAN.md -- Model tier infrastructure (settings.json tiers, resolve_tier.py, setting-rule.md, agent frontmatter updates)
-- [ ] 10-02-PLAN.md -- Meta-agent entry point (AGENTS.md.hbs rewrite with routing logic and mini-apply)
-- [ ] 10-03-PLAN.md -- Config command + orchestrator tier preloads (judospec:config, setting-rule.md in apply/research/proposal)
+- [x] 10-01-PLAN.md -- Model tier infrastructure (settings.json tiers, resolve_tier.py, setting-rule.md, agent frontmatter updates)
+- [x] 10-02-PLAN.md -- Meta-agent entry point (AGENTS.md.hbs rewrite with routing logic and mini-apply)
+- [x] 10-03-PLAN.md -- Config command + orchestrator tier preloads (judospec:config, setting-rule.md in apply/research/proposal)
 
 ### Phase 11: Resume Enhancement & Pipeline Cleanup
-**Goal**: Resume command shows rich status without restoring sessions, dead code is removed, and settings/lifecycle patterns are standardized
+**Goal**: Rich status dashboard, dashboard-first resume flow, granular phase state tracking, and mini-apply registry integration
 **Depends on**: Phase 6 (cleanup touches settings and hooks modified in Phase 6)
-**Requirements**: RESUME-01, RESUME-02, CLEAN-01, CLEAN-02, CLEAN-03
+**Requirements**: RESUME-01, RESUME-02 (CLEAN-01, CLEAN-02, CLEAN-03 deferred to Phase 12)
 **Success Criteria** (what must be TRUE):
   1. `/judospec:resume` displays per-change status (phase, task progress X/Y, files touched, last activity) in a readable dashboard format
   2. Resume includes a "just checking" exit option that shows status without restoring any session
-  3. Dead `judo-deployment` agent is fully removed -- template, fullstack-project.yaml registration, and any docs skill referencing it
-  4. Commands and hooks that reference settings.json actually read from it (settings consumption audit complete)
-  5. Lifecycle hooks (`phase-complete.py`, `archive-change.py`) use the git-manager delegation pattern consistently
-**Plans**: TBD
+  3. All pipeline commands (research, proposal, apply) record phase completion in the registry via generalized `phase-complete.py`
+  4. Mini-apply changes are tracked in the registry and appear on the status dashboard
+  5. AGENTS.md routes status queries directly to the dashboard script without requiring command invocation
+  NOTE: CLEAN-01 (dead code), CLEAN-02 (settings audit), CLEAN-03 (lifecycle git delegation) deferred to Phase 12
+**Plans**: 3 plans
 
 Plans:
-- [ ] 11-01: TBD
-- [ ] 11-02: TBD
+- [ ] 11-01-PLAN.md -- Status dashboard subcommand + generalized phase-complete hook
+- [ ] 11-02-PLAN.md -- Resume dashboard-first flow + hook wiring + docs
+- [ ] 11-03-PLAN.md -- AGENTS.md routing + mini-apply registry tracking + roadmap updates
 
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11
+Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12
 (Phases 7 and 8 can potentially run after 6 completes; both depend on 6 but not on each other.)
+(Phase 12 can potentially run after Phase 10; it's independent of Phase 11.)
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -148,5 +151,26 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11
 | 7. Critical Blocker Agents | v1.1 | 2/2 | Complete | 2026-02-13 |
 | 8. Pipeline Agent Schemas | v1.1 | 4/4 | Complete | 2026-02-13 |
 | 9. Orchestrator Awareness & E2E | v1.1 | 3/3 | Complete | 2026-02-13 |
-| 10. Meta-Agent & Model Tiers | v1.1 | 0/TBD | Not started | - |
-| 11. Resume & Cleanup | v1.1 | 0/TBD | Not started | - |
+| 10. Meta-Agent & Model Tiers | v1.1 | 3/3 | Complete | 2026-02-13 |
+| 11. Resume & Cleanup | v1.1 | 0/3 | Not started | - |
+| 12. Migrate disallowedTools to allowed-tools | v1.1 | 0/4 | Not started | - |
+
+### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
+**Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
+**Depends on**: Phase 10 (agents modified in Phase 10 have model: frontmatter that must be preserved)
+**Requirements**: PERM-01, PERM-02, PERM-03, CLEAN-01, CLEAN-02, CLEAN-03
+**Success Criteria** (what must be TRUE):
+  1. All 6 JUDOSPEC commands (`apply`, `proposal`, `research`, `archive`, `resume`, `help`) use `allowed-tools:` with filtered tool expressions (e.g., `Bash(python *)`, `Task(agent-name)`) instead of `disallowedTools`
+  2. All 8 JUDOSPEC agents use granular `tools:` declarations and remove `disallowedTools` -- agents that need restricted tool access use filtered expressions (e.g., `Task(worker, researcher)`)
+  3. Docwriter skill templates (`command-template.md`, `agent-template.md`) teach the new `allowed-tools` / filtered `tools:` format and no longer reference `disallowedTools`
+  4. OpenSpec specs (`frontmatter-conventions/spec.md` and agent specs) are updated to reflect the new permission model
+  5. Dead `judo-deployment` agent removed -- template, fullstack-project.yaml registration, and docs skill deleted (from CLEAN-01)
+  6. Settings consumption audit -- hooks that should read settings.json actually do (from CLEAN-02)
+  7. Lifecycle hooks (`phase-complete.py`, `archive-change.py`) use git-manager delegation pattern consistently (from CLEAN-03)
+**Plans**: 4 plans
+
+Plans:
+- [ ] 12-01-PLAN.md -- Migrate commands to allowed-tools + update docwriter templates
+- [ ] 12-02-PLAN.md -- Migrate all 14 agents (frontmatter + body text)
+- [ ] 12-03-PLAN.md -- Guard hook cleanup + deployment removal + matcher updates
+- [ ] 12-04-PLAN.md -- Settings consumption audit (CLEAN-02) + lifecycle hook verification (CLEAN-03)
