@@ -9,12 +9,12 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 
 ## Current Position
 
-Phase: 10 of 11 (Meta-Agent & Model Tiers) -- COMPLETE
-Plan: 3 of 3 in current phase (phase complete)
-Status: Phase 10 Complete
-Last activity: 2026-02-13 -- Completed 10-03 config command and orchestrator tier awareness
+Phase: 11 of 11 (Resume Enhancement & Pipeline Cleanup)
+Plan: 1 of 3 in current phase
+Status: Executing Phase 11
+Last activity: 2026-02-16 -- Completed 11-01 registry status dashboard and generic phase completion
 
-Progress: [########################-] 96% (25/26 v1.1 plans complete, 3/3 phase 10)
+Progress: [########################-] 96% (26/29 v1.1 plans complete, 1/3 phase 11)
 
 ## Performance Metrics
 
@@ -26,8 +26,8 @@ Progress: [########################-] 96% (25/26 v1.1 plans complete, 3/3 phase 
 - Files modified: 39
 
 **v1.1:**
-- Total plans completed: 15
-- Total execution time: 0.58 hours
+- Total plans completed: 16
+- Total execution time: 0.62 hours
 
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
@@ -46,6 +46,7 @@ Progress: [########################-] 96% (25/26 v1.1 plans complete, 3/3 phase 
 | 10 | 01 | 2.5min | 2 | 15 |
 | 10 | 02 | 2.2min | 1 | 1 |
 | 10 | 03 | 1.9min | 2 | 5 |
+| 11 | 01 | 2.2min | 2 | 2 |
 
 ## Accumulated Context
 
@@ -120,11 +121,18 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Config command uses inline Python to read/write settings.json (consistent with other commands)
 - Config note clarifies model: frontmatter is source of truth, settings.json is for display/logging
 
+**Phase 11 decisions:**
+- Status dashboard imports get_tasks.py internally (not subprocess) for task progress
+- COMMAND_PHASE_MAP excludes archive (own hook) and resume (read-only)
+- NEXT_STEP_MAP uses {cid} placeholder replaced at render time
+- Default fallback for unknown phases: "Unknown phase: {phase}"
+
 ### Roadmap Evolution
 
 - v1.0 phases 1-5 shipped and archived to `.planning/milestones/v1.0-ROADMAP.md`
 - v1.1 phases 6-11 created: Schema Foundation -> Critical Blockers -> Pipeline Agents -> Orchestrator+E2E -> Meta-Agent+Tiers -> Resume+Cleanup
 - Phases 7 and 8 are independent after Phase 6 (can be parallelized or reordered)
+- Phase 12 added: Migrate disallowedTools to allowed-tools with filtered permissions (independent of Phase 11)
 
 ### Quick Tasks Completed
 
@@ -144,6 +152,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-02-13
-Stopped at: Completed 10-03-PLAN.md (config command + orchestrator tier awareness). Phase 10 COMPLETE (3/3 plans). Next: Phase 11.
-Resume file: None
+Last session: 2026-02-16
+Stopped at: Completed 11-01-PLAN.md (registry status dashboard + generic phase completion)
+Resume file: .planning/phases/11-resume-enhancement-pipeline-cleanup/11-01-SUMMARY.md
