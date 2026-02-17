@@ -59,3 +59,5 @@ wercker.env
 .release
 /build.log
 **/.flattened-pom.xml
+openspec/changes/archive/
+.planning/

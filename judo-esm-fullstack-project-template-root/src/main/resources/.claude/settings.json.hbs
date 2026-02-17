@@ -1,0 +1,61 @@
+{
+  "permissions": {
+        "allow": [
+        "Bash(source ./judo.sh)",
+        "Bash(*java -jar */judo-cli.jar *)",
+        "Bash(./judo.sh *)"
+    ],
+    "deny": []
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/track_files.py\""
+          }
+        ]
+      }
+    ]
+  },
+  "workflow": {
+    "supervision_level": 0,
+    "max_iterations": 20,
+    "stop_on_critical_error": true
+  },
+  "agents": {
+    "default_timeout": 300,
+    "max_concurrent": 3
+  },
+  "logging": {
+    "level": "info",
+    "directory": "judospec/.logs"
+  },
+  "integration": {
+    "version_control": {
+      "auto_commit": true
+    }
+  },
+  "model_tiers": {
+    "reasoning": "opus",
+    "implementation": "sonnet",
+    "utility": "haiku"
+  },
+  "agent_tiers": {
+    "judo-verifier": "reasoning",
+    "judo-proposal-writer": "reasoning",
+    "judo-model-researcher": "reasoning",
+    "judo-backend-researcher": "reasoning",
+    "judo-frontend-researcher": "reasoning",
+    "judo-backend-developer": "implementation",
+    "judo-frontend-developer": "implementation",
+    "judo-model-designer": "implementation",
+    "judo-change-backpropagator": "implementation",
+    "judo-git-manager": "utility",
+    "judo-integration-testing": "utility",
+    "judo-e2e-testing": "utility",
+    "judo-research-summarizer": "utility"
+  }
+}

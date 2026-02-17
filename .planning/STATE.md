@@ -1,0 +1,166 @@
+# Project State
+
+## Project Reference
+
+See: .planning/PROJECT.md (updated 2026-02-12)
+
+**Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
+**Current focus:** Phase 11 -- Resume & Cleanup
+
+## Current Position
+
+Phase: 11 of 11 (Resume Enhancement & Pipeline Cleanup)
+Plan: 3 of 3 in current phase (3/3 complete)
+Status: Phase 11 Complete
+Last activity: 2026-02-16 - Completed quick task 5: Replace all inline Bash $CLAUDE_PROJECT_DIR references with relative paths
+
+Progress: [#########################] 100% (29/33 plans complete, 3/3 phase 11)
+
+## Performance Metrics
+
+**v1.0 Velocity (reference):**
+- Total plans completed: 14
+- Average duration: 2.7min
+- Total execution time: 0.63 hours
+- Commits: 28
+- Files modified: 39
+
+**v1.1:**
+- Total plans completed: 19
+- Total execution time: 0.75 hours
+
+| Phase | Plan | Duration | Tasks | Files |
+|-------|------|----------|-------|-------|
+| 06 | 01 | 1.1min | 1 | 1 |
+| 06 | 02 | 2.1min | 1 | 7 |
+| 06 | 03 | 3.4min | 2 | 8 |
+| 07 | 01 | 1.5min | 1 | 1 |
+| 07 | 02 | 2.5min | 2 | 3 |
+| 08 | 01 | 1.5min | 1 | 2 |
+| 08 | 02 | 1.5min | 1 | 2 |
+| 08 | 03 | 2.5min | 2 | 5 |
+| 08 | 04 | 3.1min | 2 | 3 |
+| 09 | 02 | 1.6min | 1 | 1 |
+| 09 | 01 | 5.2min | 2 | 1 |
+| 09 | 03 | 1.4min | 2 | 3 |
+| 10 | 01 | 2.5min | 2 | 15 |
+| 10 | 02 | 2.2min | 1 | 1 |
+| 10 | 03 | 1.9min | 2 | 5 |
+| 11 | 01 | 2.2min | 2 | 2 |
+| 11 | 02 | 3.3min | 3 | 4 |
+| 11 | 03 | 1.9min | 2 | 2 |
+
+## Accumulated Context
+
+### Decisions
+
+All v1.0 decisions archived in PROJECT.md Key Decisions table with outcomes.
+v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, mini-apply for small changes.
+
+**Phase 6 decisions:**
+- format-agent-decision.py becomes pure validator -- zero XML generation, zero agent-specific logic
+- --output-fields CLI argument is sole source of truth for expected fields
+- Transcript JSONL scanning with defensive multi-path content extraction
+- Warnings output as `<validation_warnings>` XML to stdout
+- All 7 agents get identical core fields: agent,status,artifacts,reason (extensions deferred to Phases 7-8)
+- ## Output Schema replaces ## Completion -- self-contained XML output contracts per agent
+- @xml-rule.md removed from agent bodies -- agents no longer load full protocol doc
+- git-manager ## Completion replaced with ## Output Schema (XML output replaces plain-text format)
+- xml-rule.md scoped to commands-only via header comment and title update
+- Three-layer documentation complete: agent Output Schema / xml-rule.md for commands / per-command extensions
+
+**Phase 7 decisions:**
+- Three XML examples per agent: primary success, alternate success, error -- covers all outcome states
+- Gap absence = pass convention: omit `<gaps>` element when all criteria pass, validator warns but does not block
+- Verification result categories: must_haves, artifacts_check, build -- maps to plan must_haves structure
+- File paths project-root-relative in XML (e.g., `judospec/changes/CHANGE_ID/verification.md`)
+- No `<build>` field for model-designer -- verifier owns build verification
+- Query-only tasks omit files_modified and affected_models; validator warnings are expected
+- T-FINALIZE used as task_id for finalize sequence tasks
+
+**Phase 8 decisions:**
+- Backend-developer gets task_id + files_modified only (no build field) per CONTEXT.md
+- Frontend-developer component tracking uses attribute syntax: `<component change="modified|created">Name</component>`
+- Artifact paths updated from change-relative to project-root-relative per Phase 7 convention
+- Test agent failures is plain integer count; detailed errors go to artifact log files (integration-test-results.log / e2e-test-results.log)
+- test_results, failures, and coverage fields omitted on infrastructure error (validator warns, acceptable)
+- Researcher domain field always present even on error -- orchestrator uses it for completion tracking
+- Proposal path is convenience duplicate of artifacts entry for orchestrator status display
+- domains_synthesized uses domain sub-elements matching researcher domain values (model, backend, frontend)
+- Backpropagator new_tasks uses child elements (id, description, severity, agent, source) not attributes
+- Git-manager commit includes files_committed count (Claude's Discretion, useful for orchestrator summary)
+- Fix task IDs continue original tasks.md numbering as single sequence
+- Verdict vs status distinction: status=complete/error/blocked (agent execution), verdict=pass/fail (domain assessment)
+- REQUIREMENTS.md XML-03 through XML-11 corrected to match CONTEXT.md decisions
+
+**Phase 9 decisions:**
+- Dispatch prompts simplified: no output format instructions, agents know their contract via Output Schema
+- xml-rule.md extensibility section added per Claude's Discretion from CONTEXT.md
+- ORCH-02 reworded: agents know XML contract via Output Schema sections, dispatch prompts focus on the task
+- Research domain tracking uses three lists (dispatched/completed/failed) for set-based completion check
+- Partial failures pass only completed domain references to summarizer
+- Step 9 summary uses <reason> from researcher agent_result for domain detail descriptions
+- Apply Steps 5-10 use inline per-agent-type XML field parsing (no output format instructions in dispatch prompts)
+- Gaps presence/absence determines verifier pass/fail in apply Step 7 (not status text)
+- Backpropagator parsing uses verdict/task_count/new_tasks structured XML with task child elements
+- Git-manager parsing uses commit sub-elements (hash, branch, files_committed, message)
+- E2E auto-detected from frontend agent type or application/frontend-react/ file paths
+- Backend pre-flight (build+start) gates E2E dispatch; skips build if T-FINALIZE passed
+- E2E failures route to backpropagation loop (not a hard gate)
+- Task Management Protocol renumbered: E2E item 7, finalize 8, verification 9, backpropagation 10, commit+summary 11
+- Cumulative wave progress tracking displays wave count, task progress, and file counts after each wave
+
+**Phase 10 decisions:**
+- Three-tier model system: reasoning=opus, implementation=sonnet, utility=haiku
+- resolve_tier.py for display/logging only -- agent model: frontmatter is source of truth
+- Default fallback to sonnet (implementation tier) for unknown agents
+- AGENTS.md.hbs rewritten as active routing meta-agent with 4-step decision tree (not passive delegation guide)
+- Routing: keyword overrides -> scope signals -> route -> magnitude guard
+- Mini-apply uses 7-step inline execution with judospec/quick/ directory structure
+- Full pipeline always recommends commands, never auto-executes
+- Subagent table expanded with tier annotations (reasoning/implementation/utility)
+- 7 commands in reference table (research, proposal, apply, resume, archive, config, help)
+- Config command uses inline Python to read/write settings.json (consistent with other commands)
+- Config note clarifies model: frontmatter is source of truth, settings.json is for display/logging
+
+**Phase 11 decisions:**
+- Status dashboard imports get_tasks.py internally (not subprocess) for task progress
+- COMMAND_PHASE_MAP excludes archive (own hook) and resume (read-only)
+- NEXT_STEP_MAP uses {cid} placeholder replaced at render time
+- Default fallback for unknown phases: "Unknown phase: {phase}"
+- Dashboard-first resume: show ANSI dashboard FIRST, then Yes/No prompt to resume or exit
+- "Just checking" path has zero registry side effects (read-only exit)
+- All 3 pipeline commands (research, proposal, apply) now wire phase-complete.py as Stop hook
+- STATUS queries route directly to judospec_registry.py status script, bypassing command invocation
+- Mini-apply uses deterministic session UUID pattern mini-apply-<slug> (task progress shows N/A)
+- CLEAN-01/02/03 deferred to Phase 12 in both requirements list and traceability table
+
+### Roadmap Evolution
+
+- v1.0 phases 1-5 shipped and archived to `.planning/milestones/v1.0-ROADMAP.md`
+- v1.1 phases 6-11 created: Schema Foundation -> Critical Blockers -> Pipeline Agents -> Orchestrator+E2E -> Meta-Agent+Tiers -> Resume+Cleanup
+- Phases 7 and 8 are independent after Phase 6 (can be parallelized or reordered)
+- Phase 12 added: Migrate disallowedTools to allowed-tools with filtered permissions (independent of Phase 11)
+
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 1 | Fix apply.md.hbs Step 7 to read verification results from verification.md instead of expecting gaps XML element | 2026-02-11 | 6313bd5 | [1-fix-apply-md-hbs-step-7-to-read-verifica](./quick/1-fix-apply-md-hbs-step-7-to-read-verifica/) |
+| 2 | Create docwriter-workflow.md for judospec:help skill | 2026-02-11 | 26d0dea | [2-analyze-judospec-state-and-create-workfl](./quick/2-analyze-judospec-state-and-create-workfl/) |
+| 3 | Extract inline Python YAML parser from apply.md Step 4 into standalone parse_tasks.py with activeForm derivation | 2026-02-13 | 4623b95 | [3-add-python-script-to-parse-tasks-md-for-](./quick/3-add-python-script-to-parse-tasks-md-for-/) |
+| 5 | Replace all inline $CLAUDE_PROJECT_DIR with relative paths in 7 template files (15 references) | 2026-02-16 | 2c12ff6 | [5-replace-all-inline-bash-claude-project-d](./quick/5-replace-all-inline-bash-claude-project-d/) |
+
+### Pending Todos
+
+None.
+
+### Blockers/Concerns
+
+None.
+
+## Session Continuity
+
+Last session: 2026-02-16
+Stopped at: Completed quick-5 (replace inline $CLAUDE_PROJECT_DIR with relative paths in 7 templates)
+Resume file: .planning/quick/5-replace-all-inline-bash-claude-project-d/5-SUMMARY.md

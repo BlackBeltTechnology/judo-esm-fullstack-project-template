@@ -82,16 +82,10 @@ templates:
     templateName: CLAUDE.md.hbs
     actorTypeBased: false
 
-  - name: .claude/settings.local.json
-    pathExpression: "'.claude/settings.local.json'"
-    templateName: .claude/settings.local.json.hbs
-    actorTypeBased: false
-
-  # Claude hooks (only when enableAgentCli=true)
-  - name: .claude/hooks/cli-mermaid-hook.py
-    pathExpression: "'.claude/hooks/cli-mermaid-hook.py'"
-    templateName: .claude/hooks/cli-mermaid-hook.py.hbs
-    permission: rwxrwx---
+  # JUDOSPEC - Settings configuration (only when enableAgentCli=true)
+  - name: .claude/settings.json
+    pathExpression: "'.claude/settings.json'"
+    templateName: .claude/settings.json.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
@@ -174,82 +168,14 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
-  # Claude commands (new workflow-based commands)
-  - name: .claude/commands/judo-deploy.md
-    pathExpression: "'.claude/commands/judo-deploy.md'"
-    templateName: .claude/commands/judo-deploy.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-help.md
-    pathExpression: "'.claude/commands/judo-help.md'"
-    templateName: .claude/commands/judo-help.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-query-model.md
-    pathExpression: "'.claude/commands/judo-query-model.md'"
-    templateName: .claude/commands/judo-query-model.md.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
-  - name: .claude/commands/judo-model-entity.md
-    pathExpression: "'.claude/commands/judo-model-entity.md'"
-    templateName: .claude/commands/judo-model-entity.md.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
   - name: .claude/commands/judo-model-documentation.md
     pathExpression: "'.claude/commands/judo-model-documentation.md'"
     templateName: .claude/commands/judo-model-documentation.md.hbs
     actorTypeBased: false
 
-  - name: .claude/commands/judo-backend-operation.md
-    pathExpression: "'.claude/commands/judo-backend-operation.md'"
-    templateName: .claude/commands/judo-backend-operation.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-integration-test.md
-    pathExpression: "'.claude/commands/judo-integration-test.md'"
-    templateName: .claude/commands/judo-integration-test.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-debug-backend.md
-    pathExpression: "'.claude/commands/judo-debug-backend.md'"
-    templateName: .claude/commands/judo-debug-backend.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-frontend-hook.md
-    pathExpression: "'.claude/commands/judo-frontend-hook.md'"
-    templateName: .claude/commands/judo-frontend-hook.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-debug-frontend.md
-    pathExpression: "'.claude/commands/judo-debug-frontend.md'"
-    templateName: .claude/commands/judo-debug-frontend.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-extract-ui.md
-    pathExpression: "'.claude/commands/judo-extract-ui.md'"
-    templateName: .claude/commands/judo-extract-ui.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-e2e-test.md
-    pathExpression: "'.claude/commands/judo-e2e-test.md'"
-    templateName: .claude/commands/judo-e2e-test.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-validate-implementation.md
-    pathExpression: "'.claude/commands/judo-validate-implementation.md'"
-    templateName: .claude/commands/judo-validate-implementation.md.hbs
-    actorTypeBased: false
-
   - name: .claude/commands/judo-implement-feature.md
     pathExpression: "'.claude/commands/judo-implement-feature.md'"
     templateName: .claude/commands/judo-implement-feature.md.hbs
-    actorTypeBased: false
-
-  - name: .claude/commands/judo-parallel-implement.md
-    pathExpression: "'.claude/commands/judo-parallel-implement.md'"
-    templateName: .claude/commands/judo-parallel-implement.md.hbs
     actorTypeBased: false
 
   # Claude skills (only generated when enableAgentCli=true)
@@ -1039,3 +965,344 @@ templates:
     pathExpression: "'agent-docs/model/esm_metamodel/ui.md'"
     templateName: agent-docs/model/esm_metamodel/ui.md.hbs
     actorTypeBased: false
+
+  # JUDOSPEC - XML Delegation Rule (only when enableAgentCli=true)
+  - name: .claude/rules/xml-rule.md
+    pathExpression: "'.claude/rules/xml-rule.md'"
+    templateName: .claude/rules/xml-rule.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Help Command (only when enableAgentCli=true)
+  - name: .claude/commands/judospec/help.md
+    pathExpression: "'.claude/commands/judospec/help.md'"
+    templateName: .claude/commands/judospec/help.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Research Command (only when enableAgentCli=true)
+  - name: .claude/commands/judospec/research.md
+    pathExpression: "'.claude/commands/judospec/research.md'"
+    templateName: .claude/commands/judospec/research.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Proposal Command (only when enableAgentCli=true)
+  - name: .claude/commands/judospec/proposal.md
+    pathExpression: "'.claude/commands/judospec/proposal.md'"
+    templateName: .claude/commands/judospec/proposal.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Apply Command (only when enableAgentCli=true)
+  - name: .claude/commands/judospec/apply.md
+    pathExpression: "'.claude/commands/judospec/apply.md'"
+    templateName: .claude/commands/judospec/apply.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Scripts (only when enableAgentCli=true)
+  - name: .claude/scripts/add-spec.py
+    pathExpression: "'.claude/scripts/add-spec.py'"
+    templateName: .claude/scripts/add-spec.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/scripts/resolve_tier.py
+    pathExpression: "'.claude/scripts/resolve_tier.py'"
+    templateName: .claude/scripts/resolve_tier.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Researcher Agents (only when enableAgentCli=true)
+  - name: .claude/agents/judo-model-researcher.md
+    pathExpression: "'.claude/agents/judo-model-researcher.md'"
+    templateName: .claude/agents/judo-model-researcher.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/agents/judo-backend-researcher.md
+    pathExpression: "'.claude/agents/judo-backend-researcher.md'"
+    templateName: .claude/agents/judo-backend-researcher.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/agents/judo-frontend-researcher.md
+    pathExpression: "'.claude/agents/judo-frontend-researcher.md'"
+    templateName: .claude/agents/judo-frontend-researcher.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/agents/judo-research-summarizer.md
+    pathExpression: "'.claude/agents/judo-research-summarizer.md'"
+    templateName: .claude/agents/judo-research-summarizer.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Pipeline Agents (only when enableAgentCli=true)
+  - name: .claude/agents/judo-proposal-writer.md
+    pathExpression: "'.claude/agents/judo-proposal-writer.md'"
+    templateName: .claude/agents/judo-proposal-writer.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/agents/judo-verifier.md
+    pathExpression: "'.claude/agents/judo-verifier.md'"
+    templateName: .claude/agents/judo-verifier.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/agents/judo-change-backpropagator.md
+    pathExpression: "'.claude/agents/judo-change-backpropagator.md'"
+    templateName: .claude/agents/judo-change-backpropagator.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/agents/judo-git-manager.md
+    pathExpression: "'.claude/agents/judo-git-manager.md'"
+    templateName: .claude/agents/judo-git-manager.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Guard common module (only when enableAgentCli=true)
+  - name: .claude/hooks/judospec/guards/guard_common.py
+    pathExpression: "'.claude/hooks/judospec/guards/guard_common.py'"
+    templateName: .claude/hooks/judospec/guards/guard_common.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Per-Agent Guard Hooks (only when enableAgentCli=true)
+  - name: .claude/hooks/judospec/guards/model-researcher-guard.py
+    pathExpression: "'.claude/hooks/judospec/guards/model-researcher-guard.py'"
+    templateName: .claude/hooks/judospec/guards/model-researcher-guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/guards/backend-researcher-guard.py
+    pathExpression: "'.claude/hooks/judospec/guards/backend-researcher-guard.py'"
+    templateName: .claude/hooks/judospec/guards/backend-researcher-guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/guards/frontend-researcher-guard.py
+    pathExpression: "'.claude/hooks/judospec/guards/frontend-researcher-guard.py'"
+    templateName: .claude/hooks/judospec/guards/frontend-researcher-guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Pipeline Agent Guard Hooks (only when enableAgentCli=true)
+  - name: .claude/hooks/judospec/guards/proposal-writer-guard.py
+    pathExpression: "'.claude/hooks/judospec/guards/proposal-writer-guard.py'"
+    templateName: .claude/hooks/judospec/guards/proposal-writer-guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/guards/verifier-guard.py
+    pathExpression: "'.claude/hooks/judospec/guards/verifier-guard.py'"
+    templateName: .claude/hooks/judospec/guards/verifier-guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/guards/backpropagator-guard.py
+    pathExpression: "'.claude/hooks/judospec/guards/backpropagator-guard.py'"
+    templateName: .claude/hooks/judospec/guards/backpropagator-guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/guards/git-manager-guard.py
+    pathExpression: "'.claude/hooks/judospec/guards/git-manager-guard.py'"
+    templateName: .claude/hooks/judospec/guards/git-manager-guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/guards/model-designer-guard.py
+    pathExpression: "'.claude/hooks/judospec/guards/model-designer-guard.py'"
+    templateName: .claude/hooks/judospec/guards/model-designer-guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Output Format Validator Hooks (only when enableAgentCli=true)
+  - name: .claude/hooks/judospec/validators/researcher-validator.py
+    pathExpression: "'.claude/hooks/judospec/validators/researcher-validator.py'"
+    templateName: .claude/hooks/judospec/validators/researcher-validator.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/validators/summarizer-validator.py
+    pathExpression: "'.claude/hooks/judospec/validators/summarizer-validator.py'"
+    templateName: .claude/hooks/judospec/validators/summarizer-validator.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/validators/proposal-writer-validator.py
+    pathExpression: "'.claude/hooks/judospec/validators/proposal-writer-validator.py'"
+    templateName: .claude/hooks/judospec/validators/proposal-writer-validator.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/validators/verifier-validator.py
+    pathExpression: "'.claude/hooks/judospec/validators/verifier-validator.py'"
+    templateName: .claude/hooks/judospec/validators/verifier-validator.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/validators/backpropagator-validator.py
+    pathExpression: "'.claude/hooks/judospec/validators/backpropagator-validator.py'"
+    templateName: .claude/hooks/judospec/validators/backpropagator-validator.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Hook Conventions Documentation (only when enableAgentCli=true)
+  - name: .claude/docs/hook-conventions.md
+    pathExpression: "'.claude/docs/hook-conventions.md'"
+    templateName: .claude/docs/hook-conventions.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Context Injection Hook (only when enableAgentCli=true)
+  - name: .claude/hooks/judospec/context/inject-change-context.py
+    pathExpression: "'.claude/hooks/judospec/context/inject-change-context.py'"
+    templateName: .claude/hooks/judospec/context/inject-change-context.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Shared Hooks (only when enableAgentCli=true)
+  - name: .claude/hooks/judospec/decisions/format-agent-decision.py
+    pathExpression: "'.claude/hooks/judospec/decisions/format-agent-decision.py'"
+    templateName: .claude/hooks/judospec/decisions/format-agent-decision.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Lifecycle Hooks (only when enableAgentCli=true)
+  - name: .claude/hooks/judospec/lifecycle/archive-change.py
+    pathExpression: "'.claude/hooks/judospec/lifecycle/archive-change.py'"
+    templateName: .claude/hooks/judospec/lifecycle/archive-change.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/lifecycle/phase-complete.py
+    pathExpression: "'.claude/hooks/judospec/lifecycle/phase-complete.py'"
+    templateName: .claude/hooks/judospec/lifecycle/phase-complete.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Mermaid Hooks (only when enableAgentCli=true)
+  - name: .claude/hooks/judospec/mermaid/inject.py
+    pathExpression: "'.claude/hooks/judospec/mermaid/inject.py'"
+    templateName: .claude/hooks/judospec/mermaid/inject.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/mermaid/strip.py
+    pathExpression: "'.claude/hooks/judospec/mermaid/strip.py'"
+    templateName: .claude/hooks/judospec/mermaid/strip.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/mermaid/whole-model.py
+    pathExpression: "'.claude/hooks/judospec/mermaid/whole-model.py'"
+    templateName: .claude/hooks/judospec/mermaid/whole-model.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC v3 - Registry Hooks (only when enableAgentCli=true)
+  - name: .claude/hooks/judospec/registry/register_change.py
+    pathExpression: "'.claude/hooks/judospec/registry/register_change.py'"
+    templateName: .claude/hooks/judospec/registry/register_change.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/registry/track_files.py
+    pathExpression: "'.claude/hooks/judospec/registry/track_files.py'"
+    templateName: .claude/hooks/judospec/registry/track_files.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC v3 - Scripts (only when enableAgentCli=true)
+  - name: .claude/scripts/judospec_registry.py
+    pathExpression: "'.claude/scripts/judospec_registry.py'"
+    templateName: .claude/scripts/judospec_registry.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/scripts/get_tasks.py
+    pathExpression: "'.claude/scripts/get_tasks.py'"
+    templateName: .claude/scripts/get_tasks.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/scripts/parse_tasks.py
+    pathExpression: "'.claude/scripts/parse_tasks.py'"
+    templateName: .claude/scripts/parse_tasks.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/scripts/update_state.py
+    pathExpression: "'.claude/scripts/update_state.py'"
+    templateName: .claude/scripts/update_state.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC v3 - Commands (only when enableAgentCli=true)
+  - name: .claude/commands/judospec/resume.md
+    pathExpression: "'.claude/commands/judospec/resume.md'"
+    templateName: .claude/commands/judospec/resume.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/commands/judospec/archive.md
+    pathExpression: "'.claude/commands/judospec/archive.md'"
+    templateName: .claude/commands/judospec/archive.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Config Command (only when enableAgentCli=true)
+  - name: .claude/commands/judospec/config.md
+    pathExpression: "'.claude/commands/judospec/config.md'"
+    templateName: .claude/commands/judospec/config.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - State Template (only when enableAgentCli=true)
+  - name: judospec/state.md
+    pathExpression: "'judospec/state.md'"
+    templateName: judospec/state.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Log directory (only when enableAgentCli=true)
+  - name: judospec/.logs/.gitkeep
+    pathExpression: "'judospec/.logs/.gitkeep'"
+    templateName: judospec/.logs/.gitkeep
+    actorTypeBased: false
+    copy: true
+    conditionExpression: "#shouldGenerateAgentCli()"

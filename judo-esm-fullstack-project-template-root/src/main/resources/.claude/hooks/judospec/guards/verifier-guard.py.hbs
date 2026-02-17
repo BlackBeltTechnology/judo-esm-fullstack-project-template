@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""
+Verifier Guard Hook
+
+PreToolUse hook for judo-verifier agent.
+- Blocks Read/Grep/Bash from accessing .model file content
+- Allows Glob and location-only commands for .model discovery
+- Validates Bash commands against whitelist + judo-cli.jar + mvn + ./judo.sh
+- Blocks Edit tool always (verifier is read-only for source files)
+- Allows Write only to paths ending with verification.md
+
+Generated from judo-esm-fullstack-project-template.
+
+HOOK CONVENTION: GUARD (fail-closed)
+On any error (parse failure, missing fields, unexpected input), this hook
+blocks the tool call. See .claude/docs/hook-conventions.md for details.
+"""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from guard_common import (
+    block_response, allow_response, parse_hook_input, validate_required_fields,
+    check_model_file_access, reject_shell_metacharacters, check_bash_model_access,
+    check_supervision,
+)
+
+AGENT_NAME = "judo-verifier"
+
+
+# Allowed path suffix for this agent
+ALLOWED_SUFFIX = "verification.md"
+
+# Domain-specific guidance message
+GUIDANCE = "Write your verification findings to the designated verification.md output path."
+
+# Bash whitelist: allowed read-only command prefixes + verifier additions
+ALLOWED_BASH_PREFIXES = (
+    # Standard read-only commands (same as researcher guards)
+    "ls", "cat", "grep", "find", "head", "tail", "wc",
+    "python3", "test", "echo", "stat", "file", "diff",
+    # Verifier additions: build/test status checking + CLI alias
+    "mvn", "judo_cli",
+)
+
+# Script prefixes allowed (not simple commands, start with ./)
+ALLOWED_SCRIPT_PREFIXES = ("./judo.sh",)
+
+# Domain-specific: verifier may invoke judo-cli.jar
+ALLOWED_CLI_JAR = "judo-cli.jar"
+
+
+def validate_bash_command(command: str) -> None:
+    """Validate a Bash command against the verifier whitelist."""
+    if not command:
+        block_response(f"Empty Bash command not allowed. {GUIDANCE}")
+
+    # Reject shell metacharacters
+    reject_shell_metacharacters(command, AGENT_NAME)
+
+    # Block Bash commands that read .model file content
+    check_bash_model_access(command)
+
+    # Split on pipe and check first command segment
+    pipe_segments = command.split("|")
+    first_segment = pipe_segments[0].strip()
+    first_word = first_segment.split()[0] if first_segment else ""
+    # Strip path prefix (e.g., /usr/bin/python3 -> python3)
+    first_word = first_word.rsplit("/", 1)[-1]
+
+    # Allow judo-cli.jar commands (full java -jar invocation)
+    if first_word == "java" and ALLOWED_CLI_JAR in first_segment:
+        allow_response()
+
+    # Allow ./judo.sh commands
+    if any(first_segment.startswith(prefix) for prefix in ALLOWED_SCRIPT_PREFIXES):
+        allow_response()
+
+    # Standard whitelist check (includes mvn, judo_cli alias)
+    if first_word in ALLOWED_BASH_PREFIXES:
+        allow_response()
+
+    block_response(
+        f"Bash command '{first_word}' not allowed. "
+        f"Permitted: {', '.join(ALLOWED_BASH_PREFIXES)}, "
+        f"java -jar ...{ALLOWED_CLI_JAR}, or ./judo.sh. {GUIDANCE}"
+    )
+
+
+def main():
+    input_data = parse_hook_input()
+    tool_name, tool_input = validate_required_fields(input_data)
+
+    # Supervision level gating (blocks + asks user before proceeding)
+    check_supervision(tool_name, AGENT_NAME)
+
+    # Glob is always safe (returns paths only)
+    if tool_name == "Glob":
+        allow_response()
+
+    # Protect .model files from content access (Read, Grep, Write, Edit)
+    check_model_file_access(tool_name, tool_input)
+
+    # Quick exit for read-only tools (after .model check)
+    if tool_name in ("Read", "Grep"):
+        allow_response()
+
+    # Bash: domain-aware whitelist check + .model protection
+    if tool_name == "Bash":
+        validate_bash_command(tool_input.get("command", "").strip())
+
+    # Block Edit tool always
+    if tool_name == "Edit":
+        block_response(
+            f"Edit not allowed for {AGENT_NAME}. {GUIDANCE}"
+        )
+
+    # Check Write tool path
+    if tool_name == "Write":
+        file_path = tool_input.get("file_path", "")
+        if file_path.endswith(ALLOWED_SUFFIX):
+            allow_response()
+        block_response(
+            f"Write blocked: {AGENT_NAME} can only write to paths ending with {ALLOWED_SUFFIX}. {GUIDANCE}"
+        )
+
+    # Unknown tool - block for safety (fail closed)
+    block_response(f"Unexpected tool '{tool_name}' in verifier guard. Blocking for safety.")
+
+
+if __name__ == "__main__":
+    main()

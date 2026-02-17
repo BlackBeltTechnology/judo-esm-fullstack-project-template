@@ -2,7 +2,6 @@
 name: doctester
 description: Generates the judo-esm-fullstack template and runs file link validation tests. Use for testing template changes before committing.
 argument-hint: [target-project-path]
-disable-model-invocation: false
 user-invocable: true
 model: inherit
 context: fork
@@ -42,16 +41,15 @@ Delete any orphaned files before regenerating.
 
 ### Step 3: Generate
 
-Run from template repository root (version is extracted automatically):
+Get the local SNAPSHOT version from pom.xml and update judo-version.properties:
 
 ```bash
-cd $0 && ./judo.sh generate-root -Djudo-esm-fullstack-project-template-version=$(grep -oP '<revision>\K[^<]+' ./pom.xml)
-```
+cd $0
+SNAPSHOT_VERSION=$(grep -oP '<revision>\K[^<]+' ./pom.xml)
+echo "judo-esm-fullstack-project-template-version=${SNAPSHOT_VERSION}" > application/judo-version.properties
 
-**Note**: If you encounter checksum errors, add the `-i` flag to ignore checksums:
-
-```bash
-cd $0 && ./judo.sh generate-root -i -Djudo-esm-fullstack-project-template-version=$(grep -oP '<revision>\K[^<]+' ./pom.xml)
+# Generate with ignore-checksums flag
+./judo.sh generate-root -i
 ```
 
 ### Step 4: Validate Links
@@ -90,6 +88,7 @@ grep "pathExpression:" "$TEMPLATE_DIR/judo-esm-fullstack-project-template-root/s
 | Relative links | `[text](file.md)` | Target file exists relative to source |
 | @filename refs | `` `@path/to/file` `` | File exists at project root |
 | Agent refs | `` Agent: `name` `` | Agent exists in agents/*.md |
+| Hook commands | `command: ".claude/hooks/..."` | Hook script exists at specified path |
 
 ## Error Resolution
 
@@ -99,6 +98,7 @@ grep "pathExpression:" "$TEMPLATE_DIR/judo-esm-fullstack-project-template-root/s
 | `'file.md' NOT FOUND` | File renamed/moved - update link in source `.hbs` template |
 | `ORPHAN: path/file` | Delete the orphaned file from target project |
 | `MISSING: path/file` | File not generated - check `conditionExpression` in `fullstack-project.yaml`, or verify template exists |
+| `hook command 'X' NOT FOUND` | Hook script missing - create at `.claude/hooks/` or fix path in frontmatter/settings |
 
 ## Report Format
 
