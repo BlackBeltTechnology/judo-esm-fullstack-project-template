@@ -17,6 +17,11 @@ description: Brief description of what this command does
 argument-hint: "[optional-arg]"
 disable-model-invocation: true
 user-invocable: true
+allowed-tools:
+  - Task(worker-agent-name)
+  - Bash
+  - Read
+  - AskUserQuestion
 # Optional: hooks for subagent management
 hooks:
   SubagentStop:
@@ -40,6 +45,7 @@ hooks:
 |-------|---------|
 | `argument-hint` | Placeholder text for the command argument |
 | `disable-model-invocation` | Set `true` to prevent model from auto-invoking |
+| `allowed-tools` | Explicit list of tools this command can use. Use `Task(agent-name, ...)` for agent spawning filters. |
 | `hooks` | Configure SubagentStop for researcher management |
 
 ---

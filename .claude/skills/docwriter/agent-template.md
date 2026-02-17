@@ -18,12 +18,11 @@ description: >
   kind of tasks it handles. This should be a full sentence or paragraph,
   not a brief phrase. The description helps other agents and orchestrators
   understand when to delegate work to this agent.
-tools: [Read, Glob, Grep, Bash, Write]
+tools: [Read, Glob, Grep, Bash, Write, AskUserQuestion]
 model: sonnet
-permissionMode: default
+permissionMode: dontAsk
 # Optional fields
 skills: []
-disallowedTools: [Task, Edit]
 hooks:
   PreToolUse:
     - matcher: "Bash"
@@ -50,14 +49,13 @@ hooks:
 | `description` | **Detailed** explanation (full sentence/paragraph) of what the agent does and when to use it |
 | `tools` | List of tools the agent can use |
 | `model` | Model to use (usually `sonnet` or `haiku`) |
-| `permissionMode` | Permission level (`default`, `bypassPermissions`, etc.) |
+| `permissionMode` | Permission level (`dontAsk` is standard for restricted agents -- auto-denies tools not in `tools:` list) |
 
 ### Optional Fields
 
 | Field | Purpose |
 |-------|---------|
 | `skills` | Preloaded skills available to the agent |
-| `disallowedTools` | Tools explicitly denied to this agent |
 | `hooks` | PreToolUse, PostToolUse, and Stop hooks |
 
 ### Description Field Guidance
@@ -176,7 +174,6 @@ Structure your output file as:
 
 - [Limitation 1]
 - [Limitation 2]
-- DO NOT use tools listed in `disallowedTools`
 - Stay within your domain focus
 ```
 
@@ -187,4 +184,4 @@ Structure your output file as:
 - Agent descriptions should explain **when** to use the agent, not just what it does
 - The `@.claude/rules/xml-rule.md.hbs` reference enables proper delegation protocol
 - Always include a "Signal Completion" step in the research process
-- The `disallowedTools` in frontmatter and Constraints section should align
+- Use `tools:` + `permissionMode: dontAsk` to restrict agent tool access. Tools not in the list are auto-denied without prompting.
