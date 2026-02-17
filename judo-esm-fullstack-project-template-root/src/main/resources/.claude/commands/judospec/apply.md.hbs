@@ -54,11 +54,11 @@ TaskCreate calls (execute sequentially):
    activeForm: "Resolving change"
 
 3. subject: "Read settings.json"
-   description: "Load supervision_level, max_concurrent, max_iterations, auto_commit from .claude/settings.json via Bash inline Python."
+   description: "Load supervision_level, max_concurrent, max_iterations, auto_commit from .claude/settings.json via update_settings.py script."
    activeForm: "Reading settings"
 
 4. subject: "Parse tasks.md"
-   description: "Read and parse YAML task list from tasks.md via Bash inline Python. Extract task entries with IDs, subjects, agents, and dependencies."
+   description: "Read and parse YAML task list from tasks.md via parse_tasks.py script. Extract task entries with IDs, subjects, agents, and dependencies."
    activeForm: "Parsing tasks"
 
 5. subject: "Create task entries with dependencies"
@@ -161,19 +161,9 @@ Extract the optional `change-id` and flags from the user's command.
 
 1. If a `change-id` argument was provided in Step 1 -> use that
 2. Read `judospec/state.md` -> look for `ID:` line in `## Current Change` section -> if found and not "none", use it
-3. As fallback, use Bash to scan `judospec/changes/*/meta.json` for most recent non-archived change:
+3. As fallback, use Bash to scan for the most recent non-archived change:
    ```bash
-   python3 -c "
-   import json, os
-   from pathlib import Path
-   changes_dir = Path('judospec/changes')
-   if changes_dir.exists():
-       for meta in sorted(changes_dir.glob('*/meta.json'), key=os.path.getmtime, reverse=True):
-           data = json.load(open(meta))
-           if data.get('phase') != 'archived':
-               print(data.get('change_id', meta.parent.name))
-               break
-   "
+   CHANGE_ID=$(python3 .claude/scripts/scan_active_change.py --fallback-scan)
    ```
 4. If still no change found -> prompt user with AskUserQuestion: "No active change found. Please provide a change ID or run `/judospec:research` first."
 
@@ -203,20 +193,13 @@ Replace `<change-id>` with the actual resolved change ID.
 
 ### Step 3: Read Settings
 
-Use Bash inline Python to read `.claude/settings.json`:
+Use the settings script to read orchestration settings from `.claude/settings.json`:
 
 ```bash
-python3 -c "
-import json, os
-from pathlib import Path
-settings_path = Path(os.environ.get('CLAUDE_PROJECT_DIR', os.getcwd())) / '.claude' / 'settings.json'
-if settings_path.exists():
-    settings = json.load(open(settings_path))
-    print(json.dumps(settings))
-else:
-    print(json.dumps({'workflow': {'supervision_level': 0, 'max_iterations': 20}, 'agents': {'max_concurrent': 3}, 'integration': {'version_control': {'auto_commit': True}}}))
-"
+SETTINGS=$(python3 .claude/scripts/update_settings.py --read)
 ```
+
+The script outputs a flat JSON object with orchestration-relevant values (e.g., `{"supervision_level": 0, "max_concurrent": 3, "max_iterations": 20, "auto_commit": true}`). If the settings file is missing, it returns `{}`.
 
 Extract and store the following values:
 - `supervision_level` from `settings.workflow.supervision_level` (default: 0)
@@ -312,22 +295,10 @@ LOOP:
    e. On SUCCESS (status == "complete"):
       - TaskUpdate(taskId: <id>, status: "completed")
       - Add files from `<files_modified>` to cumulative file tracker
-      - Dual-write to tasks.md (APPLY-06): update the task entry with status via Bash inline Python:
-        python3 -c "
-        from pathlib import Path
-        import re
-        tasks_file = Path('judospec/changes/<change-id>/tasks.md')
-        content = tasks_file.read_text()
-        # Add status: completed after the matching task ID line
-        lines = content.split('\n')
-        updated = []
-        for line in lines:
-            updated.append(line)
-            if '- id: \"<task-id>\"' in line or '- id: <task-id>' in line:
-                updated.append('  status: completed')
-        tasks_file.write_text('\n'.join(updated))
-        print('Updated tasks.md: <task-id> -> completed')
-        "
+      - Dual-write to tasks.md (APPLY-06): update the task entry with status via script:
+        ```bash
+        python3 .claude/scripts/update_task_status.py --change-id <change-id> --task-id <task-id> --status completed
+        ```
 
    f. On FAILURE (status == "error" or "blocked"):
       - Log the failure reason from `<reason>`
@@ -336,8 +307,10 @@ LOOP:
         and mark them as failed via TaskUpdate with a note:
         TaskUpdate(taskId: <dependent-id>, status: "completed")
         with description noting: "CASCADE FAILED: dependency <failed-task-id> failed"
-      - Update tasks.md via Bash inline Python for the failed task:
-        Add status: failed to the task entry
+      - Update tasks.md for the failed task via script:
+        ```bash
+        python3 .claude/scripts/update_task_status.py --change-id <change-id> --task-id <task-id> --status failed
+        ```
       - Continue loop (other independent waves may still have work)
 
 7. After each wave of dispatched tasks completes, display cumulative progress:
@@ -510,21 +483,9 @@ If `has_finalize` is false, skip this step entirely and proceed to Step 7.
      - Extract `<affected_models>`: note models for summary
      - Mark T-FINALIZE as `completed` via TaskUpdate
      - Display: "Model finalize completed. N files modified, models: <affected_models>"
-     - Update tasks.md via Bash (dual-write):
+     - Update tasks.md via script (dual-write):
        ```bash
-       python3 -c "
-       from pathlib import Path
-       tasks_file = Path('judospec/changes/<change-id>/tasks.md')
-       content = tasks_file.read_text()
-       lines = content.split('\n')
-       updated = []
-       for line in lines:
-           updated.append(line)
-           if '- id: \"T-FINALIZE\"' in line or '- id: T-FINALIZE' in line:
-               updated.append('  status: completed')
-       tasks_file.write_text('\n'.join(updated))
-       print('Updated tasks.md: T-FINALIZE -> completed')
-       "
+       python3 .claude/scripts/update_task_status.py --change-id <change-id> --task-id T-FINALIZE --status completed
        ```
      - Continue wave loop -- code tasks that were blocked by T-FINALIZE will now become unblocked.
 
@@ -532,7 +493,7 @@ If `has_finalize` is false, skip this step entirely and proceed to Step 7.
      - Extract `<reason>` for error context
      - Mark T-FINALIZE as failed via TaskUpdate. **CASCADE FAIL all tasks that depend on T-FINALIZE** -- these are typically all code tasks (backend-developer, frontend-developer, integration-testing tasks). For each task that has T-FINALIZE in its blockedBy chain (directly or transitively):
        - Mark as failed via TaskUpdate with description: "CASCADE FAILED: dependency T-FINALIZE failed"
-       - Update tasks.md via Bash inline Python to add `status: failed` for each cascade-failed task
+       - Update tasks.md via update_task_status.py script to add `status: failed` for each cascade-failed task
      - Report the finalize failure to the user with error details from `<reason>`. The wave loop will detect that remaining tasks are all failed and exit.
 
 **Important notes:**
@@ -763,23 +724,13 @@ Proceed to Step 10.
 
 **If `auto_commit` is true:**
 
-1. Collect the list of files to commit. Use Bash to query the registry for `files_touched`:
+1. Collect the list of files to commit. Use `git status` to identify all modified and untracked files related to the change:
 
 ```bash
-python3 -c "
-import json, os, sys
-sys.path.insert(0, os.path.join(os.environ.get('CLAUDE_PROJECT_DIR', os.getcwd()), '.claude', 'scripts'))
-from judospec_registry import ensure_registry, execute_with_retry
-conn = ensure_registry()
-cursor = execute_with_retry(conn, 'SELECT files_touched FROM changes WHERE change_id = ?', ('<change-id>',))
-row = cursor.fetchone()
-conn.close()
-if row and row[0]:
-    print(row[0])
-else:
-    print('judospec/changes/<change-id>/')
-"
+git status --short
 ```
+
+Include all modified files plus the change directory `judospec/changes/<change-id>/` as the file list for the git-manager.
 
 Replace `<change-id>` with the actual resolved change ID from Step 2.
 
