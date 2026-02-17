@@ -122,19 +122,9 @@ Extract the optional `change-id` from the user's command.
 
 1. If a `change-id` argument was provided in Step 1 -> use that
 2. Read `judospec/state.md` -> look for `ID:` line in `## Current Change` section -> if found and not "none", use it
-3. As fallback, use Bash to scan `judospec/changes/*/meta.json` for most recent non-archived change:
+3. As fallback, use Bash to scan for the most recent non-archived change:
    ```bash
-   python3 -c "
-   import json, os
-   from pathlib import Path
-   changes_dir = Path('judospec/changes')
-   if changes_dir.exists():
-       for meta in sorted(changes_dir.glob('*/meta.json'), key=os.path.getmtime, reverse=True):
-           data = json.load(open(meta))
-           if data.get('phase') != 'archived':
-               print(data.get('change_id', meta.parent.name))
-               break
-   "
+   CHANGE_ID=$(python3 .claude/scripts/scan_active_change.py --fallback-scan)
    ```
 4. If still no change found -> prompt user with AskUserQuestion: "No active change found. Please provide a change ID or run `/judospec:research` first."
 
