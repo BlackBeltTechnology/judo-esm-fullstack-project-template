@@ -29,7 +29,7 @@ See: `.planning/milestones/v1.0-ROADMAP.md` for full details.
 - [x] **Phase 8: Pipeline Agent Schemas** -- Remaining 9 agents produce structured XML with role-specific fields -- completed 2026-02-13
 - [x] **Phase 9: Orchestrator Schema Awareness & E2E Integration** -- Commands consume structured XML fields, E2E testing wired into apply pipeline -- completed 2026-02-13
 - [x] **Phase 10: Meta-Agent & Model Tiers** -- Intelligent entry point routes work by scope, model tier propagation optimizes cost/quality -- completed 2026-02-13
-- [ ] **Phase 11: Resume Enhancement & Pipeline Cleanup** -- Rich status display, dead code removal, settings and lifecycle standardization
+- [x] **Phase 11: Resume Enhancement & Pipeline Cleanup** -- Rich status display, dead code removal, settings and lifecycle standardization (completed 2026-02-16)
 
 ## Phase Details
 
@@ -152,8 +152,10 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12
 | 8. Pipeline Agent Schemas | v1.1 | 4/4 | Complete | 2026-02-13 |
 | 9. Orchestrator Awareness & E2E | v1.1 | 3/3 | Complete | 2026-02-13 |
 | 10. Meta-Agent & Model Tiers | v1.1 | 3/3 | Complete | 2026-02-13 |
-| 11. Resume & Cleanup | v1.1 | 0/3 | Not started | - |
-| 12. Migrate disallowedTools to allowed-tools | v1.1 | 0/4 | Not started | - |
+| 11. Resume & Cleanup | v1.1 | Complete    | 2026-02-16 | - |
+| 12. Migrate disallowedTools to allowed-tools | v1.1 | Complete    | 2026-02-17 | - |
+| 13. Consumer testing fixes | v1.1 | Not started | - | - |
+| 14. Serial designer + verifier validation | v1.1 | Not started | - | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
 **Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
@@ -174,3 +176,43 @@ Plans:
 - [ ] 12-02-PLAN.md -- Migrate all 14 agents (frontmatter + body text)
 - [ ] 12-03-PLAN.md -- Guard hook cleanup + deployment removal + matcher updates
 - [ ] 12-04-PLAN.md -- Settings consumption audit (CLEAN-02) + lifecycle hook verification (CLEAN-03)
+
+### Phase 13: Consumer testing fixes — inline script extraction, model query guard, visual changelog, context injection
+
+**Goal:** Fix 4 issues found during consumer project testing in ~/webshop: (1) extract all inline Python from commands to scripts/, (2) add guard hook blocking judo-cli queries against non-queryable model files (-psm, -esm, -rdbms, -liquibase), (3) fix visual changelog generation (agents dumping to /dev/null, whole_model.py not called), (4) auto-inject verifier results into backpropagator context
+**Depends on:** Phase 12
+**Test findings source:** ~/webshop consumer project, dashboard at port 3847, judospec/changes/add-base-entities-to-the-framework/
+
+**Issues:**
+1. **MAJOR — Inline Python in commands:** Commands contain inline Python scripts that should be pre-extracted to `.claude/scripts/`. Also: settings.json print script in orchestrator is unnecessary.
+2. **MAJOR — PSM model query guard:** judo-cli queries must NEVER target `<model-name>-psm.model`, `<model-name>-esm.model`, `<model-name>-rdbms.model`, `<model-name>-liquibase.model` etc. Only the base `<model-name>.model` is queryable. Need a guard hook on Bash to block these.
+3. **MAJOR — Visual changelog broken:** Agents sometimes dump output to /dev/null. `whole_model.py` not called by stop hook to generate model state snapshot. Check VISUAL_CHANGELOG.md in judospec/changes/.
+4. **MINOR — Backpropagator context injection:** `inject-change-context.py` should auto-inject verifier results into judo-change-backpropagator context so it has verification data when creating fix tasks.
+
+**Plans:** 6 plans
+
+Plans:
+- [ ] 13-01-PLAN.md -- Create new scripts (scan_active_change, update_task_status, manage_registry, update_settings with --read mode) + guard hooks (guard_model_read, guard_model_query) + YAML registration
+- [ ] 13-02-PLAN.md -- Visual changelog fixes (whole-model.py -q bug + strip.py filtering/sanitization/cap)
+- [ ] 13-03-PLAN.md -- Apply command inline Python extraction + backpropagator context injection
+- [ ] 13-04-PLAN.md -- Remaining command inline Python extraction (proposal, resume, config, research)
+- [ ] 13-05-PLAN.md -- Guard refactoring (model-designer/researcher) + universal guard_model_read.py wiring into all 13 agents
+- [ ] 13-06-PLAN.md -- Query guard wiring (guard_model_query.py into 8 model-cli agents) + ui.model removal from frontend developer
+
+### Phase 14: Serial model-designer enforcement with verifier-owned build and validation workflow
+
+**Goal:** Restructure the apply pipeline's model editing workflow so that (1) judo-model-designer runs serially (never two designers in parallel), enforced via a Task tool call hook, (2) designer's sole responsibility is editing the model — no build, no validation, (3) judo-verifier owns the full validation cycle: build, transform --load to refresh derived models, trace generated artifacts, and report errors, (4) on build failure verifier delegates back to designer for fixes, (5) agents with judo-model-cli-readonly skill can still run in parallel since they only read, (6) agents with judo-model-cli (write access) have build disabled and defer to verifier
+**Depends on:** Phase 13
+
+**Changes:**
+1. **MAJOR — Serial designer enforcement:** Add a PreToolUse hook on Task that blocks parallel judo-model-designer dispatches. Only one designer instance may run at a time.
+2. **MAJOR — Designer scope reduction:** Strip build/validation from judo-model-designer. Designer edits the model and returns. Validation is not its concern.
+3. **MAJOR — Verifier validation ownership:** judo-verifier runs build, executes `transform --load` to refresh derived models in memory, traces that generated artifacts exist, and reports pass/fail with structured errors.
+4. **MAJOR — Build-failure delegation loop:** When verifier detects build failure, it delegates back to designer with error context for a fix cycle (verifier → designer → verifier).
+5. **MINOR — Readonly parallelism preserved:** Agents preloading judo-model-cli-readonly skill (read-only model queries) can still run in parallel. Only judo-model-cli (write) agents are serialized.
+6. **Orchestrator scope enforcement:** apply command (orchestrator) never reads model files — it delegates based on returned structured XML values. Agents execute within their own scopes only.
+
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd:plan-phase 14 to break down)
