@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""
+JUDOSPEC Registry Manager - Manage registry entries for active changes.
+
+Provides registry operations used by the resume command:
+- List all active changes as JSON (for selection menus)
+- Delete orphaned registry entries (for cleanup)
+
+Uses the judospec_registry module for all database operations.
+
+Usage:
+    python3 manage_registry.py --list-active
+    python3 manage_registry.py --delete <change-id>
+
+Output (--list-active):
+    JSON array of active change records to stdout.
+
+Output (--delete):
+    Success/failure message to stdout. Exit 0 on success, exit 1 on failure.
+
+Generated from judo-esm-fullstack-project-template.
+
+Project: {{model.name}}
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+# Enable sibling imports (same pattern as get_tasks.py.hbs)
+sys.path.insert(0, str(Path(__file__).parent))
+
+from judospec_registry import get_active_changes, delete_change
+
+
+def list_active() -> int:
+    """
+    List all active changes from the registry as JSON.
+
+    Outputs a JSON array of change records to stdout, sorted by
+    last_updated descending (most recent first).
+
+    Returns:
+        Exit code (0 for success, 1 for errors)
+    """
+    try:
+        changes = get_active_changes()
+        print(json.dumps(changes, indent=2, default=str))
+        return 0
+    except Exception as e:
+        print(f"Error: Failed to list active changes: {e}", file=sys.stderr)
+        return 1
+
+
+def delete_entry(change_id: str) -> int:
+    """
+    Delete a specific change entry from the registry.
+
+    Used for orphan cleanup when a session's native task storage
+    no longer exists.
+
+    Args:
+        change_id: The change identifier to delete
+
+    Returns:
+        Exit code (0 for success, 1 if not found or error)
+    """
+    try:
+        success = delete_change(change_id)
+        if success:
+            print(f"Registry entry removed: {change_id}")
+            return 0
+        else:
+            print(
+                f"Error: Change '{change_id}' not found in registry",
+                file=sys.stderr,
+            )
+            return 1
+    except Exception as e:
+        print(f"Error: Failed to delete change '{change_id}': {e}", file=sys.stderr)
+        return 1
+
+
+def main() -> int:
+    """
+    Main entry point for the registry manager.
+
+    Returns:
+        Exit code (0 for success, 1 for errors)
+    """
+    parser = argparse.ArgumentParser(
+        description="Manage JUDOSPEC registry entries for active changes"
+    )
+
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument(
+        "--list-active",
+        action="store_true",
+        help="List all active changes as JSON array",
+    )
+    group.add_argument(
+        "--delete",
+        type=str,
+        metavar="CHANGE_ID",
+        help="Delete a specific change entry from the registry",
+    )
+
+    args = parser.parse_args()
+
+    if args.list_active:
+        return list_active()
+    elif args.delete:
+        return delete_entry(args.delete)
+
+    # Should not reach here due to required=True
+    parser.print_help()
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
