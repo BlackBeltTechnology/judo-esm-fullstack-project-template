@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 ## Current Position
 
 Phase: 12 of 12 (Migrate disallowedTools to allowed-tools with filtered permissions)
-Plan: 3 of 4 in current phase (3/4 complete)
+Plan: 4 of 4 in current phase (4/4 complete)
 Status: Executing Phase 12
-Last activity: 2026-02-17 - Completed 12-02 (agent frontmatter migration to allowed-tools + dontAsk)
+Last activity: 2026-02-17 - Completed 12-03 (guard hook simplification + deployment agent removal)
 
-Progress: [#########################] 100% (32/37 plans complete, 3/4 phase 12)
+Progress: [#########################] 100% (33/37 plans complete, 4/4 phase 12)
 
 ## Performance Metrics
 
@@ -51,6 +51,7 @@ Progress: [#########################] 100% (32/37 plans complete, 3/4 phase 12)
 | 11 | 03 | 1.9min | 2 | 2 |
 | 12 | 01 | 2min | 2 | 8 |
 | 12 | 02 | 3.0min | 2 | 13 |
+| 12 | 03 | 4.6min | 2 | 24 |
 | 12 | 04 | 1.6min | 1 | 1 |
 
 ## Accumulated Context
@@ -147,6 +148,8 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - CLEAN-03 closed by verification audit: lifecycle hooks already compliant with git-manager delegation
 - Positive-framing for constraints: body text references tools: list instead of saying disallowed
 - Researchers reordered tools to canonical Read, Write, Grep, Glob, Bash order
+- Guard matchers aligned to match only tools in agent's tools: allowlist (no dead-code matchers)
+- CLEAN-01 closed: judo-deployment agent removed (8 templates, 15 YAML entries, 1 AGENTS.md row)
 
 ### Roadmap Evolution
 
@@ -176,5 +179,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-17
-Stopped at: Completed 12-02-PLAN.md (agent frontmatter migration to allowed-tools + dontAsk)
-Resume file: .planning/phases/12-migrate-disallowedtools-to-allowed-tools-with-filtered-permissions/12-02-SUMMARY.md
+Stopped at: Completed 12-03-PLAN.md (guard hook simplification + deployment agent removal)
+Resume file: .planning/phases/12-migrate-disallowedtools-to-allowed-tools-with-filtered-permissions/12-03-SUMMARY.md
