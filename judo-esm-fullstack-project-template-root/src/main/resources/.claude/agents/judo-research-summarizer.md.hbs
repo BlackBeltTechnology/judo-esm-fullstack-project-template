@@ -5,6 +5,11 @@ tools: Read, Write, Grep, Glob, AskUserQuestion
 model: haiku
 permissionMode: dontAsk
 hooks:
+  PreToolUse:
+    - matcher: "Read|Grep|Write|Edit|Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/guard_model_read.py"
   PostToolUse:
     - matcher: "Write"
       hooks:

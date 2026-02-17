@@ -7,6 +7,10 @@ permissionMode: dontAsk
 skills: judo-integration-testing-docs, judo-model-cli-readonly
 hooks:
   PreToolUse:
+    - matcher: "Read|Grep|Write|Edit|Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/guard_model_read.py"
     - matcher: "Bash"
       hooks:
         - type: command

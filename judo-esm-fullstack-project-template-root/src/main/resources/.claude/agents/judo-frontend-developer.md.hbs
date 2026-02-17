@@ -6,6 +6,11 @@ model: sonnet
 permissionMode: dontAsk
 skills: judo-frontend-docs, judo-model-cli-readonly
 hooks:
+  PreToolUse:
+    - matcher: "Read|Grep|Write|Edit|Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/guard_model_read.py"
   PostToolUse:
     - matcher: "Write|Edit"
       hooks:
