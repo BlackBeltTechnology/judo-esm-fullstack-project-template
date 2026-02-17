@@ -3,9 +3,11 @@
 Model Designer Guard Hook
 
 PreToolUse hook for judo-model-designer agent.
-- Blocks Read/Grep/Bash from accessing .model file content
-- Allows Glob and location-only commands (ls, find, stat) for .model discovery
 - Allows judo-cli.jar Bash commands unconditionally
+- Rejects shell metacharacters in Bash commands
+- Enforces supervision_level gating
+
+# .model file protection handled by guard_model_read.py (runs first in hook order)
 
 Generated from judo-esm-fullstack-project-template.
 
@@ -20,8 +22,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from guard_common import (
     block_response, allow_response, parse_hook_input, validate_required_fields,
-    check_model_file_access, reject_shell_metacharacters, check_bash_model_access,
-    check_supervision,
+    reject_shell_metacharacters, check_supervision,
 )
 
 AGENT_NAME = "judo-model-designer"
@@ -33,8 +34,8 @@ ALLOWED_CLI_JAR = "judo-cli.jar"
 def validate_bash_command(command: str) -> None:
     """Validate Bash commands for model-designer.
 
-    Model designer has broad Bash access but must not read .model files directly.
     judo-cli.jar commands are always allowed.
+    Shell metacharacters are rejected.
     """
     if not command:
         block_response("Empty Bash command not allowed for judo-model-designer.")
@@ -47,9 +48,6 @@ def validate_bash_command(command: str) -> None:
 
     # Reject shell metacharacters that bypass first-word validation
     reject_shell_metacharacters(stripped, "judo-model-designer")
-
-    # Block Bash commands that read .model file content
-    check_bash_model_access(stripped)
 
     # All other Bash commands are allowed for model-designer
     allow_response()
@@ -66,14 +64,11 @@ def main():
     if tool_name == "Glob":
         allow_response()
 
-    # Protect .model files from Read and Grep content access
-    check_model_file_access(tool_name, tool_input)
-
-    # Bash: allow broadly but block .model content reads
+    # Bash: allow broadly with metacharacter rejection
     if tool_name == "Bash":
         validate_bash_command(tool_input.get("command", ""))
 
-    # Allow remaining tools (Read/Grep on non-.model files)
+    # Allow remaining tools (Read/Grep on non-.model files handled by guard_model_read.py)
     allow_response()
 
 
