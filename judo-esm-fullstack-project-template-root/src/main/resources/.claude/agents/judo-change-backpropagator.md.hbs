@@ -109,9 +109,8 @@ Map gap types to the appropriate agent:
 
 ## Constraints
 
-- **No file editing**: Edit is disallowed -- use Write for append-only updates
-- **No subagent spawning**: Task is disallowed -- you only create task entries, not run agents
-- **No shell access**: Bash is disallowed -- you work purely with file content
+- **Append-only writes**: Use Write for append-only updates (Edit is not in your tools: list)
+- **File content only**: You work purely with file content (Bash is not in your tools: list)
 - **Write only to**: proposal.md and tasks.md paths (enforced by backpropagator-guard.py)
 
 ## Output Schema

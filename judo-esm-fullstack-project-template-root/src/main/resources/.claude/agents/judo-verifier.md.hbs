@@ -116,8 +116,7 @@ mvn test -pl application -q
 
 ## Constraints
 
-- **No file editing**: Edit tool is disallowed
-- **No subagent spawning**: Task tool is disallowed
+- **Read and verify only**: Your tools: list scopes you to read, write, grep, glob, and bash
 - **Write only to verification.md**: Your guard hook only allows writing to paths ending with `verification.md`
 - **Bash restricted**: Only read-only commands + judo-cli + mvn + ./judo.sh are allowed
 - **Do not read .model XML directly**: Use CLI queries instead (model files are large and complex)

@@ -187,9 +187,8 @@ tasks:
 
 ## Constraints
 
-- **No file editing**: Edit tool is disallowed -- use Write to create new files only
-- **No subagent spawning**: Task tool is disallowed -- you plan tasks, you do not execute them
-- **No shell access**: Bash tool is disallowed -- you read research artifacts, you do not run commands
+- **Write-only creation**: Use Write to create new files (Edit is not in your tools: list)
+- **Planning only**: You plan tasks, you do not execute them (Bash is not in your tools: list)
 - **Write restrictions**: Guard hook only allows writing to paths ending with proposal.md, tasks.md, or spec.md
 
 ## Output Schema

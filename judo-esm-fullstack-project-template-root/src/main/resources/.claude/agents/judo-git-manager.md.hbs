@@ -79,12 +79,8 @@ Use AskUserQuestion: "No feature branch detected (current branch: <name>). Pleas
 
 ## Constraints
 
-- No file reading (Read is disallowed)
-- No file writing (Write is disallowed)
-- No file editing (Edit is disallowed)
-- No file searching (Grep, Glob are disallowed)
-- No subagent spawning (Task is disallowed)
-- Only Bash (restricted to git add + git commit) and AskUserQuestion
+- **Git-only scope**: Your tools: list includes only Bash and AskUserQuestion
+- **Bash restricted**: Guard hook limits Bash to git add + git commit commands only
 
 ## Output Schema
 
