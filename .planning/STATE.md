@@ -12,7 +12,7 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 Phase: 11 of 11 (Resume Enhancement & Pipeline Cleanup)
 Plan: 3 of 3 in current phase (3/3 complete)
 Status: Phase 11 Complete
-Last activity: 2026-02-16 - Completed quick task 5: Replace all inline Bash $CLAUDE_PROJECT_DIR references with relative paths
+Last activity: 2026-02-16 - Completed quick task 6: Fix mini-apply auto-archive in AGENTS.md.hbs
 
 Progress: [#########################] 100% (29/33 plans complete, 3/3 phase 11)
 
@@ -150,6 +150,7 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 | 2 | Create docwriter-workflow.md for judospec:help skill | 2026-02-11 | 26d0dea | [2-analyze-judospec-state-and-create-workfl](./quick/2-analyze-judospec-state-and-create-workfl/) |
 | 3 | Extract inline Python YAML parser from apply.md Step 4 into standalone parse_tasks.py with activeForm derivation | 2026-02-13 | 4623b95 | [3-add-python-script-to-parse-tasks-md-for-](./quick/3-add-python-script-to-parse-tasks-md-for-/) |
 | 5 | Replace all inline $CLAUDE_PROJECT_DIR with relative paths in 7 template files (15 references) | 2026-02-16 | 2c12ff6 | [5-replace-all-inline-bash-claude-project-d](./quick/5-replace-all-inline-bash-claude-project-d/) |
+| 6 | Fix mini-apply auto-archive: add status='archived' to Step 7 completion UPDATE in AGENTS.md.hbs | 2026-02-16 | 87c4761 | [6-fix-mini-apply-auto-archive-in-agents-md](./quick/6-fix-mini-apply-auto-archive-in-agents-md/) |
 
 ### Pending Todos
 
@@ -162,5 +163,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-16
-Stopped at: Completed quick-5 (replace inline $CLAUDE_PROJECT_DIR with relative paths in 7 templates)
-Resume file: .planning/quick/5-replace-all-inline-bash-claude-project-d/5-SUMMARY.md
+Stopped at: Completed quick-6 (fix mini-apply auto-archive in AGENTS.md.hbs)
+Resume file: .planning/quick/6-fix-mini-apply-auto-archive-in-agents-md/6-SUMMARY.md
