@@ -154,7 +154,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12
 | 10. Meta-Agent & Model Tiers | v1.1 | 3/3 | Complete | 2026-02-13 |
 | 11. Resume & Cleanup | v1.1 | Complete    | 2026-02-16 | - |
 | 12. Migrate disallowedTools to allowed-tools | v1.1 | Complete    | 2026-02-17 | - |
-| 13. Consumer testing fixes | v1.1 | Not started | - | - |
+| 13. Consumer testing fixes | v1.1 | Complete    | 2026-02-17 | - |
 | 14. Serial designer + verifier validation | v1.1 | Not started | - | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
@@ -189,7 +189,7 @@ Plans:
 3. **MAJOR — Visual changelog broken:** Agents sometimes dump output to /dev/null. `whole_model.py` not called by stop hook to generate model state snapshot. Check VISUAL_CHANGELOG.md in judospec/changes/.
 4. **MINOR — Backpropagator context injection:** `inject-change-context.py` should auto-inject verifier results into judo-change-backpropagator context so it has verification data when creating fix tasks.
 
-**Plans:** 6 plans
+**Plans:** 6/6 plans complete
 
 Plans:
 - [ ] 13-01-PLAN.md -- Create new scripts (scan_active_change, update_task_status, manage_registry, update_settings with --read mode) + guard hooks (guard_model_read, guard_model_query) + YAML registration
@@ -212,7 +212,10 @@ Plans:
 5. **MINOR — Readonly parallelism preserved:** Agents preloading judo-model-cli-readonly skill (read-only model queries) can still run in parallel. Only judo-model-cli (write) agents are serialized.
 6. **Orchestrator scope enforcement:** apply command (orchestrator) never reads model files — it delegates based on returned structured XML values. Agents execute within their own scopes only.
 
-**Plans:** 0 plans
+**Plans:** 4 plans
 
 Plans:
-- [ ] TBD (run /gsd:plan-phase 14 to break down)
+- [ ] 14-01-PLAN.md -- Foundation: retry settings, parse_tasks.py flag rename, context injection, verify-retry-limit.py hook
+- [ ] 14-02-PLAN.md -- Model query guard wiring (guard_model_query.py into 8 model-cli agents)
+- [ ] 14-03-PLAN.md -- Agent template updates (proposal-writer chaining, verifier mid-pipeline, designer scope, backpropagator naming)
+- [ ] 14-04-PLAN.md -- Apply command restructure (serial enforcement, T-FINALIZE elimination, fix loop, step renumbering)
