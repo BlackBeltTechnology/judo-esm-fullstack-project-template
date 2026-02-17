@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 11 -- Resume & Cleanup
+**Current focus:** Phase 12 -- Migrate disallowedTools to allowed-tools with filtered permissions
 
 ## Current Position
 
-Phase: 11 of 11 (Resume Enhancement & Pipeline Cleanup)
-Plan: 3 of 3 in current phase (3/3 complete)
-Status: Phase 11 Complete
-Last activity: 2026-02-16 - Completed quick task 6: Fix mini-apply auto-archive in AGENTS.md.hbs
+Phase: 12 of 12 (Migrate disallowedTools to allowed-tools with filtered permissions)
+Plan: 3 of 4 in current phase (3/4 complete)
+Status: Executing Phase 12
+Last activity: 2026-02-17 - Completed 12-02 (agent frontmatter migration to allowed-tools + dontAsk)
 
-Progress: [#########################] 100% (29/33 plans complete, 3/3 phase 11)
+Progress: [#########################] 100% (31/37 plans complete, 2/4 phase 12)
 
 ## Performance Metrics
 
@@ -26,8 +26,8 @@ Progress: [#########################] 100% (29/33 plans complete, 3/3 phase 11)
 - Files modified: 39
 
 **v1.1:**
-- Total plans completed: 19
-- Total execution time: 0.75 hours
+- Total plans completed: 21
+- Total execution time: 0.81 hours
 
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
@@ -49,6 +49,8 @@ Progress: [#########################] 100% (29/33 plans complete, 3/3 phase 11)
 | 11 | 01 | 2.2min | 2 | 2 |
 | 11 | 02 | 3.3min | 3 | 4 |
 | 11 | 03 | 1.9min | 2 | 2 |
+| 12 | 01 | 2min | 2 | 8 |
+| 12 | 04 | 1.6min | 1 | 1 |
 
 ## Accumulated Context
 
@@ -135,6 +137,14 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Mini-apply uses deterministic session UUID pattern mini-apply-<slug> (task progress shows N/A)
 - CLEAN-01/02/03 deferred to Phase 12 in both requirements list and traceability table
 
+**Phase 12 decisions:**
+- Per-command Task filters list exactly the agents each command dispatches (not a shared superset)
+- Config command gets explicit allowed-tools: Bash (previously bare frontmatter)
+- Docwriter templates use generic examples per locked CONTEXT.md decision
+- Agent template teaches permissionMode: dontAsk as standard for restricted agents
+- Dead settings removed entirely (not annotated) since JSON does not support comments
+- CLEAN-03 closed by verification audit: lifecycle hooks already compliant with git-manager delegation
+
 ### Roadmap Evolution
 
 - v1.0 phases 1-5 shipped and archived to `.planning/milestones/v1.0-ROADMAP.md`
@@ -162,6 +172,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-02-16
-Stopped at: Completed quick-6 (fix mini-apply auto-archive in AGENTS.md.hbs)
-Resume file: .planning/quick/6-fix-mini-apply-auto-archive-in-agents-md/6-SUMMARY.md
+Last session: 2026-02-17
+Stopped at: Completed 12-01-PLAN.md (command permission migration to allowed-tools)
+Resume file: .planning/phases/12-migrate-disallowedtools-to-allowed-tools-with-filtered-permissions/12-01-SUMMARY.md
