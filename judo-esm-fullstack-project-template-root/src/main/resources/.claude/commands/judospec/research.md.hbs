@@ -3,10 +3,14 @@ description: Research JUDO codebase for spec-driven development
 argument-hint: "[topic]"
 disable-model-invocation: true
 user-invocable: true
-disallowedTools:
-  - Read
-  - Write
-  - Edit
+allowed-tools:
+  - Task(judo-model-researcher, judo-backend-researcher, judo-frontend-researcher, judo-research-summarizer)
+  - Bash
+  - Glob
+  - AskUserQuestion
+  - TaskCreate
+  - TaskUpdate
+  - TaskList
 hooks:
   PreToolUse:
     - matcher: "Task"

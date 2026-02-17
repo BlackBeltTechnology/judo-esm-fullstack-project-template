@@ -3,10 +3,16 @@ description: Apply a JUDOSPEC change
 argument-hint: "<change-id>"
 disable-model-invocation: true
 user-invocable: true
-disallowedTools:
-  - Read
-  - Write
-  - Edit
+allowed-tools:
+  - Task(judo-model-designer, judo-backend-developer, judo-frontend-developer, judo-integration-testing, judo-e2e-testing, judo-verifier, judo-change-backpropagator, judo-git-manager)
+  - Bash
+  - Glob
+  - Grep
+  - AskUserQuestion
+  - TaskCreate
+  - TaskUpdate
+  - TaskList
+  - TaskGet
 hooks:
   PreToolUse:
     - matcher: "Task"

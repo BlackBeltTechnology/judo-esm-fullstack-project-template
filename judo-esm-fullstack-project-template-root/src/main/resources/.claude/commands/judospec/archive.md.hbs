@@ -2,10 +2,9 @@
 description: Archive a completed JUDOSPEC change
 argument-hint: "<change-id>"
 user-invocable: true
-disallowedTools:
-  - Read
-  - Write
-  - Edit
+allowed-tools:
+  - Bash
+  - AskUserQuestion
 hooks:
   Stop:
     - hooks:

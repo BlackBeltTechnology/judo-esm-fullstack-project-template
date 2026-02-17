@@ -2,14 +2,12 @@
 description: Resume a JUDOSPEC change session using Clone & Hydrate pattern
 argument-hint: "[change-id]"
 user-invocable: true
-disallowedTools:
-  - Read
-  - Write
-  - Edit
-  - NotebookEdit
-  - WebFetch
-  - WebSearch
-  - Skill
+allowed-tools:
+  - Bash
+  - AskUserQuestion
+  - TaskCreate
+  - TaskUpdate
+  - TaskList
 hooks:
   Stop:
     - hooks:
