@@ -141,11 +141,6 @@ templates:
     templateName: .claude/agents/judo-backend-developer.md.hbs
     actorTypeBased: false
 
-  - name: .claude/agents/judo-deployment.md
-    pathExpression: "'.claude/agents/judo-deployment.md'"
-    templateName: .claude/agents/judo-deployment.md.hbs
-    actorTypeBased: false
-
   - name: .claude/agents/judo-e2e-testing.md
     pathExpression: "'.claude/agents/judo-e2e-testing.md'"
     templateName: .claude/agents/judo-e2e-testing.md.hbs
@@ -253,12 +248,6 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
-  - name: .claude/skills/judo-deployment-docs/SKILL.md
-    pathExpression: "'.claude/skills/judo-deployment-docs/SKILL.md'"
-    templateName: agent-docs/deployment/README.md.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
   - name: .claude/skills/judo-domain-docs/SKILL.md
     pathExpression: "'.claude/skills/judo-domain-docs/SKILL.md'"
     templateName: agent-docs/domain/README.md.hbs
@@ -354,43 +343,6 @@ templates:
   - name: .claude/skills/judo-backend-docs/type-system-guide.md
     pathExpression: "'.claude/skills/judo-backend-docs/type-system-guide.md'"
     templateName: agent-docs/backend/type-system-guide.md.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
-  # Deployment skill sibling files
-  - name: .claude/skills/judo-deployment-docs/application-config.md
-    pathExpression: "'.claude/skills/judo-deployment-docs/application-config.md'"
-    templateName: agent-docs/deployment/application-config.md.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
-  - name: .claude/skills/judo-deployment-docs/build-process.md
-    pathExpression: "'.claude/skills/judo-deployment-docs/build-process.md'"
-    templateName: agent-docs/deployment/build-process.md.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
-  - name: .claude/skills/judo-deployment-docs/local-development.md
-    pathExpression: "'.claude/skills/judo-deployment-docs/local-development.md'"
-    templateName: agent-docs/deployment/local-development.md.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
-  - name: .claude/skills/judo-deployment-docs/production.md
-    pathExpression: "'.claude/skills/judo-deployment-docs/production.md'"
-    templateName: agent-docs/deployment/production.md.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
-  - name: .claude/skills/judo-deployment-docs/schema-evolution.md
-    pathExpression: "'.claude/skills/judo-deployment-docs/schema-evolution.md'"
-    templateName: agent-docs/deployment/schema-evolution.md.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
-  - name: .claude/skills/judo-deployment-docs/tooling-guide.md
-    pathExpression: "'.claude/skills/judo-deployment-docs/tooling-guide.md'"
-    templateName: agent-docs/deployment/tooling-guide.md.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
@@ -712,42 +664,6 @@ templates:
   - name: agent-docs/backend/type-system-guide.md
     pathExpression: "'agent-docs/backend/type-system-guide.md'"
     templateName: agent-docs/backend/type-system-guide.md.hbs
-    actorTypeBased: false
-
-  # Agent-docs deployment documentation
-  - name: agent-docs/deployment/README.md
-    pathExpression: "'agent-docs/deployment/README.md'"
-    templateName: agent-docs/deployment/README.md.hbs
-    actorTypeBased: false
-
-  - name: agent-docs/deployment/application-config.md
-    pathExpression: "'agent-docs/deployment/application-config.md'"
-    templateName: agent-docs/deployment/application-config.md.hbs
-    actorTypeBased: false
-
-  - name: agent-docs/deployment/build-process.md
-    pathExpression: "'agent-docs/deployment/build-process.md'"
-    templateName: agent-docs/deployment/build-process.md.hbs
-    actorTypeBased: false
-
-  - name: agent-docs/deployment/local-development.md
-    pathExpression: "'agent-docs/deployment/local-development.md'"
-    templateName: agent-docs/deployment/local-development.md.hbs
-    actorTypeBased: false
-
-  - name: agent-docs/deployment/production.md
-    pathExpression: "'agent-docs/deployment/production.md'"
-    templateName: agent-docs/deployment/production.md.hbs
-    actorTypeBased: false
-
-  - name: agent-docs/deployment/schema-evolution.md
-    pathExpression: "'agent-docs/deployment/schema-evolution.md'"
-    templateName: agent-docs/deployment/schema-evolution.md.hbs
-    actorTypeBased: false
-
-  - name: agent-docs/deployment/tooling-guide.md
-    pathExpression: "'agent-docs/deployment/tooling-guide.md'"
-    templateName: agent-docs/deployment/tooling-guide.md.hbs
     actorTypeBased: false
 
   # Agent-docs domain documentation
