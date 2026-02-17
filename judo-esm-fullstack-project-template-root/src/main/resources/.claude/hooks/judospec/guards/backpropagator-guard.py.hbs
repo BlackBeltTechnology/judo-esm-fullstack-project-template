@@ -5,9 +5,8 @@ Backpropagator Guard Hook
 PreToolUse hook for judo-change-backpropagator agent.
 - Blocks Read/Grep from accessing .model file content
 - Allows Glob for .model location discovery
-- Allows Read, Glob tools for non-.model files
+- Allows Read, Grep tools for non-.model files
 - Allows Write only to paths ending with proposal.md or tasks.md
-- Blocks Edit, Bash, Task tools always
 
 Generated from judo-esm-fullstack-project-template.
 
@@ -45,30 +44,12 @@ def main():
     if tool_name == "Glob":
         allow_response()
 
-    # Protect .model files from content access (Read, Grep, Write, Edit)
+    # Protect .model files from content access (Read, Grep, Write)
     check_model_file_access(tool_name, tool_input)
 
     # Quick exit for read-only tools (after .model check)
     if tool_name in ("Read", "Grep"):
         allow_response()
-
-    # Block Edit tool always
-    if tool_name == "Edit":
-        block_response(
-            f"Edit not allowed for {AGENT_NAME}. Use Write for append-only updates. {GUIDANCE}"
-        )
-
-    # Block Bash tool always
-    if tool_name == "Bash":
-        block_response(
-            f"Bash not allowed for {AGENT_NAME}. {GUIDANCE}"
-        )
-
-    # Block Task tool always
-    if tool_name == "Task":
-        block_response(
-            f"Task (subagent) not allowed for {AGENT_NAME}. {GUIDANCE}"
-        )
 
     # Check Write tool path
     if tool_name == "Write":

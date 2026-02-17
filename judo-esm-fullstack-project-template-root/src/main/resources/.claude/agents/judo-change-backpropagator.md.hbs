@@ -6,7 +6,7 @@ model: sonnet
 permissionMode: dontAsk
 hooks:
   PreToolUse:
-    - matcher: "Read|Write|Edit|Bash|Task|Grep"
+    - matcher: "Read|Write|Grep"
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/backpropagator-guard.py"

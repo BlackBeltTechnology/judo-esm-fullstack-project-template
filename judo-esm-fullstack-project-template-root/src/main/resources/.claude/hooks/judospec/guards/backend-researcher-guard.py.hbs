@@ -6,7 +6,6 @@ PreToolUse hook for judo-backend-researcher agent.
 - Blocks Read/Grep/Bash from accessing .model file content
 - Allows Glob and location-only commands for .model discovery
 - Validates Bash commands against whitelist + judo-cli.jar
-- Blocks Edit tool always (researchers are read-only)
 - Allows Write only to paths ending with research/backend.md
 
 Generated from judo-esm-fullstack-project-template.
@@ -92,7 +91,7 @@ def main():
     if tool_name == "Glob":
         allow_response()
 
-    # Protect .model files from content access (Read, Grep, Write, Edit)
+    # Protect .model files from content access (Read, Grep, Write)
     check_model_file_access(tool_name, tool_input)
 
     # Quick exit for read-only tools (after .model check)
@@ -102,12 +101,6 @@ def main():
     # Bash: domain-aware whitelist check + .model protection
     if tool_name == "Bash":
         validate_bash_command(tool_input.get("command", "").strip())
-
-    # Block Edit tool always
-    if tool_name == "Edit":
-        block_response(
-            f"Edit not allowed for {AGENT_NAME}. {GUIDANCE}"
-        )
 
     # Check Write tool path
     if tool_name == "Write":

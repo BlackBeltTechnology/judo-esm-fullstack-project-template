@@ -8,7 +8,7 @@ skills:
   - judo-model-cli-readonly
 hooks:
   PreToolUse:
-    - matcher: "Read|Bash|Write|Edit|Grep"
+    - matcher: "Read|Bash|Write|Grep"
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/verifier-guard.py"

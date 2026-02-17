@@ -7,7 +7,7 @@ permissionMode: dontAsk
 skills: judo-model-cli
 hooks:
   PreToolUse:
-    - matcher: "Read|Write|Edit|Grep|Bash"
+    - matcher: "Read|Grep|Bash"
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/model-designer-guard.py"

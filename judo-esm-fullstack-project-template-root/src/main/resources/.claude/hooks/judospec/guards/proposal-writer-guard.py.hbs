@@ -7,7 +7,6 @@ PreToolUse hook for judo-proposal-writer agent.
 - Allows Glob for .model location discovery
 - Allows Read, Grep, Glob tools for non-.model files
 - Allows Write only to paths ending with proposal.md, tasks.md, or spec.md
-- Blocks Edit, Bash, Task tools always (agent uses Write-only workflow)
 - Blocks unknown tools (fail closed)
 
 Generated from judo-esm-fullstack-project-template.
@@ -46,30 +45,12 @@ def main():
     if tool_name == "Glob":
         allow_response()
 
-    # Protect .model files from content access (Read, Grep, Write, Edit)
+    # Protect .model files from content access (Read, Grep, Write)
     check_model_file_access(tool_name, tool_input)
 
     # Quick exit for read-only tools (after .model check)
     if tool_name in ("Read", "Grep"):
         allow_response()
-
-    # Block Edit tool always (defense in depth - also in disallowedTools)
-    if tool_name == "Edit":
-        block_response(
-            f"Edit not allowed for {AGENT_NAME}. {GUIDANCE}"
-        )
-
-    # Block Bash tool always (defense in depth - also in disallowedTools)
-    if tool_name == "Bash":
-        block_response(
-            f"Bash not allowed for {AGENT_NAME}. {GUIDANCE}"
-        )
-
-    # Block Task tool always (defense in depth - also in disallowedTools)
-    if tool_name == "Task":
-        block_response(
-            f"Task not allowed for {AGENT_NAME}. {GUIDANCE}"
-        )
 
     # Check Write tool path against allowed suffixes
     if tool_name == "Write":
