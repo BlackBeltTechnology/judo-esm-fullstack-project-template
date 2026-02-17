@@ -14,7 +14,7 @@ Plan: 3 of 4 in current phase (3/4 complete)
 Status: Executing Phase 12
 Last activity: 2026-02-17 - Completed 12-02 (agent frontmatter migration to allowed-tools + dontAsk)
 
-Progress: [#########################] 100% (31/37 plans complete, 2/4 phase 12)
+Progress: [#########################] 100% (32/37 plans complete, 3/4 phase 12)
 
 ## Performance Metrics
 
@@ -26,8 +26,8 @@ Progress: [#########################] 100% (31/37 plans complete, 2/4 phase 12)
 - Files modified: 39
 
 **v1.1:**
-- Total plans completed: 21
-- Total execution time: 0.81 hours
+- Total plans completed: 22
+- Total execution time: 0.86 hours
 
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
@@ -50,6 +50,7 @@ Progress: [#########################] 100% (31/37 plans complete, 2/4 phase 12)
 | 11 | 02 | 3.3min | 3 | 4 |
 | 11 | 03 | 1.9min | 2 | 2 |
 | 12 | 01 | 2min | 2 | 8 |
+| 12 | 02 | 3.0min | 2 | 13 |
 | 12 | 04 | 1.6min | 1 | 1 |
 
 ## Accumulated Context
@@ -144,6 +145,8 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Agent template teaches permissionMode: dontAsk as standard for restricted agents
 - Dead settings removed entirely (not annotated) since JSON does not support comments
 - CLEAN-03 closed by verification audit: lifecycle hooks already compliant with git-manager delegation
+- Positive-framing for constraints: body text references tools: list instead of saying disallowed
+- Researchers reordered tools to canonical Read, Write, Grep, Glob, Bash order
 
 ### Roadmap Evolution
 
@@ -173,5 +176,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-17
-Stopped at: Completed 12-01-PLAN.md (command permission migration to allowed-tools)
-Resume file: .planning/phases/12-migrate-disallowedtools-to-allowed-tools-with-filtered-permissions/12-01-SUMMARY.md
+Stopped at: Completed 12-02-PLAN.md (agent frontmatter migration to allowed-tools + dontAsk)
+Resume file: .planning/phases/12-migrate-disallowedtools-to-allowed-tools-with-filtered-permissions/12-02-SUMMARY.md
