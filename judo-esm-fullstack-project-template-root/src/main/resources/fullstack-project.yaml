@@ -918,9 +918,9 @@ templates:
     conditionExpression: "#shouldGenerateAgentCli()"
 
   # JUDOSPEC - Scripts (only when enableAgentCli=true)
-  - name: .claude/scripts/add-spec.py
-    pathExpression: "'.claude/scripts/add-spec.py'"
-    templateName: .claude/scripts/add-spec.py.hbs
+  - name: .claude/scripts/add_spec.py
+    pathExpression: "'.claude/scripts/add_spec.py'"
+    templateName: .claude/scripts/add_spec.py.hbs
     permission: rwxrwx---
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
@@ -1044,6 +1044,21 @@ templates:
   - name: .claude/hooks/judospec/guards/model-designer-guard.py
     pathExpression: "'.claude/hooks/judospec/guards/model-designer-guard.py'"
     templateName: .claude/hooks/judospec/guards/model-designer-guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Universal Model Guard Hooks (only when enableAgentCli=true)
+  - name: .claude/hooks/judospec/guards/guard_model_read.py
+    pathExpression: "'.claude/hooks/judospec/guards/guard_model_read.py'"
+    templateName: .claude/hooks/judospec/guards/guard_model_read.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/guards/guard_model_query.py
+    pathExpression: "'.claude/hooks/judospec/guards/guard_model_query.py'"
+    templateName: .claude/hooks/judospec/guards/guard_model_query.py.hbs
     permission: rwxrwx---
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
@@ -1184,6 +1199,34 @@ templates:
   - name: .claude/scripts/update_state.py
     pathExpression: "'.claude/scripts/update_state.py'"
     templateName: .claude/scripts/update_state.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/scripts/scan_active_change.py
+    pathExpression: "'.claude/scripts/scan_active_change.py'"
+    templateName: .claude/scripts/scan_active_change.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/scripts/update_task_status.py
+    pathExpression: "'.claude/scripts/update_task_status.py'"
+    templateName: .claude/scripts/update_task_status.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/scripts/manage_registry.py
+    pathExpression: "'.claude/scripts/manage_registry.py'"
+    templateName: .claude/scripts/manage_registry.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/scripts/update_settings.py
+    pathExpression: "'.claude/scripts/update_settings.py'"
+    templateName: .claude/scripts/update_settings.py.hbs
     permission: rwxrwx---
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
