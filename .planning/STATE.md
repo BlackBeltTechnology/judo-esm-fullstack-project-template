@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 12 -- Migrate disallowedTools to allowed-tools with filtered permissions
+**Current focus:** Phase 13 -- Consumer testing fixes (inline script extraction, model query guard, visual changelog, context injection)
 
 ## Current Position
 
-Phase: 12 of 12 (Migrate disallowedTools to allowed-tools with filtered permissions)
-Plan: 4 of 4 in current phase (4/4 complete)
-Status: Executing Phase 12
-Last activity: 2026-02-17 - Completed 12-03 (guard hook simplification + deployment agent removal)
+Phase: 13 of 14 (Consumer testing fixes)
+Plan: 3 of 6 in current phase (2/6 complete)
+Status: Executing Phase 13
+Last activity: 2026-02-17 - Completed 13-01 (new scripts and guard hooks)
 
-Progress: [#########################] 100% (33/37 plans complete, 4/4 phase 12)
+Progress: [######################---] 92% (35/38 plans complete, 2/6 phase 13)
 
 ## Performance Metrics
 
@@ -53,6 +53,8 @@ Progress: [#########################] 100% (33/37 plans complete, 4/4 phase 12)
 | 12 | 02 | 3.0min | 2 | 13 |
 | 12 | 03 | 4.6min | 2 | 24 |
 | 12 | 04 | 1.6min | 1 | 1 |
+| 13 | 01 | 4min | 3 | 8 |
+| 13 | 02 | 3.5min | 2 | 2 |
 
 ## Accumulated Context
 
@@ -151,12 +153,24 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Guard matchers aligned to match only tools in agent's tools: allowlist (no dead-code matchers)
 - CLEAN-01 closed: judo-deployment agent removed (8 templates, 15 YAML entries, 1 AGENTS.md row)
 
+**Phase 13 decisions:**
+- Error logging to judospec/.logs/mermaid-hooks.log with [timestamp] [hook-name] prefix
+- Sanitize mermaid content before validation (removes [INFO]/[ERROR]/[WARN]/JSON lines)
+- Entry cap is 100 with oldest-first eviction via post-write rotation
+- Hooks wrap main in try/except and always exit 0 (TRACKING convention preserved)
+- Extracted scripts import judospec_registry.py directly (not subprocess) for registry access
+- guard_model_read.py is a thin wrapper around guard_common.py -- no new logic
+- guard_model_query.py uses regex to extract -m argument and validates against base model allowlist
+- update_task_status.py handles both existing and missing status fields in tasks.md YAML
+
 ### Roadmap Evolution
 
 - v1.0 phases 1-5 shipped and archived to `.planning/milestones/v1.0-ROADMAP.md`
 - v1.1 phases 6-11 created: Schema Foundation -> Critical Blockers -> Pipeline Agents -> Orchestrator+E2E -> Meta-Agent+Tiers -> Resume+Cleanup
 - Phases 7 and 8 are independent after Phase 6 (can be parallelized or reordered)
 - Phase 12 added: Migrate disallowedTools to allowed-tools with filtered permissions (independent of Phase 11)
+- Phase 13 added: Consumer testing fixes — inline script extraction, model query guard, visual changelog, context injection (from ~/webshop testing)
+- Phase 14 added: Serial model-designer enforcement with verifier-owned build/validation workflow — no parallel designers, designer only edits, verifier owns build+transform+trace, build-failure delegation loop
 
 ### Quick Tasks Completed
 
@@ -179,5 +193,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-17
-Stopped at: Completed 12-03-PLAN.md (guard hook simplification + deployment agent removal)
-Resume file: .planning/phases/12-migrate-disallowedtools-to-allowed-tools-with-filtered-permissions/12-03-SUMMARY.md
+Stopped at: Completed 13-01-PLAN.md (new scripts and guard hooks)
+Resume file: .planning/phases/13-consumer-testing-fixes-inline-script-extraction-model-query-guard-visual-changelog-context-injection/13-01-SUMMARY.md
