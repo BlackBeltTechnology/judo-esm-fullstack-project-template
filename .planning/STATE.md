@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 ## Current Position
 
 Phase: 13 of 14 (Consumer testing fixes)
-Plan: 5 of 6 in current phase (4/6 complete)
+Plan: 6 of 6 in current phase (5/6 complete)
 Status: Executing Phase 13
-Last activity: 2026-02-17 - Completed 13-04 (inline Python extraction from remaining commands)
+Last activity: 2026-02-17 - Completed 13-05 (universal model read guard wiring)
 
-Progress: [########################-] 97% (37/38 plans complete, 4/6 phase 13)
+Progress: [########################-] 97% (37/38 plans complete, 5/6 phase 13)
 
 ## Performance Metrics
 
@@ -55,7 +55,9 @@ Progress: [########################-] 97% (37/38 plans complete, 4/6 phase 13)
 | 12 | 04 | 1.6min | 1 | 1 |
 | 13 | 01 | 4min | 3 | 8 |
 | 13 | 02 | 3.5min | 2 | 2 |
+| 13 | 03 | 3.9min | 2 | 1 |
 | 13 | 04 | 2.1min | 2 | 3 |
+| 13 | 05 | 3.4min | 2 | 15 |
 
 ## Accumulated Context
 
@@ -163,6 +165,8 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - guard_model_read.py is a thin wrapper around guard_common.py -- no new logic
 - guard_model_query.py uses regex to extract -m argument and validates against base model allowlist
 - update_task_status.py handles both existing and missing status fields in tasks.md YAML
+- guard_model_read.py wired as first PreToolUse hook in all 13 agents with matcher Read|Grep|Write|Edit|Bash
+- Agent-specific guards (model-designer, model-researcher) stripped of .model protection, retaining only domain-specific validation
 
 ### Roadmap Evolution
 
@@ -194,5 +198,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-17
-Stopped at: Completed 13-04-PLAN.md (inline Python extraction from remaining commands)
-Resume file: .planning/phases/13-consumer-testing-fixes-inline-script-extraction-model-query-guard-visual-changelog-context-injection/13-04-SUMMARY.md
+Stopped at: Completed 13-05-PLAN.md (universal model read guard wiring)
+Resume file: .planning/phases/13-consumer-testing-fixes-inline-script-extraction-model-query-guard-visual-changelog-context-injection/13-05-SUMMARY.md
