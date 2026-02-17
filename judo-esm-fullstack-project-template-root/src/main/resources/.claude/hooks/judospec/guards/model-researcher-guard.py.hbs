@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""
+Model Researcher Guard Hook
+
+PreToolUse hook for judo-model-researcher agent.
+- Validates Bash commands against whitelist + judo-cli.jar
+- Allows Write only to paths ending with research/model.md
+- Enforces supervision_level gating
+
+# .model file protection handled by guard_model_read.py (runs first in hook order)
+
+Generated from judo-esm-fullstack-project-template.
+
+HOOK CONVENTION: GUARD (fail-closed)
+On any error (parse failure, missing fields, unexpected input), this hook
+blocks the tool call. See .claude/docs/hook-conventions.md for details.
+"""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from guard_common import (
+    block_response, allow_response, parse_hook_input, validate_required_fields,
+    reject_shell_metacharacters, check_supervision,
+)
+
+AGENT_NAME = "judo-model-researcher"
+
+# Allowed path suffix for this researcher
+ALLOWED_SUFFIX = "research/model.md"
+
+# Domain-specific guidance message
+GUIDANCE = "Document your findings about model entities, relations, and operations there instead of modifying source files."
+
+# Bash whitelist: allowed read-only command prefixes
+ALLOWED_BASH_PREFIXES = (
+    "ls", "cat", "grep", "find", "head", "tail", "wc",
+    "python3", "test", "echo", "stat", "file", "diff",
+)
+
+# judo-cli.jar is the sanctioned way to query model content
+ALLOWED_CLI_JAR = "judo-cli.jar"
+ALLOWED_MODEL_GLOB = "model/"
+
+
+def validate_bash_command(command: str) -> None:
+    """Validate a Bash command against the domain-specific whitelist."""
+    if not command:
+        block_response(f"Empty Bash command not allowed. {GUIDANCE}")
+
+    # Reject shell metacharacters
+    reject_shell_metacharacters(command, AGENT_NAME)
+
+    # Split on pipe and check first command segment
+    pipe_segments = command.split("|")
+    first_segment = pipe_segments[0].strip()
+    first_word = first_segment.split()[0] if first_segment else ""
+    # Strip path prefix (e.g., /usr/bin/python3 -> python3)
+    first_word = first_word.rsplit("/", 1)[-1]
+
+    # Allow judo-cli.jar commands if they reference model/ directory
+    if first_word == "java" and ALLOWED_CLI_JAR in first_segment:
+        if ALLOWED_MODEL_GLOB in first_segment:
+            allow_response()
+        block_response(
+            f"CLI command must reference {ALLOWED_MODEL_GLOB} files. {GUIDANCE}"
+        )
+
+    # Simple read-only commands
+    if first_word in ALLOWED_BASH_PREFIXES:
+        allow_response()
+
+    block_response(
+        f"Bash command '{first_word}' not allowed. "
+        f"Permitted: {', '.join(ALLOWED_BASH_PREFIXES)}, or java -jar ...{ALLOWED_CLI_JAR} with {ALLOWED_MODEL_GLOB}. {GUIDANCE}"
+    )
+
+
+def main():
+    input_data = parse_hook_input()
+    tool_name, tool_input = validate_required_fields(input_data)
+
+    # Supervision level gating (blocks + asks user before proceeding)
+    check_supervision(tool_name, AGENT_NAME)
+
+    # Glob is always safe (returns paths only)
+    if tool_name == "Glob":
+        allow_response()
+
+    # Quick exit for read-only tools (.model protection handled by guard_model_read.py)
+    if tool_name in ("Read", "Grep"):
+        allow_response()
+
+    # Bash: domain-aware whitelist check
+    if tool_name == "Bash":
+        validate_bash_command(tool_input.get("command", "").strip())
+
+    # Check Write tool path
+    if tool_name == "Write":
+        file_path = tool_input.get("file_path", "")
+        if file_path.endswith(ALLOWED_SUFFIX):
+            allow_response()
+        block_response(
+            f"Write blocked: {AGENT_NAME} can only write to paths ending with {ALLOWED_SUFFIX}. {GUIDANCE}"
+        )
+
+    # Unknown tool - allow by default
+    allow_response()
+
+
+if __name__ == "__main__":
+    main()

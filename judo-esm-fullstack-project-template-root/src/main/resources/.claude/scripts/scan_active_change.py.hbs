@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""
+JUDOSPEC Active Change Scanner - Resolves the active change ID.
+
+Scans judospec/changes/*/meta.json for the most recent non-archived change
+and prints the change-id to stdout. Used by apply and proposal commands
+to resolve the active change when no explicit change-id is provided.
+
+Features:
+- Fallback scan of meta.json files sorted by modification time
+- Registry lookup via judospec_registry module
+- Single change-id output to stdout for command substitution
+
+Usage:
+    python3 scan_active_change.py [--fallback-scan]
+
+Output:
+    Prints the change-id to stdout (e.g., "add-customer-feature")
+    Exit 0 on success, exit 1 if no active change found.
+
+Generated from judo-esm-fullstack-project-template.
+
+Project: {{model.name}}
+"""
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+# Enable sibling imports (same pattern as get_tasks.py.hbs)
+sys.path.insert(0, str(Path(__file__).parent))
+
+from judospec_registry import get_active_changes
+
+
+def scan_meta_json_fallback() -> str | None:
+    """
+    Scan judospec/changes/*/meta.json for the most recent non-archived change.
+
+    Sorts by file modification time (most recent first) and returns the first
+    change whose phase is not 'archived'.
+
+    Returns:
+        The change_id string, or None if no active change found.
+    """
+    changes_dir = Path("judospec/changes")
+    if not changes_dir.exists():
+        return None
+
+    meta_files = sorted(
+        changes_dir.glob("*/meta.json"),
+        key=os.path.getmtime,
+        reverse=True,
+    )
+
+    for meta in meta_files:
+        try:
+            with open(meta, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if data.get("phase") != "archived":
+                return data.get("change_id", meta.parent.name)
+        except (json.JSONDecodeError, OSError):
+            continue
+
+    return None
+
+
+def scan_registry() -> str | None:
+    """
+    Query the registry for the most recent active change.
+
+    Returns:
+        The change_id string, or None if no active changes in registry.
+    """
+    try:
+        changes = get_active_changes()
+        if changes:
+            return changes[0]["change_id"]
+    except Exception:
+        pass
+    return None
+
+
+def main() -> int:
+    """
+    Main entry point for the active change scanner.
+
+    Returns:
+        Exit code (0 for success, 1 if no active change found)
+    """
+    parser = argparse.ArgumentParser(
+        description="Resolve the active JUDOSPEC change ID"
+    )
+    parser.add_argument(
+        "--fallback-scan",
+        action="store_true",
+        help="Scan judospec/changes/*/meta.json for active changes (bypasses registry)",
+    )
+
+    args = parser.parse_args()
+
+    change_id = None
+
+    if args.fallback_scan:
+        # Direct filesystem scan of meta.json files
+        change_id = scan_meta_json_fallback()
+    else:
+        # Try registry first, then fall back to filesystem scan
+        change_id = scan_registry()
+        if not change_id:
+            change_id = scan_meta_json_fallback()
+
+    if change_id:
+        print(change_id)
+        return 0
+    else:
+        print("No active change found.", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,221 @@
+---
+description: Create a structured execution plan from research artifacts
+argument-hint: "[change-id]"
+disable-model-invocation: true
+user-invocable: true
+allowed-tools:
+  - Task(judo-proposal-writer)
+  - Bash
+  - AskUserQuestion
+  - TaskCreate
+  - TaskUpdate
+  - TaskList
+hooks:
+  PreToolUse:
+    - matcher: "Task"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/context/inject-change-context.py"
+  Stop:
+    - hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/register_change.py"
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/lifecycle/phase-complete.py"
+---
+
+# JUDOSPEC Proposal Skill
+
+Transform research artifacts into a structured execution plan by delegating to the `judo-proposal-writer` subagent. This skill validates that research exists for the target change, then spawns a single proposal writer that produces `proposal.md` and `tasks.md`.
+
+@.claude/rules/xml-rule.md
+
+## Task Management Protocol
+
+> **CRITICAL: You are an ORCHESTRATOR. You must use task management tools to track workflow progress.**
+
+### Initialization Requirement
+
+**Before executing ANY step**, you MUST call `TaskCreate` to map out the entire workflow. This is NOT optional.
+
+When this skill is invoked, your **FIRST ACTION** must be to create the following tasks:
+
+```
+TaskCreate calls (execute sequentially):
+1. subject: "Parse command arguments"
+   description: "Extract optional change-id from user command. If not provided, resolve from state.md or prompt user."
+   activeForm: "Parsing arguments"
+
+2. subject: "Resolve active change"
+   description: "Determine change ID: argument > state.md > meta.json scan > prompt user. Validate change directory exists."
+   activeForm: "Resolving change"
+
+3. subject: "Validate research artifacts"
+   description: "Check that research.md exists in the change directory. If missing, inform user to run /judospec:research first."
+   activeForm: "Validating research"
+
+4. subject: "Spawn proposal writer"
+   description: "Spawn judo-proposal-writer via Task tool with output destination. Do NOT read files directly."
+   activeForm: "Spawning proposal writer"
+
+5. subject: "Display completion summary"
+   description: "Output formatted summary showing proposal and tasks files created, and next steps."
+   activeForm: "Displaying summary"
+```
+
+### State Management Rules
+
+1. **Starting a task**: Call `TaskUpdate` with `status: "in_progress"` BEFORE beginning work.
+2. **Completing a task**: Call `TaskUpdate` with `status: "completed"` ONLY after verifying the task output is correct.
+3. **Blocked tasks**: If a task cannot proceed, mark it as `in_progress` and note the blocker. Create a new task if needed.
+4. **Context refresh**: Call `TaskList` periodically to refresh your view of the global plan.
+
+### Settings-Driven Limits
+
+**Iteration limit:** Respect the configured `max_iterations` (default: 20) from `.claude/settings.json` — do not exceed this many agent spawns or retry cycles.
+**Concurrency:** This workflow spawns exactly 1 subagent (proposal-writer). No parallel spawning needed.
+
+### Completion Requirement
+
+**DO NOT STOP** until ALL tasks are marked as `completed`.
+
+After each task completion:
+1. Call `TaskList` to see remaining work
+2. Find the next `pending` task
+3. Continue execution
+
+The workflow is only complete when `TaskList` shows all tasks with `status: "completed"`.
+
+---
+
+## Usage
+
+```
+/judospec:proposal [change-id]
+```
+
+- If `change-id` is provided, use that change
+- If not provided, read `judospec/state.md` for the active change
+- If no active change found, prompt user with AskUserQuestion
+
+### Examples
+
+```
+/judospec:proposal customer-feature
+/judospec:proposal
+```
+
+## Orchestrator Instructions
+
+When this skill is invoked, follow these steps:
+
+### Step 1: Parse Arguments
+
+Extract the optional `change-id` from the user's command.
+
+- If a change-id is provided after `/judospec:proposal`, that is the target change. Proceed to Step 2 with this ID.
+- If no change-id is provided, proceed to Step 2 to resolve from state.
+
+### Step 2: Resolve Active Change
+
+**Resolution order:**
+
+1. If a `change-id` argument was provided in Step 1 -> use that
+2. Read `judospec/state.md` -> look for `ID:` line in `## Current Change` section -> if found and not "none", use it
+3. As fallback, use Bash to scan for the most recent non-archived change:
+   ```bash
+   CHANGE_ID=$(python3 .claude/scripts/scan_active_change.py --fallback-scan)
+   ```
+4. If still no change found -> prompt user with AskUserQuestion: "No active change found. Please provide a change ID or run `/judospec:research` first."
+
+**Validate** the change directory exists: `judospec/changes/<change-id>/` must be a real directory.
+
+If the directory does not exist, inform the user: "Change directory `judospec/changes/<change-id>/` does not exist. Please check the change ID or run `/judospec:research` first."
+
+**Register active change in state.md** (required for hooks to discover change context):
+
+```bash
+python3 .claude/scripts/update_state.py --change-id "<change-id>" --phase proposal --status in_progress
+```
+
+Replace `<change-id>` with the actual resolved change ID.
+
+### Step 3: Validate Research Artifacts
+
+Use Bash to check that research exists for the change:
+
+```bash
+test -f judospec/changes/<change-id>/research.md
+```
+
+If `research.md` does **not** exist, inform the user:
+
+> No research found for change '<change-id>'. Run `/judospec:research` first to gather context before creating a proposal.
+
+Then **STOP** — do not proceed to Step 4.
+
+### Step 4: Spawn Proposal Writer
+
+This is the core step.
+
+**IMPORTANT: You are an orchestrator. Do NOT read or write files directly. Use the Task tool to delegate to `judo-proposal-writer`.**
+
+The `inject-change-context.py` hook will automatically prepend `@path` references for all existing context files (`research.md`, `research/model.md`, `research/backend.md`, `research/frontend.md`, `description.md`, etc.) to the Task prompt. Do NOT manually add these references — the hook handles it.
+
+**Task prompt to send:**
+
+```
+Output destination: judospec/changes/<change-id>/
+
+Create a structured execution plan (proposal.md and tasks.md) for this change.
+
+Write your outputs to:
+- judospec/changes/<change-id>/proposal.md
+- judospec/changes/<change-id>/tasks.md
+
+Research context has been auto-injected via @ references above.
+
+Follow your agent instructions for proposal format and tasks.md YAML schema.
+```
+
+Wait for the proposal-writer to complete. Parse `<agent_result>` from the proposal-writer:
+  - Extract `<status>`: must be `complete`, `error`, or `blocked`
+  - If status is `complete`:
+    - Extract `<proposal>` for the proposal.md path
+    - Extract `<reason>` for the approach summary and task count
+    - Extract `<artifacts>` for the full list of output files
+  - If status is `error` or `blocked`:
+    - Extract `<reason>` for error details
+    - Display error and suggest checking research quality or re-running `/judospec:research`
+
+### Step 5: Display Completion Summary
+
+Output a formatted summary:
+
+```
+============================================================
+JudoSpec Proposal Complete
+============================================================
+
+Change ID: <change-id>
+Destination: judospec/changes/<change-id>/
+
+Output Files:
+  + judospec/changes/<change-id>/proposal.md
+  + judospec/changes/<change-id>/tasks.md
+
+Proposal Summary:
+  Path: <value from `<proposal>` field>
+  Details: <value from `<reason>` field>
+
+Next Steps:
+  1. Review: judospec/changes/<change-id>/proposal.md
+  2. Decision: Approve the proposal?
+     -> Yes: Run /judospec:apply <change-id> to execute the plan
+     -> No:  Run /judospec:research '<missing topic>' to gather more context
+     -> Edit: Manually adjust proposal.md or tasks.md before applying
+
+============================================================
+```
+
+Replace `<change-id>` with the actual change ID. Extract the proposal path from the `<proposal>` field and the approach summary from the `<reason>` field of the `<agent_result>` XML returned by the proposal-writer. If the agent did not return structured data, use reasonable defaults based on the output.

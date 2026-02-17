@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""
+JUDOSPEC State Updater - Updates judospec/state.md with active change information.
+
+This script updates the "Current Change" section in judospec/state.md with the
+active change ID, phase, and status. It is called by judospec commands after
+resolving the active change to ensure hooks can discover the change context.
+
+Usage:
+    python3 .claude/scripts/update_state.py --change-id <id> [--phase <phase>] [--status <status>]
+
+Arguments:
+    --change-id  Required. The active change identifier.
+    --phase      Optional. Current phase (idle, research, proposal, apply, verified, archived). Default: idle.
+    --status     Optional. Status code (ready, in_progress, complete, error, blocked). Default: in_progress.
+
+Exit Codes:
+    0 - Success
+    1 - Error (missing arguments or file write failure)
+
+Project: {{model.name}}
+"""
+
+import argparse
+import os
+import re
+import sys
+from pathlib import Path
+
+
+def update_state_file(state_path: Path, change_id: str, phase: str, status: str) -> bool:
+    """
+    Update the Current Change section in state.md.
+
+    Replaces the ID, Phase, and Status lines under "## Current Change" with
+    the provided values. Creates the file from a minimal template if it
+    does not exist.
+
+    Args:
+        state_path: Path to judospec/state.md
+        change_id: The active change identifier
+        phase: Current workflow phase
+        status: Current status code
+
+    Returns:
+        True if update successful, False otherwise
+    """
+    if not state_path.exists():
+        # Create minimal state.md if missing
+        content = f"""# JUDOSPEC State
+
+## Current Change
+
+ID: {change_id}
+Phase: {phase}
+Status: {status}
+"""
+        try:
+            state_path.parent.mkdir(parents=True, exist_ok=True)
+            state_path.write_text(content)
+            return True
+        except IOError as e:
+            print(f"Error: Could not create state.md: {e}", file=sys.stderr)
+            return False
+
+    try:
+        content = state_path.read_text()
+    except IOError as e:
+        print(f"Error: Could not read state.md: {e}", file=sys.stderr)
+        return False
+
+    # Update ID line under Current Change section
+    content = re.sub(
+        r"(##\s*Current\s+Change\s*\n(?:.*\n)*?)ID:\s*[^\n]*",
+        rf"\g<1>ID: {change_id}",
+        content,
+        count=1
+    )
+
+    # Update Phase line
+    content = re.sub(
+        r"(##\s*Current\s+Change\s*\n(?:.*\n)*?)Phase:\s*[^\n]*",
+        rf"\g<1>Phase: {phase}",
+        content,
+        count=1
+    )
+
+    # Update Status line
+    content = re.sub(
+        r"(##\s*Current\s+Change\s*\n(?:.*\n)*?)Status:\s*[^\n]*",
+        rf"\g<1>Status: {status}",
+        content,
+        count=1
+    )
+
+    try:
+        state_path.write_text(content)
+        return True
+    except IOError as e:
+        print(f"Error: Could not write state.md: {e}", file=sys.stderr)
+        return False
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Update judospec/state.md with active change")
+    parser.add_argument("--change-id", required=True, help="Active change identifier")
+    parser.add_argument("--phase", default="idle", help="Current phase (default: idle)")
+    parser.add_argument("--status", default="in_progress", help="Status code (default: in_progress)")
+    args = parser.parse_args()
+
+    project_dir = Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()))
+    state_path = project_dir / "judospec" / "state.md"
+
+    success = update_state_file(state_path, args.change_id, args.phase, args.status)
+    if success:
+        print(f"Updated state.md: ID={args.change_id}, Phase={args.phase}, Status={args.status}")
+    else:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

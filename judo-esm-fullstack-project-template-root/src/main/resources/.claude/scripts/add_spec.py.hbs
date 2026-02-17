@@ -1,0 +1,330 @@
+#!/usr/bin/env python3
+"""
+JUDOSPEC Research Script
+
+Creates directory structure and file scaffolds for research output.
+Invoked by the /judospec:research skill to set up the output destination.
+
+Generated from judo-esm-fullstack-project-template.
+"""
+
+import argparse
+import os
+import re
+import sys
+from datetime import datetime
+from pathlib import Path
+
+
+def slugify(text: str, max_length: int = 50) -> str:
+    """Convert text to a URL-safe slug."""
+    # Convert to lowercase
+    slug = text.lower()
+    # Replace spaces and underscores with hyphens
+    slug = re.sub(r'[\s_]+', '-', slug)
+    # Remove non-alphanumeric characters except hyphens
+    slug = re.sub(r'[^a-z0-9-]', '', slug)
+    # Remove multiple consecutive hyphens
+    slug = re.sub(r'-+', '-', slug)
+    # Remove leading/trailing hyphens
+    slug = slug.strip('-')
+    # Truncate to max length at word boundary
+    if len(slug) > max_length:
+        slug = slug[:max_length].rsplit('-', 1)[0]
+    return slug or 'research'
+
+
+def create_research_md_scaffold(topic: str) -> str:
+    """Generate scaffold content for research.md."""
+    timestamp = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+    return f"""# Research: {topic}
+
+**Date:** {timestamp}
+
+## Summary
+
+[High-level overview of research findings]
+
+## Affected Domains
+
+| Domain | Status | Key Findings |
+|--------|--------|--------------|
+| Model | pending | |
+| Backend | pending | |
+| Frontend | pending | |
+
+## Domain Research
+
+### Model Layer
+See detailed findings: [research/model.md](research/model.md)
+
+### Backend Layer
+See detailed findings: [research/backend.md](research/backend.md)
+
+### Frontend Layer
+See detailed findings: [research/frontend.md](research/frontend.md)
+
+## Cross-Domain Relationships
+
+[Document cross-domain dependencies discovered during research]
+
+## Knowledge References
+
+Skills used by researchers:
+- judo-model-researcher: judo-model-docs, judo-model-cli-readonly
+- judo-backend-researcher: judo-backend-docs, judo-model-cli-readonly
+- judo-frontend-researcher: judo-frontend-docs, judo-model-cli-readonly
+
+## Spec References
+
+[List existing specs consulted during research]
+"""
+
+
+def create_model_md_scaffold(topic: str) -> str:
+    """Generate scaffold content for research/model.md."""
+    timestamp = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+    return f"""# Model Research: {topic}
+
+**Date:** {timestamp}
+**Researcher:** judo-model-researcher
+
+## Summary
+
+[Overview of model layer findings related to the research topic]
+
+## Entities
+
+| Entity | Namespace | Description |
+|--------|-----------|-------------|
+| | | |
+
+## Relations
+
+| Source | Target | Type | Description |
+|--------|--------|------|-------------|
+| | | | |
+
+## Enums
+
+| Enum | Values | Usage |
+|------|--------|-------|
+| | | |
+
+## Operations
+
+| Operation | Entity | Type | Description |
+|-----------|--------|------|-------------|
+| | | | |
+
+## Model Queries Used
+
+| Query | Purpose | Result |
+|-------|---------|--------|
+| | | |
+"""
+
+
+def create_backend_md_scaffold(topic: str) -> str:
+    """Generate scaffold content for research/backend.md."""
+    timestamp = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+    return f"""# Backend Research: {topic}
+
+**Date:** {timestamp}
+**Researcher:** judo-backend-researcher
+
+## Summary
+
+[Overview of backend layer findings related to the research topic]
+
+## Interceptors
+
+| Interceptor | Entity | Purpose |
+|-------------|--------|---------|
+| | | |
+
+## Services
+
+| Service | Purpose | Dependencies |
+|---------|---------|--------------|
+| | | |
+
+## Custom Operations
+
+| Operation | Entity | Implementation |
+|-----------|--------|----------------|
+| | | |
+
+## DI Patterns
+
+[Document dependency injection patterns observed]
+
+## Model Queries Used
+
+| Query | Purpose | Result |
+|-------|---------|--------|
+| | | |
+"""
+
+
+def create_frontend_md_scaffold(topic: str) -> str:
+    """Generate scaffold content for research/frontend.md."""
+    timestamp = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+    return f"""# Frontend Research: {topic}
+
+**Date:** {timestamp}
+**Researcher:** judo-frontend-researcher
+
+## Summary
+
+[Overview of frontend layer findings related to the research topic]
+
+## Components
+
+| Component | Path | Purpose |
+|-----------|------|---------|
+| | | |
+
+## Hooks
+
+| Hook | Purpose | Dependencies |
+|------|---------|--------------|
+| | | |
+
+## Theming
+
+[Document theming customizations observed]
+
+## I18n
+
+[Document internationalization patterns observed]
+
+## Model Queries Used
+
+| Query | Purpose | Result |
+|-------|---------|--------|
+| | | |
+"""
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description='Create research directory structure and scaffolds'
+    )
+
+    # Destination flags (mutually exclusive)
+    dest_group = parser.add_mutually_exclusive_group(required=True)
+    dest_group.add_argument(
+        '--global',
+        dest='global_research',
+        action='store_true',
+        help='Create global research at judospec/research/'
+    )
+    dest_group.add_argument(
+        '--change-id',
+        type=str,
+        help='Create research for existing change'
+    )
+    dest_group.add_argument(
+        '--new-change',
+        action='store_true',
+        help='Create new change with auto-generated ID from topic'
+    )
+
+    # Topic argument
+    parser.add_argument(
+        '--topic',
+        type=str,
+        required=True,
+        help='Research topic'
+    )
+
+    # Optional: append mode (skip creating files that exist)
+    parser.add_argument(
+        '--append',
+        action='store_true',
+        help='Append mode: skip creating files that already exist'
+    )
+
+    args = parser.parse_args()
+
+    # Determine base directory
+    project_dir = os.environ.get('CLAUDE_PROJECT_DIR', os.getcwd())
+
+    if args.global_research:
+        base_dir = Path(project_dir) / 'judospec'
+        research_dir = base_dir / 'research'
+        research_md_path = base_dir / 'research.md'
+        change_id = 'global'
+    elif args.change_id:
+        base_dir = Path(project_dir) / 'judospec' / 'changes' / args.change_id
+        research_dir = base_dir / 'research'
+        research_md_path = base_dir / 'research.md'
+        change_id = args.change_id
+    else:  # --new-change
+        change_id = slugify(args.topic)
+        base_dir = Path(project_dir) / 'judospec' / 'changes' / change_id
+        research_dir = base_dir / 'research'
+        research_md_path = base_dir / 'research.md'
+
+    # Create directories
+    research_dir.mkdir(parents=True, exist_ok=True)
+
+    # Track what was created
+    created_files = []
+    skipped_files = []
+
+    # Helper to write file if not exists (or not in append mode)
+    def write_if_new(path: Path, content: str, description: str):
+        if path.exists() and args.append:
+            skipped_files.append(str(path))
+            return
+        path.write_text(content)
+        created_files.append(str(path))
+
+    # Create scaffolds
+    write_if_new(
+        research_md_path,
+        create_research_md_scaffold(args.topic),
+        'research.md'
+    )
+
+    write_if_new(
+        research_dir / 'model.md',
+        create_model_md_scaffold(args.topic),
+        'model.md'
+    )
+
+    write_if_new(
+        research_dir / 'backend.md',
+        create_backend_md_scaffold(args.topic),
+        'backend.md'
+    )
+
+    write_if_new(
+        research_dir / 'frontend.md',
+        create_frontend_md_scaffold(args.topic),
+        'frontend.md'
+    )
+
+    # Output result
+    print(f"Research scaffolds created for: {args.topic}")
+    print(f"Change ID: {change_id}")
+    print(f"Output directory: {research_dir}")
+    print()
+
+    if created_files:
+        print("Created files:")
+        for f in created_files:
+            print(f"  + {f}")
+
+    if skipped_files:
+        print("Skipped (already exist):")
+        for f in skipped_files:
+            print(f"  ~ {f}")
+
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

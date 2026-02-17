@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""
+PostToolUse validator hook for researcher agents (model, backend, frontend).
+Validates output format of research files after Write tool execution.
+
+Dispatches on file path suffix to apply domain-specific required sections.
+
+Exit codes:
+  0 - Allow (validation passed, file not applicable, or parse error)
+  2 - Feedback (validation failed, error message on stderr fed to Claude)
+"""
+
+import json
+import sys
+import re
+
+
+def parse_hook_input():
+    """Parse PostToolUse JSON input from stdin.
+
+    Returns (file_path, content) tuple.
+    On parse error, returns ("", "") -- fail open for validators.
+    """
+    try:
+        data = json.load(sys.stdin)
+        tool_input = data.get("tool_input", {})
+        return tool_input.get("file_path", ""), tool_input.get("content", "")
+    except (json.JSONDecodeError, AttributeError):
+        return "", ""
+
+
+REQUIRED_SECTIONS_MODEL = [
+    "# Model Research:",
+    "## Summary",
+    "## Entities",
+    "## Relations",
+]
+
+REQUIRED_SECTIONS_BACKEND = [
+    "# Backend Research:",
+    "## Summary",
+    "## Interceptors",
+]
+
+REQUIRED_SECTIONS_FRONTEND = [
+    "# Frontend Research:",
+    "## Summary",
+    "## Components",
+]
+
+VALIDATORS = {
+    "research/model.md": REQUIRED_SECTIONS_MODEL,
+    "research/backend.md": REQUIRED_SECTIONS_BACKEND,
+    "research/frontend.md": REQUIRED_SECTIONS_FRONTEND,
+}
+
+
+def validate_sections(content, required_sections):
+    """Check that all required sections exist in content.
+
+    Returns list of error strings for missing sections.
+    """
+    errors = []
+    for section in required_sections:
+        if section not in content:
+            errors.append(f"Missing required section: {section}")
+    return errors
+
+
+def main():
+    file_path, content = parse_hook_input()
+
+    if not file_path:
+        sys.exit(0)
+
+    # Match file_path against known research file suffixes
+    matched_sections = None
+    for key, sections in VALIDATORS.items():
+        if file_path.endswith(key):
+            matched_sections = sections
+            break
+
+    if matched_sections is None:
+        sys.exit(0)  # Not a file this validator cares about
+
+    if not content:
+        sys.exit(0)  # No content to validate
+
+    errors = validate_sections(content, matched_sections)
+
+    if errors:
+        msg = f"Output format validation failed for {file_path}:\n"
+        for error in errors:
+            msg += f"  - {error}\n"
+        msg += "\nFix these issues and re-write the file."
+        print(msg, file=sys.stderr)
+        sys.exit(2)
+
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,362 @@
+---
+description: Research JUDO codebase for spec-driven development
+argument-hint: "[topic]"
+disable-model-invocation: true
+user-invocable: true
+allowed-tools:
+  - Task(judo-model-researcher, judo-backend-researcher, judo-frontend-researcher, judo-research-summarizer)
+  - Bash
+  - Glob
+  - AskUserQuestion
+  - TaskCreate
+  - TaskUpdate
+  - TaskList
+hooks:
+  PreToolUse:
+    - matcher: "Task"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/context/inject-change-context.py"
+  Stop:
+    - hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/register_change.py"
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/lifecycle/phase-complete.py"
+---
+
+# JUDOSPEC Research Skill
+
+Research your JUDO project codebase to gather context before making changes. This skill spawns domain-specific researchers that understand JUDO project structure.
+
+@.claude/rules/xml-rule.md
+
+## Task Management Protocol
+
+> **CRITICAL: You are an ORCHESTRATOR. You must use task management tools to track workflow progress.**
+
+### Initialization Requirement
+
+**Before executing ANY step**, you MUST call `TaskCreate` to map out the entire workflow. This is NOT optional.
+
+When this skill is invoked, your **FIRST ACTION** must be to create the following tasks:
+
+```
+TaskCreate calls (execute sequentially):
+1. subject: "Parse command arguments"
+   description: "Extract flags (--global, --new-change, --change <id>) and topic from user command. Prompt for topic if missing."
+   activeForm: "Parsing arguments"
+
+2. subject: "Determine output destination"
+   description: "Resolve output path based on flags or judospec/state.md. Generate slug if needed."
+   activeForm: "Determining destination"
+
+3. subject: "Check for existing research"
+   description: "Check if research files exist at destination. If so, prompt user for append/merge/replace strategy."
+   activeForm: "Checking existing research"
+
+4. subject: "Run setup script"
+   description: "Execute judospec-research script to create directories and scaffolds."
+   activeForm: "Running setup script"
+
+5. subject: "Detect project content"
+   description: "Use Glob to detect model, backend, and frontend content. Track which domains have content."
+   activeForm: "Detecting project content"
+
+6. subject: "Spawn domain researchers"
+   description: "Spawn domain researchers in parallel using Task tool with @ file references. Do NOT read files directly."
+   activeForm: "Spawning researchers"
+
+7. subject: "Spawn research summarizer"
+   description: "After researchers complete, spawn judo-research-summarizer with @ references to domain files. Do NOT aggregate directly."
+   activeForm: "Spawning summarizer"
+
+8. subject: "Display completion summary"
+   description: "Output formatted summary showing domains researched, files created, and next steps."
+   activeForm: "Displaying summary"
+```
+
+### State Management Rules
+
+1. **Starting a task**: Call `TaskUpdate` with `status: "in_progress"` BEFORE beginning work.
+2. **Completing a task**: Call `TaskUpdate` with `status: "completed"` ONLY after verifying the task output is correct.
+3. **Blocked tasks**: If a task cannot proceed, mark it as `in_progress` and note the blocker. Create a new task if needed.
+4. **Context refresh**: Call `TaskList` periodically to refresh your view of the global plan.
+
+### Settings-Driven Limits
+
+**Iteration limit:** Respect the configured `max_iterations` (default: 20) from `.claude/settings.json` — do not exceed this many agent spawns or retry cycles.
+**Concurrency:** Spawn at most `max_concurrent` agents (default: 3) from `.claude/settings.json` when running researchers in parallel.
+
+### Completion Requirement
+
+**DO NOT STOP** until ALL tasks are marked as `completed`.
+
+After each task completion:
+1. Call `TaskList` to see remaining work
+2. Find the next `pending` task
+3. Continue execution
+
+The workflow is only complete when `TaskList` shows all tasks with `status: "completed"`.
+
+---
+
+## Usage
+
+```
+/judospec:research [flags] <topic>
+```
+
+### Flags
+
+| Flag | Description |
+|------|-------------|
+| `--global` | Output to `judospec/research/` (project-level, not tied to a change) |
+| `--new-change` | Create a new change and output research there |
+| `--change <id>` | Output to existing change `judospec/changes/<id>/research/` |
+
+If no flag is provided:
+1. Check `judospec/state.md` for an active change → use that
+2. If no active change → prompt user to choose between "Create new change" or "Global research"
+
+### Examples
+
+```
+/judospec:research customer entity relationships
+/judospec:research --global authentication flow
+/judospec:research --new-change product catalog structure
+/judospec:research --change customer-feature order processing
+```
+
+## Orchestrator Instructions
+
+When this skill is invoked, follow these steps:
+
+### Step 1: Parse Arguments
+
+Extract from the user's command:
+- **Flags**: `--global`, `--new-change`, or `--change <id>`
+- **Topic**: The research topic (everything after flags)
+
+If no topic is provided, use the AskUserQuestion tool to prompt:
+```
+What aspect of the codebase would you like to research?
+```
+
+### Step 2: Determine Output Destination
+
+**Resolution order:**
+
+1. If `--global` flag → destination is `judospec/research/`
+2. If `--new-change` flag → generate slug ID from topic, destination is `judospec/changes/<slug-id>/research/`
+3. If `--change <id>` flag → destination is `judospec/changes/<id>/research/`
+4. If no flag, read `judospec/state.md`:
+   - If `## Current Change` section has an ID → use that change
+   - If no active change → prompt user with AskUserQuestion:
+     - Option 1: "Create new change" → generate slug, use `judospec/changes/<slug>/research/`
+     - Option 2: "Global research" → use `judospec/research/`
+
+**Slug generation:** Convert topic to lowercase, replace spaces with hyphens, remove special characters, truncate to 50 chars. Example: "Customer Entity Relationships" → "customer-entity-relationships"
+
+**Register active change in state.md** (skip if `--global` flag was used):
+
+If the destination is tied to a change (i.e., not global research), register the active change:
+
+```bash
+python3 .claude/scripts/update_state.py --change-id "<change-id>" --phase research --status in_progress
+```
+
+Replace `<change-id>` with the actual resolved change ID or generated slug.
+
+### Step 3: Check for Existing Research
+
+If research files already exist at the destination:
+
+Use AskUserQuestion to prompt:
+- **Append**: Add new timestamped section (ISO 8601 format)
+- **Merge**: Integrate new findings into existing sections
+- **Replace**: Overwrite existing research entirely
+
+### Step 4: Run Setup Script
+
+Invoke the script to create directories and scaffolds:
+
+```bash
+python3 .claude/scripts/add-spec.py \
+  [--global | --change-id <id> | --new-change] \
+  --topic "<topic>"
+```
+
+### Step 5: Detect Project Content
+
+Check what content exists in the project:
+
+| Domain | Detection | Glob Pattern |
+|--------|-----------|--------------|
+| Model | Model files exist | `model/*.model` |
+| Backend | Interceptors, services, or hooks exist | `application/**/interceptors/*.java`, `application/**/services/*.java`, `application/**/hooks/*.java` |
+| Frontend | Custom components or hooks exist | `frontend/src/components/**/*.tsx`, `frontend/src/hooks/**/*.ts` |
+
+Use the Glob tool to check each pattern. Track which domains have content.
+
+### Step 6: Handle Empty Project
+
+If NO domains have content (model, backend, or frontend):
+
+1. Prompt user for functional specification path using AskUserQuestion
+2. If user provides a path → skip to Step 8 and spawn `judo-research-summarizer` with `@<spec-path>` reference
+3. If user doesn't provide a path → skip to Step 8 and spawn `judo-research-summarizer` with no file references (it will create a placeholder research.md)
+4. Do NOT spawn any domain researchers
+
+### Step 7: Spawn Domain Researchers
+
+For each domain WITH content, spawn the corresponding researcher using the Task tool.
+
+**IMPORTANT: You are an orchestrator. Do NOT read or write files directly. Use `@` file references to pass context to subagents.**
+
+**Spawn in parallel** (single Task tool call with multiple invocations):
+
+```
+Task tool invocations (parallel):
+- judo-model-researcher (if model content detected)
+- judo-backend-researcher (if backend content detected)
+- judo-frontend-researcher (if frontend content detected)
+```
+
+**Prompt for model-researcher:**
+```
+Research topic: <topic>
+Output destination: <destination>/research/model.md
+
+Investigate the model layer related to: <topic>
+
+Write your findings to the output file using the standard research format.
+```
+
+**Prompt for backend-researcher** (includes model context via `@` reference):
+```
+Research topic: <topic>
+Output destination: <destination>/research/backend.md
+
+Reference for entity context: @<destination>/research/model.md
+
+Investigate the backend layer related to: <topic>
+
+Write your findings to the output file using the standard research format.
+```
+
+**Prompt for frontend-researcher** (includes model context via `@` reference):
+```
+Research topic: <topic>
+Output destination: <destination>/research/frontend.md
+
+Reference for entity context: @<destination>/research/model.md
+
+Investigate the frontend layer related to: <topic>
+
+Write your findings to the output file using the standard research format.
+```
+
+Wait for all spawned researchers to complete. Parse each `<agent_result>` XML:
+
+For each completed researcher:
+  - Extract `<status>`: must be `complete`, `error`, or `blocked`
+  - Extract `<domain>` to identify which domain reported (model, backend, or frontend)
+    Note: `<domain>` is always present even on error -- use it for tracking.
+  - Extract `<artifacts>` to note output file paths
+
+Track domain completion:
+  - domains_dispatched = list of domains that were spawned (from Step 5 detection)
+  - domains_completed = list of `<domain>` values from researchers with status == `complete`
+  - domains_failed = list of `<domain>` values from researchers with status == `error` or `blocked`
+
+Completion check: Compare domains_completed against domains_dispatched.
+  - If all dispatched domains are in domains_completed: all researchers finished successfully
+  - If a domain is missing from domains_completed: that researcher failed
+
+Display domain completion status:
+> Researchers complete: [<domains_completed>] reported (<domains_failed> failed)
+
+**Handle partial failures:**
+- If some domains completed and some failed: proceed with successful results
+  Display: "Partial research: <domains_completed> succeeded, <domains_failed> failed"
+  Only pass `@` references for completed domains to the summarizer in Step 8
+- If a failed researcher has `delegate_to` pointing to itself: may retry once
+
+**Handle total failure:**
+- If ALL researchers fail → report failure with all error details
+- Do NOT proceed to summarizer
+
+### Step 8: Spawn Research Summarizer
+
+**IMPORTANT: Do NOT aggregate files yourself. Delegate to the `judo-research-summarizer` agent.**
+
+After domain researchers complete successfully, spawn `judo-research-summarizer` with `@` references to ONLY the domain files that were produced:
+
+**Prompt for research-summarizer:**
+```
+Topic: <topic>
+Destination: <destination>/research.md
+
+Research files to synthesize:
+@<destination>/research/model.md
+@<destination>/research/backend.md
+@<destination>/research/frontend.md
+
+Create a unified research.md following the standard format.
+```
+
+**Note:** Only include `@` references for researchers that actually ran (domains in domains_completed). If a domain was skipped or failed, do not include its reference.
+
+The summarizer will:
+1. Read the domain files (via the `@` references you provided)
+2. Create the aggregated `research.md`
+3. Return `<agent_result>` with the artifact path
+
+Parse `<agent_result>` from the research-summarizer:
+  - Extract `<status>`: must be `complete`, `error`, or `blocked`
+  - If status is `complete`:
+    - Extract `<domains_synthesized>` to verify cross-domain coverage:
+      Check that each `<domain>` child matches one of the dispatched domains
+    - Extract `<artifacts>` for the research.md path
+    - Display: "Research synthesized: <domains_synthesized> domains merged into research.md"
+  - If status is `error` or `blocked`:
+    - Extract `<reason>` for error context
+    - Display error and suggest re-running research
+
+### Step 9: Display Summary
+
+**Note:** Domain details come from the `<reason>` field of each researcher's `<agent_result>` XML
+and the `<domains_synthesized>` field from the summarizer. You do not need to read the files.
+
+Use the artifact paths from the `<agent_result>` XML returned by the summarizer.
+
+Output a completion summary:
+
+```
+============================================================
+JudoSpec Research Complete
+============================================================
+
+Topic: <topic>
+Destination: <destination>
+
+Domains Researched:
+  [x] <domain> - <reason from researcher agent_result> (for each domain in domains_completed)
+  [!] <domain> - FAILED: <reason> (for each domain in domains_failed)
+  [ ] <domain> - skipped (no content detected) (for each domain not dispatched)
+
+Synthesis: <domains_synthesized count> domains merged into research.md
+
+Output Files:
+  + <destination>/research.md
+  + <destination>/research/<domain>.md (for each domain in domains_completed)
+
+Next Steps:
+  1. Read: <destination>/research.md
+  2. Decision: Are you satisfied with the research?
+     → Yes: Run /judospec:proposal to create a frozen proposal
+     → No:  Run /judospec:research '<missing topic>' to explore more
+
+============================================================
+```

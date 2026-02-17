@@ -1,0 +1,394 @@
+#!/usr/bin/env python3
+"""
+Mermaid Stripping Hook (PostToolUse) - Captures Mermaid Output to VISUAL_CHANGELOG
+
+This hook intercepts Bash tool responses containing mermaid diagram output and
+writes the diagram to VISUAL_CHANGELOG.md. The agent still sees the full output
+(PostToolUse cannot modify tool_response), but the diagram is captured for
+visual documentation.
+
+Hook Type: PostToolUse
+Matcher: Bash
+Binding: judo-model-cli and judo-model-cli-readonly skill frontmatter
+
+Behavior:
+1. Parse tool_response from stdin JSON
+2. Check for [INFO] Mermaid diagram: delimiter in output
+3. If found:
+   - Extract mermaid section
+   - Write to VISUAL_CHANGELOG.md (via registry lookup for change context)
+4. If not found, pass through unchanged
+
+Note: PostToolUse CANNOT modify tool_response - the agent will see the full
+output including mermaid. This hook captures it as a side effect.
+
+Project: {{model.name}}
+"""
+
+import json
+import os
+import re
+import sys
+import traceback
+from datetime import datetime
+from pathlib import Path
+
+# Import registry module for session -> change mapping
+sys.path.insert(0, os.path.join(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()), ".claude", "scripts"))
+try:
+    from judospec_registry import get_change_by_session, update_visual_changelog_path
+    REGISTRY_AVAILABLE = True
+except ImportError:
+    REGISTRY_AVAILABLE = False
+
+# Mermaid output marker from JUDO CLI
+MERMAID_MARKER = "[INFO] Mermaid diagram:"
+
+# Maximum number of entries to keep in VISUAL_CHANGELOG.md
+MAX_CHANGELOG_ENTRIES = 100
+
+
+def log_error(message: str):
+    """Log error to judospec/.logs/mermaid-hooks.log with timestamp."""
+    try:
+        log_dir = Path("judospec/.logs")
+        log_dir.mkdir(parents=True, exist_ok=True)
+        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with open(log_dir / "mermaid-hooks.log", "a") as f:
+            f.write(f"[{timestamp}] [strip] {message}\n")
+    except Exception:
+        pass  # Logging itself must never block execution
+
+
+def get_project_dir():
+    """Get the project directory path."""
+    return Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()))
+
+
+def get_results_dir():
+    """Get the results directory path (fallback location)."""
+    return get_project_dir() / ".claude" / "results"
+
+
+def get_fallback_log_file():
+    """Get fallback log file path when no active change."""
+    results_dir = get_results_dir()
+    results_dir.mkdir(parents=True, exist_ok=True)
+    today = datetime.now().strftime("%Y-%m-%d")
+    return results_dir / f"{today}-visual-log.md"
+
+
+def get_change_log_file(change_id: str):
+    """Get the VISUAL_CHANGELOG.md path for a specific change."""
+    project_dir = get_project_dir()
+    change_dir = project_dir / "judospec" / "changes" / change_id
+    change_dir.mkdir(parents=True, exist_ok=True)
+    return change_dir / "VISUAL_CHANGELOG.md"
+
+
+def get_log_file_and_change(session_id: str):
+    """
+    Determine the appropriate log file based on session state.
+
+    Returns:
+        tuple: (log_file_path, change_id or None)
+    """
+    if REGISTRY_AVAILABLE and session_id:
+        try:
+            change = get_change_by_session(session_id)
+            if change:
+                change_id = change["change_id"]
+                log_file = get_change_log_file(change_id)
+                return log_file, change_id
+        except Exception as e:
+            print(f"Registry lookup failed: {e}", file=sys.stderr)
+
+    return get_fallback_log_file(), None
+
+
+def is_cli_execution(command: str) -> bool:
+    """Check if this command actually EXECUTES the JUDO CLI."""
+    if re.search(r'java\s+.*-jar\s+.*judo-cli.*\.jar', command):
+        return True
+    if re.search(r'java\s+.*-jar\s+.*\$CLI_JAR', command):
+        return True
+    if re.search(r'\bjudo_cli\s+(graphql|query|server|validate|transform|save|discard|create|update|delete)\b', command):
+        return True
+    return False
+
+
+def is_graphql_or_query_command(command: str) -> bool:
+    """Check if command contains graphql or query subcommand."""
+    return bool(re.search(r'\b(graphql|query)\b', command))
+
+
+def sanitize_mermaid(content: str) -> str:
+    """Remove log prefix lines and JSON fragments from mermaid blocks."""
+    lines = content.split("\n")
+    clean = []
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("[INFO]") or stripped.startswith("[ERROR]") or stripped.startswith("[WARN]") or stripped.startswith("{"):
+            continue
+        clean.append(line)
+    return "\n".join(clean)
+
+
+def is_valid_mermaid(content: str) -> bool:
+    """Check if content looks like valid mermaid diagram, not an error message."""
+    if content is None:
+        return False
+
+    stripped = content.strip()
+
+    # Reject empty or whitespace-only content
+    if not stripped:
+        return False
+
+    error_patterns = ["Error:", "error:", "Exception:", "Validation error", "%% Error:", "%% No elements found"]
+    for pattern in error_patterns:
+        if pattern in stripped:
+            return False
+
+    valid_starts = [
+        "classDiagram", "flowchart", "sequenceDiagram", "stateDiagram",
+        "erDiagram", "gantt", "pie", "graph ", "graph\n",
+    ]
+    return any(stripped.startswith(start) for start in valid_starts)
+
+
+def extract_mermaid_content(output: str) -> tuple:
+    """
+    Extract mermaid content from CLI output.
+    Returns (json_output, mermaid_part) tuple.
+    Sanitizes mermaid content before validation.
+    """
+    if MERMAID_MARKER not in output:
+        return output, None
+
+    parts = output.split(MERMAID_MARKER, 1)
+    json_output = parts[0].strip()
+    mermaid_part = parts[1].strip() if len(parts) > 1 else None
+
+    # Sanitize first, then validate
+    if mermaid_part:
+        mermaid_part = sanitize_mermaid(mermaid_part)
+
+    if mermaid_part and not is_valid_mermaid(mermaid_part):
+        log_error(f"Invalid mermaid content after sanitization: {mermaid_part[:100]}")
+        json_output = json_output + "\n\n[Mermaid Error]\n" + mermaid_part
+        mermaid_part = None
+
+    return json_output, mermaid_part
+
+
+def extract_cli_command(command: str) -> str:
+    """Extract a clean representation of the CLI command."""
+    lines = command.split("&&")
+    for line in reversed(lines):
+        line = line.strip()
+        if is_cli_execution(line):
+            return line
+    return command
+
+
+def looks_like_json(text: str) -> bool:
+    """Check if text looks like JSON output."""
+    stripped = text.strip()
+    return stripped.startswith('{') or stripped.startswith('[')
+
+
+def format_output(output: str, max_lines: int = 100) -> str:
+    """Format output, truncating if too long."""
+    lines = output.split("\n")
+    if len(lines) > max_lines:
+        return "\n".join(lines[:max_lines]) + f"\n... (truncated, {len(lines) - max_lines} more lines)"
+    return output
+
+
+def cap_changelog_entries(log_file: Path):
+    """
+    Cap VISUAL_CHANGELOG.md at MAX_CHANGELOG_ENTRIES entries.
+    Entries are delimited by '## [' headings. Oldest entries (top) are evicted first.
+    This is a post-write rotation -- append first, then trim.
+    """
+    try:
+        content = log_file.read_text()
+    except IOError as e:
+        log_error(f"Failed to read changelog for capping: {e}")
+        return
+
+    # Split on entry headings (## [timestamp])
+    # Keep the header (everything before first ## [)
+    parts = re.split(r'(?=^## \[)', content, flags=re.MULTILINE)
+    if not parts:
+        return
+
+    # First part is the header (title, description, ---)
+    header = parts[0]
+    entries = parts[1:]  # Each starts with ## [
+
+    if len(entries) <= MAX_CHANGELOG_ENTRIES:
+        return  # No capping needed
+
+    # Keep only the most recent entries (last N)
+    kept_entries = entries[-MAX_CHANGELOG_ENTRIES:]
+
+    try:
+        log_file.write_text(header + "".join(kept_entries))
+        log_error(f"Capped changelog from {len(entries)} to {MAX_CHANGELOG_ENTRIES} entries")
+    except IOError as e:
+        log_error(f"Failed to write capped changelog: {e}")
+
+
+def append_to_visual_changelog(command: str, output: str, tool_input: dict, session_id: str):
+    """
+    Append command and output to VISUAL_CHANGELOG.md with proper formatting.
+    Skips entries with invalid mermaid content. Caps at MAX_CHANGELOG_ENTRIES entries.
+    """
+    log_file, change_id = get_log_file_and_change(session_id)
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    is_new_file = not log_file.exists()
+
+    clean_cmd = extract_cli_command(command)
+    description = tool_input.get("description", "")
+    json_output, mermaid_part = extract_mermaid_content(output)
+
+    # Skip entries where mermaid diagram is null, empty, or invalid
+    if not mermaid_part:
+        log_error(f"Skipping entry: no valid mermaid content after sanitization/validation")
+        return log_file
+
+    with open(log_file, "a") as f:
+        if is_new_file:
+            if change_id:
+                f.write(f"# Visual Changelog - {change_id}\n\n")
+                f.write("Auto-generated visual log of JUDO CLI queries with Mermaid diagrams.\n\n")
+            else:
+                today = datetime.now().strftime("%Y-%m-%d")
+                f.write(f"# Visual Log - {today}\n\n")
+                f.write("Auto-generated visual log of JUDO CLI queries (exploration session).\n\n")
+            f.write("---\n\n")
+
+        f.write(f"## [{timestamp}]\n\n")
+
+        if description:
+            f.write(f"**Description:** {description}\n\n")
+
+        f.write("### Diagram\n\n")
+        f.write("```mermaid\n")
+        f.write(format_output(mermaid_part))
+        if not mermaid_part.endswith("\n"):
+            f.write("\n")
+        f.write("```\n\n")
+
+        f.write("<details>\n")
+        f.write("<summary>Command & JSON Output</summary>\n\n")
+        f.write("**Command:**\n")
+        f.write("```bash\n")
+        f.write(f"{clean_cmd}\n")
+        f.write("```\n\n")
+
+        if json_output:
+            code_type = "json" if looks_like_json(json_output) else ""
+            f.write("**JSON Output:**\n")
+            f.write(f"```{code_type}\n")
+            f.write(format_output(json_output))
+            if not json_output.endswith("\n"):
+                f.write("\n")
+            f.write("```\n\n")
+
+        f.write("</details>\n\n")
+        f.write("---\n\n")
+
+    # Cap entries at MAX_CHANGELOG_ENTRIES (oldest evicted first)
+    cap_changelog_entries(log_file)
+
+    # Update registry with visual_changelog_path on first write
+    if change_id and is_new_file and REGISTRY_AVAILABLE:
+        try:
+            project_dir = get_project_dir()
+            relative_path = str(log_file.relative_to(project_dir))
+            update_visual_changelog_path(change_id, relative_path)
+        except Exception as e:
+            log_error(f"Failed to update registry: {e}")
+            print(f"Failed to update registry: {e}", file=sys.stderr)
+
+    return log_file
+
+
+def main():
+    """PostToolUse hook entry point."""
+    try:
+        _run()
+    except Exception as e:
+        log_error(f"Unhandled exception: {e}\n{traceback.format_exc()}")
+        print(f"strip hook error: {e}", file=sys.stderr)
+        print(json.dumps({"continue": True, "suppressOutput": True}))
+        sys.exit(0)  # Hooks must always exit 0 (TRACKING convention)
+
+
+def _run():
+    """Main execution logic, wrapped for error logging."""
+    try:
+        input_data = json.load(sys.stdin)
+    except json.JSONDecodeError as e:
+        log_error(f"JSON parse error: {e}")
+        print(f"Error parsing JSON input: {e}", file=sys.stderr)
+        print(json.dumps({"continue": True, "suppressOutput": True}))
+        sys.exit(0)
+
+    hook_event = input_data.get("hook_event_name", "")
+    tool_name = input_data.get("tool_name", "")
+
+    if tool_name != "Bash" or hook_event != "PostToolUse":
+        print(json.dumps({"continue": True, "suppressOutput": True}))
+        sys.exit(0)
+
+    tool_input = input_data.get("tool_input", {})
+    tool_response = input_data.get("tool_response", {})
+    session_id = input_data.get("session_id", "")
+
+    command = tool_input.get("command", "")
+
+    # Only log actual CLI executions with graphql/query
+    if not is_cli_execution(command) or not is_graphql_or_query_command(command):
+        print(json.dumps({"continue": True, "suppressOutput": True}))
+        sys.exit(0)
+
+    # Get the output from tool_response
+    # PostToolUse Bash: tool_response may be a string (stdout content),
+    # a dict with stdout/output keys, or another format. Handle all cases.
+    output = ""
+    if isinstance(tool_response, str):
+        output = tool_response
+    elif isinstance(tool_response, dict):
+        # Try common field names, fall back to joining all string values
+        output = (tool_response.get("stdout", "")
+                  or tool_response.get("output", "")
+                  or tool_response.get("content", "")
+                  or "")
+        if not output:
+            # Last resort: concatenate all string values from the dict
+            output = "\n".join(v for v in tool_response.values() if isinstance(v, str))
+
+    # Only log if there's mermaid content
+    if MERMAID_MARKER not in output:
+        print(json.dumps({"continue": True, "suppressOutput": True}))
+        sys.exit(0)
+
+    # Append to visual changelog
+    try:
+        append_to_visual_changelog(command, output, tool_input, session_id)
+        print(json.dumps({"continue": True, "suppressOutput": True}))
+    except Exception as e:
+        log_error(f"Error writing to visual changelog: {e}")
+        print(f"Error writing to visual changelog: {e}", file=sys.stderr)
+        print(json.dumps({"continue": True, "suppressOutput": True}))
+
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()
