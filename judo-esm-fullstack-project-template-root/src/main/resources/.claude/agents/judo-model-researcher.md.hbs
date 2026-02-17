@@ -1,14 +1,12 @@
 ---
 name: judo-model-researcher
 description: Research JUDO model layer - entities, relations, enums, and operations. Read-only exploration with domain-specific documentation preloaded.
-tools: Read, Grep, Glob, Bash, Write
+tools: Read, Write, Grep, Glob, Bash, AskUserQuestion
 model: opus
-permissionMode: default
+permissionMode: dontAsk
 skills:
   - judo-model-docs
   - judo-model-cli-readonly
-disallowedTools:
-  - Edit
 hooks:
   PreToolUse:
     - matcher: "Read|Bash|Write|Edit|Grep"

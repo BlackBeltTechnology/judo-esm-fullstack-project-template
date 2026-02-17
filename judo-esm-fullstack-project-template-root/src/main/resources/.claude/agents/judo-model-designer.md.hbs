@@ -1,9 +1,9 @@
 ---
 name: judo-model-designer
 description: Execute model mutations, validate transformations, and query JUDO models using the CLI. Smart executor that understands requirements, analyzes results, and designs fixes. Use for ESM queries, creating entities, tracing, or implementing model changes from proposals.
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob, Bash, AskUserQuestion
 model: sonnet
-permissionMode: default
+permissionMode: dontAsk
 skills: judo-model-cli
 hooks:
   PreToolUse:

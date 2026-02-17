@@ -1,14 +1,11 @@
 ---
 name: judo-verifier
 description: Verifies implementation against proposal acceptance criteria. Queries model state, checks build/test status, and writes structured verification.md report.
-tools: Read, Write, Glob, Grep, Bash
+tools: Read, Write, Grep, Glob, Bash, AskUserQuestion
 model: opus
-permissionMode: default
+permissionMode: dontAsk
 skills:
   - judo-model-cli-readonly
-disallowedTools:
-  - Edit
-  - Task
 hooks:
   PreToolUse:
     - matcher: "Read|Bash|Write|Edit|Grep"

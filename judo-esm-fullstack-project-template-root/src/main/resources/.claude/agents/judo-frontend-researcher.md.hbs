@@ -1,14 +1,12 @@
 ---
 name: judo-frontend-researcher
 description: Research JUDO frontend layer - React components, hooks, theming, and i18n patterns. Read-only exploration with domain-specific documentation preloaded.
-tools: Read, Grep, Glob, Bash, Write
+tools: Read, Write, Grep, Glob, Bash, AskUserQuestion
 model: opus
-permissionMode: default
+permissionMode: dontAsk
 skills:
   - judo-frontend-docs
   - judo-model-cli-readonly
-disallowedTools:
-  - Edit
 hooks:
   PreToolUse:
     - matcher: "Read|Bash|Write|Edit|Grep"

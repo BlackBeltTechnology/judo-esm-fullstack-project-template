@@ -3,14 +3,7 @@ name: judo-git-manager
 description: Commits changes with branch-aware policy enforcement. Uses only git add and git commit. Asks user when no feature branch is detected.
 tools: Bash, AskUserQuestion
 model: haiku
-permissionMode: default
-disallowedTools:
-  - Read
-  - Write
-  - Edit
-  - Grep
-  - Glob
-  - Task
+permissionMode: dontAsk
 hooks:
   PreToolUse:
     - matcher: "Bash"

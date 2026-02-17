@@ -1,14 +1,12 @@
 ---
 name: judo-backend-researcher
 description: Research JUDO backend layer - interceptors, services, custom operations, and DI patterns. Read-only exploration with domain-specific documentation preloaded.
-tools: Read, Grep, Glob, Bash, Write
+tools: Read, Write, Grep, Glob, Bash, AskUserQuestion
 model: opus
-permissionMode: default
+permissionMode: dontAsk
 skills:
   - judo-backend-docs
   - judo-model-cli-readonly
-disallowedTools:
-  - Edit
 hooks:
   PreToolUse:
     - matcher: "Read|Bash|Write|Edit|Grep"

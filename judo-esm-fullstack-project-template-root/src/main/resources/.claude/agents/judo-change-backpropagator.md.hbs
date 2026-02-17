@@ -1,13 +1,9 @@
 ---
 name: judo-change-backpropagator
 description: Creates fix tasks when verification finds gaps. Appends Gap Fixes section to proposal.md and adds fix task entries to tasks.md.
-tools: Read, Write, Glob
+tools: Read, Write, Grep, Glob, AskUserQuestion
 model: sonnet
-permissionMode: default
-disallowedTools:
-  - Edit
-  - Task
-  - Bash
+permissionMode: dontAsk
 hooks:
   PreToolUse:
     - matcher: "Read|Write|Edit|Bash|Task|Grep"
