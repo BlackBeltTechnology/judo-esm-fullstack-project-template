@@ -167,6 +167,9 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - update_task_status.py handles both existing and missing status fields in tasks.md YAML
 - guard_model_read.py wired as first PreToolUse hook in all 13 agents with matcher Read|Grep|Write|Edit|Bash
 - Agent-specific guards (model-designer, model-researcher) stripped of .model protection, retaining only domain-specific validation
+- Step 9 registry query replaced with git status (git-manager handles file collection natively)
+- Zero inline Python convention: all command templates delegate to .claude/scripts/ for Python logic
+- Backpropagator dispatch includes @verification.md reference and gap count for informed fix task creation
 
 ### Roadmap Evolution
 
