@@ -14,6 +14,10 @@ hooks:
     - matcher: "Bash"
       hooks:
         - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/guard_model_query.py"
+    - matcher: "Bash"
+      hooks:
+        - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/inject.py"
   PostToolUse:
     - matcher: "Write|Edit"
