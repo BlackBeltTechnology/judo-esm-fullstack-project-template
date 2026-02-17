@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""
+Universal Model File Read Guard
+
+PreToolUse hook that blocks ALL direct reads/writes/greps of .model XML files
+by any agent. This is a thin wrapper around guard_common.py functions.
+
+Matcher (configured in agent frontmatter): Read|Grep|Write|Edit|Bash
+
+Logic:
+  1. Parse hook input
+  2. Validate required fields
+  3. For Read/Grep/Write/Edit: check_model_file_access()
+  4. For Bash: check_bash_model_access()
+  5. If no block triggered: allow
+
+Generated from judo-esm-fullstack-project-template.
+
+HOOK CONVENTION: GUARD (fail-closed)
+On any error (parse failure, missing fields, unexpected input), this hook
+blocks the tool call. See .claude/docs/hook-conventions.md for details.
+"""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from guard_common import (
+    allow_response,
+    block_response,
+    check_bash_model_access,
+    check_model_file_access,
+    parse_hook_input,
+    validate_required_fields,
+)
+
+
+def main():
+    input_data = parse_hook_input()
+    tool_name, tool_input = validate_required_fields(input_data)
+
+    # Glob is always safe (returns paths only, no file content)
+    if tool_name == "Glob":
+        allow_response()
+
+    # Protect .model files from Read, Grep content, Write, and Edit
+    check_model_file_access(tool_name, tool_input)
+
+    # Bash: block commands that read .model file content
+    if tool_name == "Bash":
+        check_bash_model_access(tool_input.get("command", ""))
+
+    # No block triggered -- allow the tool call
+    allow_response()
+
+
+if __name__ == "__main__":
+    main()
