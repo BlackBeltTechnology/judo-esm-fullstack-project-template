@@ -583,11 +583,12 @@ Do NOT include output format instructions -- the agent knows its XML contract vi
 
   - If `<gaps>` is PRESENT: verification FAILED
     Extract `<verification_results>` for summary.
+    Count the number of `<gap>` child elements in `<gaps>` and store as `gap_count`.
     Display brief gap summary:
-    > Verification found gaps. See: judospec/changes/<change-id>/verification.md
+    > Verification found <gap_count> gap(s). See: judospec/changes/<change-id>/verification.md
     - **If `supervision_level` is 1:**
       Display: "Proceeding to backpropagation (Step 8) to address gaps."
-    - Proceed to Step 8 (backpropagation).
+    - Proceed to Step 8 (backpropagation) with `gap_count` available for the dispatch prompt.
 
 ### Step 8: Handle Backpropagation (Conditional)
 
@@ -620,14 +621,17 @@ while verification_status == fail AND retry_count < MAX_RETRIES:
 
      "Fix verification gaps for change: <change-id>
 
+      @judospec/changes/<change-id>/verification.md
+      Verifier found <gap_count> gap(s) -- see @verification.md for details.
+
       Analyze verification.md for gaps and:
       1. Append a '## Gap Fixes (Retry <retry_count + 1>)' section to proposal.md
       2. Add fix tasks to tasks.md with appropriate agent assignments
 
       Output destination: judospec/changes/<change-id>/"
 
-     The context injection hook automatically provides change context files.
-     Do NOT manually add @path references.
+     Replace `<gap_count>` with the actual number of gaps extracted from the verifier's `<gaps>` element in Step 7.
+     The context injection hook automatically provides additional change context files.
      Do NOT include output format instructions -- the agent knows its XML contract via ## Output Schema.
 
   2. Parse `<agent_result>` from the backpropagator:
