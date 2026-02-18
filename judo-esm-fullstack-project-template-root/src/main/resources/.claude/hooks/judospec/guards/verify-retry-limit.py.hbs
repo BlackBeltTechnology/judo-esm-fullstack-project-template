@@ -4,23 +4,21 @@ Verify Retry Limit Guard Hook
 
 PreToolUse hook on Task tool. Intercepts Task dispatches to judo-verifier
 and checks retry limits before allowing the dispatch. Reads retry counters
-from the change's meta.json and limits from settings.json.
+from the registry and limits from settings.json.
 
-When the retry limit is exceeded, blocks the dispatch with an actionable
-message directing the user to review errors and reset the counter.
-
-This is the first settings.json-driven hook validation in the pipeline.
+When the retry limit is exceeded, blocks the dispatch with an XML denial
+message directing the user to re-run /judospec:apply.
 
 Generated from judo-esm-fullstack-project-template.
 
 HOOK CONVENTION: GUARD (fail-closed)
-On any unexpected error, block the tool call. Missing optional files
-(settings.json, meta.json) are handled gracefully with defaults.
+On any unexpected error, block the tool call. Registry unavailability
+is the one exception -- fail-open with warning to avoid blocking all
+verifier dispatches when the registry is down.
 """
 
 import json
 import os
-import re
 import sys
 from pathlib import Path
 
@@ -29,85 +27,15 @@ from guard_common import (
     block_response, allow_response, parse_hook_input, validate_required_fields,
 )
 
+# Add scripts directory to path for judospec_registry import
+scripts_dir = Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())) / ".claude" / "scripts"
+sys.path.insert(0, str(scripts_dir))
 
-def load_settings(project_dir: Path) -> dict:
-    """Load settings.json and return the workflow section.
-
-    Returns defaults if file is missing or malformed.
-    """
-    settings_path = project_dir / ".claude" / "settings.json"
-    try:
-        with open(settings_path) as f:
-            settings = json.load(f)
-        return settings.get("workflow", {})
-    except (IOError, json.JSONDecodeError):
-        return {}
-
-
-def find_active_change_id(project_dir: Path) -> str:
-    """Find the active change ID from state.md or meta.json scan.
-
-    Returns empty string if no active change found.
-    """
-    # Strategy 1: Read judospec/state.md for current change pointer
-    state_file = project_dir / "judospec" / "state.md"
-    if state_file.exists():
-        try:
-            content = state_file.read_text()
-            match = re.search(
-                r"##\s*Current\s+Change.*?ID:\s*([^\n\s]+)",
-                content, re.IGNORECASE | re.DOTALL
-            )
-            if match:
-                change_id = match.group(1).strip()
-                if change_id and change_id.lower() != "none":
-                    return change_id
-        except IOError:
-            pass
-
-    # Strategy 2: Scan meta.json files, pick most recently updated
-    changes_dir = project_dir / "judospec" / "changes"
-    if not changes_dir.exists():
-        return ""
-
-    best_id = ""
-    best_time = ""
-    for meta_file in changes_dir.glob("*/meta.json"):
-        try:
-            with open(meta_file) as f:
-                meta = json.load(f)
-            phase = meta.get("phase", "")
-            if phase == "archived":
-                continue
-            last_updated = meta.get("last_updated", "")
-            if last_updated > best_time:
-                best_time = last_updated
-                best_id = meta.get("change_id", meta_file.parent.name)
-        except (json.JSONDecodeError, IOError):
-            continue
-
-    return best_id
-
-
-def load_meta_retries(project_dir: Path, change_id: str) -> dict:
-    """Load retry counters from a change's meta.json.
-
-    Returns dict with model_verify_retries and acceptance_verify_retries
-    (both default 0).
-    """
-    meta_path = project_dir / "judospec" / "changes" / change_id / "meta.json"
-    try:
-        with open(meta_path) as f:
-            meta = json.load(f)
-        return {
-            "model_verify_retries": meta.get("model_verify_retries", 0),
-            "acceptance_verify_retries": meta.get("acceptance_verify_retries", 0),
-        }
-    except (IOError, json.JSONDecodeError):
-        return {
-            "model_verify_retries": 0,
-            "acceptance_verify_retries": 0,
-        }
+try:
+    from judospec_registry import get_active_changes, increment_retry_counter, load_settings
+    REGISTRY_AVAILABLE = True
+except ImportError:
+    REGISTRY_AVAILABLE = False
 
 
 def detect_verification_type(prompt: str) -> str:
@@ -151,36 +79,61 @@ def main():
         # Not a verifier dispatch we care about
         allow_response()
 
-    # Determine project directory
-    project_dir = Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()))
+    # Registry unavailability: fail-open with warning
+    if not REGISTRY_AVAILABLE:
+        print("Warning: Registry module not available, allowing verifier dispatch without limit check", file=sys.stderr)
+        allow_response()
 
-    # Load settings.json for retry limits
-    workflow = load_settings(project_dir)
+    # Load settings for retry limits
+    try:
+        settings = load_settings()
+    except Exception:
+        settings = {"workflow": {}}
+
+    workflow = settings.get("workflow", {})
 
     if verify_type == "model":
         max_retries = int(workflow.get("model_verify_max_retries", 3))
-        counter_key = "model_verify_retries"
+        counter_type = "model_verify_retries"
+        guidance = "Check model research and entity definitions."
     else:
         max_retries = int(workflow.get("acceptance_verify_max_retries", 3))
-        counter_key = "acceptance_verify_retries"
+        counter_type = "acceptance_verify_retries"
+        guidance = "Check test failures and integration issues."
 
-    # Find active change
-    change_id = find_active_change_id(project_dir)
-    if not change_id:
-        # Can't enforce without knowing which change
+    # Find active change via registry
+    try:
+        active = get_active_changes()
+    except Exception:
+        print("Warning: Registry query failed, allowing verifier dispatch without limit check", file=sys.stderr)
         allow_response()
 
-    # Load retry counter from meta.json
-    retries = load_meta_retries(project_dir, change_id)
-    current_retries = retries.get(counter_key, 0)
+    if not active:
+        # No active change, can't enforce limits
+        allow_response()
 
-    # Enforce retry limit
-    if current_retries >= max_retries:
-        block_response(
-            f"Build-fix retry limit ({max_retries}) reached for {change_id}. "
-            f"Review errors manually, check model research, then reset counter "
-            f"with /judospec:apply --reset-retries"
+    change_id = active[0]["change_id"]
+
+    # INCREMENT first (counter goes from N to N+1), THEN check limit
+    try:
+        new_count = increment_retry_counter(change_id, counter_type)
+    except Exception:
+        print("Warning: Counter increment failed, allowing verifier dispatch without limit check", file=sys.stderr)
+        allow_response()
+
+    if new_count > max_retries:
+        # XML deny with context-appropriate message
+        verify_label = "Model" if verify_type == "model" else "Acceptance"
+        xml_denial = (
+            "<denial>\n"
+            f"  <status>blocked</status>\n"
+            f"  <reason>{verify_label} verification retry limit ({max_retries}) reached "
+            f"for '{change_id}'. {guidance} The model may need manual intervention.\n"
+            f"Re-run /judospec:apply to start fresh (counters auto-reset on each run).</reason>\n"
+            "  <delegate_to>user</delegate_to>\n"
+            "</denial>"
         )
+        block_response(xml_denial)
 
     # Within limits -- allow dispatch
     allow_response()
