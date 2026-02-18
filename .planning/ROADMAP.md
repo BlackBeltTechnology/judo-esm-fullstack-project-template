@@ -30,7 +30,7 @@ See: `.planning/milestones/v1.0-ROADMAP.md` for full details.
 - [x] **Phase 9: Orchestrator Schema Awareness & E2E Integration** -- Commands consume structured XML fields, E2E testing wired into apply pipeline -- completed 2026-02-13
 - [x] **Phase 10: Meta-Agent & Model Tiers** -- Intelligent entry point routes work by scope, model tier propagation optimizes cost/quality -- completed 2026-02-13
 - [x] **Phase 11: Resume Enhancement & Pipeline Cleanup** -- Rich status display, dead code removal, settings and lifecycle standardization (completed 2026-02-16)
-- [ ] **Phase 15: Apply inline Python extraction + retry counter fix** -- Extract meta.json inline Python to update_meta.py, auto-reset retry counters at apply start
+- [x] **Phase 15: Apply inline Python extraction + retry counter fix** -- Extract meta.json inline Python to update_meta.py, auto-reset retry counters at apply start (completed 2026-02-18)
 - [ ] **Phase 16: Cross-cutting reference fixes + traceability update** -- Fix script name mismatch, E2E guard wiring, resume @-reference, REQUIREMENTS.md bookkeeping
 
 ## Phase Details
@@ -158,7 +158,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12
 | 12. Migrate disallowedTools to allowed-tools | v1.1 | Complete    | 2026-02-17 | - |
 | 13. Consumer testing fixes | v1.1 | Complete    | 2026-02-17 | - |
 | 14. Serial designer + verifier validation | 5/5 | Complete    | 2026-02-18 | - |
-| 15. Apply inline Python + retry fix | 2/3 | In Progress|  | - |
+| 15. Apply inline Python + retry fix | 3/3 | Complete   | 2026-02-18 | - |
 | 16. Reference fixes + traceability | v1.1 | TBD | Pending | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions

@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 15 -- Apply inline Python extraction + retry counter fix
+**Current focus:** Phase 15 complete -- Apply inline Python extraction + retry counter fix
 
 ## Current Position
 
 Phase: 15 of 16 (Inline Python extraction + retry counter fix)
-Plan: 2 of 3 in current phase (2/3 complete)
-Status: In Progress
-Last activity: 2026-02-18 - Completed 15-02 (reset hook + retry guard rewrite)
+Plan: 3 of 3 in current phase (3/3 complete)
+Status: Phase 15 Complete
+Last activity: 2026-02-18 - Completed 15-03 (apply cleanup -- zero inline Python + denial handler)
 
-Progress: [###########################-] 96% (45/46 plans complete, 2/3 phase 15)
+Progress: [############################] 100% (46/46 plans complete, 3/3 phase 15)
 
 ## Performance Metrics
 
@@ -66,6 +66,7 @@ Progress: [###########################-] 96% (45/46 plans complete, 2/3 phase 15
 | 14 | 05 | 2.1min | 3 | 3 |
 | 15 | 01 | 1.5min | 2 | 2 |
 | 15 | 02 | 2.5min | 2 | 3 |
+| 15 | 03 | 2.9min | 2 | 1 |
 
 ## Accumulated Context
 
@@ -184,6 +185,11 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - T-VERIFY-MODEL failure handling integrated into wave loop step 5g (mid-pipeline fix loop, not separate step)
 - End-pipeline build skipped when has_verify_model true and no backend/frontend tasks ran (prevents double-build)
 
+**Phase 15 decisions:**
+- Denial handler placed as top-level subsection in Orchestrator Instructions (before Step 1) for pipeline-wide applicability
+- Wave progress display updated to remove meta.json reference -- fix cycle tracking uses T-VERIFY-MODEL reset detection instead
+- Zero inline Python convention fully enforced in apply.md.hbs: all 4 blocks deleted, all retry management delegated to hooks
+
 **Phase 14 decisions:**
 - verify-retry-limit.py detects verification type from prompt keywords (T-VERIFY-MODEL for model, acceptance keywords for end-pipeline)
 - Missing settings.json or meta.json handled gracefully with defaults (allow through, not block)
@@ -223,5 +229,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-18
-Stopped at: Completed 15-02-PLAN.md (reset hook + retry guard rewrite)
-Resume file: .planning/phases/15-apply-inline-python-extraction-retry-counter-fix/15-02-SUMMARY.md
+Stopped at: Completed 15-03-PLAN.md (apply cleanup -- zero inline Python + denial handler)
+Resume file: .planning/phases/15-apply-inline-python-extraction-retry-counter-fix/15-03-SUMMARY.md
