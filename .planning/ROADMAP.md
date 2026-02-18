@@ -158,7 +158,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12
 | 12. Migrate disallowedTools to allowed-tools | v1.1 | Complete    | 2026-02-17 | - |
 | 13. Consumer testing fixes | v1.1 | Complete    | 2026-02-17 | - |
 | 14. Serial designer + verifier validation | 5/5 | Complete    | 2026-02-18 | - |
-| 15. Apply inline Python + retry fix | 1/3 | In Progress|  | - |
+| 15. Apply inline Python + retry fix | 2/3 | In Progress|  | - |
 | 16. Reference fixes + traceability | v1.1 | TBD | Pending | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
