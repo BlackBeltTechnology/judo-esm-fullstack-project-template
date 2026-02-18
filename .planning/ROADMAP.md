@@ -235,7 +235,12 @@ Plans:
   3. Apply Step 2 unconditionally resets retry counters to 0 (not conditional init), so re-runs start fresh
   4. `verify-retry-limit.py` error message updated: "Re-run /judospec:apply to start fresh (counters auto-reset on each run)" instead of referencing non-existent `--reset-retries` flag
   5. `update_meta.py` registered in fullstack-project.yaml with `conditionExpression: "#shouldGenerateAgentCli()"`
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 15-01-PLAN.md -- Registry schema migration (retry counter columns + functions) + XML deny protocol in xml-rule.md
+- [ ] 15-02-PLAN.md -- Hook implementation (reset-retry-counters.py + verify-retry-limit.py rewrite + YAML registration)
+- [ ] 15-03-PLAN.md -- Apply command cleanup (delete 4 inline Python blocks + add Skill hook + denial handler)
 
 ### Phase 16: Cross-cutting reference fixes + traceability update
 **Goal**: Fix 3 cross-cutting wiring bugs (script name mismatch, missing guard, @-reference suffix) and update REQUIREMENTS.md traceability to reflect all satisfied requirements
