@@ -9,7 +9,7 @@ Features:
 - Extracts YAML from markdown code fence (```yaml ... ```)
 - Line-based YAML parser for task entries
 - Derives activeForm from subject verb for TaskCreate calls
-- Detects T-FINALIZE task presence
+- Detects T-VERIFY-MODEL task presence
 - Standardized JSON output format
 - Error handling with JSON error responses
 
@@ -28,7 +28,7 @@ Output Format:
           "activeForm": "Adding Customer entity"
         }
       ],
-      "has_finalize": true,
+      "has_verify_model": true,
       "task_count": 3
     }
 
@@ -270,13 +270,13 @@ def main() -> int:
     # Parse task entries
     tasks = parse_task_entries(yaml_text)
 
-    # Detect T-FINALIZE task
-    has_finalize = any(t["id"] == "T-FINALIZE" for t in tasks)
+    # Detect T-VERIFY-MODEL task
+    has_verify_model = any(t["id"] == "T-VERIFY-MODEL" for t in tasks)
 
     # Build and output result
     result: Dict[str, Any] = {
         "tasks": tasks,
-        "has_finalize": has_finalize,
+        "has_verify_model": has_verify_model,
         "task_count": len(tasks),
     }
 
