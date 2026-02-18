@@ -19,6 +19,8 @@ hooks:
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/context/inject-change-context.py"
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/verify-retry-limit.py"
   Stop:
     - hooks:
         - type: command
@@ -66,26 +68,22 @@ TaskCreate calls (execute sequentially):
    activeForm: "Creating task entries"
 
 6. subject: "Execute wave loop"
-   description: "Poll TaskList, dispatch agents for unblocked tasks (up to max_concurrent), handle completions with dual-write, cascade failures, and detect deadlocks."
+   description: "Poll TaskList, dispatch agents for unblocked tasks (up to max_concurrent), enforce serial model-designer dispatch, handle T-VERIFY-MODEL fix loop, handle completions with dual-write, cascade failures, and detect deadlocks."
    activeForm: "Executing waves"
 
 7. subject: "Auto-detect and run E2E tests"
    description: "Conditional: auto-detect E2E need from frontend changes. Run backend pre-flight, dispatch judo-e2e-testing if pre-flight passes. Handle E2E failures via backpropagation."
    activeForm: "Running E2E tests"
 
-8. subject: "Run model finalize sequence"
-   description: "Conditional: only if T-FINALIZE task is present in tasks.md. Spawn judo-model-designer for the 6-step finalize sequence (validate ESM, transform, validate derived, verify, save, build)."
-   activeForm: "Finalizing model"
-
-9. subject: "Run verification"
-   description: "Conditional: respects --skip-verify flag and supervision_level. Spawn judo-verifier to check acceptance criteria from proposal.md."
+8. subject: "Run end-pipeline verification"
+   description: "Conditional: respects --skip-verify flag and supervision_level. Spawn judo-verifier to check acceptance criteria from proposal.md. Conditional build only if backend/frontend tasks ran."
    activeForm: "Running verification"
 
-10. subject: "Handle backpropagation"
-    description: "Conditional: only if verification finds gaps. Spawn judo-change-backpropagator to create fix tasks, re-execute affected waves, max 3 retries."
-    activeForm: "Handling backpropagation"
+9. subject: "Handle backpropagation"
+   description: "Conditional: only if verification finds gaps. Spawn judo-change-backpropagator to create fix tasks, re-execute affected waves, max 3 retries."
+   activeForm: "Handling backpropagation"
 
-11. subject: "Commit and display summary"
+10. subject: "Commit and display summary"
     description: "Delegate git commit to judo-git-manager if auto_commit is enabled. Output formatted completion summary with change ID, task results, and next steps."
     activeForm: "Committing and summarizing"
 ```
@@ -191,6 +189,23 @@ python3 .claude/scripts/update_state.py --change-id "<change-id>" --phase apply 
 
 Replace `<change-id>` with the actual resolved change ID.
 
+**Initialize retry counters in meta.json** (required for fix loop tracking):
+
+```bash
+python3 -c "
+import json; from pathlib import Path
+meta_path = Path('judospec/changes/<change-id>/meta.json')
+data = json.loads(meta_path.read_text())
+if 'model_verify_retries' not in data:
+    data['model_verify_retries'] = 0
+if 'acceptance_verify_retries' not in data:
+    data['acceptance_verify_retries'] = 0
+meta_path.write_text(json.dumps(data, indent=2))
+"
+```
+
+Replace `<change-id>` with the actual resolved change ID.
+
 ### Step 3: Read Settings
 
 Use the settings script to read orchestration settings from `.claude/settings.json`:
@@ -219,14 +234,14 @@ python3 .claude/scripts/parse_tasks.py --change <change-id>
 
 Replace `<change-id>` with the actual resolved change ID from Step 2.
 
-The script outputs JSON with `tasks` (array), `has_finalize` (boolean), and `task_count` (integer). Each task includes `id`, `subject`, `agent`, `description`, `blockedBy`, and a pre-computed `activeForm` field.
+The script outputs JSON with `tasks` (array), `has_verify_model` (boolean), and `task_count` (integer). Each task includes `id`, `subject`, `agent`, `description`, `blockedBy`, and a pre-computed `activeForm` field.
 
 For each task in the parsed output:
 1. Call `TaskCreate` with:
    - `subject`: from the task's `subject` field
    - `description`: Include the `agent` name and any task-specific context from the `description` field
    - `activeForm`: from the task's `activeForm` field (pre-computed by the parser script)
-2. Store the returned ID in a mapping table: `{ "T1": "<new-id>", "T2": "<new-id>", "T-FINALIZE": "<new-id>" }`
+2. Store the returned ID in a mapping table: `{ "T1": "<new-id>", "T2": "<new-id>", "T-VERIFY-MODEL": "<new-id>" }`
 
 After all TaskCreate calls complete, wire up dependencies using the ID mapping:
 - For each task that has `blockedBy` entries in tasks.md, call `TaskUpdate(taskId: mapping[task_id], addBlockedBy: [mapping[dep] for dep in blockedBy])`
@@ -264,6 +279,17 @@ LOOP:
      Report which tasks failed and which were cascade-failed
 
 6. For each unblocked task (up to max_concurrent from Step 3):
+
+   SERIAL ENFORCEMENT RULE:
+   Before dispatching each unblocked task, check:
+   1. Is the task's agent "judo-model-designer"?
+   2. Is there any currently in-progress task with agent "judo-model-designer"?
+   If BOTH are true: skip this task silently (defer to next wave iteration).
+
+   IMPORTANT: Only "judo-model-designer" (write access) is serialized.
+   Agents with judo-model-cli-readonly (judo-verifier, researchers) are NOT
+   affected by this rule and dispatch normally at full max_concurrent.
+
    a. Call TaskUpdate(taskId: <id>, status: "in_progress")
 
    b. Determine agent from the task description (agent field stored during TaskCreate in Step 4)
@@ -287,7 +313,7 @@ LOOP:
       - Extract `<task_id>`: validate it matches the dispatched task's T-id
       - Extract `<files_modified>`: note file count and names for wave progress
       - If agent is judo-frontend-developer: also extract `<components_affected>` for coverage tracking
-      - If agent is judo-model-designer: also extract `<affected_models>` for finalize tracking
+      - If agent is judo-model-designer: also extract `<affected_models>` for model tracking
 
       Display key-field summary:
       > <agent-name> completed <task-id>, modified N files: <file1>, <file2>
@@ -313,6 +339,63 @@ LOOP:
         ```
       - Continue loop (other independent waves may still have work)
 
+   g. T-VERIFY-MODEL special handling (mid-pipeline fix loop):
+
+      When a completed task has id "T-VERIFY-MODEL", apply additional logic:
+
+      - Parse the verifier's `<agent_result>` XML
+      - Check for `<gaps>` element (presence = failure, absence = pass)
+      - If `<gaps>` is ABSENT: T-VERIFY-MODEL PASSED. Mark as completed, continue wave loop.
+        Code tasks that depend on T-VERIFY-MODEL will now unblock naturally.
+
+      - If `<gaps>` is PRESENT: T-VERIFY-MODEL FAILED. Enter fix loop:
+
+        1. Increment `model_verify_retries` in meta.json:
+           ```bash
+           python3 -c "
+           import json; from pathlib import Path
+           meta_path = Path('judospec/changes/<change-id>/meta.json')
+           data = json.loads(meta_path.read_text())
+           data['model_verify_retries'] = data.get('model_verify_retries', 0) + 1
+           meta_path.write_text(json.dumps(data, indent=2))
+           print(f'Model verify retry: {data[\"model_verify_retries\"]}')
+           "
+           ```
+
+        2. Read max retries from settings:
+           ```bash
+           MAX_MODEL_RETRIES=$(python3 -c "
+           import json; from pathlib import Path
+           s = json.loads(Path('.claude/settings.json').read_text())
+           print(s.get('workflow', {}).get('model_verify_max_retries', 3))
+           ")
+           ```
+           Display: "Model verify: attempt {N}/{max}"
+
+        3. Dispatch `judo-change-backpropagator` via Task:
+           ```
+           Fix MODEL VERIFICATION gaps (cycle {N}) for change: <change-id>.
+
+           Agent: judo-change-backpropagator
+
+           @judospec/changes/<change-id>/verification.md
+           Verifier found <gap_count> gap(s) -- see @verification.md for details.
+
+           Create fix tasks with naming convention: T-MODEL-FIX-{N}.
+           Fix task agent: judo-model-designer.
+           ```
+
+        4. Parse backpropagator `<agent_result>`:
+           - Extract `<new_tasks>` -- iterate `<task>` child elements
+           - For each new task: call TaskCreate, add to ID mapping table
+           - Set blockedBy dependencies via TaskUpdate (fix tasks typically have no blockers)
+
+        5. Reset T-VERIFY-MODEL status to pending:
+           TaskUpdate(taskId: <T-VERIFY-MODEL session id>, status: "pending")
+           This allows the wave loop to re-dispatch T-VERIFY-MODEL after fix tasks complete.
+
+        6. Continue wave loop (fix tasks will dispatch, then T-VERIFY-MODEL re-runs)
+
 7. After each wave of dispatched tasks completes, display cumulative progress:
 
    ```
@@ -326,11 +409,13 @@ LOOP:
 
    Files modified this wave: <count>
    Total files modified: <running-total>
+   Model verify: attempt <N>/<max>    (only if model_verify_retries > 0)
    ============================================================
    ```
 
    Track wave count incrementally (Wave 1 = first batch of unblocked tasks, Wave N+1 = next batch after Wave N completes).
    Track cumulative file count by noting file counts from each agent's `<files_modified>` as they complete.
+   If `model_verify_retries > 0` (from meta.json), display the fix cycle count in the progress output.
 
 8. GOTO LOOP
 ```
@@ -373,12 +458,12 @@ TaskCreate:
 
 Before dispatching the E2E agent, verify the backend builds and starts:
 
-- If T-FINALIZE was present and completed successfully: build already passed, skip build step. Only verify backend is running:
+- If T-VERIFY-MODEL was present and completed successfully: build already passed, skip build step. Only verify backend is running:
   ```bash
   ./judo.sh start 2>&1 | tail -5
   echo "START_EXIT=$?"
   ```
-- If T-FINALIZE was not present (no model changes): run full build + start:
+- If T-VERIFY-MODEL was not present (no model changes): run full build + start:
   ```bash
   ./judo.sh build 2>&1 | tail -5
   echo "BUILD_EXIT=$?"
@@ -392,7 +477,7 @@ Before dispatching the E2E agent, verify the backend builds and starts:
 If build or start fails:
 - Mark E2E task as failed with reason: "Backend pre-flight failed: <build or start failure details>"
 - Display: "E2E skipped: backend pre-flight failed"
-- Do NOT proceed to E2E dispatch. Continue to Step 6.
+- Do NOT proceed to E2E dispatch. Continue to Step 6 (end-pipeline verification).
 
 **5. Dispatch E2E agent:**
 
@@ -420,90 +505,14 @@ Parse `<agent_result>` from the E2E agent:
   - If failures > 0: E2E found issues.
     Mark task as completed (the agent finished, even though tests failed).
     Display: "E2E found <failures> failure(s). Routing to backpropagation."
-    Proceed to Step 8 (backpropagation) with the E2E verification context.
+    Proceed to Step 7 (backpropagation) with the E2E verification context.
 - If status is `error` or `blocked`:
   - Extract `<reason>`
   - Mark task as failed
   - Display: "E2E agent error: <reason>"
   - Continue to Step 6 (do not block the pipeline)
 
-### Step 6: Run Model Finalize Sequence (Conditional)
-
-This step runs ONLY if the parsed tasks.md contained a task with `id: T-FINALIZE` (the `has_finalize` flag from Step 4).
-
-If `has_finalize` is false, skip this step entirely and proceed to Step 7.
-
-**When T-FINALIZE becomes unblocked** (all its blockedBy tasks are completed -- detected during the wave loop in Step 5):
-
-1. Mark T-FINALIZE as `in_progress` via TaskUpdate
-2. Create the logs directory:
-   ```bash
-   mkdir -p judospec/changes/<change-id>/logs
-   ```
-3. Spawn `judo-model-designer` via Task with the following prompt:
-
-   ```
-   Execute model finalization sequence for change: <change-id>
-
-   Run these steps in order. Stop on first failure.
-
-   1. Validate ESM:
-      judo_cli graphql '{ esm { _validation { errors { message } } } }'
-      If errors array is non-empty, STOP and report validation errors.
-
-   2. Transform:
-      ./judo.sh build model
-      If exit code non-zero, STOP and report transform failure.
-
-   3. Validate derived models:
-      judo_cli graphql '{ psm { _validation { errors { message } } } }'
-      If errors array is non-empty, STOP and report derived validation errors.
-
-   4. Save:
-      judo_cli save
-      If exit code non-zero, STOP and report save failure.
-
-   5. Build:
-      ./judo.sh build > judospec/changes/<change-id>/logs/build.log 2>&1
-      BUILD_EXIT=$?
-      echo "BUILD_EXIT_CODE=$BUILD_EXIT"
-      tail -20 judospec/changes/<change-id>/logs/build.log
-
-      If BUILD_EXIT non-zero, STOP and report build failure.
-      Do NOT print full build output -- only exit code + last 20 lines.
-   ```
-
-   Do NOT include output format instructions -- the agent knows its XML contract via ## Output Schema.
-
-4. Parse `<agent_result>` from the model-designer:
-   - Extract `<status>`: must be `complete`, `error`, or `blocked`
-   - If status is `complete`:
-     - Extract `<task_id>`: should be `T-FINALIZE`
-     - Extract `<files_modified>`: note files for wave progress
-     - Extract `<affected_models>`: note models for summary
-     - Mark T-FINALIZE as `completed` via TaskUpdate
-     - Display: "Model finalize completed. N files modified, models: <affected_models>"
-     - Update tasks.md via script (dual-write):
-       ```bash
-       python3 .claude/scripts/update_task_status.py --change-id <change-id> --task-id T-FINALIZE --status completed
-       ```
-     - Continue wave loop -- code tasks that were blocked by T-FINALIZE will now become unblocked.
-
-   - If status is `error` or `blocked`:
-     - Extract `<reason>` for error context
-     - Mark T-FINALIZE as failed via TaskUpdate. **CASCADE FAIL all tasks that depend on T-FINALIZE** -- these are typically all code tasks (backend-developer, frontend-developer, integration-testing tasks). For each task that has T-FINALIZE in its blockedBy chain (directly or transitively):
-       - Mark as failed via TaskUpdate with description: "CASCADE FAILED: dependency T-FINALIZE failed"
-       - Update tasks.md via update_task_status.py script to add `status: failed` for each cascade-failed task
-     - Report the finalize failure to the user with error details from `<reason>`. The wave loop will detect that remaining tasks are all failed and exit.
-
-**Important notes:**
-- The model-designer agent has `judo-model-cli` skill loaded and knows how to run CLI commands
-- Build output MUST go to the log file, not to the orchestrator's context (prevents context overflow)
-- The model-designer agent CAN read the full build.log if it needs to diagnose errors
-- Only exit code + last 20 lines should be returned via `<agent_result>`
-- Replace `<change-id>` with the actual resolved change ID from Step 2 in all paths above
-
-### Step 7: Run Verification (Conditional)
+### Step 6: Run End-Pipeline Verification (Conditional)
 
 This step runs AFTER the wave loop completes (all tasks either completed or failed). Even if some tasks failed, run verification on whatever DID complete -- partial verification is better than none.
 
@@ -513,9 +522,9 @@ This step runs AFTER the wave loop completes (all tasks either completed or fail
 
 If `--skip-verify` was set in Step 1, skip this step entirely:
 
-> Verification skipped (--skip-verify flag). Proceeding to Step 9 (git delegation).
+> Verification skipped (--skip-verify flag). Proceeding to Step 8 (git delegation).
 
-Proceed to Step 9.
+Proceed to Step 8.
 
 **Check 2: supervision_level 3 OR --user-check flag**
 
@@ -531,7 +540,7 @@ Completed tasks:
 ...
 ```
 
-Do NOT spawn the verifier. Proceed to Step 9 (git delegation).
+Do NOT spawn the verifier. Proceed to Step 8 (git delegation).
 
 **Check 3: supervision_level 2**
 
@@ -541,7 +550,7 @@ Use AskUserQuestion to prompt the user:
 
 > All tasks complete. Run automatic verification? (yes/no)
 
-- If the user responds **no**: Proceed to Step 9 (git delegation).
+- If the user responds **no**: Proceed to Step 8 (git delegation).
 - If the user responds **yes**: Continue to spawn the verifier below.
 
 **Check 4: supervision_level 0 or 1**
@@ -550,6 +559,16 @@ If `supervision_level` is 0 or 1, proceed directly to spawn the verifier (fully 
 
 ---
 
+**Conditional build check:**
+
+If `has_verify_model` is true AND no backend-developer or frontend-developer tasks ran (only model changes):
+- Skip the build in end-pipeline verification -- T-VERIFY-MODEL already built successfully.
+- The verifier should focus on acceptance criteria only (no build step needed).
+
+If backend-developer or frontend-developer tasks ran:
+- End-pipeline verification includes a full build.
+- Build output always goes to: `judospec/changes/<change-id>/logs/build.log`
+
 **Spawn judo-verifier via Task:**
 
 After passing the supervision level checks above, spawn the verifier agent:
@@ -557,10 +576,22 @@ After passing the supervision level checks above, spawn the verifier agent:
 ```
 Verify implementation for change: <change-id>
 
+Agent: judo-verifier
+
 Output destination: judospec/changes/<change-id>/verification.md
 
 Read acceptance criteria from proposal.md and verify each criterion.
 Use CLI queries for model checks and build/test commands for code checks.
+```
+
+If backend/frontend tasks ran, add to the prompt:
+```
+Run a full build: ./judo.sh build > judospec/changes/<change-id>/logs/build.log 2>&1
+```
+
+If only model changes (has_verify_model and no backend/frontend tasks):
+```
+Skip build -- T-VERIFY-MODEL already built successfully.
 ```
 
 Replace `<change-id>` with the actual resolved change ID from Step 2.
@@ -573,13 +604,13 @@ Do NOT include output format instructions -- the agent knows its XML contract vi
 - Extract `<status>`: must be `complete`, `error`, or `blocked`
 - If status is `error` or `blocked`:
   - Display: "Verification agent error: <reason>. Skipping backpropagation."
-  - Proceed to Step 9.
+  - Proceed to Step 8.
 
 - If status is `complete`, determine pass/fail from `<gaps>` element:
   - If `<gaps>` is ABSENT: verification PASSED -- all criteria met
     Display: "Verification PASSED: <reason>"
     Reference: judospec/changes/<change-id>/verification.md
-    Skip Step 8, proceed to Step 9.
+    Skip Step 7, proceed to Step 8.
 
   - If `<gaps>` is PRESENT: verification FAILED
     Extract `<verification_results>` for summary.
@@ -587,12 +618,12 @@ Do NOT include output format instructions -- the agent knows its XML contract vi
     Display brief gap summary:
     > Verification found <gap_count> gap(s). See: judospec/changes/<change-id>/verification.md
     - **If `supervision_level` is 1:**
-      Display: "Proceeding to backpropagation (Step 8) to address gaps."
-    - Proceed to Step 8 (backpropagation) with `gap_count` available for the dispatch prompt.
+      Display: "Proceeding to backpropagation (Step 7) to address gaps."
+    - Proceed to Step 7 (backpropagation) with `gap_count` available for the dispatch prompt.
 
-### Step 8: Handle Backpropagation (Conditional)
+### Step 7: Handle Backpropagation (Conditional)
 
-This step runs ONLY if Step 7 found verification gaps (`<gaps>` present). If verification passed or was skipped, skip this step and proceed to Step 9.
+This step runs ONLY if Step 6 found verification gaps (`<gaps>` present). If verification passed or was skipped, skip this step and proceed to Step 8.
 
 **Supervision level check:**
 
@@ -602,7 +633,7 @@ This step runs ONLY if Step 7 found verification gaps (`<gaps>` present). If ver
 - **Level 2**: Use AskUserQuestion to prompt:
   > Verification found N gap(s). Attempt automatic fix? (yes/no)
 
-  - If the user responds **no**: Display gaps and proceed to Step 9.
+  - If the user responds **no**: Display gaps and proceed to Step 8.
   - If the user responds **yes**: Continue to the retry loop below.
 
 - **Level 0-1**: Proceed automatically to the retry loop.
@@ -619,7 +650,9 @@ while verification_status == fail AND retry_count < MAX_RETRIES:
 
   1. Spawn judo-change-backpropagator via Task:
 
-     "Fix verification gaps for change: <change-id>
+     "Fix ACCEPTANCE gaps for change: <change-id>
+
+      Agent: judo-change-backpropagator
 
       @judospec/changes/<change-id>/verification.md
       Verifier found <gap_count> gap(s) -- see @verification.md for details.
@@ -630,7 +663,7 @@ while verification_status == fail AND retry_count < MAX_RETRIES:
 
       Output destination: judospec/changes/<change-id>/"
 
-     Replace `<gap_count>` with the actual number of gaps extracted from the verifier's `<gaps>` element in Step 7.
+     Replace `<gap_count>` with the actual number of gaps extracted from the verifier's `<gaps>` element in Step 6.
      The context injection hook automatically provides additional change context files.
      Do NOT include output format instructions -- the agent knows its XML contract via ## Output Schema.
 
@@ -662,9 +695,9 @@ while verification_status == fail AND retry_count < MAX_RETRIES:
      - Handle completions with dual-write (TaskUpdate + tasks.md update)
      - Handle failures with cascade-fail logic
      - If fix tasks include model changes (agent: judo-model-designer),
-       T-FINALIZE may need to re-run -- handle via Step 6 logic
+       serial enforcement rule applies (at most 1 model-designer per wave)
 
-  5. Re-run verification (Step 7 logic):
+  5. Re-run verification (Step 6 logic):
      - Spawn judo-verifier again with the same prompt format as Step 7
      - Parse `<agent_result>`:
        - If `<gaps>` is ABSENT -> Break loop (success!)
@@ -680,13 +713,13 @@ while verification_status == fail AND retry_count < MAX_RETRIES:
 
 **After loop exits:**
 
-- **If verification passed** (loop broke on success): Log success and proceed to Step 9.
+- **If verification passed** (loop broke on success): Log success and proceed to Step 8.
   > Backpropagation successful after <retry_count> retry(ies). All gaps resolved.
 
 - **If backpropagator failed** (loop broke on agent failure):
   > Backpropagator agent failed during retry <retry_count>. Manual intervention required.
 
-  Display the remaining gaps and proceed to Step 9 (still commit what was accomplished).
+  Display the remaining gaps and proceed to Step 8 (still commit what was accomplished).
 
 - **If MAX_RETRIES exceeded** (retry_count reached 3 with gaps remaining):
 
@@ -706,14 +739,14 @@ while verification_status == fail AND retry_count < MAX_RETRIES:
   ============================================================
   ```
 
-  Proceed to Step 9 (still commit what was accomplished).
+  Proceed to Step 8 (still commit what was accomplished).
 
 - **If user declined retry** (level 2, user said no):
   > User declined further retries. Proceeding with remaining gaps.
 
-  Display the remaining gaps and proceed to Step 9.
+  Display the remaining gaps and proceed to Step 8.
 
-### Step 9: Commit Changes (Conditional)
+### Step 8: Commit Changes (Conditional)
 
 This step handles git delegation based on the `auto_commit` setting from Step 3.
 
@@ -724,7 +757,7 @@ Output:
 > Auto-commit disabled. Changes are staged but not committed.
 > Change directory: `judospec/changes/<change-id>/`
 
-Proceed to Step 10.
+Proceed to Step 9.
 
 **If `auto_commit` is true:**
 
@@ -770,9 +803,9 @@ Do NOT include output format instructions -- the agent knows its XML contract vi
        > git commit -m "judospec: apply complete -- <change-id>"
        > ```
 
-### Step 10: Display Completion Summary
+### Step 9: Display Completion Summary
 
-Output a formatted completion summary. Replace all `<placeholder>` values with actual data collected during execution (task counts from the wave loop, verification status from Step 7, backpropagation status from Step 8, commit status from Step 9).
+Output a formatted completion summary. Replace all `<placeholder>` values with actual data collected during execution (task counts from the wave loop, verification status from Step 6, backpropagation status from Step 7, commit status from Step 8).
 
 ```
 ============================================================
@@ -788,7 +821,7 @@ Task Summary:
   Skipped: <count> (cascade failures)
 
 Waves: <wave-count> wave(s)
-Model Finalize: <passed/failed/skipped>
+Model Verify: <passed/failed (attempt N/max)/skipped>
 E2E Tests: <passed (N components) / failed (N failures) / skipped (no frontend changes) / skipped (pre-flight failed) / not applicable>
 Verification: <passed/failed/skipped/N gaps remaining>
 Backpropagation: <N retries used / not needed>
@@ -798,7 +831,7 @@ Output Files:
   + judospec/changes/<change-id>/proposal.md
   + judospec/changes/<change-id>/tasks.md
   + judospec/changes/<change-id>/verification.md (if verification ran)
-  + judospec/changes/<change-id>/logs/build.log (if model finalize ran)
+  + judospec/changes/<change-id>/logs/build.log (if T-VERIFY-MODEL or end-pipeline build ran)
 
 Next Steps:
   1. If all passed: Change is ready for review
