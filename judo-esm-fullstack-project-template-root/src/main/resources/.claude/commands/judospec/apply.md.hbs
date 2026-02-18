@@ -705,7 +705,20 @@ while verification_status == fail AND retry_count < MAX_RETRIES:
 
   6. retry_count += 1
 
-  7. If supervision_level is 2 AND retry_count < MAX_RETRIES:
+  7. Increment acceptance_verify_retries in meta.json:
+     ```bash
+     python3 -c "
+     import json; from pathlib import Path
+     meta_path = Path('judospec/changes/<change-id>/meta.json')
+     data = json.loads(meta_path.read_text())
+     data['acceptance_verify_retries'] = data.get('acceptance_verify_retries', 0) + 1
+     meta_path.write_text(json.dumps(data, indent=2))
+     print(f'Acceptance verify retry: {data[\"acceptance_verify_retries\"]}')
+     "
+     ```
+     Replace `<change-id>` with the actual resolved change ID from Step 2.
+
+  8. If supervision_level is 2 AND retry_count < MAX_RETRIES:
      - Use AskUserQuestion to prompt:
        > Retry <retry_count>/3 still found gaps. Continue automatic fix? (yes/no)
      - If the user responds **no**: Break loop.
