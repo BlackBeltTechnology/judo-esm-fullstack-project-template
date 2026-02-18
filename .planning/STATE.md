@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 ## Current Position
 
 Phase: 14 of 14 (Serial designer/verifier validation)
-Plan: 3 of 4 in current phase (3/4 complete)
-Status: In Progress
-Last activity: 2026-02-18 - Completed 14-03 (agent template updates)
+Plan: 4 of 4 in current phase (4/4 complete)
+Status: Complete
+Last activity: 2026-02-18 - Completed 14-04 (apply command restructure)
 
-Progress: [#########################-] 98% (41/42 plans complete, 3/4 phase 14)
+Progress: [##########################] 100% (42/42 plans complete, 4/4 phase 14)
 
 ## Performance Metrics
 
@@ -62,6 +62,7 @@ Progress: [#########################-] 98% (41/42 plans complete, 3/4 phase 14)
 | 14 | 01 | 2.1min | 2 | 5 |
 | 14 | 02 | 0min | 0 | 0 |
 | 14 | 03 | 3.1min | 2 | 4 |
+| 14 | 04 | 5.4min | 1 | 1 |
 
 ## Accumulated Context
 
@@ -176,6 +177,9 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Backpropagator dispatch includes @verification.md reference and gap count for informed fix task creation
 - guard_model_query.py positioned after guard_model_read.py and before agent-specific guards (three-layer ordering)
 - Removed ui.model extract-ui example from frontend developer per locked decision
+- Serial enforcement is template-embedded rule (not settings-driven): wave loop checks for in-progress judo-model-designer before dispatch
+- T-VERIFY-MODEL failure handling integrated into wave loop step 5g (mid-pipeline fix loop, not separate step)
+- End-pipeline build skipped when has_verify_model true and no backend/frontend tasks ran (prevents double-build)
 
 **Phase 14 decisions:**
 - verify-retry-limit.py detects verification type from prompt keywords (T-VERIFY-MODEL for model, acceptance keywords for end-pipeline)
@@ -216,5 +220,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-18
-Stopped at: Completed 14-03-PLAN.md (agent template updates)
-Resume file: .planning/phases/14-serial-model-designer-enforcement-with-verifier-owned-build-and-validation-workflow/14-03-SUMMARY.md
+Stopped at: Completed 14-04-PLAN.md (apply command restructure) -- Phase 14 complete
+Resume file: .planning/phases/14-serial-model-designer-enforcement-with-verifier-owned-build-and-validation-workflow/14-04-SUMMARY.md

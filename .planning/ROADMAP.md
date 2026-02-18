@@ -155,7 +155,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12
 | 11. Resume & Cleanup | v1.1 | Complete    | 2026-02-16 | - |
 | 12. Migrate disallowedTools to allowed-tools | v1.1 | Complete    | 2026-02-17 | - |
 | 13. Consumer testing fixes | v1.1 | Complete    | 2026-02-17 | - |
-| 14. Serial designer + verifier validation | 3/4 | In Progress|  | - |
+| 14. Serial designer + verifier validation | 5/5 | Gap closure   | 2026-02-18 | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
 **Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
@@ -208,14 +208,15 @@ Plans:
 1. **MAJOR — Serial designer enforcement:** Add a PreToolUse hook on Task that blocks parallel judo-model-designer dispatches. Only one designer instance may run at a time.
 2. **MAJOR — Designer scope reduction:** Strip build/validation from judo-model-designer. Designer edits the model and returns. Validation is not its concern.
 3. **MAJOR — Verifier validation ownership:** judo-verifier runs build, executes `transform --load` to refresh derived models in memory, traces that generated artifacts exist, and reports pass/fail with structured errors.
-4. **MAJOR — Build-failure delegation loop:** When verifier detects build failure, it delegates back to designer with error context for a fix cycle (verifier → designer → verifier).
+4. **MAJOR — Build-failure delegation loop:** When verifier detects build failure, it delegates back to designer with error context for a fix cycle (verifier -> designer -> verifier).
 5. **MINOR — Readonly parallelism preserved:** Agents preloading judo-model-cli-readonly skill (read-only model queries) can still run in parallel. Only judo-model-cli (write) agents are serialized.
 6. **Orchestrator scope enforcement:** apply command (orchestrator) never reads model files — it delegates based on returned structured XML values. Agents execute within their own scopes only.
 
-**Plans:** 3/4 plans executed
+**Plans:** 5 plans (4 complete + 1 gap closure)
 
 Plans:
 - [ ] 14-01-PLAN.md -- Foundation: retry settings, parse_tasks.py flag rename, context injection, verify-retry-limit.py hook
 - [ ] 14-02-PLAN.md -- Model query guard wiring (guard_model_query.py into 8 model-cli agents)
 - [ ] 14-03-PLAN.md -- Agent template updates (proposal-writer chaining, verifier mid-pipeline, designer scope, backpropagator naming)
 - [ ] 14-04-PLAN.md -- Apply command restructure (serial enforcement, T-FINALIZE elimination, fix loop, step renumbering)
+- [ ] 14-05-PLAN.md -- Gap closure: T-FINALIZE elimination in validator, designer output schema cleanup, acceptance retry counter fix
