@@ -158,7 +158,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12
 | 12. Migrate disallowedTools to allowed-tools | v1.1 | Complete    | 2026-02-17 | - |
 | 13. Consumer testing fixes | v1.1 | Complete    | 2026-02-17 | - |
 | 14. Serial designer + verifier validation | 5/5 | Complete    | 2026-02-18 | - |
-| 15. Apply inline Python + retry fix | v1.1 | TBD | Pending | - |
+| 15. Apply inline Python + retry fix | 1/3 | In Progress|  | - |
 | 16. Reference fixes + traceability | v1.1 | TBD | Pending | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
@@ -226,15 +226,18 @@ Plans:
 - [ ] 14-05-PLAN.md -- Gap closure: T-FINALIZE elimination in validator, designer output schema cleanup, acceptance retry counter fix
 
 ### Phase 15: Apply inline Python extraction + retry counter fix
-**Goal**: Restore zero inline Python convention in apply.md.hbs by extracting meta.json retry counter operations to a reusable script, and fix the broken retry limit recovery flow
+**Goal**: Restore zero inline Python convention in apply.md.hbs by making retry counter management fully hook-driven via registry.db, introduce XML deny protocol in xml-rule.md, and fix the broken retry limit recovery flow
 **Depends on**: Phase 14 (introduced the inline Python regression)
 **Gap Closure**: Closes audit gaps — Integration #1 (inline Python regression), Integration #2 (--reset-retries not implemented), Flow #1 (retry limit recovery)
 **Success Criteria** (what must be TRUE):
-  1. New `update_meta.py` script handles all meta.json operations: `--init` (unconditional reset to 0), `--increment <counter>`, `--read-limit <key>`
-  2. All 4 inline `python3 -c` blocks in apply.md.hbs (lines 195, 353, 365, 708) replaced with `update_meta.py` script calls
-  3. Apply Step 2 unconditionally resets retry counters to 0 (not conditional init), so re-runs start fresh
-  4. `verify-retry-limit.py` error message updated: "Re-run /judospec:apply to start fresh (counters auto-reset on each run)" instead of referencing non-existent `--reset-retries` flag
-  5. `update_meta.py` registered in fullstack-project.yaml with `conditionExpression: "#shouldGenerateAgentCli()"`
+  1. `judospec_registry.py` has `model_verify_retries` and `acceptance_verify_retries` INTEGER DEFAULT 0 columns in schema migration, plus `get_retry_counters()`, `increment_retry_counter()`, and `reset_retry_counters()` functions
+  2. All 4 inline `python3 -c` blocks in apply.md.hbs deleted (not replaced) — hooks handle all retry counter management transparently
+  3. New PreToolUse:Skill hook (`reset-retry-counters.py`) resets retry counters to 0 in registry when `/judospec:apply` is invoked, and NEVER denies the Skill call
+  4. `verify-retry-limit.py` rewritten to use registry (no state.md/meta.json), atomically increments counter + checks limit on verifier dispatch, and emits XML `<denial>` with `<delegate_to>user</delegate_to>` when limit exceeded
+  5. `verify-retry-limit.py` error message updated: "Re-run /judospec:apply to start fresh (counters auto-reset on each run)" with context-appropriate guidance (model vs acceptance)
+  6. `xml-rule.md` has new "Hook Denial Protocol" section documenting `<denial>` XML format with `<status>`, `<reason>`, `<delegate_to>` elements
+  7. `apply.md.hbs` has generic orchestrator denial handler for `<delegate_to>user</delegate_to>` signals and PreToolUse:Skill hook registered in frontmatter
+  8. `reset-retry-counters.py` registered in fullstack-project.yaml with `conditionExpression: "#shouldGenerateAgentCli()"`
 **Plans**: 3 plans
 
 Plans:
