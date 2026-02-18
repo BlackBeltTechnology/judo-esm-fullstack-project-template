@@ -3,7 +3,7 @@
 ## Milestones
 
 - ✅ **v1.0 JUDOSPEC Execution Pipeline** -- Phases 1-5 (shipped 2026-02-11)
-- **v1.1 Structured Agent Intelligence** -- Phases 6-12 (in progress)
+- **v1.1 Structured Agent Intelligence** -- Phases 6-16 (in progress)
 
 ## Phases
 
@@ -30,6 +30,8 @@ See: `.planning/milestones/v1.0-ROADMAP.md` for full details.
 - [x] **Phase 9: Orchestrator Schema Awareness & E2E Integration** -- Commands consume structured XML fields, E2E testing wired into apply pipeline -- completed 2026-02-13
 - [x] **Phase 10: Meta-Agent & Model Tiers** -- Intelligent entry point routes work by scope, model tier propagation optimizes cost/quality -- completed 2026-02-13
 - [x] **Phase 11: Resume Enhancement & Pipeline Cleanup** -- Rich status display, dead code removal, settings and lifecycle standardization (completed 2026-02-16)
+- [ ] **Phase 15: Apply inline Python extraction + retry counter fix** -- Extract meta.json inline Python to update_meta.py, auto-reset retry counters at apply start
+- [ ] **Phase 16: Cross-cutting reference fixes + traceability update** -- Fix script name mismatch, E2E guard wiring, resume @-reference, REQUIREMENTS.md bookkeeping
 
 ## Phase Details
 
@@ -155,7 +157,9 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12
 | 11. Resume & Cleanup | v1.1 | Complete    | 2026-02-16 | - |
 | 12. Migrate disallowedTools to allowed-tools | v1.1 | Complete    | 2026-02-17 | - |
 | 13. Consumer testing fixes | v1.1 | Complete    | 2026-02-17 | - |
-| 14. Serial designer + verifier validation | 5/5 | Gap closure   | 2026-02-18 | - |
+| 14. Serial designer + verifier validation | 5/5 | Complete    | 2026-02-18 | - |
+| 15. Apply inline Python + retry fix | v1.1 | TBD | Pending | - |
+| 16. Reference fixes + traceability | v1.1 | TBD | Pending | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
 **Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
@@ -212,7 +216,7 @@ Plans:
 5. **MINOR — Readonly parallelism preserved:** Agents preloading judo-model-cli-readonly skill (read-only model queries) can still run in parallel. Only judo-model-cli (write) agents are serialized.
 6. **Orchestrator scope enforcement:** apply command (orchestrator) never reads model files — it delegates based on returned structured XML values. Agents execute within their own scopes only.
 
-**Plans:** 5 plans (4 complete + 1 gap closure)
+**Plans:** 5/5 plans complete
 
 Plans:
 - [ ] 14-01-PLAN.md -- Foundation: retry settings, parse_tasks.py flag rename, context injection, verify-retry-limit.py hook
@@ -220,3 +224,29 @@ Plans:
 - [ ] 14-03-PLAN.md -- Agent template updates (proposal-writer chaining, verifier mid-pipeline, designer scope, backpropagator naming)
 - [ ] 14-04-PLAN.md -- Apply command restructure (serial enforcement, T-FINALIZE elimination, fix loop, step renumbering)
 - [ ] 14-05-PLAN.md -- Gap closure: T-FINALIZE elimination in validator, designer output schema cleanup, acceptance retry counter fix
+
+### Phase 15: Apply inline Python extraction + retry counter fix
+**Goal**: Restore zero inline Python convention in apply.md.hbs by extracting meta.json retry counter operations to a reusable script, and fix the broken retry limit recovery flow
+**Depends on**: Phase 14 (introduced the inline Python regression)
+**Gap Closure**: Closes audit gaps — Integration #1 (inline Python regression), Integration #2 (--reset-retries not implemented), Flow #1 (retry limit recovery)
+**Success Criteria** (what must be TRUE):
+  1. New `update_meta.py` script handles all meta.json operations: `--init` (unconditional reset to 0), `--increment <counter>`, `--read-limit <key>`
+  2. All 4 inline `python3 -c` blocks in apply.md.hbs (lines 195, 353, 365, 708) replaced with `update_meta.py` script calls
+  3. Apply Step 2 unconditionally resets retry counters to 0 (not conditional init), so re-runs start fresh
+  4. `verify-retry-limit.py` error message updated: "Re-run /judospec:apply to start fresh (counters auto-reset on each run)" instead of referencing non-existent `--reset-retries` flag
+  5. `update_meta.py` registered in fullstack-project.yaml with `conditionExpression: "#shouldGenerateAgentCli()"`
+**Plans**: TBD
+
+### Phase 16: Cross-cutting reference fixes + traceability update
+**Goal**: Fix 3 cross-cutting wiring bugs (script name mismatch, missing guard, @-reference suffix) and update REQUIREMENTS.md traceability to reflect all satisfied requirements
+**Depends on**: Phase 13 (scripts/guards created there)
+**Gap Closure**: Closes audit gaps — Integration #3 (add-spec name), Integration #4 (E2E guard), Integration #5 (resume @-ref), Requirements (PERM-01/02/03 orphaned, checkboxes stale)
+**Success Criteria** (what must be TRUE):
+  1. `research.md.hbs` calls `add_spec.py` (underscore) not `add-spec.py` (hyphen)
+  2. `judo-e2e-testing.md.hbs` has `guard_model_query.py` as Bash PreToolUse hook after `guard_model_read.py`
+  3. `resume.md.hbs` @-reference uses `@.claude/rules/xml-rule.md` (no `.hbs` suffix)
+  4. REQUIREMENTS.md checkboxes updated: all 33 satisfied requirements marked `[x]`, TIER-03 marked as Modified
+  5. PERM-01, PERM-02, PERM-03 added to REQUIREMENTS.md requirements list and traceability table (Phase 12, Complete)
+  6. Traceability table Status column updated from Pending to Complete for all phases 7-14
+  7. Coverage count updated to 39 total (36 original + 3 PERM)
+**Plans**: TBD
