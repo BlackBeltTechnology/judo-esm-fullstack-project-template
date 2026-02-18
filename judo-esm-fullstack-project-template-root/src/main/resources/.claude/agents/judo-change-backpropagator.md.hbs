@@ -82,7 +82,31 @@ Append this section to the end of proposal.md:
 
 ## Fix Task Format
 
-Add fix task entries to tasks.md using this YAML format:
+Add fix task entries to tasks.md using this YAML format. The task naming convention depends on which verification failed.
+
+**The orchestrator's dispatch prompt specifies which verification failed.** Use `T-MODEL-FIX-{cycle}` for model verification failures, `T-FIX-*` for acceptance verification failures.
+
+### Model Verification Failure (T-VERIFY-MODEL gaps)
+
+When the orchestrator dispatch prompt says "Fix MODEL VERIFICATION gaps (cycle N)":
+
+```yaml
+    - id: T-MODEL-FIX-1
+      subject: "Fix: <description>"
+      agent: judo-model-designer
+      blockedBy: []
+      fix_for: "Gap Fix <N>"
+```
+
+- Fix task IDs use convention: `T-MODEL-FIX-{cycle}` (e.g., T-MODEL-FIX-1, T-MODEL-FIX-2)
+- Fix task agent: `judo-model-designer` (model verification gaps are always model issues)
+- Fix task `blockedBy: []` (immediately executable since previous model chain is complete)
+- The cycle number tracks how many model-fix iterations have occurred (visible at a glance)
+- After the fix task, T-VERIFY-MODEL must re-run (orchestrator handles this)
+
+### Acceptance Verification Failure (end-pipeline gaps)
+
+When the orchestrator dispatch prompt says "Fix ACCEPTANCE gaps (retry N)":
 
 ```yaml
     - id: T<next-number>
@@ -92,10 +116,12 @@ Add fix task entries to tasks.md using this YAML format:
       fix_for: "Gap Fix <N>"
 ```
 
-Rules for fix task entries:
+- Existing convention: `T-FIX-*` or sequential numbering (T6, T7, etc.)
+- Fix task agent: depends on the gap (could be any implementation agent)
 - **Read** existing tasks.md to determine the next available task ID number
+
+### Common rules for both types:
 - Set `blockedBy` based on the gap context (may need to depend on other fix tasks)
-- If the fix involves model changes, wire T-FINALIZE dependency correctly
 - The `fix_for` field provides traceability back to the gap fix in proposal.md
 
 ## Task Assignment Rules
