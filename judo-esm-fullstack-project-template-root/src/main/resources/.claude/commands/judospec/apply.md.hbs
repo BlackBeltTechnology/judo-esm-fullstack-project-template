@@ -148,6 +148,24 @@ The workflow is only complete when `TaskList` shows all tasks with `status: "com
 
 When this skill is invoked, follow these steps:
 
+### Handling Hook Denials
+
+When a hook blocks a Task dispatch (you receive an error message), check for XML deny format:
+
+1. **If the error contains `<denial>` XML with `<delegate_to>user</delegate_to>`:**
+   - Extract `<status>` and `<reason>` from the XML
+   - If `<status>blocked</status>`: This is a terminal condition.
+     Present the deny reason along with a completed work summary:
+     - Tasks completed vs total
+     - Files modified (from your running count)
+     - Current wave number
+     - Context-appropriate next steps (from the `<reason>` text)
+     Then **STOP execution** -- do not attempt further dispatches.
+   - If `<status>ambiguous</status>`: This needs user clarification.
+     Use AskUserQuestion to present the options from the denial context.
+
+2. **If the error is plain text (no `<denial>` XML):** Handle as a regular dispatch failure per existing error handling.
+
 ### Step 1: Parse Arguments
 
 Extract the optional `change-id` and flags from the user's command.
