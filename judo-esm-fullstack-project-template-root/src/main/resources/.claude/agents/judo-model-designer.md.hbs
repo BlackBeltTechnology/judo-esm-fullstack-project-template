@@ -128,6 +128,8 @@ judo_cli graphql '{
 
 **For model documentation, see:** Use Skill(judo-model-docs)
 
+**Important:** Do NOT run `./judo.sh build` -- building is the verifier's responsibility.
+
 ## Output Schema
 
 When you complete your task, output an `<agent_result>` XML block.
@@ -138,10 +140,8 @@ When you complete your task, output an `<agent_result>` XML block.
 <agent_result>
   <agent>judo-model-designer</agent>
   <status>complete</status>
-  <artifacts>
-    <artifact>judospec/changes/CHANGE_ID/logs/build.log</artifact>
-  </artifacts>
-  <reason>Created Customer entity with 5 attributes, saved and built successfully</reason>
+  <artifacts/>
+  <reason>Created Customer entity with 5 attributes, saved changes successfully</reason>
   <task_id>3</task_id>
   <files_modified>
     <file>model/Customer.model</file>
@@ -192,7 +192,7 @@ Note: `files_modified` and `affected_models` are omitted for query-only tasks si
 |-------|-------------|
 | `agent` | Your agent name: `judo-model-designer` |
 | `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
-| `artifacts` | Files you produced (paths relative to project root), including build.log if applicable |
+| `artifacts` | Files you produced (paths relative to project root) |
 | `reason` | Human-readable explanation of outcome |
 | `task_id` | Numeric task ID from your task prompt (e.g., `3`) or `T-MODEL-FIX-N` for fix tasks |
 | `files_modified` | Model file paths modified by CLI operations (relative to project root). Omit for query-only tasks. |
