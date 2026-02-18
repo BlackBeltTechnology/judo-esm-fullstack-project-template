@@ -15,6 +15,10 @@ allowed-tools:
   - TaskGet
 hooks:
   PreToolUse:
+    - matcher: "Skill"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/lifecycle/reset-retry-counters.py"
     - matcher: "Task"
       hooks:
         - type: command
@@ -189,23 +193,6 @@ python3 .claude/scripts/update_state.py --change-id "<change-id>" --phase apply 
 
 Replace `<change-id>` with the actual resolved change ID.
 
-**Initialize retry counters in meta.json** (required for fix loop tracking):
-
-```bash
-python3 -c "
-import json; from pathlib import Path
-meta_path = Path('judospec/changes/<change-id>/meta.json')
-data = json.loads(meta_path.read_text())
-if 'model_verify_retries' not in data:
-    data['model_verify_retries'] = 0
-if 'acceptance_verify_retries' not in data:
-    data['acceptance_verify_retries'] = 0
-meta_path.write_text(json.dumps(data, indent=2))
-"
-```
-
-Replace `<change-id>` with the actual resolved change ID.
-
 ### Step 3: Read Settings
 
 Use the settings script to read orchestration settings from `.claude/settings.json`:
@@ -350,29 +337,7 @@ LOOP:
 
       - If `<gaps>` is PRESENT: T-VERIFY-MODEL FAILED. Enter fix loop:
 
-        1. Increment `model_verify_retries` in meta.json:
-           ```bash
-           python3 -c "
-           import json; from pathlib import Path
-           meta_path = Path('judospec/changes/<change-id>/meta.json')
-           data = json.loads(meta_path.read_text())
-           data['model_verify_retries'] = data.get('model_verify_retries', 0) + 1
-           meta_path.write_text(json.dumps(data, indent=2))
-           print(f'Model verify retry: {data[\"model_verify_retries\"]}')
-           "
-           ```
-
-        2. Read max retries from settings:
-           ```bash
-           MAX_MODEL_RETRIES=$(python3 -c "
-           import json; from pathlib import Path
-           s = json.loads(Path('.claude/settings.json').read_text())
-           print(s.get('workflow', {}).get('model_verify_max_retries', 3))
-           ")
-           ```
-           Display: "Model verify: attempt {N}/{max}"
-
-        3. Dispatch `judo-change-backpropagator` via Task:
+        1. Dispatch `judo-change-backpropagator` via Task:
            ```
            Fix MODEL VERIFICATION gaps (cycle {N}) for change: <change-id>.
 
@@ -385,16 +350,16 @@ LOOP:
            Fix task agent: judo-model-designer.
            ```
 
-        4. Parse backpropagator `<agent_result>`:
+        2. Parse backpropagator `<agent_result>`:
            - Extract `<new_tasks>` -- iterate `<task>` child elements
            - For each new task: call TaskCreate, add to ID mapping table
            - Set blockedBy dependencies via TaskUpdate (fix tasks typically have no blockers)
 
-        5. Reset T-VERIFY-MODEL status to pending:
+        3. Reset T-VERIFY-MODEL status to pending:
            TaskUpdate(taskId: <T-VERIFY-MODEL session id>, status: "pending")
            This allows the wave loop to re-dispatch T-VERIFY-MODEL after fix tasks complete.
 
-        6. Continue wave loop (fix tasks will dispatch, then T-VERIFY-MODEL re-runs)
+        4. Continue wave loop (fix tasks will dispatch, then T-VERIFY-MODEL re-runs)
 
 7. After each wave of dispatched tasks completes, display cumulative progress:
 
@@ -415,7 +380,7 @@ LOOP:
 
    Track wave count incrementally (Wave 1 = first batch of unblocked tasks, Wave N+1 = next batch after Wave N completes).
    Track cumulative file count by noting file counts from each agent's `<files_modified>` as they complete.
-   If `model_verify_retries > 0` (from meta.json), display the fix cycle count in the progress output.
+   If model verification fix cycles occurred (T-VERIFY-MODEL was reset), display the fix cycle count in the progress output.
 
 8. GOTO LOOP
 ```
@@ -705,20 +670,7 @@ while verification_status == fail AND retry_count < MAX_RETRIES:
 
   6. retry_count += 1
 
-  7. Increment acceptance_verify_retries in meta.json:
-     ```bash
-     python3 -c "
-     import json; from pathlib import Path
-     meta_path = Path('judospec/changes/<change-id>/meta.json')
-     data = json.loads(meta_path.read_text())
-     data['acceptance_verify_retries'] = data.get('acceptance_verify_retries', 0) + 1
-     meta_path.write_text(json.dumps(data, indent=2))
-     print(f'Acceptance verify retry: {data[\"acceptance_verify_retries\"]}')
-     "
-     ```
-     Replace `<change-id>` with the actual resolved change ID from Step 2.
-
-  8. If supervision_level is 2 AND retry_count < MAX_RETRIES:
+  7. If supervision_level is 2 AND retry_count < MAX_RETRIES:
      - Use AskUserQuestion to prompt:
        > Retry <retry_count>/3 still found gaps. Continue automatic fix? (yes/no)
      - If the user responds **no**: Break loop.
