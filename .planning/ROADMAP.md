@@ -155,7 +155,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12
 | 11. Resume & Cleanup | v1.1 | Complete    | 2026-02-16 | - |
 | 12. Migrate disallowedTools to allowed-tools | v1.1 | Complete    | 2026-02-17 | - |
 | 13. Consumer testing fixes | v1.1 | Complete    | 2026-02-17 | - |
-| 14. Serial designer + verifier validation | 2/4 | In Progress|  | - |
+| 14. Serial designer + verifier validation | 3/4 | In Progress|  | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
 **Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
@@ -212,7 +212,7 @@ Plans:
 5. **MINOR — Readonly parallelism preserved:** Agents preloading judo-model-cli-readonly skill (read-only model queries) can still run in parallel. Only judo-model-cli (write) agents are serialized.
 6. **Orchestrator scope enforcement:** apply command (orchestrator) never reads model files — it delegates based on returned structured XML values. Agents execute within their own scopes only.
 
-**Plans:** 2/4 plans executed
+**Plans:** 3/4 plans executed
 
 Plans:
 - [ ] 14-01-PLAN.md -- Foundation: retry settings, parse_tasks.py flag rename, context injection, verify-retry-limit.py hook
