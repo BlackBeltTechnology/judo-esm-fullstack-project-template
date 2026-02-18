@@ -61,6 +61,44 @@ When an orchestrator receives an `<agent_result>`:
 
 **Important:** `delegate_to` is a *hint*, not a command. The orchestrator decides the actual routing.
 
+## Hook Denial Protocol
+
+Hooks that need to signal denial or require user involvement use a structured XML format.
+This reuses the same vocabulary as `<agent_result>` (`<status>`, `<reason>`, `<delegate_to>`) -- no new concepts.
+
+### Format
+
+```xml
+<denial>
+  <status>blocked|ambiguous</status>
+  <reason>Human-readable explanation</reason>
+  <delegate_to>user</delegate_to>
+</denial>
+```
+
+### Elements
+
+| Element | Required | Values | Description |
+|---------|----------|--------|-------------|
+| `<status>` | Yes | `blocked`, `ambiguous` | `blocked` = terminal condition, `ambiguous` = needs clarification |
+| `<reason>` | Yes | Free text | Human-readable explanation for the user |
+| `<delegate_to>` | Yes | `user` | Signals that the user must be involved |
+
+### Output Channel
+
+- **Guard hooks (exit 2):** XML deny goes to **stderr** -- Claude Code feeds stderr back as error context
+- **Utility hooks (exit 0):** Informational XML goes to **stdout** -- visible in orchestrator context
+
+### Orchestrator Handling
+
+When the orchestrator receives feedback containing `<denial>` XML with `<delegate_to>user</delegate_to>`:
+
+1. **`<status>blocked</status>`:** Terminal condition. Present the `<reason>` to the user with a completed work summary, then STOP execution.
+2. **`<status>ambiguous</status>`:** Needs clarification. Use AskUserQuestion to present options from the denial context.
+
+The `<delegate_to>user</delegate_to>` element signals INTENT ("involve the user"), not mechanism.
+The orchestrator has discretion over HOW to involve the user.
+
 ## Examples
 
 ### Researcher Agent Completion
