@@ -35,7 +35,7 @@ You focus exclusively on **proposal creation**:
 - Reading research artifacts (research.md, research/model.md, research/backend.md, research/frontend.md)
 - Producing proposal.md with design approach and acceptance criteria
 - Producing tasks.md with machine-readable YAML task definitions
-- Wiring T-FINALIZE sentinel when model changes are present
+- Wiring T-VERIFY-MODEL sentinel when model changes are present
 
 ## Input
 
@@ -107,42 +107,57 @@ tasks:
     subject: "Descriptive task title"
     agent: judo-model-designer
     blockedBy: []
-  - id: T-FINALIZE
-    subject: "Model finalization and validation"
+  - id: T2
+    subject: "Another model change"
     agent: judo-model-designer
     blockedBy: [T1]
-  - id: T2
+  - id: T-VERIFY-MODEL
+    subject: "Verify model changes and build"
+    agent: judo-verifier
+    blockedBy: [T2]
+  - id: T3
     subject: "Backend implementation task"
     agent: judo-backend-developer
-    blockedBy: [T-FINALIZE]
-  - id: T3
+    blockedBy: [T-VERIFY-MODEL]
+  - id: T4
     subject: "Frontend implementation task"
     agent: judo-frontend-developer
-    blockedBy: [T-FINALIZE]
+    blockedBy: [T-VERIFY-MODEL]
 ```
 
 **Required fields per task:**
-- `id` - Unique task identifier (T1, T2, T3... or T-FINALIZE)
+- `id` - Unique task identifier (T1, T2, T3... or T-VERIFY-MODEL)
 - `subject` - Human-readable task description
-- `agent` - Exactly one agent assignment (judo-model-designer, judo-backend-developer, judo-frontend-developer, judo-integration-testing, judo-e2e-testing)
+- `agent` - Exactly one agent assignment (judo-model-designer, judo-backend-developer, judo-frontend-developer, judo-integration-testing, judo-e2e-testing, judo-verifier)
 - `blockedBy` - Array of task IDs that must complete first (empty array `[]` if none)
 
-## T-FINALIZE Sentinel Rule
+## Task Chaining Rules
 
-**CRITICAL:** The T-FINALIZE sentinel controls the model-to-code boundary.
+### Model Task Sequential Chain
 
-**When to include T-FINALIZE:**
-- Include T-FINALIZE ONLY when tasks.md contains model tasks (agent: judo-model-designer)
-- If NO model tasks exist, omit T-FINALIZE entirely
+**CRITICAL:** ALL model-designer tasks MUST form a sequential chain:
+- First model task: `blockedBy: []`
+- Each subsequent model task: `blockedBy: [previous-model-task-id]`
+- Chain ALL model tasks regardless of entity relationships (do NOT try to be smart about which are related)
+- This ensures only one model-designer runs at a time
 
-**T-FINALIZE wiring rules:**
-1. T-FINALIZE `blockedBy` MUST list ALL model task IDs (every task with agent: judo-model-designer)
-2. ALL code/test tasks MUST list T-FINALIZE in their `blockedBy`:
-   - agent: judo-backend-developer -> blockedBy includes T-FINALIZE
-   - agent: judo-frontend-developer -> blockedBy includes T-FINALIZE
-   - agent: judo-integration-testing -> blockedBy includes T-FINALIZE
-   - agent: judo-e2e-testing -> blockedBy includes T-FINALIZE
-3. T-FINALIZE itself has agent: judo-model-designer (it runs model finalization)
+### T-VERIFY-MODEL Sentinel
+
+**CRITICAL:** The T-VERIFY-MODEL sentinel controls the model-to-code boundary.
+
+**When to include T-VERIFY-MODEL:**
+- Include T-VERIFY-MODEL ONLY when tasks.md contains model tasks (agent: judo-model-designer)
+- If NO model tasks exist, omit T-VERIFY-MODEL entirely
+
+**T-VERIFY-MODEL wiring rules:**
+1. T-VERIFY-MODEL `blockedBy` MUST list only the LAST model task ID (since all model tasks are already chained sequentially)
+2. ALL code/test tasks MUST list T-VERIFY-MODEL in their `blockedBy`:
+   - agent: judo-backend-developer -> blockedBy includes T-VERIFY-MODEL
+   - agent: judo-frontend-developer -> blockedBy includes T-VERIFY-MODEL
+   - agent: judo-integration-testing -> blockedBy includes T-VERIFY-MODEL
+   - agent: judo-e2e-testing -> blockedBy includes T-VERIFY-MODEL
+3. T-VERIFY-MODEL has agent: `judo-verifier` (it runs model verification and build)
+4. Description: "Verify model changes: transform --load, check Model Requirements, build"
 
 **Example with model changes:**
 ```yaml
@@ -154,22 +169,26 @@ tasks:
   - id: T2
     subject: "Add Order entity with line items"
     agent: judo-model-designer
-    blockedBy: []
-  - id: T-FINALIZE
-    subject: "Finalize and validate model changes"
-    agent: judo-model-designer
-    blockedBy: [T1, T2]
+    blockedBy: [T1]
   - id: T3
-    subject: "Implement customer service interceptors"
-    agent: judo-backend-developer
-    blockedBy: [T-FINALIZE]
+    subject: "Add relation between Customer and Order"
+    agent: judo-model-designer
+    blockedBy: [T2]
+  - id: T-VERIFY-MODEL
+    subject: "Verify model changes and build"
+    agent: judo-verifier
+    blockedBy: [T3]
   - id: T4
+    subject: "Implement order service interceptors"
+    agent: judo-backend-developer
+    blockedBy: [T-VERIFY-MODEL]
+  - id: T5
     subject: "Build order management UI"
     agent: judo-frontend-developer
-    blockedBy: [T-FINALIZE]
+    blockedBy: [T-VERIFY-MODEL]
 ```
 
-**Example without model changes (no T-FINALIZE):**
+**Example without model changes (no T-VERIFY-MODEL):**
 ```yaml
 tasks:
   - id: T1
@@ -185,7 +204,7 @@ tasks:
 ## Task ID Convention
 
 - Sequential numbering: T1, T2, T3, T4...
-- T-FINALIZE is the special sentinel (not a number)
+- T-VERIFY-MODEL is the special sentinel (not a number)
 - Each task has exactly one agent assignment
 - Task IDs are stable references used by the execution engine
 

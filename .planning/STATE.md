@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 13 -- Consumer testing fixes (inline script extraction, model query guard, visual changelog, context injection)
+**Current focus:** Phase 14 -- Serial model-designer enforcement with verifier-owned build/validation workflow
 
 ## Current Position
 
-Phase: 13 of 14 (Consumer testing fixes)
-Plan: 6 of 6 in current phase (6/6 complete)
-Status: Phase 13 Complete
-Last activity: 2026-02-17 - Completed 13-06 (model query guard wiring)
+Phase: 14 of 14 (Serial designer/verifier validation)
+Plan: 1 of 4 in current phase (1/4 complete)
+Status: In Progress
+Last activity: 2026-02-18 - Completed 14-01 (foundation infrastructure)
 
-Progress: [#########################] 100% (38/38 plans complete, 6/6 phase 13)
+Progress: [########################--] 93% (39/42 plans complete, 1/4 phase 14)
 
 ## Performance Metrics
 
@@ -59,6 +59,7 @@ Progress: [#########################] 100% (38/38 plans complete, 6/6 phase 13)
 | 13 | 04 | 2.1min | 2 | 3 |
 | 13 | 05 | 3.4min | 2 | 15 |
 | 13 | 06 | 2min | 2 | 8 |
+| 14 | 01 | 2.1min | 2 | 5 |
 
 ## Accumulated Context
 
@@ -174,6 +175,11 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - guard_model_query.py positioned after guard_model_read.py and before agent-specific guards (three-layer ordering)
 - Removed ui.model extract-ui example from frontend developer per locked decision
 
+**Phase 14 decisions:**
+- verify-retry-limit.py detects verification type from prompt keywords (T-VERIFY-MODEL for model, acceptance keywords for end-pipeline)
+- Missing settings.json or meta.json handled gracefully with defaults (allow through, not block)
+- verification.md placed after tasks.md in CONTEXT_FILES ordering (produced after tasks are created)
+
 ### Roadmap Evolution
 
 - v1.0 phases 1-5 shipped and archived to `.planning/milestones/v1.0-ROADMAP.md`
@@ -203,6 +209,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-02-17
-Stopped at: Completed 13-06-PLAN.md (model query guard wiring) - Phase 13 complete
-Resume file: .planning/phases/13-consumer-testing-fixes-inline-script-extraction-model-query-guard-visual-changelog-context-injection/13-06-SUMMARY.md
+Last session: 2026-02-18
+Stopped at: Completed 14-01-PLAN.md (foundation infrastructure)
+Resume file: .planning/phases/14-serial-model-designer-enforcement-with-verifier-owned-build-and-validation-workflow/14-01-SUMMARY.md
