@@ -1,13 +1,12 @@
 ---
 name: judo-model-documentation
 description: Generate entity documentation and diagrams from the JUDO model. Delegates to judo-model-designer agent for documentation generation.
-argument-hint: [type]
-disable-model-invocation: false
+argument-hint: "[diagram | entity-docs | all]"
+disable-model-invocation: true
 user-invocable: true
 allowed-tools: Task, TaskOutput, Bash, Glob, Grep, Read, Edit, Write, WebFetch, AskUserQuestion, Skill, EnterPlanMode, ExitPlanMode
 model: inherit
 context: fork
-agent: judo-model-designer
 ---
 # Purpose
 

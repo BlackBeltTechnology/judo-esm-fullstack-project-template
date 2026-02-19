@@ -1,0 +1,233 @@
+{
+  "main": {
+    "id": "fc3bf5d03bacbbb5",
+    "type": "split",
+    "children": [
+      {
+        "id": "0d0a205bb8a34f5d",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "a01dbe6123475ffe",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "2026-02-11.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "2026-02-11"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "d88cdec4ba6b4de1",
+    "type": "split",
+    "children": [
+      {
+        "id": "1f49fb57cb346d45",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "6d33384ca032e062",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "760b4d1bf7ffccce",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "4c6416a22c972266",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {},
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 552.5
+  },
+  "right": {
+    "id": "c3e72373e42e35f8",
+    "type": "split",
+    "children": [
+      {
+        "id": "bfcfa23a3492dce5",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "a5b732b66a3b79b8",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks"
+            }
+          },
+          {
+            "id": "7edd573c04f57b93",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links"
+            }
+          },
+          {
+            "id": "6fd8abc403ab83d3",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "2041f3d63e197f3a",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "f3042ab6b5637cc8",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false
+    }
+  },
+  "active": "6d33384ca032e062",
+  "lastOpenFiles": [
+    ".planning/phases/15-17-UAT.md.tmp.53489.1771510987396",
+    "judo-esm-fullstack-project-template-common/target/maven-status/maven-compiler-plugin/compile/default-compile/inputFiles.lst",
+    "judo-esm-fullstack-project-template-common/target/maven-status/maven-compiler-plugin/compile/default-compile/createdFiles.lst",
+    "judo-esm-fullstack-project-template-common/target/classes/hu/blackbelt/judo/esm/fullstack/project/archetype/StoredVariableHelper.class",
+    "judo-esm-fullstack-project-template-common/target/classes/hu/blackbelt/judo/esm/fullstack/project/archetype/EsmProjectHelper.class",
+    "judo-esm-fullstack-project-template-common/target/classes/hu/blackbelt/judo/esm/fullstack/project/archetype",
+    "judo-esm-fullstack-project-template-common/target/classes/hu/blackbelt/judo/esm/fullstack/project",
+    "judo-esm-fullstack-project-template-common/target/classes/hu/blackbelt/judo/esm/fullstack",
+    "judo-esm-fullstack-project-template-common/target/classes/hu/blackbelt/judo/esm",
+    "judo-esm-fullstack-project-template-common/target/classes/hu/blackbelt/judo",
+    "judo-esm-fullstack-project-template-common/target/classes/hu/blackbelt",
+    ".planning/phases/15-17-UAT.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/application/keycloak-theme/src/main/resources/themes/northwind-theme/login/resources/img/keycloak-logo.png",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/application/keycloak-theme/src/main/resources/themes/northwind-theme/login/resources/img/keycloak-logo-text.png",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/application/keycloak-theme/src/main/resources/themes/northwind-theme/login/resources/img/keycloak-bg.png",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/application/keycloak-theme/src/main/resources/themes/northwind-theme/login/resources/img/judo-color-logo.svg",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/agent-docs/e2e-testing/testing-patterns.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/agent-docs/domain/README.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/agent-docs/README.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/.claude/commands/judo-model-documentation.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/.claude/commands/judo-implement-feature.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/.claude/agents/judo-integration-testing.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/.claude/agents/judo-frontend-developer.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/.claude/agents/judo-e2e-testing.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/.claude/agents/judo-backend-developer.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/agent-docs/e2e-testing/writing-tests.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/agent-docs/e2e-testing/troubleshooting.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/agent-docs/e2e-testing/language-independent-testing.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/openspec/project.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/openspec/AGENTS.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/CLAUDE.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/agent-docs/integration-testing/type-safety.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/agent-docs/integration-testing/supplementary-patterns.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/agent-docs/integration-testing/getting-started.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/agent-docs/integration-testing/best-practices.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/agent-docs/integration-testing/advanced-patterns.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/agent-docs/integration-testing/README.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/agent-docs/frontend/hooks/validation-hooks.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/agent-docs/frontend/hooks/ui-hooks.md",
+    "judo-esm-fullstack-project-template-test/target/test-classes/esm/root/agent-docs/frontend/hooks/table-hooks.md",
+    "judo-esm-fullstack-project-template-common/target/apidocs/resources/x.png",
+    "judo-esm-fullstack-project-template-common/target/apidocs/resources/glass.png",
+    "judo-esm-fullstack-project-template-common/target/apidocs/link.svg",
+    "judo-esm-fullstack-project-template-common/target/apidocs/copy.svg",
+    "Untitled.canvas",
+    ".github/release.png",
+    ".github/merge-pr-tagged.png"
+  ]
+}

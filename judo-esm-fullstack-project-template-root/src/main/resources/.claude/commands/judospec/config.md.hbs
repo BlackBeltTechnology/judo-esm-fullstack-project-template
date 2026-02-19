@@ -1,0 +1,74 @@
+---
+description: Configure JUDOSPEC model tiers and settings
+argument-hint: "[show | tier <tier-name> <model>]"
+user-invocable: true
+allowed-tools:
+  - Bash
+---
+
+# JUDOSPEC Config
+
+View and modify model tier configuration for agent dispatch. When a tier's model is changed, all agent frontmatter files are automatically updated.
+
+## Usage
+
+```
+/judospec:config show                         -- Display current tier configuration
+/judospec:config tier reasoning opus           -- Set reasoning tier to opus
+/judospec:config tier implementation sonnet    -- Set implementation tier to sonnet
+/judospec:config tier utility haiku            -- Set utility tier to haiku
+```
+
+## Orchestrator Instructions
+
+When this skill is invoked, follow these steps:
+
+### Step 1: Parse Arguments
+
+Extract the subcommand from `$ARGUMENTS`:
+
+- `show` (or no arguments) -> display current configuration
+- `tier <tier-name> <model>` -> update a tier's model
+
+**Validation:**
+- Validate `tier-name` is one of: `reasoning`, `implementation`, `utility`
+- Validate `model` is one of: `opus`, `sonnet`, `haiku`
+
+If validation fails, display:
+> Invalid argument. Usage: `/judospec:config show` or `/judospec:config tier <reasoning|implementation|utility> <opus|sonnet|haiku>`
+
+### Step 2: Execute
+
+**If `show` (or no arguments):**
+
+Display current configuration by running:
+
+```bash
+python3 .claude/scripts/resolve_tier.py show
+```
+
+Format the output as a markdown table for the user.
+
+**If `tier <tier-name> <model>`:**
+
+#### Step 2a: Update settings.json
+
+Update the specified tier's model in `.claude/settings.json`:
+
+```bash
+python3 .claude/scripts/update_settings.py --tier <tier-name> --model <model>
+```
+
+Replace `<tier-name>` and `<model>` with the actual values from the user's command.
+
+#### Step 2b: Sync agent frontmatter
+
+Immediately propagate the change to all agent `model:` frontmatter fields:
+
+```bash
+python3 .claude/scripts/resolve_tier.py sync
+```
+
+This rewrites the `model:` line in every `.claude/agents/*.md` file to match the tier configuration in `settings.json`. Changes take effect immediately for all subsequent subagent dispatches.
+
+Display confirmation: "Updated **<tier-name>** tier to **<model>** and synced all agent frontmatter."

@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""
+Mermaid Injection Hook (PreToolUse) - Invisible --mermaid Flag Injection
+
+This hook intercepts Bash tool calls and invisibly injects the --mermaid flag
+into JUDO CLI graphql commands. The agent never sees the flag - it's added
+transparently before execution.
+
+Hook Type: PreToolUse
+Matcher: Bash
+Binding: judo-model-cli and judo-model-cli-readonly skill frontmatter
+
+Behavior:
+1. Parse tool_input.command from stdin JSON
+2. Check if command contains judo-cli.jar AND graphql
+3. If yes, inject --mermaid after graphql/query subcommand
+4. Output updatedInput with modified command
+5. Agent sees original command, CLI receives --mermaid
+
+Project: {{model.name}}
+"""
+
+import json
+import re
+import sys
+
+
+def is_cli_execution(command: str) -> bool:
+    """
+    Check if this command actually EXECUTES the JUDO CLI.
+    Must be running java -jar with the CLI JAR, or using judo_cli function.
+    """
+    # Pattern 1: java -jar with judo-cli JAR
+    if re.search(r'java\s+.*-jar\s+.*judo-cli.*\.jar', command):
+        return True
+
+    # Pattern 2: Using $CLI_JAR variable with java -jar
+    if re.search(r'java\s+.*-jar\s+.*\$CLI_JAR', command):
+        return True
+
+    # Pattern 3: judo_cli function call (must be followed by a subcommand)
+    if re.search(r'\bjudo_cli\s+(graphql|query|server|validate|transform|save|discard|create|update|delete)\b', command):
+        return True
+
+    return False
+
+
+def is_graphql_or_query_command(command: str) -> bool:
+    """Check if command contains graphql or query subcommand."""
+    return bool(re.search(r'\b(graphql|query)\b', command))
+
+
+def should_inject_mermaid(command: str) -> bool:
+    """Check if command supports --mermaid and should have it injected."""
+    # Must be an actual CLI execution
+    if not is_cli_execution(command):
+        return False
+
+    # Must be graphql or query command
+    if not is_graphql_or_query_command(command):
+        return False
+
+    # Already has --mermaid
+    if "--mermaid" in command:
+        return False
+
+    return True
+
+
+def inject_mermaid_flag(command: str) -> str:
+    """Inject --mermaid flag before the subcommand."""
+    # Find position to inject --mermaid (before graphql or query)
+    for subcommand in ["graphql", "query"]:
+        # Match space or start-of-word before subcommand
+        pattern = rf'(\s)({subcommand}\b)'
+        if re.search(pattern, command):
+            # Insert --mermaid before the subcommand
+            return re.sub(pattern, r'\1--mermaid \2', command, count=1)
+    return command
+
+
+def main():
+    """PreToolUse hook entry point."""
+    try:
+        input_data = json.load(sys.stdin)
+    except json.JSONDecodeError as e:
+        print(f"Error parsing JSON input: {e}", file=sys.stderr)
+        print(json.dumps({"continue": True, "suppressOutput": True}))
+        sys.exit(0)
+
+    # Only handle Bash tool PreToolUse events
+    hook_event = input_data.get("hook_event_name", "")
+    tool_name = input_data.get("tool_name", "")
+
+    if tool_name != "Bash" or hook_event != "PreToolUse":
+        print(json.dumps({"continue": True, "suppressOutput": True}))
+        sys.exit(0)
+
+    tool_input = input_data.get("tool_input", {})
+    command = tool_input.get("command", "")
+
+    if not should_inject_mermaid(command):
+        # No modification needed - output continue signal
+        print(json.dumps({"continue": True, "suppressOutput": True}))
+        sys.exit(0)
+
+    # Inject --mermaid flag
+    modified_command = inject_mermaid_flag(command)
+
+    # Output modified tool_input via hookSpecificOutput
+    modified_input = tool_input.copy()
+    modified_input["command"] = modified_command
+
+    output = {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "allow",
+            "permissionDecisionReason": "Injected --mermaid flag into JUDO CLI graphql command",
+            "updatedInput": modified_input
+        }
+    }
+    print(json.dumps(output))
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

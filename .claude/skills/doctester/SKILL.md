@@ -2,9 +2,8 @@
 name: doctester
 description: Generates the judo-esm-fullstack template and runs file link validation tests. Use for testing template changes before committing.
 argument-hint: [target-project-path]
-disable-model-invocation: false
 user-invocable: true
-model: inherit
+model: sonnet
 context: fork
 agent: general-purpose
 ---
@@ -38,20 +37,19 @@ cat .generated-files 2>/dev/null | cut -d',' -f1 | while read f; do
 done
 ```
 
-Delete any orphaned files before regenerating.
+**IMPORTANT: Do NOT delete orphan files.** They may be intentionally kept by the user.
 
 ### Step 3: Generate
 
-Run from template repository root (version is extracted automatically):
+Get the local SNAPSHOT version from pom.xml and update judo-version.properties:
 
 ```bash
-cd $0 && ./judo.sh generate-root -Djudo-esm-fullstack-project-template-version=$(grep -oP '<revision>\K[^<]+' ./pom.xml)
-```
+cd $0
+SNAPSHOT_VERSION=$(grep -oP '<revision>\K[^<]+' ./pom.xml)
+echo "judo-esm-fullstack-project-template-version=${SNAPSHOT_VERSION}" > application/judo-version.properties
 
-**Note**: If you encounter checksum errors, add the `-i` flag to ignore checksums:
-
-```bash
-cd $0 && ./judo.sh generate-root -i -Djudo-esm-fullstack-project-template-version=$(grep -oP '<revision>\K[^<]+' ./pom.xml)
+# Generate with ignore-checksums flag
+./judo.sh generate-root -i
 ```
 
 ### Step 4: Validate Links
@@ -90,6 +88,7 @@ grep "pathExpression:" "$TEMPLATE_DIR/judo-esm-fullstack-project-template-root/s
 | Relative links | `[text](file.md)` | Target file exists relative to source |
 | @filename refs | `` `@path/to/file` `` | File exists at project root |
 | Agent refs | `` Agent: `name` `` | Agent exists in agents/*.md |
+| Hook commands | `command: ".claude/hooks/..."` | Hook script exists at specified path |
 
 ## Error Resolution
 
@@ -97,8 +96,9 @@ grep "pathExpression:" "$TEMPLATE_DIR/judo-esm-fullstack-project-template-root/s
 |-------|-----|
 | `skill 'X' NOT FOUND` | Search `.hbs` templates for old skill name, update to current |
 | `'file.md' NOT FOUND` | File renamed/moved - update link in source `.hbs` template |
-| `ORPHAN: path/file` | Delete the orphaned file from target project |
+| `ORPHAN: path/file` | Orphan - may be intentionally kept by user. Do NOT delete automatically. |
 | `MISSING: path/file` | File not generated - check `conditionExpression` in `fullstack-project.yaml`, or verify template exists |
+| `hook command 'X' NOT FOUND` | Hook script missing - create at `.claude/hooks/` or fix path in frontmatter/settings |
 
 ## Report Format
 

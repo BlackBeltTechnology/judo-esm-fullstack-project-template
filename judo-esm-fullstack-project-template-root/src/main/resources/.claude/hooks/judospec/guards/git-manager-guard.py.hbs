@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""
+Git Manager Guard Hook
+
+PreToolUse hook for judo-git-manager agent.
+- Allows only 'git add <specific-files>' and 'git commit' Bash commands
+- Blocks 'git add -A' and 'git add .' (must use specific files)
+- Blocks commits to protected branches (develop, main, master)
+- All non-git and non-AskUserQuestion tools are blocked
+
+Generated from judo-esm-fullstack-project-template.
+
+HOOK CONVENTION: GUARD (fail-closed)
+On any error (parse failure, missing fields, unexpected input), this hook
+blocks the tool call. See .claude/docs/hook-conventions.md for details.
+"""
+
+import os
+import sys
+import subprocess
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from guard_common import (
+    block_response, allow_response, parse_hook_input, validate_required_fields,
+    reject_shell_metacharacters,
+)
+
+AGENT_NAME = "judo-git-manager"
+
+# Protected branches that must not receive direct commits
+PROTECTED_BRANCHES = ("develop", "main", "master")
+
+
+def get_current_branch():
+    """Get current git branch name. Returns None if detection fails."""
+    try:
+        result = subprocess.run(
+            ["git", "branch", "--show-current"],
+            capture_output=True, text=True, timeout=5,
+            cwd=os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())
+        )
+        branch = result.stdout.strip()
+        return branch if branch else None
+    except Exception:
+        return None
+
+
+def validate_bash_command(command: str) -> None:
+    """Validate a Bash command against the git-manager whitelist."""
+    stripped = command.strip()
+
+    if not stripped:
+        block_response("Empty Bash command not allowed. judo-git-manager can only run 'git add <specific-files>' and 'git commit'.")
+
+    # Reject shell metacharacters
+    reject_shell_metacharacters(stripped, AGENT_NAME)
+
+    # Allow git add with specific files (GIT-05)
+    if stripped.startswith("git add "):
+        # Block broad adds (GIT-05: never git add -A)
+        if " -A" in stripped or stripped.endswith(" .") or " --all" in stripped:
+            block_response(
+                "git add -A, git add ., and git add --all are not allowed. "
+                "Use 'git add <specific-files>' instead."
+            )
+        allow_response()
+
+    # Allow git commit with branch check (GIT-01, GIT-03)
+    if stripped.startswith("git commit"):
+        branch = get_current_branch()
+        if branch is None:
+            block_response(
+                "Could not determine current branch. "
+                "Refusing to commit for safety. "
+                "Use AskUserQuestion to ask the user to switch to a feature branch."
+            )
+        if branch in PROTECTED_BRANCHES:
+            block_response(
+                f"Cannot commit directly to '{branch}'. "
+                f"Protected branches: {', '.join(PROTECTED_BRANCHES)}. "
+                "Use AskUserQuestion to ask the user to switch to a feature branch."
+            )
+        allow_response()
+
+    # Block everything else
+    if len(stripped) > 50:
+        block_response(
+            f"Command not allowed. judo-git-manager can only run "
+            f"'git add <specific-files>' and 'git commit'. "
+            f"Got: '{stripped[:50]}...'"
+        )
+    else:
+        block_response(
+            f"Command not allowed. judo-git-manager can only run "
+            f"'git add <specific-files>' and 'git commit'. "
+            f"Got: '{stripped}'"
+        )
+
+
+def main():
+    input_data = parse_hook_input()
+    tool_name, tool_input = validate_required_fields(input_data)
+
+    # AskUserQuestion is always safe (GIT-06)
+    if tool_name == "AskUserQuestion":
+        allow_response()
+
+    # Bash: validate git commands only
+    if tool_name == "Bash":
+        validate_bash_command(tool_input.get("command", ""))
+
+    # Unknown tool - block (fail closed: this agent should only use Bash and AskUserQuestion)
+    block_response(
+        f"Tool '{tool_name}' not allowed for judo-git-manager. "
+        f"Only Bash (restricted to git add/commit) and AskUserQuestion are permitted."
+    )
+
+
+if __name__ == "__main__":
+    main()

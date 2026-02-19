@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""
+Phase Complete Hook (Command Stop) - Updates Registry on Command Phase Completion
+
+This hook fires when a pipeline command completes, updating the registry
+to reflect that the command's phase is complete. The phase is derived
+from the command context (agent_type) using COMMAND_PHASE_MAP.
+
+Hook Type: Stop
+Binding: commands/judospec/research.md.hbs, proposal.md.hbs, apply.md.hbs, verify.md.hbs frontmatter
+
+Behavior:
+1. Extract change_id from command arguments or environment
+2. Derive phase from command context (agent_type -> COMMAND_PHASE_MAP)
+3. Update registry: active_phase='{phase}-complete'
+4. Exit gracefully (don't block command completion)
+
+Project: {{model.name}}
+"""
+
+import json
+import logging
+import os
+import re
+import sys
+from pathlib import Path
+
+# Import registry module
+sys.path.insert(
+    0,
+    os.path.join(
+        os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()), ".claude", "scripts"
+    ),
+)
+try:
+    from judospec_registry import ensure_registry, execute_with_retry, load_settings
+
+    REGISTRY_AVAILABLE = True
+except ImportError:
+    REGISTRY_AVAILABLE = False
+
+# Map command patterns to phase names for {phase}-complete derivation
+# Note: archive has its own hook, resume is read-only -- neither included here
+COMMAND_PHASE_MAP = {
+    r"judospec:research": "research",
+    r"judospec:proposal": "proposal",
+    r"judospec:apply": "apply",
+    r"judospec:verify": "verify",
+}
+
+
+def get_project_dir():
+    """Get the project directory path."""
+    return Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()))
+
+
+def extract_change_id(input_data: dict) -> str:
+    """
+    Extract change_id from command context.
+
+    Looks for change_id in:
+    1. Command arguments
+    2. Environment variable JUDOSPEC_CHANGE_ID
+    3. Registry active change query
+    """
+    # Check command arguments
+    args = input_data.get("arguments", "")
+    if args:
+        return args.strip()
+
+    # Check environment
+    env_change = os.environ.get("JUDOSPEC_CHANGE_ID")
+    if env_change:
+        return env_change
+
+    # Check registry for active change
+    try:
+        from judospec_registry import get_active_changes
+
+        changes = get_active_changes()
+        if changes:
+            return changes[0]["change_id"]
+    except (ImportError, Exception):
+        pass
+
+    return ""
+
+
+def derive_phase(input_data: dict) -> str:
+    """Derive phase from the command that triggered this Stop hook."""
+    agent_type = input_data.get("agent_type", "")
+    for pattern, phase in COMMAND_PHASE_MAP.items():
+        if re.search(pattern, agent_type, re.IGNORECASE):
+            return phase
+    return ""
+
+
+def update_phase(change_id: str, phase: str) -> bool:
+    """
+    Update registry to mark a phase complete.
+
+    Args:
+        change_id: The change identifier
+        phase: The phase name (e.g., "research", "proposal", "apply")
+
+    Returns:
+        True if updated, False if change not found or error
+    """
+    conn = ensure_registry()
+    try:
+        cursor = execute_with_retry(
+            conn,
+            """
+            UPDATE changes
+            SET active_phase = ?,
+                last_updated = CURRENT_TIMESTAMP
+            WHERE change_id = ? AND status = 'active'
+            """,
+            (f"{phase}-complete", change_id),
+        )
+        return cursor.rowcount > 0
+    finally:
+        conn.close()
+
+
+def main():
+    """Command Stop hook entry point."""
+    # Load settings and configure logging
+    settings = None
+    if REGISTRY_AVAILABLE:
+        settings = load_settings()
+        log_level = settings["logging"]["level"].upper()
+        logging.getLogger().setLevel(getattr(logging, log_level, logging.INFO))
+
+    try:
+        input_data = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        input_data = {}
+
+    if not REGISTRY_AVAILABLE:
+        print(
+            "Warning: Registry module not available, skipping phase update",
+            file=sys.stderr,
+        )
+        sys.exit(0)
+
+    change_id = extract_change_id(input_data)
+
+    if not change_id:
+        print("Warning: No change_id found, skipping phase update", file=sys.stderr)
+        sys.exit(0)
+
+    phase = derive_phase(input_data)
+    if not phase:
+        print(
+            "Warning: Could not derive phase from command context, skipping",
+            file=sys.stderr,
+        )
+        sys.exit(0)
+
+    try:
+        success = update_phase(change_id, phase)
+        if success:
+            print(f"Marked {phase}-complete: {change_id}", file=sys.stderr)
+        else:
+            print(f"Change not found or not active: {change_id}", file=sys.stderr)
+    except Exception as e:
+        print(f"Failed to update phase: {e}", file=sys.stderr)
+
+    # Git delegation handled by orchestrator command body (judo-git-manager agent)
+    # Auto-commit removed per WIP #14 — hooks only update registry
+
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

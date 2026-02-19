@@ -1,0 +1,47 @@
+---
+description: Archive a completed JUDOSPEC change
+argument-hint: "<change-id>"
+user-invocable: true
+allowed-tools:
+  - Bash
+  - AskUserQuestion
+hooks:
+  Stop:
+    - hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/register_change.py"
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/lifecycle/archive-change.py"
+---
+
+# JUDOSPEC Archive
+
+Archive a completed change. The Stop hooks update the registry to mark the change as archived.
+
+## Usage
+
+```
+/judospec:archive <change-id>
+```
+
+## Orchestrator Instructions
+
+### Step 1: Resolve Change ID
+
+If a `change-id` argument is provided, use that. Otherwise query the registry:
+
+```bash
+CHANGE_ID=$(python3 .claude/scripts/judospec_registry.py get-active)
+```
+
+If no active change found, prompt the user for a change ID.
+
+### Step 2: Confirm
+
+Output:
+```
+Archived change: <change-id>
+State reset to idle.
+```
+
+The Stop hooks will handle the registry update and lifecycle archival automatically.
