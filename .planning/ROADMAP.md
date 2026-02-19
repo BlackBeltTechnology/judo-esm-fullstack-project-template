@@ -1,0 +1,221 @@
+# Roadmap: JUDOSPEC Workflow Completion
+
+## Milestones
+
+- ✅ **v1.0 JUDOSPEC Execution Pipeline** -- Phases 1-5 (shipped 2026-02-11)
+- **v1.1 Structured Agent Intelligence** -- Phases 6-12 (in progress)
+
+## Phases
+
+<details>
+<summary>v1.0 JUDOSPEC Execution Pipeline (Phases 1-5) -- SHIPPED 2026-02-11</summary>
+
+- [x] Phase 1: Guard Hardening (1/1 plan) -- completed 2026-02-10
+- [x] Phase 2: Agent Creation (5/5 plans) -- completed 2026-02-10
+- [x] Phase 3: Proposal Command (1/1 plan) -- completed 2026-02-10
+- [x] Phase 4: Apply Execution Engine (5/5 plans) -- completed 2026-02-10
+- [x] Phase 5: Output Format Validation (2/2 plans) -- completed 2026-02-10
+
+See: `.planning/milestones/v1.0-ROADMAP.md` for full details.
+
+</details>
+
+### v1.1 Structured Agent Intelligence (In Progress)
+
+**Milestone Goal:** Make every agent self-describing via customized XML schemas, make orchestrators schema-aware, add an intelligent entry point that triages work scope, and propagate model settings across relative tiers.
+
+- [x] **Phase 6: Schema Foundation & Validation Hook** -- Decentralized schema via --output-fields, validation hook as generic presence validator, all 14 agents self-describing -- completed 2026-02-13
+- [x] **Phase 7: Critical Blocker Agents** -- Verifier and model-designer get structured XML output, unblocking apply pipeline verification and task tracking -- completed 2026-02-13
+- [x] **Phase 8: Pipeline Agent Schemas** -- Remaining 9 agents produce structured XML with role-specific fields -- completed 2026-02-13
+- [x] **Phase 9: Orchestrator Schema Awareness & E2E Integration** -- Commands consume structured XML fields, E2E testing wired into apply pipeline -- completed 2026-02-13
+- [x] **Phase 10: Meta-Agent & Model Tiers** -- Intelligent entry point routes work by scope, model tier propagation optimizes cost/quality -- completed 2026-02-13
+- [x] **Phase 11: Resume Enhancement & Pipeline Cleanup** -- Rich status display, dead code removal, settings and lifecycle standardization (completed 2026-02-16)
+
+## Phase Details
+
+### Phase 6: Schema Foundation & Validation Hook
+**Goal**: Infrastructure exists for schema-validated XML communication -- each agent declares its fields via --output-fields, hook validates per-agent, agents self-document via ## Output Schema
+**Depends on**: Phase 5 (v1.0 complete)
+**Requirements**: SCHEMA-01, SCHEMA-02, SCHEMA-03, VALID-01, VALID-02, VALID-03
+**Success Criteria** (what must be TRUE):
+  1. Each agent's SubagentStop hook includes `--output-fields` defining its XML schema, providing decentralized schema definition across all 14 agents
+  2. `format-agent-decision.py` accepts `--output-fields` CLI argument and validates XML field presence against those fields (generic, no agent-specific logic)
+  3. Validation is fail-open -- malformed XML triggers stdout warnings but never blocks agent completion (exit 0 on all paths)
+  4. Each agent has a `## Output Schema` section documenting its XML output contract; `xml-rule.md.hbs` is scoped to commands-only as protocol reference
+  5. Hook is fully generic -- accepts any field list via CLI, no v1.0/v1.1 distinction needed
+**Plans**: 3 plans
+
+Plans:
+- [x] 06-01-PLAN.md -- Rewrite format-agent-decision.py as generic validator with --output-fields
+- [x] 06-02-PLAN.md -- Upgrade 7 existing SubagentStop agents (--output-fields + ## Output Schema + remove @xml-rule.md)
+- [x] 06-03-PLAN.md -- Add SubagentStop to 7 new agents + scope xml-rule.md to commands-only
+
+### Phase 7: Critical Blocker Agents
+**Goal**: Apply pipeline's verification step and wave loop task tracking produce structured data -- verifier outputs gap counts and verification results, model-designer outputs task completion and affected models
+**Depends on**: Phase 6
+**Requirements**: XML-01, XML-02
+**Success Criteria** (what must be TRUE):
+  1. `judo-verifier` outputs `<gaps>` and `<verification_results>` elements so the orchestrator can programmatically determine pass/fail and gap count without parsing prose
+  2. `judo-model-designer` outputs `<task_id>`, `<files_modified>`, and `<affected_models>` so the wave loop can track task completion and detect finalize readiness
+  3. Both agents pass format-agent-decision.py schema validation (warnings only, no blocking)
+**Plans**: 2 plans
+
+Plans:
+- [x] 07-01-PLAN.md -- Extend judo-verifier Output Schema with gaps and verification_results
+- [x] 07-02-PLAN.md -- Extend judo-model-designer Output Schema with task tracking fields + doc corrections
+
+### Phase 8: Pipeline Agent Schemas
+**Goal**: Every pipeline agent produces self-describing XML with role-specific fields -- the full agent roster communicates via structured data
+**Depends on**: Phase 6
+**Requirements**: XML-03, XML-04, XML-05, XML-06, XML-07, XML-08, XML-09, XML-10, XML-11
+**Success Criteria** (what must be TRUE):
+  1. Implementation agents (`judo-backend-developer`, `judo-frontend-developer`) output `<task_id>` and `<files_modified>` enabling wave loop tracking; frontend-developer additionally outputs `<components_affected>` for coverage cross-referencing
+  2. `judo-change-backpropagator` outputs `<verdict>`, `<task_count>`, and `<new_tasks>` enabling the orchestrator to determine pass/fail and create fix tasks via TaskCreate without parsing prose
+  3. Planning agents (`judo-proposal-writer`, three researchers, `judo-research-summarizer`) output role-specific fields (`<proposal>`, `<domain>`, `<domains_synthesized>`)
+  4. Operational agents (`judo-git-manager`, `judo-integration-testing`, `judo-e2e-testing`) output structured results (`<commit>`, `<test_results>`, `<failures>`, `<services_tested>`, `<components_tested>`)
+  5. All 9 agents pass format-agent-decision.py schema validation
+**Plans**: 4 plans
+
+Plans:
+- [x] 08-01-PLAN.md -- Extend implementation agents (backend-developer + frontend-developer) with task tracking XML
+- [x] 08-02-PLAN.md -- Extend test agents (integration-testing + e2e-testing) with structured test results XML
+- [x] 08-03-PLAN.md -- Extend planning agents (proposal-writer + 3 researchers + research-summarizer) with role-specific XML
+- [x] 08-04-PLAN.md -- Extend operational agents (backpropagator + git-manager) with structured XML + update docs
+
+### Phase 9: Orchestrator Schema Awareness & E2E Integration
+**Goal**: Orchestrator commands parse structured XML fields from agents instead of pattern-matching text, and E2E testing is available as a pipeline task type
+**Depends on**: Phase 7, Phase 8
+**Requirements**: ORCH-01, ORCH-02, ORCH-03, ORCH-04, E2E-01, E2E-02, E2E-03
+**Success Criteria** (what must be TRUE):
+  1. `apply.md.hbs` Steps 5-10 reference per-agent schema documentation so the orchestrator knows which XML fields to parse from each agent type
+  2. Agents know their XML contract via `## Output Schema` sections; dispatch prompts focus on the task, not the output format
+  3. `research.md.hbs` uses `<domain>` field for researcher completion tracking (knows which domains have reported)
+  4. `proposal.md.hbs` uses `<proposal>` field for summary display
+  5. `judo-e2e-testing` agent is spawnable by apply command, proposal-writer can include E2E tasks, and apply handles backend pre-flight check before E2E dispatch
+**Plans**: 3 plans
+
+Plans:
+- [x] 09-01-PLAN.md -- Apply command schema-aware wave loop + E2E auto-detection and pre-flight
+- [x] 09-02-PLAN.md -- Research command domain completion tracking via `<domain>` and `<domains_synthesized>`
+- [x] 09-03-PLAN.md -- Proposal command `<proposal>` display + xml-rule.md extensibility note + ORCH-02 update
+
+### Phase 10: Meta-Agent & Model Tiers
+**Goal**: Users interact with a single intelligent entry point that routes work by scope, and agents run on cost-appropriate models based on their tier
+**Depends on**: Phase 9
+**Requirements**: META-01, META-02, META-03, META-04, TIER-01, TIER-02, TIER-03
+**Success Criteria** (what must be TRUE):
+  1. `AGENTS.md.hbs` serves as main entry point -- user requests are routed to the appropriate command or agent based on scope assessment
+  2. Meta-agent performs scope-check research and routes small changes to mini-apply (1-2 task simplified execution) and large changes to the full research/proposal/apply pipeline
+  3. `settings.json` defines model tier categories and each agent's `model:` frontmatter field reflects its tier (reasoning=opus, implementation=sonnet, utility=haiku)
+  4. Orchestrator can override agent model at runtime via Task tool's `model` parameter when settings differ from build-time defaults
+**Plans**: 3 plans -- completed 2026-02-13
+
+Plans:
+- [x] 10-01-PLAN.md -- Model tier infrastructure (settings.json tiers, resolve_tier.py, setting-rule.md, agent frontmatter updates)
+- [x] 10-02-PLAN.md -- Meta-agent entry point (AGENTS.md.hbs rewrite with routing logic and mini-apply)
+- [x] 10-03-PLAN.md -- Config command + orchestrator tier preloads (judospec:config, setting-rule.md in apply/research/proposal)
+
+### Phase 11: Resume Enhancement & Pipeline Cleanup
+**Goal**: Rich status dashboard, dashboard-first resume flow, granular phase state tracking, and mini-apply registry integration
+**Depends on**: Phase 6 (cleanup touches settings and hooks modified in Phase 6)
+**Requirements**: RESUME-01, RESUME-02 (CLEAN-01, CLEAN-02, CLEAN-03 deferred to Phase 12)
+**Success Criteria** (what must be TRUE):
+  1. `/judospec:resume` displays per-change status (phase, task progress X/Y, files touched, last activity) in a readable dashboard format
+  2. Resume includes a "just checking" exit option that shows status without restoring any session
+  3. All pipeline commands (research, proposal, apply) record phase completion in the registry via generalized `phase-complete.py`
+  4. Mini-apply changes are tracked in the registry and appear on the status dashboard
+  5. AGENTS.md routes status queries directly to the dashboard script without requiring command invocation
+  NOTE: CLEAN-01 (dead code), CLEAN-02 (settings audit), CLEAN-03 (lifecycle git delegation) deferred to Phase 12
+**Plans**: 3 plans
+
+Plans:
+- [ ] 11-01-PLAN.md -- Status dashboard subcommand + generalized phase-complete hook
+- [ ] 11-02-PLAN.md -- Resume dashboard-first flow + hook wiring + docs
+- [ ] 11-03-PLAN.md -- AGENTS.md routing + mini-apply registry tracking + roadmap updates
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12
+(Phases 7 and 8 can potentially run after 6 completes; both depend on 6 but not on each other.)
+(Phase 12 can potentially run after Phase 10; it's independent of Phase 11.)
+
+| Phase | Milestone | Plans Complete | Status | Completed |
+|-------|-----------|----------------|--------|-----------|
+| 1. Guard Hardening | v1.0 | 1/1 | Complete | 2026-02-10 |
+| 2. Agent Creation | v1.0 | 5/5 | Complete | 2026-02-10 |
+| 3. Proposal Command | v1.0 | 1/1 | Complete | 2026-02-10 |
+| 4. Apply Execution Engine | v1.0 | 5/5 | Complete | 2026-02-10 |
+| 5. Output Format Validation | v1.0 | 2/2 | Complete | 2026-02-10 |
+| 6. Schema Foundation & Validation Hook | v1.1 | 3/3 | Complete | 2026-02-13 |
+| 7. Critical Blocker Agents | v1.1 | 2/2 | Complete | 2026-02-13 |
+| 8. Pipeline Agent Schemas | v1.1 | 4/4 | Complete | 2026-02-13 |
+| 9. Orchestrator Awareness & E2E | v1.1 | 3/3 | Complete | 2026-02-13 |
+| 10. Meta-Agent & Model Tiers | v1.1 | 3/3 | Complete | 2026-02-13 |
+| 11. Resume & Cleanup | v1.1 | Complete    | 2026-02-16 | - |
+| 12. Migrate disallowedTools to allowed-tools | v1.1 | Complete    | 2026-02-17 | - |
+| 13. Consumer testing fixes | v1.1 | Complete    | 2026-02-17 | - |
+| 14. Serial designer + verifier validation | v1.1 | Not started | - | - |
+
+### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
+**Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
+**Depends on**: Phase 10 (agents modified in Phase 10 have model: frontmatter that must be preserved)
+**Requirements**: PERM-01, PERM-02, PERM-03, CLEAN-01, CLEAN-02, CLEAN-03
+**Success Criteria** (what must be TRUE):
+  1. All 6 JUDOSPEC commands (`apply`, `proposal`, `research`, `archive`, `resume`, `help`) use `allowed-tools:` with filtered tool expressions (e.g., `Bash(python *)`, `Task(agent-name)`) instead of `disallowedTools`
+  2. All 8 JUDOSPEC agents use granular `tools:` declarations and remove `disallowedTools` -- agents that need restricted tool access use filtered expressions (e.g., `Task(worker, researcher)`)
+  3. Docwriter skill templates (`command-template.md`, `agent-template.md`) teach the new `allowed-tools` / filtered `tools:` format and no longer reference `disallowedTools`
+  4. OpenSpec specs (`frontmatter-conventions/spec.md` and agent specs) are updated to reflect the new permission model
+  5. Dead `judo-deployment` agent removed -- template, fullstack-project.yaml registration, and docs skill deleted (from CLEAN-01)
+  6. Settings consumption audit -- hooks that should read settings.json actually do (from CLEAN-02)
+  7. Lifecycle hooks (`phase-complete.py`, `archive-change.py`) use git-manager delegation pattern consistently (from CLEAN-03)
+**Plans**: 4 plans
+
+Plans:
+- [ ] 12-01-PLAN.md -- Migrate commands to allowed-tools + update docwriter templates
+- [ ] 12-02-PLAN.md -- Migrate all 14 agents (frontmatter + body text)
+- [ ] 12-03-PLAN.md -- Guard hook cleanup + deployment removal + matcher updates
+- [ ] 12-04-PLAN.md -- Settings consumption audit (CLEAN-02) + lifecycle hook verification (CLEAN-03)
+
+### Phase 13: Consumer testing fixes — inline script extraction, model query guard, visual changelog, context injection
+
+**Goal:** Fix 4 issues found during consumer project testing in ~/webshop: (1) extract all inline Python from commands to scripts/, (2) add guard hook blocking judo-cli queries against non-queryable model files (-psm, -esm, -rdbms, -liquibase), (3) fix visual changelog generation (agents dumping to /dev/null, whole_model.py not called), (4) auto-inject verifier results into backpropagator context
+**Depends on:** Phase 12
+**Test findings source:** ~/webshop consumer project, dashboard at port 3847, judospec/changes/add-base-entities-to-the-framework/
+
+**Issues:**
+1. **MAJOR — Inline Python in commands:** Commands contain inline Python scripts that should be pre-extracted to `.claude/scripts/`. Also: settings.json print script in orchestrator is unnecessary.
+2. **MAJOR — PSM model query guard:** judo-cli queries must NEVER target `<model-name>-psm.model`, `<model-name>-esm.model`, `<model-name>-rdbms.model`, `<model-name>-liquibase.model` etc. Only the base `<model-name>.model` is queryable. Need a guard hook on Bash to block these.
+3. **MAJOR — Visual changelog broken:** Agents sometimes dump output to /dev/null. `whole_model.py` not called by stop hook to generate model state snapshot. Check VISUAL_CHANGELOG.md in judospec/changes/.
+4. **MINOR — Backpropagator context injection:** `inject-change-context.py` should auto-inject verifier results into judo-change-backpropagator context so it has verification data when creating fix tasks.
+
+**Plans:** 6/6 plans complete
+
+Plans:
+- [ ] 13-01-PLAN.md -- Create new scripts (scan_active_change, update_task_status, manage_registry, update_settings with --read mode) + guard hooks (guard_model_read, guard_model_query) + YAML registration
+- [ ] 13-02-PLAN.md -- Visual changelog fixes (whole-model.py -q bug + strip.py filtering/sanitization/cap)
+- [ ] 13-03-PLAN.md -- Apply command inline Python extraction + backpropagator context injection
+- [ ] 13-04-PLAN.md -- Remaining command inline Python extraction (proposal, resume, config, research)
+- [ ] 13-05-PLAN.md -- Guard refactoring (model-designer/researcher) + universal guard_model_read.py wiring into all 13 agents
+- [ ] 13-06-PLAN.md -- Query guard wiring (guard_model_query.py into 8 model-cli agents) + ui.model removal from frontend developer
+
+### Phase 14: Serial model-designer enforcement with verifier-owned build and validation workflow
+
+**Goal:** Restructure the apply pipeline's model editing workflow so that (1) judo-model-designer runs serially (never two designers in parallel), enforced via a Task tool call hook, (2) designer's sole responsibility is editing the model — no build, no validation, (3) judo-verifier owns the full validation cycle: build, transform --load to refresh derived models, trace generated artifacts, and report errors, (4) on build failure verifier delegates back to designer for fixes, (5) agents with judo-model-cli-readonly skill can still run in parallel since they only read, (6) agents with judo-model-cli (write access) have build disabled and defer to verifier
+**Depends on:** Phase 13
+
+**Changes:**
+1. **MAJOR — Serial designer enforcement:** Add a PreToolUse hook on Task that blocks parallel judo-model-designer dispatches. Only one designer instance may run at a time.
+2. **MAJOR — Designer scope reduction:** Strip build/validation from judo-model-designer. Designer edits the model and returns. Validation is not its concern.
+3. **MAJOR — Verifier validation ownership:** judo-verifier runs build, executes `transform --load` to refresh derived models in memory, traces that generated artifacts exist, and reports pass/fail with structured errors.
+4. **MAJOR — Build-failure delegation loop:** When verifier detects build failure, it delegates back to designer with error context for a fix cycle (verifier → designer → verifier).
+5. **MINOR — Readonly parallelism preserved:** Agents preloading judo-model-cli-readonly skill (read-only model queries) can still run in parallel. Only judo-model-cli (write) agents are serialized.
+6. **Orchestrator scope enforcement:** apply command (orchestrator) never reads model files — it delegates based on returned structured XML values. Agents execute within their own scopes only.
+
+**Plans:** 4 plans
+
+Plans:
+- [ ] 14-01-PLAN.md -- Foundation: retry settings, parse_tasks.py flag rename, context injection, verify-retry-limit.py hook
+- [ ] 14-02-PLAN.md -- Model query guard wiring (guard_model_query.py into 8 model-cli agents)
+- [ ] 14-03-PLAN.md -- Agent template updates (proposal-writer chaining, verifier mid-pipeline, designer scope, backpropagator naming)
+- [ ] 14-04-PLAN.md -- Apply command restructure (serial enforcement, T-FINALIZE elimination, fix loop, step renumbering)

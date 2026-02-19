@@ -1,0 +1,125 @@
+<!-- This document is for orchestrator commands (apply, research, proposal) only.
+     Agents should NOT load this file -- each agent has its own ## Output Schema section. -->
+
+# XML Delegation Protocol (Command Reference)
+
+This rule defines the XML format for agent-to-orchestrator communication in JUDOSPEC workflows.
+
+## agent_result Format
+
+When an agent completes execution, it MUST output an `<agent_result>` XML element to signal its completion status to the orchestrator.
+
+```xml
+<agent_result>
+  <agent>agent-name</agent>
+  <status>complete|blocked|error</status>
+  <artifacts>
+    <artifact>path/to/file</artifact>
+  </artifacts>
+  <reason>explanation of what happened</reason>
+  <delegate_to>next-agent-hint</delegate_to>
+  <error_context>error details if status=error</error_context>
+</agent_result>
+```
+
+## Elements
+
+| Element | Required | Description |
+|---------|----------|-------------|
+| `agent` | Yes | The name of the agent reporting |
+| `status` | Yes | One of: `complete`, `blocked`, `error` |
+| `artifacts` | No | List of files produced (paths relative to project root) |
+| `reason` | Yes | Human-readable explanation |
+| `delegate_to` | No | Hint for orchestrator routing (optional) |
+| `error_context` | No | Error details when `status=error` |
+
+## Status Codes
+
+### `complete`
+Agent finished its task successfully.
+- `artifacts` SHOULD list files produced
+- `reason` describes what was accomplished
+
+### `blocked`
+Agent was blocked by a guard hook or permission issue.
+- `reason` MUST explain what blocked the agent
+- `delegate_to` MAY suggest an alternative agent or action
+
+### `error`
+Agent encountered an error (timeout, crash, validation failure).
+- `error_context` SHOULD contain error details
+- `delegate_to` MAY indicate the same agent for retry
+
+## Orchestrator Behavior
+
+When an orchestrator receives an `<agent_result>`:
+
+1. Parse the XML to extract status and artifacts
+2. If `status=complete`: proceed with workflow (aggregation, next phase)
+3. If `status=blocked`: check `delegate_to` hint, may spawn alternative agent
+4. If `status=error`: print error for visibility, may retry if `delegate_to` points to self
+
+**Important:** `delegate_to` is a *hint*, not a command. The orchestrator decides the actual routing.
+
+## Examples
+
+### Researcher Agent Completion
+
+```xml
+<agent_result>
+  <agent>judo-model-researcher</agent>
+  <status>complete</status>
+  <artifacts>
+    <artifact>research/model.md</artifact>
+  </artifacts>
+  <reason>Model research complete. Documented 5 entities, 3 relations, 2 enums.</reason>
+</agent_result>
+```
+
+### Agent Blocked by Guard Hook
+
+```xml
+<agent_result>
+  <agent>judo-frontend-researcher</agent>
+  <status>blocked</status>
+  <reason>Write blocked: can only write to paths ending with research/frontend.md</reason>
+</agent_result>
+```
+
+### Agent Error with Retry Hint
+
+```xml
+<agent_result>
+  <agent>judo-backend-researcher</agent>
+  <status>error</status>
+  <reason>Backend research failed due to timeout</reason>
+  <error_context>Connection to model server timed out after 30s</error_context>
+  <delegate_to>judo-backend-researcher</delegate_to>
+</agent_result>
+```
+
+## Agent Responsibility
+
+**Agents produce their own `<agent_result>` XML.** Each agent's template contains a `## Output Schema` section defining its output contract. The SubagentStop hook (`format-agent-decision.py`) validates the agent's XML output but does not generate it.
+
+**Commands** (apply, research, proposal) use this document to understand the XML format they receive from agents.
+**Agents** should NOT load this document -- they have their own `## Output Schema` section.
+
+## Output Stream
+
+XML output MUST go to **stdout** for orchestrator parsing:
+- **stdout**: Primary channel for `<agent_result>` XML that orchestrators capture and parse
+- **stderr**: Reserved for errors, warnings, and debug messages that should not be parsed
+
+Orchestrators capture stdout from subagent execution. If XML goes to stderr, orchestrators cannot see or parse it.
+
+## Adding Agents to Command Workflows
+
+When integrating a new agent into a command's workflow:
+
+1. Add inline field parsing at the dispatch step where the agent is spawned
+2. Specify which fields to extract and what action to take with them
+3. Do NOT add agent-specific sections to this protocol document
+4. Each command owns its agent-specific handling -- keep instructions inline at each step
+
+See each agent's `## Output Schema` section for available fields.

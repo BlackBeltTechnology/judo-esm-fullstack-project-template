@@ -1,0 +1,376 @@
+#!/usr/bin/env python3
+"""
+JUDOSPEC Register Change Hook - Registry Indexer for State Management
+
+SubagentStop hook that registers change sessions in the JUDOSPEC registry.
+Tracks session metadata and writes anchor files for change resumption.
+
+This hook fires when a judospec command's subagent stops, registering:
+- Session UUID for task retrieval
+- Native log directory for transcript access
+- Active phase derived from command pattern
+- meta.json anchor file in the change directory
+
+Features:
+- SubagentStop event binding with JSON stdin parsing
+- Change ID extraction from command context
+- Phase derivation from judospec command patterns
+- Session metadata capture (session_uuid, native_log_dir)
+- Registry INSERT OR REPLACE with automatic timestamp refresh
+- meta.json anchor file writing
+- Self-healing registry initialization
+
+Exit Codes:
+  0 - Success (registration complete or skipped if not a judospec command)
+  Non-zero - Error logged to stderr, continues without blocking
+
+Project: {{model.name}}
+"""
+
+import json
+import os
+import re
+import sys
+from datetime import datetime
+from pathlib import Path
+from typing import Optional, Tuple
+
+# Add scripts directory to path for judospec_registry import
+scripts_dir = Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())) / ".claude" / "scripts"
+sys.path.insert(0, str(scripts_dir))
+
+try:
+    from judospec_registry import ensure_registry, upsert_change, load_settings
+except ImportError as e:
+    # Graceful degradation - log and exit if registry module not available
+    print(f"Warning: Could not import judospec_registry: {e}", file=sys.stderr)
+    sys.exit(0)
+
+
+# Phase derivation patterns - maps command patterns to phases
+COMMAND_PHASE_MAP = {
+    r"judospec:proposal": "proposal",
+    r"judospec:apply": "apply",
+    r"judospec:research": "research",
+    r"judospec:verify": "verify",
+    r"judospec:archive": "archived",
+}
+
+# Default phase when no pattern matches
+DEFAULT_PHASE = "idle"
+
+# Phase-specific guidance documentation
+# These phases define the workflow context and expected behavior:
+#
+# - proposal: Focus on documentation and specification writing.
+#             The agent should prioritize spec.md updates, requirements
+#             gathering, and design documentation.
+#
+# - apply: Focus on code implementation and testing.
+#          The agent should implement changes according to the spec,
+#          write/update tests, and ensure code quality.
+#
+# - research: Focus on investigation and analysis.
+#             The agent should explore the codebase, analyze patterns,
+#             and gather information to inform decisions.
+#
+# - verify: Focus on validation and verification.
+#           The agent should run tests, check implementations against
+#           specs, and validate that requirements are met.
+#
+# - archived: Change is complete and archived.
+#             No further work expected. Historical reference only.
+#
+# - idle: No active workflow.
+#         The agent is between phases or working outside a
+#         specific judospec workflow context.
+
+
+def read_hook_input() -> dict:
+    """
+    Read SubagentStop hook input from stdin.
+
+    Expected fields:
+    - session_id: Claude Code session UUID
+    - transcript_path: Path to session transcript JSONL
+    - cwd: Current working directory
+    - agent_type: Type of agent that stopped
+    - agent_id: ID of the agent that stopped
+    - stop_hook_active: Whether stop hook is already processing
+
+    Returns:
+        dict: Parsed hook input or empty dict on parse failure
+    """
+    try:
+        return json.load(sys.stdin)
+    except json.JSONDecodeError as e:
+        print(f"Warning: Failed to parse hook input: {e}", file=sys.stderr)
+        return {}
+
+
+def extract_change_id_from_context(cwd: str) -> Optional[str]:
+    """
+    Extract change_id from the command context.
+
+    Looks for judospec change directory patterns in the working directory
+    or environment variables set during command execution.
+
+    Pattern: judospec/changes/<change_id>/
+
+    Args:
+        cwd: Current working directory
+
+    Returns:
+        Change ID if found, None otherwise
+    """
+    # Check environment for explicit change ID (set by judospec commands)
+    env_change_id = os.environ.get("JUDOSPEC_CHANGE_ID")
+    if env_change_id:
+        return env_change_id
+
+    # Look for state.md in the project to find active change
+    project_dir = Path(cwd)
+    state_file = project_dir / "judospec" / "state.md"
+
+    if state_file.exists():
+        try:
+            content = state_file.read_text()
+            # Parse "ID: <change-id>" from Current Change section
+            match = re.search(r"##\s*Current\s+Change.*?ID:\s*([^\n\s]+)", content, re.IGNORECASE | re.DOTALL)
+            if match:
+                change_id = match.group(1).strip()
+                if change_id and change_id.lower() != "none":
+                    return change_id
+        except IOError:
+            pass
+
+    # Check for change directory in cwd path
+    cwd_path = Path(cwd)
+    for part_idx, part in enumerate(cwd_path.parts):
+        if part == "changes" and part_idx > 0 and cwd_path.parts[part_idx - 1] == "judospec":
+            # Next part after "changes" is the change_id
+            if part_idx + 1 < len(cwd_path.parts):
+                return cwd_path.parts[part_idx + 1]
+
+    return None
+
+
+def derive_phase_from_command(agent_type: str) -> str:
+    """
+    Derive the workflow phase from the command pattern.
+
+    Maps judospec command patterns to their corresponding phases:
+    - judospec:proposal -> proposal
+    - judospec:apply -> apply
+    - judospec:research -> research
+    - judospec:verify -> verify
+    - judospec:archive -> archived
+    - Other/None -> idle
+
+    Args:
+        agent_type: The agent type string from hook input
+
+    Returns:
+        Phase string (proposal, apply, research, verify, archived, or idle)
+    """
+    if not agent_type:
+        return DEFAULT_PHASE
+
+    # Check against known command patterns
+    for pattern, phase in COMMAND_PHASE_MAP.items():
+        if re.search(pattern, agent_type, re.IGNORECASE):
+            return phase
+
+    # Check environment for explicit command context
+    last_command = os.environ.get("JUDOSPEC_COMMAND", "")
+    for pattern, phase in COMMAND_PHASE_MAP.items():
+        if re.search(pattern, last_command, re.IGNORECASE):
+            return phase
+
+    return DEFAULT_PHASE
+
+
+def derive_native_log_dir(transcript_path: str) -> Optional[str]:
+    """
+    Derive native log directory from transcript path.
+
+    The transcript_path points to the session transcript JSONL.
+    The native log directory is the parent directory containing session data.
+
+    Example:
+        transcript_path: ~/.claude/projects/myproject/abc123.jsonl
+        native_log_dir: ~/.claude/projects/myproject
+
+    Args:
+        transcript_path: Path to session transcript
+
+    Returns:
+        Native log directory path or None if transcript_path is empty
+    """
+    if not transcript_path:
+        return None
+
+    transcript = Path(transcript_path)
+    if transcript.parent:
+        return str(transcript.parent)
+
+    return None
+
+
+def write_meta_json(change_id: str, session_uuid: str, native_log_dir: Optional[str],
+                    phase: str, cwd: str) -> bool:
+    """
+    Write meta.json anchor file to the change directory.
+
+    Creates or updates judospec/changes/<change_id>/meta.json with:
+    - session_uuid: Current session UUID for task retrieval
+    - native_log_dir: Path to native Claude logs
+    - phase: Current workflow phase
+    - last_updated: ISO timestamp
+
+    Args:
+        change_id: The change identifier
+        session_uuid: Current session UUID
+        native_log_dir: Path to native log directory
+        phase: Current workflow phase
+        cwd: Current working directory (project root)
+
+    Returns:
+        True if write successful, False otherwise
+    """
+    project_dir = Path(cwd)
+    change_dir = project_dir / "judospec" / "changes" / change_id
+    meta_file = change_dir / "meta.json"
+
+    # Ensure change directory exists
+    try:
+        change_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        print(f"Warning: Could not create change directory {change_dir}: {e}", file=sys.stderr)
+        return False
+
+    # Build meta.json content
+    meta = {
+        "change_id": change_id,
+        "session_uuid": session_uuid,
+        "native_log_dir": native_log_dir,
+        "phase": phase,
+        "last_updated": datetime.now().isoformat()
+    }
+
+    # Read existing meta.json to preserve other fields
+    if meta_file.exists():
+        try:
+            with open(meta_file, "r") as f:
+                existing = json.load(f)
+            # Preserve fields not managed by this hook
+            for key in ["created", "description", "files_touched"]:
+                if key in existing and key not in meta:
+                    meta[key] = existing[key]
+            # Set created if not present
+            if "created" not in meta:
+                meta["created"] = existing.get("created", meta["last_updated"])
+        except (json.JSONDecodeError, IOError):
+            pass
+    else:
+        # New file - set created timestamp
+        meta["created"] = meta["last_updated"]
+
+    # Write meta.json
+    try:
+        with open(meta_file, "w") as f:
+            json.dump(meta, f, indent=2)
+        return True
+    except IOError as e:
+        print(f"Warning: Could not write meta.json to {meta_file}: {e}", file=sys.stderr)
+        return False
+
+
+def main():
+    """
+    Main hook entry point.
+
+    Process SubagentStop event:
+    1. Read hook input from stdin
+    2. Extract change_id from context
+    3. Derive phase from command pattern
+    4. Capture session metadata
+    5. Upsert registry entry
+    6. Write meta.json anchor file
+    """
+    # Load settings and configure logging
+    import logging
+    settings = load_settings()
+    log_level = settings["logging"]["level"].upper()
+    logging.getLogger().setLevel(getattr(logging, log_level, logging.INFO))
+
+    # Read hook input
+    hook_input = read_hook_input()
+    if not hook_input:
+        # No input, nothing to do
+        sys.exit(0)
+
+    # Extract required fields
+    session_id = hook_input.get("session_id", "")
+    transcript_path = hook_input.get("transcript_path", "")
+    cwd = hook_input.get("cwd", os.getcwd())
+    agent_type = hook_input.get("agent_type", "")
+    stop_hook_active = hook_input.get("stop_hook_active", False)
+
+    # Skip if stop hook is already active (avoid infinite loops)
+    if stop_hook_active:
+        sys.exit(0)
+
+    # Extract change_id from context
+    change_id = extract_change_id_from_context(cwd)
+    if not change_id:
+        # Not in a judospec change context, skip registration
+        sys.exit(0)
+
+    # Derive phase from command pattern
+    phase = derive_phase_from_command(agent_type)
+
+    # Derive native log directory from transcript path
+    native_log_dir = derive_native_log_dir(transcript_path)
+
+    # Build last_command from agent_type
+    last_command = agent_type if agent_type else None
+
+    # Self-healing: ensure registry exists before operations
+    try:
+        ensure_registry()
+    except Exception as e:
+        print(f"Warning: Registry initialization failed: {e}", file=sys.stderr)
+        # Continue anyway - may succeed on upsert
+
+    # Determine status based on phase (archive command sets status='archived')
+    status = "archived" if phase == "archived" else "active"
+
+    # Upsert change to registry
+    try:
+        upsert_change(
+            change_id=change_id,
+            session_uuid=session_id,
+            native_log_dir=native_log_dir,
+            active_phase=phase,
+            last_command=last_command,
+            status=status
+        )
+    except Exception as e:
+        print(f"Warning: Registry upsert failed: {e}", file=sys.stderr)
+        # Continue to write meta.json anyway
+
+    # Phase boundary supervision signal
+    supervision_level = settings["workflow"]["supervision_level"]
+    if supervision_level >= 2:
+        print("[JUDOSPEC] Phase boundary — review before continuing", file=sys.stderr)
+
+    # Write meta.json anchor file
+    write_meta_json(change_id, session_id, native_log_dir, phase, cwd)
+
+    # Success - allow subagent to stop
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

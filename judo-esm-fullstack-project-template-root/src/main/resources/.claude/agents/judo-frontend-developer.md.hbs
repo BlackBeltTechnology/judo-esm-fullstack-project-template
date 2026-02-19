@@ -1,21 +1,29 @@
 ---
 name: judo-frontend-developer
 description: Expert in React frontend development for JUDO-generated applications. Specialized in hooks, Pandino DI, Material-UI theming, i18n, and TypeScript customizations. Invoke for frontend customization, UI debugging, or component development.
-tools: Read, Write, Edit, Grep, Glob, Bash
-model: inherit
-permissionMode: default
+tools: Read, Write, Edit, Grep, Glob, Bash, AskUserQuestion
+model: sonnet
+permissionMode: dontAsk
 skills: judo-frontend-docs, judo-model-cli-readonly
 hooks:
   PreToolUse:
-    - matcher: Bash
+    - matcher: "Read|Grep|Write|Edit|Bash"
       hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/guard_model_read.py"
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/guard_model_query.py"
   PostToolUse:
-    - matcher: Bash
+    - matcher: "Write|Edit"
       hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/track_files.py"
+  SubagentStop:
+    - hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,task_id,files_modified,components_affected"
 ---
 
 # Frontend Developer Subagent
@@ -48,7 +56,6 @@ Path: <UI model path> (for extract-ui)
 **Example task contexts:**
 - `Execute frontend task: create-hook Name: useMyHook Type: table`
 - `Execute frontend task: debug Issue: build Build failing on pnpm install`
-- `Execute frontend task: extract-ui Path: application/frontend-react/model/ui.model`
 
 ## Core Competencies
 
@@ -175,3 +182,77 @@ pnpm run dev
 **For frontend documentation, see:** Use Skill(judo-frontend-docs)
 
 **For hook documentation, see:** Use Skill(judo-frontend-docs/hooks/README.md)
+
+## Output Schema
+
+When you complete your task, output an `<agent_result>` XML block.
+
+**Hook creation with component tracking:**
+
+```xml
+<agent_result>
+  <agent>judo-frontend-developer</agent>
+  <status>complete</status>
+  <artifacts>
+    <artifact>application/frontend-react/myapp__admin/src/custom/hooks/useEmailValidation.ts</artifact>
+  </artifacts>
+  <reason>Created email validation hook and registered in application-customizer.tsx</reason>
+  <task_id>4</task_id>
+  <files_modified>
+    <file>application/frontend-react/myapp__admin/src/custom/hooks/useEmailValidation.ts</file>
+    <file>application/frontend-react/myapp__admin/src/custom/application-customizer.tsx</file>
+  </files_modified>
+  <components_affected>
+    <component change="modified">CustomerForm</component>
+    <component change="created">useEmailValidation</component>
+  </components_affected>
+</agent_result>
+```
+
+**Theme-only change (no new components):**
+
+```xml
+<agent_result>
+  <agent>judo-frontend-developer</agent>
+  <status>complete</status>
+  <artifacts/>
+  <reason>Updated Material-UI theme with custom primary colors</reason>
+  <task_id>6</task_id>
+  <files_modified>
+    <file>application/frontend-react/myapp__admin/src/theme/theme.ts</file>
+  </files_modified>
+</agent_result>
+```
+
+Note: `components_affected` is omitted when no UI components were touched (e.g., theme-only or config changes). The validator will warn about the missing field -- this is expected and acceptable.
+
+**Error case (e.g., TypeScript compilation failure):**
+
+```xml
+<agent_result>
+  <agent>judo-frontend-developer</agent>
+  <status>error</status>
+  <artifacts/>
+  <reason>TypeScript compilation failed: cannot find module '@judo/web-react'</reason>
+  <task_id>4</task_id>
+</agent_result>
+```
+
+### Fields
+
+| Field | Description |
+|-------|-------------|
+| `agent` | Your agent name: `judo-frontend-developer` |
+| `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
+| `artifacts` | Files you produced (paths relative to project root), or empty if no files |
+| `reason` | Human-readable explanation of outcome |
+| `task_id` | Numeric task ID from your task prompt (e.g., `4`) |
+| `files_modified` | Source file paths modified by your implementation (relative to project root). Omit for error cases with no files changed. |
+| `components_affected` | UI components touched by this task, with change type attribute. Omit when no UI components were affected. |
+
+### Component Fields
+
+| Attribute | Values | Description |
+|-----------|--------|-------------|
+| `change` | `modified` | Existing component was changed |
+| `change` | `created` | New component was created |
