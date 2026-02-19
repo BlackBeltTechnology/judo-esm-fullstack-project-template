@@ -118,15 +118,36 @@ def check_supervision(tool_name: str, agent_name: str = "this agent") -> None:
         )
 
 
+def _escape_xml(text: str) -> str:
+    """Escape XML special characters in denial reason text."""
+    return (text
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+        .replace("'", "&apos;"))
+
+
 def block_response(reason: str) -> None:
-    """Block a tool call by printing reason to stderr and exiting with code 2.
+    """Block a tool call with XML denial format.
 
     Per Claude Code hook protocol:
     - Exit code 2 = blocking error
     - stderr text is fed back to Claude as the error message
-    - stdout and any JSON in it are ignored on exit 2
+    - XML denial format enables structured orchestrator handling
+
+    All denial messages are wrapped in <denial> XML with <delegate_to>user</delegate_to>
+    to signal that the orchestrator should involve the user when this denial is hit.
     """
-    print(reason, file=sys.stderr)
+    escaped = _escape_xml(reason)
+    xml_denial = (
+        "<denial>\n"
+        f"  <status>blocked</status>\n"
+        f"  <reason>{escaped}</reason>\n"
+        "  <delegate_to>user</delegate_to>\n"
+        "</denial>"
+    )
+    print(xml_denial, file=sys.stderr)
     sys.exit(2)
 
 
