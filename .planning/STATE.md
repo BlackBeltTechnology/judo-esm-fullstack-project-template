@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 17 in progress -- Registry & protocol consolidation
+**Current focus:** Phase 17 complete -- Registry & protocol consolidation
 
 ## Current Position
 
 Phase: 17 of 17 (Registry & protocol consolidation)
-Plan: 3 of 4 in current phase (3/4 complete)
-Status: Executing
-Last activity: 2026-02-19 - Completed 17-03 (supervision & retry removal, gap comparison loop)
+Plan: 4 of 4 in current phase (4/4 complete)
+Status: Phase Complete
+Last activity: 2026-02-19 - Completed 17-04 (guard audit & elimination sweep)
 
-Progress: [####################################----] 81% (53/54 plans complete, 3/4 phase 17)
+Progress: [########################################] 100% (54/54 plans complete, 4/4 phase 17)
 
 ## Performance Metrics
 
@@ -74,6 +74,7 @@ Progress: [####################################----] 81% (53/54 plans complete, 
 | 17 | 01 | - | 2 | 9 |
 | 17 | 02 | 2min | 0 | 0 |
 | 17 | 03 | 10.8min | 3 | 22 |
+| 17 | 04 | 1min | 2 | 0 |
 
 ## Accumulated Context
 
@@ -252,9 +253,11 @@ None.
 - Workflow settings flattened: max_concurrent and auto_commit in single workflow object (removed agents/integration nesting)
 - Old SQLite columns (model_verify_retries, acceptance_verify_retries) left inert; new verify_retries column is unified counter
 - supervision_level completely removed from all templates (settings, guards, commands, scripts, AGENTS.md)
+- All 8 guards confirmed compliant with block_response() -- audit-only, no code changes needed
+- Phase 17 acceptance gate passed: comprehensive elimination sweep confirms zero references to removed patterns
 
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 17-03-PLAN.md (Phase 17 in progress)
-Resume file: .planning/phases/17-registry-protocol-consolidation/17-03-SUMMARY.md
+Stopped at: Completed 17-04-PLAN.md (Phase 17 complete)
+Resume file: .planning/phases/17-registry-protocol-consolidation/17-04-SUMMARY.md

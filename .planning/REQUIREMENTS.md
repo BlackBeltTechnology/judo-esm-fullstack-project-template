@@ -93,7 +93,7 @@ Requirements for v1.1 release. Each maps to roadmap phases.
 
 ### Registry & Protocol Consolidation (reserved Phase 17)
 
-- [ ] **REG-01**: All meta.json data moved to registry.db; meta.json file eliminated from change lifecycle
+- [x] **REG-01**: All meta.json data moved to registry.db; meta.json file eliminated from change lifecycle
 - [x] **REG-02**: All state.md parsing eliminated; `update_state.py` eliminated (absorbs CONSOL-02)
 - [x] **SUP-01**: supervision_level unified with XML deny protocol -- `<delegate_to>user</delegate_to>` signals replace inline if/else blocks
 
@@ -177,7 +177,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DENY-01 | Phase 16 | Complete |
 | CONSOL-01 | Phase 16 | Complete |
 | CONSOL-02 | Phase 17 | Complete |
-| REG-01 | Phase 17 | Pending |
+| REG-01 | Phase 17 | Complete |
 | REG-02 | Phase 17 | Complete |
 | SUP-01 | Phase 17 | Complete |
 
@@ -185,8 +185,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 - v1.1 requirements: 48 total (39 prior + 5 Phase 16 + 4 Phase 17 reserved)
 - Mapped to phases: 48
 - Unmapped: 0
-- Satisfied: 43 complete (38 prior + 5 Phase 16), 1 modified (TIER-03), 4 pending (CONSOL-02, REG-01, REG-02, SUP-01)
+- Satisfied: 48 complete (38 prior + 5 Phase 16 + 4 Phase 17 + CONSOL-01), 1 modified (TIER-03), 0 pending
 
 ---
 *Requirements defined: 2026-02-12*
-*Last updated: 2026-02-19 after Phase 16 planning*
+*Last updated: 2026-02-19 after Phase 17 completion*
