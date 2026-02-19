@@ -124,7 +124,7 @@ Extract the optional `change-id` from the user's command.
 2. Read `judospec/state.md` -> look for `ID:` line in `## Current Change` section -> if found and not "none", use it
 3. As fallback, use Bash to scan for the most recent non-archived change:
    ```bash
-   CHANGE_ID=$(python3 .claude/scripts/scan_active_change.py --fallback-scan)
+   CHANGE_ID=$(python3 .claude/scripts/manage_registry.py --scan-active-fallback)
    ```
 4. If still no change found -> prompt user with AskUserQuestion: "No active change found. Please provide a change ID or run `/judospec:research` first."
 
