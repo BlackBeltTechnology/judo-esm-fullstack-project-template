@@ -5,6 +5,13 @@ JUDOSPEC Research Script
 Creates directory structure and file scaffolds for research output.
 Invoked by the /judospec:research skill to set up the output destination.
 
+Supports three modes:
+  - replace: Overwrite existing files with fresh scaffolds (default)
+  - append:  Add a new timestamped research section to each existing file,
+             preserving all previous content. Creates files if they don't exist.
+  - merge:   Should NOT be called -- the orchestrator handles merge manually.
+             If called anyway, exits gracefully with a warning.
+
 Generated from judo-esm-fullstack-project-template.
 """
 
@@ -15,28 +22,33 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+# ---------------------------------------------------------------------------
+# Shared constants
+# ---------------------------------------------------------------------------
+
+SECTION_SEPARATOR = "\n\n---\n\n"
+TIMESTAMP_FMT = "%Y-%m-%dT%H:%M:%S"
+
 
 def slugify(text: str, max_length: int = 50) -> str:
     """Convert text to a URL-safe slug."""
-    # Convert to lowercase
     slug = text.lower()
-    # Replace spaces and underscores with hyphens
     slug = re.sub(r'[\s_]+', '-', slug)
-    # Remove non-alphanumeric characters except hyphens
     slug = re.sub(r'[^a-z0-9-]', '', slug)
-    # Remove multiple consecutive hyphens
     slug = re.sub(r'-+', '-', slug)
-    # Remove leading/trailing hyphens
     slug = slug.strip('-')
-    # Truncate to max length at word boundary
     if len(slug) > max_length:
         slug = slug[:max_length].rsplit('-', 1)[0]
     return slug or 'research'
 
 
+# ---------------------------------------------------------------------------
+# Full scaffold generators (used for replace mode and first-time creation)
+# ---------------------------------------------------------------------------
+
 def create_research_md_scaffold(topic: str) -> str:
     """Generate scaffold content for research.md."""
-    timestamp = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+    timestamp = datetime.now().strftime(TIMESTAMP_FMT)
     return f"""# Research: {topic}
 
 **Date:** {timestamp}
@@ -83,7 +95,7 @@ Skills used by researchers:
 
 def create_model_md_scaffold(topic: str) -> str:
     """Generate scaffold content for research/model.md."""
-    timestamp = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+    timestamp = datetime.now().strftime(TIMESTAMP_FMT)
     return f"""# Model Research: {topic}
 
 **Date:** {timestamp}
@@ -127,7 +139,7 @@ def create_model_md_scaffold(topic: str) -> str:
 
 def create_backend_md_scaffold(topic: str) -> str:
     """Generate scaffold content for research/backend.md."""
-    timestamp = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+    timestamp = datetime.now().strftime(TIMESTAMP_FMT)
     return f"""# Backend Research: {topic}
 
 **Date:** {timestamp}
@@ -169,7 +181,7 @@ def create_backend_md_scaffold(topic: str) -> str:
 
 def create_frontend_md_scaffold(topic: str) -> str:
     """Generate scaffold content for research/frontend.md."""
-    timestamp = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+    timestamp = datetime.now().strftime(TIMESTAMP_FMT)
     return f"""# Frontend Research: {topic}
 
 **Date:** {timestamp}
@@ -207,6 +219,187 @@ def create_frontend_md_scaffold(topic: str) -> str:
 """
 
 
+# ---------------------------------------------------------------------------
+# Append-section generators (timestamped blocks added to existing files)
+# ---------------------------------------------------------------------------
+
+def create_research_md_append_section(topic: str) -> str:
+    """Generate an append section for research.md."""
+    timestamp = datetime.now().strftime(TIMESTAMP_FMT)
+    return f"""## Research Run: {timestamp}
+
+**Topic:** {topic}
+
+### Summary
+
+[High-level overview of new research findings]
+
+### Affected Domains
+
+| Domain | Status | Key Findings |
+|--------|--------|--------------|
+| Model | pending | |
+| Backend | pending | |
+| Frontend | pending | |
+
+### Cross-Domain Relationships
+
+[Document cross-domain dependencies discovered during this research run]
+
+### Spec References
+
+[List existing specs consulted during this research run]
+"""
+
+
+def create_model_md_append_section(topic: str) -> str:
+    """Generate an append section for research/model.md."""
+    timestamp = datetime.now().strftime(TIMESTAMP_FMT)
+    return f"""## Research Run: {timestamp}
+
+**Topic:** {topic}
+**Researcher:** judo-model-researcher
+
+### Summary
+
+[Overview of model layer findings for this research run]
+
+### Entities
+
+| Entity | Namespace | Description |
+|--------|-----------|-------------|
+| | | |
+
+### Relations
+
+| Source | Target | Type | Description |
+|--------|--------|------|-------------|
+| | | | |
+
+### Enums
+
+| Enum | Values | Usage |
+|------|--------|-------|
+| | | |
+
+### Operations
+
+| Operation | Entity | Type | Description |
+|-----------|--------|------|-------------|
+| | | | |
+
+### Model Queries Used
+
+| Query | Purpose | Result |
+|-------|---------|--------|
+| | | |
+"""
+
+
+def create_backend_md_append_section(topic: str) -> str:
+    """Generate an append section for research/backend.md."""
+    timestamp = datetime.now().strftime(TIMESTAMP_FMT)
+    return f"""## Research Run: {timestamp}
+
+**Topic:** {topic}
+**Researcher:** judo-backend-researcher
+
+### Summary
+
+[Overview of backend layer findings for this research run]
+
+### Interceptors
+
+| Interceptor | Entity | Purpose |
+|-------------|--------|---------|
+| | | |
+
+### Services
+
+| Service | Purpose | Dependencies |
+|---------|---------|--------------|
+| | | |
+
+### Custom Operations
+
+| Operation | Entity | Implementation |
+|-----------|--------|----------------|
+| | | |
+
+### DI Patterns
+
+[Document dependency injection patterns observed in this research run]
+
+### Model Queries Used
+
+| Query | Purpose | Result |
+|-------|---------|--------|
+| | | |
+"""
+
+
+def create_frontend_md_append_section(topic: str) -> str:
+    """Generate an append section for research/frontend.md."""
+    timestamp = datetime.now().strftime(TIMESTAMP_FMT)
+    return f"""## Research Run: {timestamp}
+
+**Topic:** {topic}
+**Researcher:** judo-frontend-researcher
+
+### Summary
+
+[Overview of frontend layer findings for this research run]
+
+### Components
+
+| Component | Path | Purpose |
+|-----------|------|---------|
+| | | |
+
+### Hooks
+
+| Hook | Purpose | Dependencies |
+|------|---------|--------------|
+| | | |
+
+### Theming
+
+[Document theming customizations observed in this research run]
+
+### I18n
+
+[Document internationalization patterns observed in this research run]
+
+### Model Queries Used
+
+| Query | Purpose | Result |
+|-------|---------|--------|
+| | | |
+"""
+
+
+# ---------------------------------------------------------------------------
+# File writing helpers
+# ---------------------------------------------------------------------------
+
+def write_replace(path: Path, content: str):
+    """Write content, replacing any existing file."""
+    path.write_text(content)
+
+
+def write_append(path: Path, full_scaffold: str, append_section: str):
+    """Append a new timestamped section if file exists, otherwise create it."""
+    if path.exists():
+        existing = path.read_text()
+        path.write_text(existing.rstrip() + SECTION_SEPARATOR + append_section)
+    else:
+        path.write_text(full_scaffold)
+
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
+
 def main():
     parser = argparse.ArgumentParser(
         description='Create research directory structure and scaffolds'
@@ -239,14 +432,38 @@ def main():
         help='Research topic'
     )
 
-    # Optional: append mode (skip creating files that exist)
+    # Mode: replace (default), append, or merge
+    parser.add_argument(
+        '--mode',
+        type=str,
+        choices=['replace', 'append', 'merge'],
+        default='replace',
+        help='File handling mode: replace (overwrite), append (add timestamped section), merge (manual -- script exits)'
+    )
+
+    # Backward compatibility: keep --append as a shortcut for --mode append
     parser.add_argument(
         '--append',
         action='store_true',
-        help='Append mode: skip creating files that already exist'
+        help='(Deprecated) Shortcut for --mode append'
     )
 
     args = parser.parse_args()
+
+    # Resolve effective mode (--append flag overrides --mode for backward compat)
+    mode = args.mode
+    if args.append:
+        mode = 'append'
+
+    # -----------------------------------------------------------------------
+    # Merge mode: the orchestrator should NOT call this script.
+    # If called anyway, exit gracefully.
+    # -----------------------------------------------------------------------
+    if mode == 'merge':
+        print("Mode: merge -- no file generation needed.")
+        print("The orchestrator should handle merge manually (agent reads existing files and integrates findings).")
+        print("Exiting without changes.")
+        return 0
 
     # Determine base directory
     project_dir = os.environ.get('CLAUDE_PROJECT_DIR', os.getcwd())
@@ -270,45 +487,33 @@ def main():
     # Create directories
     research_dir.mkdir(parents=True, exist_ok=True)
 
-    # Track what was created
+    # Track what was created / appended / skipped
     created_files = []
-    skipped_files = []
+    appended_files = []
 
-    # Helper to write file if not exists (or not in append mode)
-    def write_if_new(path: Path, content: str, description: str):
-        if path.exists() and args.append:
-            skipped_files.append(str(path))
-            return
-        path.write_text(content)
-        created_files.append(str(path))
+    # Define file manifest: (path, full_scaffold_fn, append_section_fn)
+    file_manifest = [
+        (research_md_path, create_research_md_scaffold, create_research_md_append_section),
+        (research_dir / 'model.md', create_model_md_scaffold, create_model_md_append_section),
+        (research_dir / 'backend.md', create_backend_md_scaffold, create_backend_md_append_section),
+        (research_dir / 'frontend.md', create_frontend_md_scaffold, create_frontend_md_append_section),
+    ]
 
-    # Create scaffolds
-    write_if_new(
-        research_md_path,
-        create_research_md_scaffold(args.topic),
-        'research.md'
-    )
-
-    write_if_new(
-        research_dir / 'model.md',
-        create_model_md_scaffold(args.topic),
-        'model.md'
-    )
-
-    write_if_new(
-        research_dir / 'backend.md',
-        create_backend_md_scaffold(args.topic),
-        'backend.md'
-    )
-
-    write_if_new(
-        research_dir / 'frontend.md',
-        create_frontend_md_scaffold(args.topic),
-        'frontend.md'
-    )
+    for path, scaffold_fn, append_fn in file_manifest:
+        if mode == 'replace':
+            write_replace(path, scaffold_fn(args.topic))
+            created_files.append(str(path))
+        elif mode == 'append':
+            if path.exists():
+                write_append(path, scaffold_fn(args.topic), append_fn(args.topic))
+                appended_files.append(str(path))
+            else:
+                write_replace(path, scaffold_fn(args.topic))
+                created_files.append(str(path))
 
     # Output result
-    print(f"Research scaffolds created for: {args.topic}")
+    print(f"Research scaffolds {'updated' if mode == 'append' else 'created'} for: {args.topic}")
+    print(f"Mode: {mode}")
     print(f"Change ID: {change_id}")
     print(f"Output directory: {research_dir}")
     print()
@@ -318,10 +523,10 @@ def main():
         for f in created_files:
             print(f"  + {f}")
 
-    if skipped_files:
-        print("Skipped (already exist):")
-        for f in skipped_files:
-            print(f"  ~ {f}")
+    if appended_files:
+        print("Appended to files:")
+        for f in appended_files:
+            print(f"  >> {f}")
 
     return 0
 

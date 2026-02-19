@@ -1,305 +1,463 @@
 # Coding Conventions
 
-**Analysis Date:** 2026-02-10
+**Analysis Date:** 2026-02-13
 
-## Naming Patterns
+## Agent Frontmatter Conventions
 
-**Files:**
-- Handlebars templates: `<filename>.hbs` (e.g., `pom.xml.hbs`)
-- Template fragments: `<base>.fragment.hbs` (e.g., `pom.xml.extra-plugins.fragment.hbs`)
-- Python scripts: `<function>.py` (e.g., `validate-claude-entries.py`, `pretooluse-validator.py`)
-- Documentation: `SKILL.md`, `README.md`, markdown files with dashes for multi-word names
-- Commands: `.md.hbs` extension for orchestrator command templates
-- Java classes: PascalCase (e.g., `EsmProjectHelper`, `StoredVariableHelper`)
+**File Pattern:** `.claude/agents/*.md` or `.hbs` templates
 
-**Functions/Methods (Java):**
-- camelCase for method names: `plainName()`, `pathName()`, `filePathName()`
-- Helper methods: `public static` with `@TemplateHelper` annotation for Handlebars access
-- Method naming reflects transformation: `packageName()` converts FQN to package format, `modelName()` extracts model name
-- Null-safe methods check for null/empty and return sensible defaults
-
-**Variables (Java):**
-- camelCase for local variables and fields
-- UPPER_SNAKE_CASE for constants (e.g., `GENERATE_MODEL_MODULE`, `GENERATE_KEYCLOAK_THEME`)
-- Single-letter loop variables acceptable for streams: `stream(splitted).map(s -> ...)`
-
-**Template Variables (Handlebars):**
-- camelCase for template variables: `{{ version }}`, `{{ projectName }}`, `{{ generateModelModule }}`
-- Partials use path notation: `{{> pom.xml.project-definition.fragment.hbs }}`
-- Condition expressions use helper functions: `#shouldGenerateAgentCli()`, `#isReact(frontend)`
-
-**Python Hook Scripts:**
-- UPPER_SNAKE_CASE for configuration lists: `BLOCKED_PATTERNS`, `ALLOWED_PATTERNS`, `PROTECTED_PATHS`
-- snake_case for functions: `validate_bash_command()`, `validate_write_operation()`, `read_hook_input()`
-- snake_case for variables: `file_path`, `hook_input`, `session_id`
-
-## Code Style
-
-**Java:**
-- Source: Java 21 (maven.compiler.source=21, maven.compiler.target=21)
-- Encoding: UTF-8
-- Imports: Use `import static` for utility methods (e.g., `import static java.util.Arrays.stream`)
-- No formatting tool configured (no checkstyle, no spotbugs in main pom)
-- Javadoc: disabled (`<doclint>none</doclint>`)
-- License header: EPL-2.0 with GPL-2.0 Classpath Exception alternatives (see files for full header)
-
-**Handlebars Templates:**
-- Plain text output with variable substitution
-- Use conditional blocks for feature flags: `{{#if condition}}...{{/if}}` and `{{#eq variable value}}...{{/eq}}`
-- Include fragments with: `{{> path/to/fragment.hbs }}`
-- Comments: Use HTML-style `{{!-- comment --}}`
-- Helpers invoked with `#` prefix: `{{#shouldGenerateAgentCli}}`
-
-**Python:**
-- Python 3 (shebang: `#!/usr/bin/env python3`)
-- Standard library: json, sys, re, os, ast, argparse
-- No external dependencies (standard library only)
-- Type hints: modern syntax with `tuple[str, str | None]` (Python 3.10+)
-- Module docstring at top describing purpose
-- Function docstrings with parameter and return documentation
-
-**YAML (Handlebars frontmatter):**
-- Two-space indentation
-- Required fields: `name`, `description`, `user-invocable`
-- Optional fields: `argument-hint`, `disable-model-invocation`, `hooks`
-- Boolean values: `true`/`false` (lowercase)
-- Hooks structure: `hooks:` → event name → `- matcher:` → `hooks:` → `- type:` and `command:`/`prompt:`
-
-## Import Organization
-
-**Java:**
-- Group 1: Package declaration
-- Group 2: Standard Java imports
-- Group 3: Third-party imports (com.github, org.springframework, etc.)
-- Group 4: Project imports (hu.blackbelt)
-- Group 5: Static imports at end
-
-Example from `EsmProjectHelper.java`:
-```java
-package hu.blackbelt.judo.esm.fullstack.project.archetype;
-
-import com.github.jknack.handlebars.internal.lang3.StringUtils;
-import hu.blackbelt.judo.generator.commons.StaticMethodValueResolver;
-import hu.blackbelt.judo.generator.commons.annotations.TemplateHelper;
-import hu.blackbelt.judo.meta.esm.namespace.Model;
-import lombok.extern.java.Log;
-
-import java.io.File;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-
-import static java.util.Arrays.stream;
+**Required Fields:**
+```yaml
+---
+name: agent-name-kebab-case
+description: One-sentence description ending with period. Use "Spawned by" pattern for subagents.
+tools: Read, Write, Edit, Bash, Grep, Glob  # Comma-separated, no quotes
+model: sonnet  # Model tier (opus/sonnet/haiku)
+permissionMode: default  # or "custom" for restricted agents
+skills: skill-name, other-skill  # Optional, comma-separated
+hooks:  # Hook definitions
+  PreToolUse:
+    - matcher: "ToolName|OtherTool"  # Regex pattern - fires for ANY matching tool
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/path/to/hook.py"
+  PostToolUse:
+    - matcher: "Write|Edit"  # Multiple tools via pipe
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/path/to/hook.py"
+  SubagentStop:
+    - hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/path/to/hook.py" --output-fields "field1,field2"
+---
 ```
 
-**Python:**
-- Standard library imports first
-- Third-party imports second
-- No project-local imports (single-file scripts)
+**Matcher Patterns:**
+- Use regex syntax: `"Bash|Write"` fires for BOTH tools
+- Just `Write` (no pipe) = fires ONLY for Write, misses Bash entirely
+- Common patterns: `"Write|Edit"`, `"Read|Write|Edit|Grep|Bash"`, `"Bash"`
+- Matcher MUST be in PreToolUse/PostToolUse, NOT in SubagentStop hooks
 
-Example from `validator.py`:
+**Description Conventions:**
+- Start with role/capability, end with period
+- Subagents use "Spawned by X" pattern: `"Explores codebase and writes structured analysis documents. Spawned by map-codebase with a focus area."`
+- Orchestrators describe dispatch: `"Transform a proposal's task plan into working code by orchestrating domain-specific agents."`
+- Include specialization: `"Expert in Java backend development for JUDO platform. Specialized in custom operations, interceptors, OSGi services."`
+
+**Model Assignment:**
+- `opus`: High-context orchestrators, complex planning (gsd-planner, gsd-executor)
+- `sonnet`: Domain-specific agents, code generation (judo-backend-developer, judo-model-designer)
+- `haiku`: Simple validators, checkers (not yet present in codebase)
+
+**Color Convention:**
+- cyan: Mappers/explorers (gsd-codebase-mapper)
+- yellow: Executors (gsd-executor)
+- green: Planners (gsd-planner)
+- (Not enforced programmatically, visual organization only)
+
+## Hook Patterns
+
+**File Pattern:** `.claude/hooks/**/*.py` or `.hbs` templates
+
+**Structure:**
 ```python
+#!/usr/bin/env python3
+"""
+Hook Name
+
+Hook event type (PreToolUse/PostToolUse/SubagentStop).
+One-sentence description.
+
+Project: {{model.name}}
+"""
+
 import json
 import sys
-import re
-import fnmatch
-import ast
+# Other imports
+
+def main():
+    """Main hook handler."""
+    try:
+        input_data = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        # Fail-open or fail-closed depending on hook type
+        sys.exit(0)  # or sys.exit(2)
+
+    # Hook logic
+    # ...
+
+    sys.exit(0)  # or sys.exit(2) to block
+
+if __name__ == "__main__":
+    main()
 ```
 
-## Error Handling
+**Input Parsing (stdin JSON):**
+- ALWAYS use `json.load(sys.stdin)` - never `sys.stdin.read()`
+- Defensive parsing with try/except JSONDecodeError
+- Extract fields: `tool_name`, `tool_input`, `session_id`, `cwd`, `agent_type`, `agent_transcript_path`
+- Validate required fields before proceeding
 
-**Java Patterns:**
-- Check for null before operations: `if (variable == null) return defaultValue;`
-- Broad exception catching for defensive operations: `try { ... } catch (Exception e) {}` with comment explaining why
-- Throw `IllegalArgumentException` for invalid state combinations (e.g., conflicting configuration flags)
-- Silent failures acceptable for helper methods that transform optional values
-
-Example from `EsmProjectHelper.capitalizeEL()`:
-```java
-public static String capitalizeEL(String str) {
-    if (str == null) {
-        return null;
-    }
-    String retStr = str;
-    try { // We can face index out of bound exception if the string is null
-        retStr = str.substring(0, 1).toUpperCase() + str.substring(1);
-    } catch (Exception e) {}
-    return retStr;
-}
-```
-
-**Python Hook Scripts:**
-- Exit code 0: Success (JSON output processed normally)
-- Exit code 2: Blocking error (stderr shown to Claude, action blocked)
-- Other codes: Non-blocking errors (stderr in verbose mode)
-- Validation errors: Collect all errors and report in list format
-- JSON parse errors: Catch and output to stderr, exit appropriately
-
-Example pattern:
+**Exit Codes:**
 ```python
-def output_blocking_error(message: str) -> None:
-    """Output a blocking error (exit code 2)."""
-    print(message, file=sys.stderr)
-    sys.exit(2)
+# PreToolUse guards (fail-closed):
+sys.exit(0)   # Allow tool call
+sys.exit(2)   # Block tool call (stderr contains reason)
+
+# PostToolUse trackers (fail-open):
+sys.exit(0)   # Always exit 0, never block
+
+# SubagentStop validators (fail-open):
+sys.exit(0)   # Always exit 0, log warnings to stdout JSON
 ```
 
-**Template Error Handling:**
-- Conditional rendering: Use `{{#if condition}}` to avoid rendering invalid templates
-- Default values via condition expressions: Use `#shouldGenerateXXX()` helpers that return defaults
+**Error Communication:**
+```python
+# To block a tool call (PreToolUse guards):
+print("Reason for blocking", file=sys.stderr)
+sys.exit(2)
 
-## Logging
+# To warn about validation issues (SubagentStop):
+print(json.dumps({"systemMessage": "<validation_warnings>...</validation_warnings>"}))
+sys.exit(0)  # Still exit 0, don't block
+```
 
-**Framework:** Lombok `@Log` annotation (wraps Java logging) in Java code
+**Guard Hook Pattern (fail-closed):**
+```python
+# From guard_common.py
+def block_response(reason: str) -> None:
+    """Block by printing to stderr and exit 2."""
+    print(reason, file=sys.stderr)
+    sys.exit(2)
 
-**Patterns:**
-- Declare at class level: `@Log` annotation from `lombok.extern.java`
-- Logger is auto-generated as `log` field
-- Example usage pattern (not found in helper code, but available via annotation):
-  ```java
-  @Log
-  public class MyClass {
-      public void someMethod() {
-          log.info("Processing: " + value);
-      }
-  }
-  ```
+def allow_response() -> None:
+    """Allow by exit 0."""
+    sys.exit(0)
 
-**In Templates:**
-- No logging in Handlebars templates (output-only)
-- Build system handles logging via logback configuration in `logback-test.xml`
+def parse_hook_input() -> dict:
+    """Parse stdin JSON. Fail closed on error."""
+    try:
+        return json.load(sys.stdin)
+    except (json.JSONDecodeError, Exception):
+        block_response("Guard hook failed to parse input. Blocked for safety.")
+```
 
-**In Python Scripts:**
-- Print to stdout for JSON output (required)
-- Print to stderr for errors and diagnostics: `print(message, file=sys.stderr)`
-- Optional verbose logging: some scripts support `-v` flag for additional stderr output
-- Avoid logging in production paths; use structured JSON output only
+**Common Guard Patterns:**
+- `.model` file protection: Block Read/Write/Edit, allow Glob/ls/find
+- Shell metacharacter rejection: Block `;`, `&&`, `||`, `$()`, backticks
+- Supervision level enforcement: Block mutating tools at level 2, all tools at level 3
+
+**PreToolUse Hook Response (updatedInput):**
+```python
+# To modify tool input before execution (inject-change-context.py):
+response = {
+    "hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "allow",
+        "updatedInput": modified_tool_input  # Updated dict
+    }
+}
+print(json.dumps(response))
+sys.exit(0)
+```
+
+**PostToolUse Hook Pattern:**
+```python
+# Tracking hooks - always fail-open, never block
+try:
+    from judospec_registry import update_files_touched
+    update_files_touched(session_id, file_path)
+except Exception:
+    pass  # Silent failure
+sys.exit(0)
+```
+
+## XML Output Schema Conventions
+
+**Location:** Bottom of agent markdown files, in `## Output Schema` section
+
+**Format:**
+```xml
+<agent_result>
+  <agent>agent-name</agent>
+  <status>complete|error|blocked</status>
+  <artifacts>
+    <artifact>path/to/file</artifact>
+  </artifacts>
+  <reason>Human-readable outcome summary</reason>
+
+  <!-- Domain-specific fields -->
+  <task_id>T-001</task_id>
+  <files_modified>
+    <file>path/to/modified/file</file>
+  </files_modified>
+</agent_result>
+```
+
+**Required Fields (all agents):**
+- `<agent>`: Agent name (matches frontmatter `name`)
+- `<status>`: `complete`, `error`, or `blocked`
+- `<reason>`: Always present, even on error (human-readable outcome)
+
+**Domain-Specific Fields:**
+- Model agents: `<affected_models>` (list of entity/operation names)
+- Code agents: `<files_modified>`, `<task_id>`, `<components_affected>` (frontend)
+- Verifier: `<gaps>` (only present on failure), `<verification_results>`
+- Backpropagator: `<verdict>`, `<task_count>`, `<new_tasks>`
+
+**Validation:**
+- Agents MUST output XML wrapped in `<agent_result>` tags
+- format-agent-decision.py hook validates presence via `--output-fields` CLI argument
+- Validation is fail-open (warnings, not blocking)
+
+## Command Template Patterns
+
+**File Pattern:** `.claude/commands/**/*.md.hbs`
+
+**Frontmatter:**
+```yaml
+---
+description: One-sentence command description
+argument-hint: "<arg-name>"  # Optional placeholder shown in UI
+disable-model-invocation: true  # Prevents auto-routing to base model
+user-invocable: true  # Shows in command palette
+disallowedTools:
+  - Read
+  - Write
+  - Edit
+hooks:  # Same structure as agent hooks
+  PreToolUse:
+    - matcher: "Task"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/path/to/hook.py"
+  Stop:
+    - hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/path/to/hook.py"
+---
+```
+
+**Body Structure:**
+```markdown
+# Command Name
+
+Brief command purpose.
+
+@.claude/rules/xml-rule.md  # Reference shared rules
+
+## Task Management Protocol
+
+> **CRITICAL: You are an ORCHESTRATOR. You must use task management tools...**
+
+[TaskCreate initialization requirements]
+
+## Usage
+
+```
+/command:name [flags] <args>
+```
+
+## Orchestrator Instructions
+
+### Step 1: Parse Arguments
+[Step-by-step execution protocol]
+```
+
+**Orchestrator Patterns:**
+- Always include Task Management Protocol section with TaskCreate initialization
+- Use numbered steps (Step 1, Step 2...) for execution flow
+- Reference external files with `@` syntax (loaded by Claude automatically)
+- Include examples, flag tables, completion summaries
+- Use settings-driven limits: `max_iterations`, `max_concurrent`, `supervision_level`
+
+## Python Hook Conventions
+
+**Imports:**
+```python
+import json
+import os
+import sys
+from pathlib import Path
+from typing import List, Optional
+```
+
+**argparse for CLI flags:**
+```python
+import argparse
+
+def parse_args():
+    """Parse CLI arguments."""
+    parser = argparse.ArgumentParser(description='Hook description')
+    parser.add_argument('--output-fields', default='agent,status,reason',
+                        help='Comma-separated expected fields')
+    args, _ = parser.parse_known_args()  # Use parse_known_args for flexibility
+    return [f.strip() for f in args.output_fields.split(',')]
+```
+
+**Defensive Parsing:**
+```python
+# Try multiple content field paths (JSONL schema not fully documented)
+for extract in [
+    lambda e: e.get('content', ''),
+    lambda e: e.get('message', {}).get('content', ''),
+    lambda e: str(e.get('text', '')),
+]:
+    try:
+        content = extract(entry)
+    except (AttributeError, TypeError):
+        continue
+
+    # Handle list content (Claude API format)
+    if isinstance(content, list):
+        content = ' '.join(
+            item.get('text', '') for item in content
+            if isinstance(item, dict)
+        )
+```
+
+**Environment Variables:**
+```python
+project_dir = Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()))
+settings_path = project_dir / ".claude" / "settings.json"
+```
+
+**Registry Access:**
+```python
+# Add scripts directory to path
+scripts_dir = os.path.join(
+    os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()),
+    ".claude", "scripts"
+)
+sys.path.insert(0, scripts_dir)
+
+try:
+    from judospec_registry import update_files_touched
+except ImportError:
+    sys.exit(0)  # Graceful degradation
+```
+
+## File Naming Conventions
+
+**Agents:**
+- Format: `{domain}-{role}.md` or `{project}-{role}.md`
+- Examples: `judo-backend-developer.md`, `gsd-executor.md`, `judo-model-designer.md`
+- Use kebab-case, not camelCase or snake_case
+
+**Hooks:**
+- Format: `{purpose}-{type}.py` or `{component}-{action}.py`
+- Examples: `format-agent-decision.py`, `inject-change-context.py`, `track_files.py`
+- Mix of kebab-case and snake_case (historical inconsistency)
+
+**Commands:**
+- Format: `{namespace}/{action}.md.hbs`
+- Examples: `judospec/apply.md.hbs`, `judospec/research.md.hbs`
+- Namespace separates command families
+
+**Template Registration:**
+- All `.hbs` files MUST be registered in `fullstack-project.yaml`
+- Use `conditionExpression: "#shouldGenerateAgentCli()"` for agent templates
+
+## Error Handling Patterns
+
+**Guard Hooks (fail-closed):**
+```python
+# Block on any validation failure
+if invalid_condition:
+    print("Clear error message", file=sys.stderr)
+    sys.exit(2)
+
+# Allow if all checks pass
+sys.exit(0)
+```
+
+**Tracker Hooks (fail-open):**
+```python
+# Never block, silent failure
+try:
+    risky_operation()
+except Exception:
+    pass  # Log if needed, but don't exit non-zero
+sys.exit(0)
+```
+
+**Validator Hooks (fail-open with warnings):**
+```python
+# Validate but don't block
+warnings = validate_output(data)
+if warnings:
+    xml = format_warnings_xml(warnings)
+    print(json.dumps({"systemMessage": xml}))
+sys.exit(0)  # Always exit 0
+```
+
+## Logging Patterns
+
+**Hook Logging:**
+```python
+import logging
+logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
+log = logging.getLogger(__name__)
+
+log.info("Validation complete: %s", result)
+log.warning("Unexpected condition: %s", condition)
+```
+
+**Agent/Command Output:**
+- Use structured markdown with headers
+- Use code blocks for examples
+- Use tables for comparisons
+- NO emoji unless explicitly requested by user
 
 ## Comments
 
-**When to Comment:**
-- Complex algorithms: String transformation logic with multiple regex operations
-- Non-obvious null checks: Comments explain why null is safe to ignore
-- Business logic: Configuration flag relationships (e.g., "conflicting with generateWebrootModule")
-- Commented-out code: Only if kept for reference (e.g., profile definitions in pom.xml)
-
-**JSDoc/Javadoc:**
-- Enabled in project but javadoc generation disabled (`doclint=none`)
-- Present on public methods: Parameter descriptions, return types, purpose
-- Multi-line: Standard JavaDoc format with `@param`, `@return`
-
-Example from `EsmProjectHelper.docLink()`:
-```java
-/**
- * Generates a documentation link that transforms based on the output context.
- *
- * When enableAgentCli=false: always returns standard markdown link
- * When enableAgentCli=true AND currentSkill is provided:
- *   - Cross-skill references become skill text references
- *   - All README.md references are transformed to SKILL.md
- * When generating to agent-docs (currentSkill is null/empty/"agent-docs"): returns standard markdown link
- *
- * @param targetPath The relative path to the target document (e.g., "../frontend/README.md")
- * @param linkText The text to display for the link
- * @param currentSkill The current skill context (e.g., "backend") or null/empty for agent-docs output
- * @return Formatted link or skill reference
- */
-```
-
-**Python Docstrings:**
-- Module-level docstrings at file top: Describe overall script purpose
-- Function docstrings: Parameters and return documentation
-- Format: Triple-quote strings with Returns/Raises sections
-
-Example from `validator.py`:
+**Docstrings (always include):**
 ```python
-"""
-Validator hook script for docwriter skill.
-Validates that command files in .claude/commands/ have required structure.
-Also validates Python hook scripts and hook frontmatter in .md files.
+def function_name(param: str) -> bool:
+    """Brief one-line summary.
 
-Exit codes:
-  0 - Allow (validation passed or file not applicable)
-  2 - Block (validation failed, error message on stderr)
-"""
+    Longer explanation if needed. Describe parameters,
+    return values, and any important behavior.
+
+    Args:
+        param: Description of parameter
+
+    Returns:
+        Description of return value
+    """
 ```
 
-## Function Design
-
-**Size Guidelines (Java):**
-- Single-responsibility: Each method does one transformation
-- Short, focused: Helper methods typically 1-20 lines
-- No side effects: Pure functions that return transformed values
-- Composable: Can be chained in streams and method calls
-
-**Parameters:**
-- Accept sensible defaults: Optional parameters often checked against null in body
-- String transformations: Single string input, transformed string output
-- Collections: Accept Collection or specific interface (List, Set)
-- Model objects: Take domain models like `Model` from ESM metamodel
-
-**Return Values:**
-- Null-safe: Methods return null if input is null (consistent behavior)
-- Collections: Return List/Collection for flexibility
-- Strings: Return transformed strings with safe fallback to original
-- Booleans: Return Boolean for three-state logic (true/false/null)
-
-Example from `StoredVariableHelper.shouldGenerateXXX()`:
-```java
-public static synchronized Boolean shouldGenerateE2EModule() {
-    if (ThreadLocalContextHolder.getVariable(GENERATE_E2E_MODULE) == null) {
-        return false;  // Default: false
-    }
-    return Boolean.parseBoolean((String) ThreadLocalContextHolder.getVariable(GENERATE_E2E_MODULE));
-}
-```
+**Inline Comments:**
+- Use sparingly - prefer self-documenting code
+- Explain WHY, not WHAT
+- Good: `# Fail-open for supervision only`
+- Bad: `# Load settings from JSON file`
 
 ## Module Design
 
-**Java Exports (Helper Classes):**
-- Public static methods only (no instance methods)
-- All helper methods available to templates
-- Use annotations to mark helpers: `@TemplateHelper`, `@ContextAccessor`
-- Extend `StaticMethodValueResolver` for integration with template engine
+**Script Entry Points:**
+```python
+def main() -> int:
+    """Main entry point. Returns exit code."""
+    # Implementation
+    return 0
 
-**Template Fragments:**
-- Partial files (`.fragment.hbs`) are included, not executed directly
-- Include path uses angle-bracket syntax: `{{> path/to/file.hbs }}`
-- Fragments contain reusable XML/configuration blocks
-
-**Python Modules:**
-- Single-file scripts (no imports of other project modules)
-- Self-contained validation logic
-- Export via exit codes and stderr/stdout, not module exports
-
-**Barrel Files:**
-- Not applicable (Java helpers are loaded by framework)
-- Templates included explicitly with full paths
-
-## Template Registration
-
-**Location:** `judo-esm-fullstack-project-template-root/src/main/resources/fullstack-project.yaml`
-
-**Pattern:**
-```yaml
-- name: <output-name>
-  pathExpression: "'<output-path>'"
-  templateName: <template-file-with-.hbs>
-  actorTypeBased: false
-  copy: [true|false]                    # If true, file is copied verbatim
-  permission: [rwxrwx---|...]           # Optional file permissions
-  conditionExpression: "#shouldGenerateXXX()"  # Optional: render only if condition true
+if __name__ == "__main__":
+    sys.exit(main())
 ```
 
-**Naming Convention:**
-- `name`: matches the output file path (without .hbs)
-- `pathExpression`: quoted path string: `"'path/to/file'"`
-- `templateName`: the source template file including `.hbs`
-- Template files stored in `src/main/resources/`
-- Condition expressions use helper functions from `StoredVariableHelper`
+**Shared Utilities:**
+```python
+# guard_common.py provides reusable functions
+from guard_common import (
+    block_response,
+    allow_response,
+    check_model_file_access,
+    get_supervision_level
+)
+```
 
 ---
 
-*Convention analysis: 2026-02-10*
+*Convention analysis: 2026-02-13*

@@ -4,7 +4,21 @@
 
 A Claude Code agent orchestration system ("JUDOSPEC") for JUDO ESM fullstack projects. It provides a structured pipeline — research, proposal, apply, verify, archive — where sandboxed orchestrator commands coordinate specialized subagents (researchers, developers, testers) with guard hooks, context injection, file tracking, and output format validation. The system is embedded as Handlebars templates (`.hbs`) in the JUDO ESM Fullstack Project Template and generated into consumer projects.
 
-As of v1.0, the full execution pipeline is functional: `/judospec:proposal` produces execution plans from research, `/judospec:apply` runs wave execution with model finalization, verification (4 supervision levels), backpropagation retry (3x max), and git delegation.
+As of v1.0, the full execution pipeline is functional: `/judospec:proposal` produces execution plans from research, `/judospec:apply` runs wave execution with model finalization, verification (4 supervision levels), backpropagation retry (3x max), and git delegation. v1.1 focuses on making agents self-describing via per-agent XML schemas, adding an intelligent entry point (AGENTS.md meta-agent), and propagating model settings across agent tiers.
+
+## Current Milestone: v1.1 Structured Agent Intelligence
+
+**Goal:** Make every agent self-describing via customized XML schemas, make orchestrators schema-aware with `@`-path integration, add an intelligent entry point that triages work scope, and propagate model settings across relative tiers.
+
+**Target features:**
+- Per-agent XML schemas with verbose, customized response fields (14 agents, designs in openspec)
+- Dynamic `format-agent-decision.py` validation via `--output-fields` frontmatter flag
+- Orchestrator schema awareness — commands know schema meanings, formulate agent requests via `@`-path
+- AGENTS.md.hbs meta-agent — main entry point, scope-checks, mini-apply for small changes
+- settings.json model tier propagation — relative scaling (quality/budget profiles)
+- `/judospec:resume` enhancement with rich per-change status display
+- Wire `judo-e2e-testing` agent into apply command roster
+- Pipeline cleanup — dead code removal, settings consumption, lifecycle hook integration
 
 ## Core Value
 
@@ -42,26 +56,27 @@ Structured, safe agent orchestration — sandboxed commands coordinate domain-sp
 
 ### Active
 
-- [ ] Per-agent XML schemas with verbose field descriptions (Phase 6, deferred from v1.0)
-- [ ] Dynamic format-agent-decision.py validation via `--output-fields` frontmatter attribute
-- [ ] @-path command integration for piping agent XML output downstream
+- [ ] Per-agent XML schemas — 14 agents get verbose, customized response schemas (designs in openspec/changes/xml-schema-additions/)
+- [ ] Dynamic `format-agent-decision.py` validation via `--output-fields` frontmatter attribute per agent
+- [ ] `@`-path command integration — orchestrators formulate requests using schema-aware file references
+- [ ] AGENTS.md.hbs meta-agent — main entry point, scope-check research, mini-apply for small changes, recommends `/judospec:proposal` for large
+- [ ] settings.json model tier propagation — relative scaling per agent tier (quality: researchers=sonnet/developers=opus, budget: researchers=haiku/developers=sonnet)
 - [ ] Enhance `/judospec:resume` with rich per-change status display
-- [ ] Rename `judo-help` → `judospec:help` with workflow guidance
 - [ ] Wire `judo-e2e-testing` agent into apply command's agent roster
 - [ ] Remove `judo-deployment` agent — dead code
-- [ ] Decide on unassigned utility skills (`judo-domain-docs`, `judo-agent-documenter`)
-- [ ] Settings consumption — commands document max_concurrent/max_iterations but don't read settings.json
+- [ ] Settings consumption — commands read max_concurrent/max_iterations from settings.json
 - [ ] Lifecycle hook git-manager integration (WIP #14 in phase-complete.py and archive-change.py)
+- [ ] Decide on unassigned utility skills (`judo-domain-docs`, `judo-agent-documenter`)
 
 ### Out of Scope
 
 - Consumer-side runtime features — this project is template-level only
 - New agent domains — focus on completing existing pipeline, not adding new agent types
 - UI/dashboard for pipeline status — CLI output is sufficient
-- Multi-model orchestration — single model profile per session is enough
 - Offline mode — agent orchestration requires Claude API connectivity
 - Automatic branch creation by git-manager — human-intent decision, agent only commits on existing branches
 - Full pipeline replay — expensive, wasteful; individual phase re-entry preferred
+- Rename `judo-help` → `judospec:help` — deferred, AGENTS.md meta-agent subsumes this role
 
 ## Context
 
@@ -70,11 +85,12 @@ Tech stack: Handlebars templates (.hbs), Python hooks, YAML configuration (fulls
 All implementation under `judo-esm-fullstack-project-template-root/src/main/resources/.claude/`.
 
 **Agent inventory (v1.0):**
-- 7 pipeline agents: 3 researchers, model-designer, backend-developer, frontend-developer, integration-testing
-- 4 new agents: proposal-writer, verifier, backpropagator, git-manager
+- 11 pipeline agents: 3 researchers, summarizer, model-designer, backend-developer, frontend-developer, integration-testing, proposal-writer, verifier, backpropagator, git-manager
 - 8 guard hooks (fail-closed), 7 validator hooks (fail-open), context injection, file tracking, decision formatting
 
-**Known tech debt:** Settings documentation mismatch (commands reference settings they don't read), lifecycle hook WIP #14 comments (git-manager integration deferred).
+**v1.1 design artifacts:** Per-agent XML schema designs already prepared in `openspec/changes/xml-schema-additions/` (14 agent-specific design.md files).
+
+**Known tech debt:** Settings documentation mismatch (commands reference settings they don't read), lifecycle hook WIP #14 comments (git-manager integration deferred), dead `judo-deployment` agent.
 
 ## Constraints
 
@@ -97,7 +113,10 @@ All implementation under `judo-esm-fullstack-project-template-root/src/main/reso
 | Option A for apply: full orchestration body | Apply becomes the execution engine for the entire pipeline | ✓ Good — single command handles all 10 steps, no fragmentation |
 | Validators fail open (exit 0 on parse error) | Unlike guards, validators shouldn't waste tokens on unhelpful errors | ✓ Good — agents get immediate feedback on format issues, no false blocks |
 | T-FINALIZE sentinel for model finalize | Native TaskCreate dependency resolution triggers finalize at correct time | ✓ Good — no custom scheduling, cascade failure works naturally |
-| Phase 6 deferred to v2 | XML schemas enhance output quality but aren't needed for pipeline function | — Pending (v2) |
+| Phase 6 deferred to v1.1 | XML schemas enhance output quality but weren't needed for basic pipeline function | — Active (v1.1) |
+| AGENTS.md as main entry point | Single intelligent triage point replaces separate judo-help; scope-checks before routing | — Pending |
+| Relative model tiers | User sets profile (quality/budget), agents scale by tier — no per-agent manual config | — Pending |
+| Mini-apply for small changes | AGENTS.md runs simplified apply (1-2 tasks) for small changes, skipping proposal | — Pending |
 
 ---
-*Last updated: 2026-02-11 after v1.0 milestone*
+*Last updated: 2026-02-12 after v1.1 milestone start*

@@ -1,135 +1,203 @@
 # Technology Stack
 
-**Analysis Date:** 2026-02-10
+**Analysis Date:** 2026-02-13
 
 ## Languages
 
 **Primary:**
-- Java 21 - Core template helper classes and build tooling
-- Handlebars 4.1.2 - Template engine for generating code artifacts (`.hbs` files)
-- Python 3 - Generated hook scripts for Claude Code framework integration
+- Java 21 - Maven build system, Handlebars template helpers, code generation infrastructure
+- JavaScript (Node.js) - GSD workflow tooling, hook infrastructure, CLI utilities
 
 **Secondary:**
-- XML/YAML - Configuration and template registry
-- Markdown - Documentation templates and Agent/Command definitions
+- Python 3.12+ - Claude Code hooks (guards, validators, lifecycle, context injection)
+- Handlebars (HBS) - Template files for code generation (`.hbs` files)
 
 ## Runtime
 
 **Environment:**
-- Java Runtime Environment (JRE) 21+
-- Maven 3.9.4 (for template generation and testing)
-- Python 3.6+ (for hook execution in generated projects)
+- Java 21 (source/target compatibility)
+- Node.js (GSD tooling - `gsd-tools.js`, hook management)
+- Python 3.12+ (hook execution environment)
 
 **Package Manager:**
-- Maven - Java dependency management and build orchestration
-- Lockfile: `pom.xml` (with flattened view in `.flattened-pom.xml`)
+- Maven 3.9.4+ (Java build system)
+- No npm/package.json in template source (consumer projects may use npm for frontend)
+- Lockfile: Not applicable to template source
+
+**JVM Configuration:**
+- Memory: `-Xms1024m -Xmx2048m`
+- Encoding: `-Dfile.encoding=UTF-8`
+- Module access: `--add-opens` flags for java.base/java.lang, java.util, java.time
+- Located in: `.mvn/jvm.config`
 
 ## Frameworks
 
 **Core:**
-- Handlebars (com.github.jknack:handlebars 4.1.2) - Template processing engine
-- JUDO Generator Commons - Archetype generation framework
-- JUDO Meta ESM Model - Enterprise Service Model metamodel for code generation
-- JUDO Tatami (1.1.0) - Example model (Northwind) used for testing
-
-**Build/Dev:**
-- Maven Bundle Plugin (org.apache.felix:maven-bundle-plugin 5.1.9) - OSGi bundle generation
-- Maven Compiler Plugin 3.10.1 - Java compilation
-- Maven Resources Plugin 3.1.0 - Resource handling
-- Flatten Maven Plugin 1.5.0 - POM flattening for CI-friendly versioning
-- Lombok Maven Plugin 1.18.20.0 - Annotation processing for generated code
+- Maven 4.0.0 - Build orchestration, multi-module project management
+- Handlebars 4.1.2 (com.github.jknack:handlebars) - Template engine for code generation
+- judo-generator-commons - Custom template helper framework with `@TemplateHelper` annotation
+- judo-meta-esm 1.2.0+ - JUDO ESM metamodel (Entity Service Modeling)
+- judo-tatami 1.1.0+ - JUDO runtime infrastructure
 
 **Testing:**
-- Maven Invoker Plugin 3.6.0 - Integration testing of generated projects
-- Maven Surefire Plugin 3.5.1 - Unit test execution
+- Maven Surefire 3.5.1 - Test runner
+- JaCoCo 0.8.12 - Code coverage
 
-**Code Quality:**
-- JaCoCo (jacoco-maven-plugin 0.8.12) - Code coverage analysis
-- SonarQube Scanner (sonar-maven-plugin 3.9.1.2184) - Static analysis
-
-**Documentation:**
-- Asciidoctor Maven Plugin 2.2.2 (profile) - AsciiDoc documentation generation
-- PlantUML/Ditaa - Diagram generation for documentation
+**Build/Dev:**
+- maven-bundle-plugin 5.1.9 (Apache Felix) - OSGi bundle packaging
+- flatten-maven-plugin 1.5.0 - CI-friendly versioning with `${revision}` property
+- lombok-maven-plugin 1.18.20.0 - Annotation processing
+- maven-compiler-plugin 3.10.1 - Java compilation
+- asciidoctor-maven-plugin 2.2.2 - Documentation generation (optional profile)
 
 ## Key Dependencies
 
 **Critical:**
-- `hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model` (1.2.0.20260116_082329_f62dadb8_feature_JNG_6354_CliUpdates) - ESM metamodel defining domain structure
-- `hu.blackbelt.judo.generator:judo-generator-commons` (1.0.0.20251205_002803_8f2ad582_develop) - Generator framework and utilities
-- `com.github.jknack:handlebars` (4.1.2) - Template rendering engine
-- `hu.blackbelt.judo.tatami:judo-tatami` (1.1.0.20260128_043826_3ab8fd22_develop) - Reference models for testing
+- judo-generator-commons 1.0.0+ - Template helper framework, provides `StaticMethodValueResolver` base class
+- judo-meta-esm-model 1.2.0+ - ESM metamodel classes used by template helpers
+- Handlebars 4.1.2 - Template rendering engine
+- Spring Expression 5.0.0.RELEASE - SpEL evaluation for template conditions (`conditionExpression` in YAML)
 
 **Infrastructure:**
-- `org.springframework:spring-expression` (5.0.0.RELEASE) - SpEL for template expressions
-- `org.projectlombok:lombok` (1.18.34) - Annotation processing for helper classes
-- `ch.qos.logback:logback-classic` (1.5.12) - Logging framework
-- `org.slf4j:jul-to-slf4j` (2.0.16) - Java logging bridge
+- Lombok 1.18.34 - Reduces Java boilerplate (`@Log`, `@Data`, etc.)
+- SLF4J 2.0.16 (jul-to-slf4j) - Logging facade
+- Logback 1.5.12 (logback-classic) - Logging implementation
+- JaCoCo 0.8.12 - Coverage measurement
 
-**Maven Plugins:**
-- `hu.blackbelt.judo.meta:judo-esm-generator-maven-plugin` - ESM-to-code generator
-- `hu.blackbelt.judo:judo-version-updater-maven-plugin` (1.0.0.20251018_144638_43e5ded4_develop) - Version management
+**Claude Code Infrastructure:**
+- GSD Tools 1.18.0 - Node.js CLI utility for GSD workflow operations (located in `.claude/get-shit-done/`)
+- Custom Python 3.12+ hooks - Guard hooks, validators, lifecycle hooks, context injectors
 
 ## Configuration
 
 **Environment:**
-- `.env` file structure: Project properties loaded into generation context (see `generator-parameter.properties.hbs`)
-- Key configs required:
-  - Maven group/artifact/version identifiers
-  - Frontend type selection (React)
-  - SQL dialect configuration (default: HSQLDB for testing)
-  - Domain model references (ESM model URIs)
-  - JUDO dependency versions
+- Maven properties defined in parent POM: `pom.xml` (root)
+- Version management via `${revision}` property (default: `1.0.0-SNAPSHOT`)
+- Template registry: `judo-esm-fullstack-project-template-root/src/main/resources/fullstack-project.yaml`
+- Claude settings: `.claude/settings.json` (permissions, hooks, output style, status line)
 
 **Build:**
-- `pom.xml` - Root parent POM with modules, plugins, profiles
-- `judo-esm-fullstack-project-template-root/pom.xml` - Bundle for root template
-- `judo-esm-fullstack-project-template-common/pom.xml` - Common helpers and utilities
-- `judo-esm-fullstack-project-template-application/pom.xml` - Application-specific templates
-- `judo-esm-fullstack-project-template-test/pom.xml` - Integration test configuration
+- `pom.xml` (root) - Parent POM with dependency management
+- `judo-esm-fullstack-project-template-common/pom.xml` - Java helper classes
+- `judo-esm-fullstack-project-template-root/pom.xml` - Template resources
+- `judo-esm-fullstack-project-template-application/pom.xml` - Application templates
+- `judo-esm-fullstack-project-template-test/pom.xml` - Integration tests
+- `.mvn/jvm.config` - JVM runtime configuration
 
-**Profiles:**
-- `modules` - Activates all Maven modules (default)
-- `release-dummy` - Dummy distribution for local testing
-- `release-judong` - JUDONG Nexus distribution
-- `release-central` - Maven Central / Sonatype OSS deployment
-- `sign-artifacts` - GPG artifact signing
-- `generate-github-asciidoc-diagrams` - Documentation with PlantUML diagrams
-- `update-source-code-license` - License header management
-- `generatorTest` - Integration testing of generated archetype
+**Template System:**
+- `fullstack-project.yaml` - Central template registry with path expressions, conditions, permissions
+- Condition expressions use SpEL: `#shouldGenerateAgentCli()` determines CLI-specific template generation
+- Template variables defined in `generator-parameter.properties.hbs`
+
+**Claude Code Hooks:**
+- Guards (PreToolUse): `Read`, `Write`, `Edit`, `Bash`, `Grep` interception for file protection and supervision
+- Validators (PostToolUse): Output format validation for agent responses
+- Lifecycle: `SessionStart` hook for GSD update checks, status line refresh
+- Context injection: Auto-inject change context into Task tool prompts
 
 ## Platform Requirements
 
 **Development:**
-- Java 21+ JDK (for compilation and generation)
+- Java 21 JDK
 - Maven 3.9.4+
-- Python 3.6+ (for generated hook execution)
-- Git (for version control)
+- Python 3.12+ (for hook development/testing)
+- Node.js (for GSD tooling)
+- Git (for version control and template testing)
 
-**Generated Project Output:**
-- Produces Maven-based fullstack JUDO ESM projects
-- Generates `.claude/` directory structure with:
-  - `agents/` - Claude Code AI agents (agent definitions)
-  - `commands/` - Workflow commands (CLI-based workflow)
-  - `skills/` - Claude Code skills and documentation
-  - `hooks/` - Python hook scripts for workflow control
-  - `scripts/` - Python utilities for state management and registry
-  - `rules/` - Claude Code rules (XML delegation rules)
-  - `settings.json` - Configuration for Claude Code framework
+**Production:**
+- Consumer projects generated by this template have their own runtime requirements
+- Template itself produces artifacts deployed to Maven repositories (Nexus, Maven Central)
 
-**Generated Project Versions:**
-- References template dependency versions via properties:
-  - `judo-dao-api-version`
-  - `judo-dispatcher-api-version`
-  - `judo-sdk-common-version`
-  - `mapper-version`
-  - `judo-tatami-version`
-  - `judo-platform-version`
-  - `judo-rdbms-schema-version`
-  - `judo-tatami-client-version`
-  - `judo-meta-ui-version`
-  - `judo-ui-typescript-rest-template-version`
-  - `judo-ui-react-template-version`
+## Module Structure
+
+**Template Source Modules:**
+- `judo-esm-fullstack-project-template-parent` - Parent POM with shared configuration
+- `judo-esm-fullstack-project-template-common` - Java helper classes (`EsmProjectHelper.java`, `StoredVariableHelper.java`)
+- `judo-esm-fullstack-project-template-root` - Root-level templates (`.gitignore`, `README.adoc`, `AGENTS.md`, Claude agents/commands)
+- `judo-esm-fullstack-project-template-application` - Application-level templates (POMs, Docker, E2E tests, backend/frontend code)
+- `judo-esm-fullstack-project-template-test` - Integration tests for template generation
+
+## Template Helper System
+
+**Helper Classes:**
+- Location: `judo-esm-fullstack-project-template-common/src/main/java/hu/blackbelt/judo/esm/fullstack/project/archetype/`
+- Base class: `StaticMethodValueResolver` (from judo-generator-commons)
+- Annotation: `@TemplateHelper` marks helper classes
+- Methods must be: `public static`
+
+**Key Helpers:**
+- `EsmProjectHelper` - Name transformations (`plainName`, `pathName`, `filePathName`, `packageName`)
+- `StoredVariableHelper` - Variable storage/retrieval during template rendering
+
+**Usage in Templates:**
+```handlebars
+{{plainName fqName}}
+{{pathName fqName}}
+{{filePathName fqName}}
+```
+
+## Python Hook Infrastructure
+
+**Hook Types:**
+- **Guards (PreToolUse)**: Fail-closed protection for file operations, block unsafe Bash commands
+- **Validators (PostToolUse)**: Verify agent output format (researchers, summarizers, verifiers)
+- **Lifecycle**: Session start/stop, phase completion, change archival
+- **Context Injection (PreToolUse on Task)**: Auto-inject change context files into subagent prompts
+- **Formatters (SubagentStop)**: Format agent decision outputs with structured fields
+
+**Guard Common Module:**
+- Location: `.claude/hooks/judospec/guards/guard_common.py.hbs`
+- Protects `.model` files from direct read/write
+- Blocks unsafe Bash commands (`cat`, `sed`, `awk` on `.model` files)
+- Enforces supervision levels (0=auto, 2=gate mutations, 3=gate all tools)
+- Shell metacharacter detection (`;`, `&&`, `||`, `$()`, backticks)
+
+**Hook Execution:**
+- Hooks receive JSON stdin from Claude Code
+- Must exit 0 (allow) or 1 (block) for guards
+- Can return `updatedInput` JSON to modify tool input (PreToolUse)
+- Stderr used for block messages shown to user
+
+## Node.js GSD Tooling
+
+**Location:** `.claude/get-shit-done/bin/gsd-tools.js`
+
+**Commands:**
+- State management: `state load`, `state update`, `state get`, `state patch`
+- Model resolution: `resolve-model <agent-type>` (reads `.planning/profiles.json`)
+- Phase operations: `find-phase`, `phase next-decimal`, `phase add`, `phase complete`
+- Commit operations: `commit <message>` (commits `.planning/` docs)
+- Verification: `verify-summary`, `verify-plan-structure`, `verify-commits`
+- Template fill: `template fill summary`, `template fill plan`
+
+**Version:** 1.18.0
+
+**Integration Points:**
+- Spawned from orchestrator agents and commands
+- Reads `.planning/STATE.md`, `.planning/ROADMAP.md`, `.planning/config.json`
+- Manipulates planning docs without triggering hooks (direct file operations)
+
+## Handlebars Template Registry
+
+**Location:** `judo-esm-fullstack-project-template-root/src/main/resources/fullstack-project.yaml`
+
+**Template Entry Structure:**
+```yaml
+- name: template-name
+  pathExpression: "'output/path'"  # SpEL expression
+  templateName: source.hbs
+  actorTypeBased: false
+  conditionExpression: "#shouldGenerateAgentCli()"  # Optional SpEL condition
+  permission: rwxrwx---  # Optional file permissions
+  copy: true  # Optional - copy without processing
+```
+
+**Condition Functions:**
+- `#shouldGenerateAgentCli()` - Returns true when `enableAgentCli=true` in generator parameters
+- Used to conditionally generate JUDOSPEC workflow files, CLI-only agents, and hooks
+
+**Template Count:** 1300+ template entries (agents, hooks, skills, commands, application code)
 
 ---
 
-*Stack analysis: 2026-02-10*
+*Stack analysis: 2026-02-13*

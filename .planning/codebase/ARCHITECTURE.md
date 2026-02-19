@@ -1,264 +1,209 @@
 # Architecture
 
-**Analysis Date:** 2026-02-10
+**Analysis Date:** 2026-02-13
 
 ## Pattern Overview
 
-**Overall:** Maven-based code generation archetype with spec-driven agent orchestration
+**Overall:** Multi-tier orchestrator-agent delegation with hook-based interception
 
 **Key Characteristics:**
-- Multi-tier agent permission model (researchers, summarizer, developers, infrastructure)
-- Handlebars template-driven code generation
-- Guard hooks for tool access restriction
-- OpenSpec workflow system for spec tracking and change management
-- ESM-to-fullstack transformation: model → Java backend + React frontend + schema + docs
+- Commands dispatch domain-specific agents via Task tool
+- Hooks intercept tool execution at PreToolUse/PostToolUse/SubagentStop lifecycle points
+- Agents communicate completion via structured XML output
+- Model tier system (reasoning/implementation/utility) assigns Claude model variants
+- Template-driven code generation for distributing agent framework to consumer projects
 
 ## Layers
 
+**Orchestrator Layer (Commands):**
+- Purpose: Coordinate multi-agent workflows, maintain project state, handle routing
+- Location: `.claude/commands/gsd/*.md` (GSD system), `.claude/commands/judospec/*.md` (JUDOSPEC system), `judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/*.md.hbs` (templates)
+- Contains: Command definitions with frontmatter (allowed-tools, hooks, disable-model-invocation), workflow execution logic
+- Depends on: Agents (via Task tool), workflows (via @-reference), hooks (via frontmatter hooks configuration)
+- Used by: User invocation (slash commands like `/gsd:execute-phase` or `/judospec:apply`)
+
+**Agent Layer:**
+- Purpose: Execute domain-specific tasks with constrained permissions and output contracts
+- Location: `.claude/agents/*.md` (GSD agents), `judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/*.md.hbs` (JUDOSPEC agent templates)
+- Contains: Agent role definitions with frontmatter (name, tools, model tier, hooks, skills), task execution instructions, output schemas
+- Depends on: Hooks (guard hooks for permission enforcement, context injection, output validation), Skills (reusable tool bundles)
+- Used by: Commands (orchestrators spawn agents via Task tool with subagent_type parameter)
+
+**Hook Layer:**
+- Purpose: Intercept tool execution for validation, context injection, tracking, and output formatting
+- Location: `.claude/hooks/*.js` (GSD infrastructure hooks), `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/**/*.py.hbs` (JUDOSPEC hook templates organized by function)
+- Contains: Python/Node.js scripts that read JSON from stdin, manipulate tool input/output, exit with status codes
+- Depends on: Registry (`.claude/scripts/judospec_registry.py.hbs`), guard_common module
+- Used by: Agent and command frontmatter (hooks: PreToolUse/PostToolUse/SubagentStop with matcher patterns)
+
+**Workflow Layer:**
+- Purpose: Define step-by-step execution logic for complex multi-agent operations
+- Location: `.claude/get-shit-done/workflows/*.md`
+- Contains: Markdown documents with structured steps, context loading, orchestration logic
+- Depends on: Nothing (workflows are passive documentation loaded via @-reference)
+- Used by: Commands (via `@./.claude/get-shit-done/workflows/execute-phase.md` in execution_context)
+
+**State Management Layer:**
+- Purpose: Track project progress, session state, file modifications, and change lifecycle
+- Location: `.planning/STATE.md`, `.planning/ROADMAP.md`, `.claude/scripts/judospec_registry.py.hbs` (SQLite registry)
+- Contains: Markdown state files updated by commands, SQLite database for session tracking, JSON settings
+- Depends on: Python registry module with self-healing database initialization
+- Used by: All orchestrators (read STATE.md at workflow start), hooks (track files via registry)
+
 **Template Generation Layer:**
-- Purpose: Transform ESM models into complete project structures via Handlebars templates
-- Location: `judo-esm-fullstack-project-template-root/src/main/resources/`
-- Contains: 88+ `.hbs` files, fullstack-project.yaml registry
-- Depends on: JUDO Generator Commons, JUDO Meta ESM
-- Used by: judo-esm-generator-maven-plugin (in consumer projects)
-
-**Helper/Transformation Layer:**
-- Purpose: Provide string/namespace transformation utilities for templates
-- Location: `judo-esm-fullstack-project-template-common/src/main/java/hu/blackbelt/judo/esm/fullstack/project/archetype/`
-- Contains: EsmProjectHelper (static methods), StoredVariableHelper (variable mgmt)
-- Depends on: JUDO Generator Commons
-- Used by: Handlebars template engine during generation
-
-**Agent Orchestration Layer:**
-- Purpose: Coordinate multi-agent workflow with tiered permissions and decision gates
-- Location: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/`
-- Contains: 10 agents (4 tiers), 3 commands, guards, hooks, skills, rules
-- Depends on: Python hook scripts, skill templates
-- Used by: OpenSpec workflow system
-
-**OpenSpec Workflow Layer:**
-- Purpose: Spec-driven development framework tracking change proposals, implementations, and architecture
-- Location: `openspec/specs/` (spec definitions), `openspec/changes/` (active/archived changes)
-- Contains: 30+ specifications, delta specs, change tracking
-- Depends on: OpenSpec skills (apply, verify, sync, archive changes)
-- Used by: Developers via skills and commands
-
-**Documentation Generation Layer:**
-- Purpose: Produce AI assistant guides (AGENTS.md, CLAUDE.md) and development documentation
-- Location: `judo-esm-fullstack-project-template-root/src/main/resources/agent-docs/` + `.claude/agents/`
-- Contains: 88+ doc templates (backend, frontend, deployment, domain guides)
-- Depends on: Model structure, helper methods
-- Used by: Generated projects for agent context
+- Purpose: Package entire agent framework as Handlebars templates for distribution to consumer projects
+- Location: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/**/*.hbs`
+- Contains: 65+ .hbs template files that generate agents, commands, hooks, scripts for generated JUDO projects
+- Depends on: Maven build system, fullstack-project.yaml (template registry)
+- Used by: JUDO ESM Generator Maven Plugin (processes templates during project generation)
 
 ## Data Flow
 
-**Code Generation Flow:**
+**Command Invocation Flow:**
 
-1. **Model Input** → ESM model file (model/mymodel.model)
-2. **Generator Plugin** → judo-esm-generator-maven-plugin invoked during `generate-sources` phase
-3. **Template Registry** → fullstack-project.yaml parsed; templates selected based on pathExpression
-4. **Helper Methods** → EsmProjectHelper static methods called within templates (pathName, filePathName, etc.)
-5. **Handlebars Rendering** → Templates rendered with model + parameters
-6. **Output Structure** → Complete Maven project: pom.xml, src/, docs/, agent-docs/
-7. **Deployed Project** → Generated to consumer's `target/classes/` or similar
+1. User invokes command: `/gsd:execute-phase 10` or `/judospec:apply customer-feature`
+2. Command loads execution_context via @-references (workflows, templates, references)
+3. Command reads STATE.md and ROADMAP.md for project context
+4. Command parses arguments and flags (e.g., `--skip-verify`, `--gaps-only`)
+5. Command dispatches agents via Task tool with structured prompts
+6. Agents execute with fresh 200k context (load plan files themselves)
+7. Hooks intercept agent tool calls (guard validation, context injection, file tracking)
+8. Agents output XML via `<agent_result>` blocks
+9. Command parses XML, updates state, routes to next step
 
-**Spec-Driven Workflow Flow:**
+**Hook Interception Flow:**
 
-1. **Research Phase** → Tier 1 agents (researchers) investigate topic, write to `research/*.md`
-   - Model researcher → `research/model.md` (Bash + Write guards)
-   - Backend researcher → `research/backend.md` (Bash + Write guards)
-   - Frontend researcher → `research/frontend.md` (Bash + Write guards)
+1. Agent attempts tool call (e.g., Write to generated file)
+2. PreToolUse hook fires if matcher matches tool name
+3. Hook reads JSON from stdin: `{tool_name, tool_input, session_id, cwd, hook_event_name}`
+4. Hook validates (guard logic) or modifies (context injection via updatedInput)
+5. Hook outputs JSON to stdout: `{continue: true/false, updatedInput: {modified_params}, blockMessage: "reason"}`
+6. If continue=false, tool call is blocked
+7. If continue=true, tool executes (potentially with modified input)
+8. PostToolUse hook fires after tool completes
+9. SubagentStop hook fires when agent completes entire task
 
-2. **Summarization** → Tier 2 agent (summarizer) combines research into `summary/analysis.md`
-   - Reads all research files
-   - No Edit tool (read-only analysis)
-   - File-tracked Write output
+**XML Output Validation Flow:**
 
-3. **Planning** → Orchestrator creates plan: tasks, specs, implementation order
-   - Loads relevant CODEBASE docs (STACK.md, ARCHITECTURE.md, etc.)
-   - Structures tasks for tier 3 agents
+1. Agent completes work, outputs `<agent_result>` XML block
+2. SubagentStop hook (format-agent-decision.py) fires
+3. Hook scans agent transcript JSONL for XML block (last occurrence wins)
+4. Hook parses XML, validates presence of expected fields (defined by `--output-fields` CLI arg)
+5. Hook outputs `<validation_warnings>` to stdout (fail-open, never blocks)
+6. Orchestrator reads agent response, parses XML for status/artifacts/reason
+7. Orchestrator uses parsed fields for routing decisions (complete → next step, error → retry, blocked → alternative)
 
-4. **Implementation** → Tier 3 agents (developers, testers) execute tasks
-   - Backend developer → Java backend code (Write/Edit tracked)
-   - Frontend developer → React/TypeScript code (Write/Edit tracked)
-   - Integration/E2E testers → Test implementations
-   - Model designer → ESM mutations via CLI (Bash only, untracked)
+**Model Tier Resolution Flow:**
 
-5. **Completion** → Orchestrator applies changes to OpenSpec, commits code
-
-6. **Archival** → Completed changes moved to `openspec/changes/archive/` for historical reference
+1. Agent frontmatter declares `model: sonnet` (source of truth)
+2. `.claude/settings.json` defines model_tiers (reasoning→opus, implementation→sonnet, utility→haiku) and agent_tiers (agent-name→tier)
+3. `resolve_tier.py show` displays tier→model mapping for logging/display
+4. `resolve_tier.py sync` rewrites agent frontmatter model: lines to match settings (used by `/judospec:config` command)
+5. Claude Code uses agent frontmatter model: to spawn appropriate model variant
+6. Settings.json tier configuration is for display/logging only, not execution control
 
 **State Management:**
 
-- **Phase Context** → `.planning/phases/*/context.md` tracks where in workflow agents are
-- **File Tracking** → `.planning/phases/*/files.json` records all Write/Edit operations
-- **OpenSpec State** → `openspec/state.md` documents agent tiers, permissions, implementation status
-- **Settings** → `.claude/settings.json` (generated from template) controls permissions, timeouts, logging
+- Commands read `.planning/STATE.md` at start for project context (current phase, decisions, blockers)
+- Commands update STATE.md after major operations (phase completion, decisions)
+- Hooks track file modifications via `judospec_registry.py` (SQLite database in `~/.claude/judospec/state/registry.db`)
+- Registry provides atomic operations: `upsert_change`, `get_change`, `update_files_touched`
 
 ## Key Abstractions
 
-**Agent Tiers:**
-- Purpose: Permission-based access control for different development stages
-- Examples:
-  - Tier 1 (Researchers): Read, Grep, Glob, guarded Bash+Write; disallow Edit
-  - Tier 2 (Summarizer): Read, Write, Glob; disallow Edit, Task
-  - Tier 3 (Developers): Read, Write, Edit, Grep, Glob, Bash (full file tracking)
-  - Tier 4 (Infrastructure): Read, Bash; specialized agents like deployment
-- Pattern: Each tier defines allowed/disallowed tools + specialized hooks
+**Command:**
+- Purpose: User-invocable orchestrators that coordinate multi-agent workflows
+- Examples: `.claude/commands/gsd/execute-phase.md`, `judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/apply.md.hbs`
+- Pattern: Frontmatter with metadata → workflow steps → agent dispatch → result aggregation
 
-**Guard Hooks:**
-- Purpose: Control tool execution before they run (PreToolUse gates)
-- Examples: `guards/model-researcher-guard.py`, `guards/backend-researcher-guard.py`
-- Pattern: Python script reads JSON from stdin (tool invocation details), exits 0 (allow) or 1 (deny)
-- Usage: Restricts Bash to whitelisted commands + specific judo-cli operations; restricts Write to specific file patterns
+**Agent:**
+- Purpose: Single-responsibility domain specialists with constrained permissions
+- Examples: `.claude/agents/gsd-executor.md`, `judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/judo-backend-developer.md.hbs`
+- Pattern: Frontmatter with tools/hooks/skills → role description → task context contract → output schema
 
-**Decision Hooks:**
-- Purpose: Gate agent lifecycle transitions (SubagentStop)
-- Examples: `decisions/format-agent-decision.py`
-- Pattern: Called when agent finishes; determines if workflow continues or escalates
-- Usage: Prevents unintended task chains; enforces orchestrator coordination
+**Hook:**
+- Purpose: Tool call interceptors for validation, transformation, tracking
+- Examples: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/guards/git-manager-guard.py.hbs`, `.claude/hooks/judospec/mermaid/inject.py.hbs`
+- Pattern: Read JSON stdin → validate/transform → output JSON stdout → exit 0 (allow) or exit 1 (block)
 
-**File-Tracking Hooks:**
-- Purpose: Record all Write/Edit operations for phase context
-- Examples: `registry/track_files.py` (PostToolUse on Write|Edit)
-- Pattern: Appends file paths to `.planning/phases/*/files.json`
-- Usage: Orchestrator knows what was changed by which agent for changesets
+**Output Schema:**
+- Purpose: Structured XML contract for agent-to-orchestrator communication
+- Examples: `## Output Schema` sections in agent definitions, `.claude/rules/xml-rule.md.hbs`
+- Pattern: Agent outputs `<agent_result>` with status/artifacts/reason → orchestrator parses for routing
 
-**Mermaid Hooks:**
-- Purpose: Inject diagram generation + capture output invisibly
-- Examples: `mermaid/inject.py` (PreToolUse), `mermaid/strip.py` (PostToolUse)
-- Pattern: Injects `--mermaid` flag to judo-cli commands; captures diagrams to `VISUAL_CHANGELOG`
-- Usage: Skills (judo-model-cli) generate diagrams without explicit user invocation
+**Workflow:**
+- Purpose: Reusable step-by-step execution logic for complex operations
+- Examples: `.claude/get-shit-done/workflows/execute-phase.md`, `.claude/get-shit-done/workflows/execute-plan.md`
+- Pattern: Markdown with `<step>` tags → loaded via @-reference → orchestrator follows steps
 
-**OpenSpec Skills:**
-- Purpose: Encapsulate domain-specific tasks (change management, spec sync, verification)
-- Examples: openspec-new-change, openspec-apply-change, openspec-verify-change, openspec-sync-specs
-- Pattern: Skill frontmatter + Python implementation; can spawn agents or run inline
-- Usage: Developers apply changes via `/apply-change`, verify via `/verify-change`
-
-**Template Helpers:**
-- Purpose: Reusable string transformations for code generation
-- Examples:
-  - `plainName("Some.Input")` → `some_input`
-  - `pathName("com::example::Entity")` → `com__example__entity`
-  - `filePathName("com::example::Entity")` → `com/example/entity`
-  - `packageName("com::example::Entity")` → `com.example`
-- Pattern: Static methods in EsmProjectHelper; used in Handlebars via `{{ helperName arg }}`
-- Usage: Generate consistent file paths, package names, variable names across project
+**Skill:**
+- Purpose: Bundled tools and hooks for reusable capabilities
+- Examples: `judo-model-cli` (CLI interaction), `judo-backend-docs` (documentation access)
+- Pattern: Skill directory with SKILL.md → agents declare skills: in frontmatter → tools/hooks inherited
 
 ## Entry Points
 
-**Maven Generation Entry:**
-- Location: Consumer's `pom.xml` declares `judo-esm-generator-maven-plugin` + `judo-esm-fullstack-project-template`
-- Triggers: `mvn generate-sources`
-- Responsibilities:
-  1. Load template from archetype (this repo)
-  2. Parse ESM model
-  3. Apply fullstack-project.yaml registry
-  4. Render each template with model + parameters
-  5. Write generated project to target/
+**User Commands (Slash Commands):**
+- Location: `.claude/commands/gsd/*.md`, `.claude/commands/judospec/*.md` (templates)
+- Triggers: User types `/gsd:execute-phase 10` or `/judospec:apply change-id` in Claude Code
+- Responsibilities: Parse arguments, load context, coordinate agents, update state
 
-**Agent Command Entry:**
-- Location: `.claude/commands/` (opsx command + Orchestrator entry points)
-- Triggers: `/gsd:research`, `/gsd:plan-phase`, `/gsd:execute-phase`
-- Responsibilities:
-  1. Parse user task/topic
-  2. Spawn research agents (Tier 1)
-  3. Collect research
-  4. Plan phase with orchestrator
-  5. Execute via Tier 3 agents
-  6. Apply changes to OpenSpec
+**Session Hooks:**
+- Location: `.claude/settings.json` hooks.SessionStart configuration
+- Triggers: Claude Code session initialization
+- Responsibilities: Run gsd-check-update.js (check for GSD framework updates), display status line
 
-**Agent Initialization Entry:**
-- Location: `.claude/agents/{tier-agent}.md.hbs`
-- Triggers: Subagent spawning from commands
-- Responsibilities:
-  1. Load skills (judo-model-docs, judo-backend-docs, etc.)
-  2. Apply guard hooks (Bash|Write restrictions)
-  3. Apply decision hooks (SubagentStop gates)
-  4. Apply file tracking hooks (Write|Edit monitoring)
-  5. Execute task from context
+**Agent Dispatch:**
+- Location: Commands use `Task(subagent_type="agent-name", model="...", prompt="...")`
+- Triggers: Orchestrator calls Task tool with agent specification
+- Responsibilities: Spawn agent with fresh context, execute task, return XML result
 
-**OpenSpec Skills Entry:**
-- Location: `.claude/skills/openspec-*/*.md` and `*.py`
-- Triggers: User invokes via command (e.g., `/apply-change`)
-- Responsibilities:
-  1. Parse change proposal format
-  2. Validate against openspec/specs/
-  3. Apply/verify/sync change
-  4. Move to archive/ when complete
+**Template Generation:**
+- Location: Maven build invokes `judo-esm-generator-maven-plugin` with `fullstack-project.yaml`
+- Triggers: `mvn clean install` in this repository or `mvn generate-sources` in consumer project
+- Responsibilities: Process .hbs templates, copy agent framework to generated project
 
 ## Error Handling
 
-**Strategy:** Hierarchical with agent-level guards + orchestrator decision gates
+**Strategy:** Fail-open for hooks, structured XML for agents, retry with backpropagation for verification failures
 
 **Patterns:**
-
-**Bash Command Guard (PreToolUse):**
-- All Bash calls from Tier 1 agents pass through guard hooks
-- Guard validates: command in whitelist + path patterns match restrictions
-- If denied: exits with code 1 + stderr message
-- Agent sees error, should adjust or escalate
-
-**Write File Guard (PreToolUse):**
-- Researchers can only write to designated output files (e.g., `research/model.md`)
-- Non-researchers have unrestricted Write access
-- Guard checks pathExpression against allowed patterns
-- If denied: exits with code 1
-
-**Decision Gate (SubagentStop):**
-- When agent finishes, `decisions/format-agent-decision.py` evaluates completion
-- Checks: task context marker in output, phase status, no critical errors
-- If incomplete: may return message to orchestrator for retry or escalation
-- If critical error: sets `stop_on_critical_error: true` in settings.json
-
-**Model File Immutability:**
-- Model Designer agent (Tier 3) has unrestricted Bash for judo-cli mutations
-- But Write/Edit tools are NOT disabled—architectural oversight (see openspec/state.md WIP #8)
-- Model mutations tracked via Bash hook output, not Write/Edit hooks
-- Normal code changes tracked via track_files.py (Write/Edit PostToolUse)
-
-**Error Propagation:**
-- Hooks return JSON to Claude: `{ "error": "message", "action": "escalate|retry" }`
-- Agent reads error, may invoke helper agents or ask for clarification
-- Critical errors trigger `stop_on_critical_error: true` in workflow settings
+- **Guard hooks (PreToolUse):** Exit 1 to block tool call, output blockMessage to stderr. Agent sees error, can route to alternative approach.
+- **Validator hooks (PostToolUse/SubagentStop):** Exit 0 always (fail-open), output warnings to stdout. Never block agent completion.
+- **Agent errors:** Output `<status>error</status>` with `<error_context>`. Orchestrator decides retry vs. escalate.
+- **Verification failures:** Dispatch judo-change-backpropagator to create fix tasks, re-execute affected tasks (max 3 retries in apply, max 1 in mini-apply).
+- **Deadlock detection:** Apply command tracks wave progress, detects if no tasks complete in iteration (all blocked → report to user).
 
 ## Cross-Cutting Concerns
 
-**Logging:**
-- Configured in `.claude/settings.json`: `logging.directory: "judospec/.logs"`
-- Hooks log to JSON files in judospec/.logs/
-- Agent decisions logged with `format-agent-decision.py` output
-- Skill execution logged by Python scripts
+**Logging:** Hook execution logged via Python logging module (INFO level), agent decisions captured in transcript JSONL files
 
 **Validation:**
-- Template parameters validated during Maven generation (fullstack-project.yaml pathExpression)
-- ESM model validated by judo-meta-esm during generation
-- OpenSpec specs validated by openspec-verify-change skill before merge
-- Guard hooks validate all Tier 1 tool usage
+- PreToolUse guard hooks validate permissions (e.g., git-manager can only run specific git commands)
+- SubagentStop validator hooks validate XML output presence (warn on missing fields, fail-open)
+- Agents self-validate via acceptance criteria (judo-verifier checks proposal acceptance criteria against artifacts)
 
-**Authentication:**
-- Not directly in this archetype; consumed projects configure Keycloak
-- Template parameter: `authenticationUrl` controls generated auth config
-- Generated projects include authentication-guide.md (from agent-docs/backend/)
+**Authentication:** Not applicable (local file system operations only)
 
-**Authorization:**
-- Implemented as agent tool restrictions (permissionMode per agent)
-- Guard hooks enforce authorization at tool invocation level
-- Generated projects include authorization patterns (interceptors, DAOs with masks)
+**Context Injection:**
+- PreToolUse hooks inject context via updatedInput (e.g., inject-change-context.py adds change directory to agent prompt)
+- Mermaid injection hook invisibly adds --mermaid flag to JUDO CLI graphql commands
 
-**Specification Compliance:**
-- All changes tracked in openspec/specs/ with formal spec.md files
-- Changes proposed in openspec/changes/proposal.md before acceptance
-- Implemented via delta specs in openspec/changes/{id}/specs/
-- Verified by openspec-verify-change before archival
+**File Tracking:**
+- PostToolUse hook (track_files.py) records all Write/Edit operations to SQLite registry
+- Registry tracks files_touched per session_id for orchestrator summary reporting
 
-**Environment Configuration:**
-- Template parameters passed to generator: groupId, artifactId, version, sqlDialects, etc.
-- Generated settings.json derived from template + .claude/settings.json.hbs
-- Runtime env vars controlled via `judo.properties` (generated template)
-- Agent-level config in `.claude/agents/*.md` frontmatter (tools, model, permissionMode)
+**Model Tier Assignment:**
+- Three tiers: reasoning (opus), implementation (sonnet), utility (haiku)
+- Agent frontmatter model: field is source of truth (Claude Code uses this for spawning)
+- Settings.json provides mapping for display/logging, resolve_tier.py syncs frontmatter with settings
+
+**Template Distribution:**
+- Entire .claude/ framework packaged as .hbs templates
+- 65+ template files in `judo-esm-fullstack-project-template-root/src/main/resources/.claude/`
+- Maven build generates agent framework for consumer JUDO projects
+- fullstack-project.yaml registry defines template paths and conditions
 
 ---
 
-*Architecture analysis: 2026-02-10*
+*Architecture analysis: 2026-02-13*

@@ -3,7 +3,7 @@ name: doctester
 description: Generates the judo-esm-fullstack template and runs file link validation tests. Use for testing template changes before committing.
 argument-hint: [target-project-path]
 user-invocable: true
-model: inherit
+model: sonnet
 context: fork
 agent: general-purpose
 ---
@@ -37,7 +37,7 @@ cat .generated-files 2>/dev/null | cut -d',' -f1 | while read f; do
 done
 ```
 
-Delete any orphaned files before regenerating.
+**IMPORTANT: Do NOT delete orphan files.** They may be intentionally kept by the user.
 
 ### Step 3: Generate
 
@@ -96,7 +96,7 @@ grep "pathExpression:" "$TEMPLATE_DIR/judo-esm-fullstack-project-template-root/s
 |-------|-----|
 | `skill 'X' NOT FOUND` | Search `.hbs` templates for old skill name, update to current |
 | `'file.md' NOT FOUND` | File renamed/moved - update link in source `.hbs` template |
-| `ORPHAN: path/file` | Delete the orphaned file from target project |
+| `ORPHAN: path/file` | Orphan - may be intentionally kept by user. Do NOT delete automatically. |
 | `MISSING: path/file` | File not generated - check `conditionExpression` in `fullstack-project.yaml`, or verify template exists |
 | `hook command 'X' NOT FOUND` | Hook script missing - create at `.claude/hooks/` or fix path in frontmatter/settings |
 

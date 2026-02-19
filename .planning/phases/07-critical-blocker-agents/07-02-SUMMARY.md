@@ -66,7 +66,7 @@ Each task was committed atomically:
 1. **Task 1: Extend judo-model-designer Output Schema and --output-fields** - `6b7a23f` (feat)
 2. **Task 2: Update ROADMAP and REQUIREMENTS to remove stale build references** - `0d37e3d` (fix)
 
-**Plan metadata:** TBD (docs: complete plan)
+**Plan metadata:** `211bc2e` (docs: complete plan)
 
 ## Files Created/Modified
 - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/judo-model-designer.md.hbs` - Extended Output Schema with 3 XML examples and task tracking fields

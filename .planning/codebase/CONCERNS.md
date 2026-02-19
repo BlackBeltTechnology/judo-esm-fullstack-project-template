@@ -1,281 +1,175 @@
 # Codebase Concerns
 
-**Analysis Date:** 2026-02-10
+**Analysis Date:** 2026-02-13
 
 ## Tech Debt
 
-**Dead Code: `judo-deployment` Agent**
-- Issue: Agent exists in `.claude/agents/judo-deployment.md.hbs` but is never spawned by any command or agent. No references in orchestrator flow.
-- Files: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/judo-deployment.md.hbs`
-- Impact: Template bloat, confusing agent reference, `judo-deployment-docs` skill similarly orphaned
-- Fix approach: Remove agent file, remove skill registration from `fullstack-project.yaml`, verify no external references (WIP #7 in state.md)
+**Dead Code: judo-deployment Agent**
+- Issue: Fully implemented agent that no command references
+- Files:
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/judo-deployment.md.hbs` (158 lines)
+  - `judo-esm-fullstack-project-template-root/src/main/resources/fullstack-project.yaml` (registration entries)
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/skills/judo-deployment-docs/` (6 documentation files)
+- Impact: Bloats template generation, adds maintenance burden, confuses consumers
+- Fix approach: Remove agent template, remove fullstack-project.yaml registration (lines 144-146), assess if judo-deployment-docs skill is referenced elsewhere before removal
+- Source: `openspec/state.md` line 56, 631-636; marked as WIP #7 Priority P3
 
-**Incomplete Phase Implementation: `/judospec:apply` Command**
-- Issue: Apply command is frontmatter-only (Stop hooks only) with no orchestration body. Missing wave execution, verification loop, and backpropagation logic.
-- Files: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/apply.md.hbs`
-- Impact: Cannot execute implementation tasks, verify model changes, or fix gaps. Apply phase workflow is non-functional.
-- Fix approach: Implement full orchestration body per spec (WIP #4 in state.md) — spawns developer agents via Task with task batching, runs model finalize, delegates to judo-verifier, judo-change-backpropagator
+**Model-Designer CLI Mutations Untracked**
+- Issue: `track_files.py` hook only fires on Write/Edit PostToolUse, so judo-model-designer's CLI-driven model mutations via Bash are not tracked in registry
+- Files:
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/registry/track_files.py.hbs` (lines 52-54 filter only Write/Edit)
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/judo-model-designer.md.hbs` (uses Bash + judo-cli.jar for mutations)
+- Impact: Registry files_touched array misses model files changed via CLI, breaking change tracking accuracy
+- Fix approach: Three options per `openspec/state.md` lines 646-652:
+  - Option A: Add PostToolUse `"Bash"` hook on model-designer that detects `judo-cli.jar` commands and infers modified model files
+  - Option B: Track at command level — `judospec:apply` Stop hook scans `model/` for git-changed files
+  - Option C: Post-phase scan in `phase-complete.py` using `git diff --name-only` for model/ directory
+- Source: `openspec/state.md` WIP #9 Priority P2
 
-**Missing Command: `/judospec:proposal`**
-- Issue: Referenced in phase derivation logic but command does not exist (`commands/judospec/proposal.md.hbs`)
-- Files: Missing entirely
-- Impact: Cannot generate proposal.md + tasks.md from research artifacts. Workflow cannot proceed past research phase.
-- Fix approach: Create command file + judo-proposal-writer subagent (WIP #5 in state.md)
-
-**Missing Subagents**
-- Issue: Three agents referenced in specs but not created:
-  - `judo-verifier` — spawned by apply command for verification (WIP #3)
-  - `judo-change-backpropagator` — spawned by apply for gap fixes (WIP #19)
-  - `judo-proposal-writer` — spawned by proposal command (WIP #5)
-- Files: Not created yet
-- Impact: Apply command cannot verify changes or backpropagate failures. Proposal command cannot exist.
-- Fix approach: Create three agent templates per specs in openspec/state.md
-
-**Untracked Model Mutations: CLI Changes Not in Registry**
-- Issue: `judo-model-designer` uses Bash to invoke `judo-cli.jar` for mutations. The `track_files.py` hook only fires on Write/Edit, so CLI-driven model changes are invisible to registry.
-- Files: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/registry/track_files.py.hbs` (lines 49-50: only processes Write/Edit tools)
-- Impact: Registry `files_touched` is incomplete for model phases; prevents accurate gap detection during verification
-- Fix approach: Add PostToolUse hook on model-designer for Bash+CLI detection OR post-phase scan using `git diff model/` (WIP #9 in state.md)
-
-**Missing Guard Hook: `judo-model-designer`**
-- Issue: Agent has full Read/Write/Edit/Bash access with no guards. Should block Write/Edit (model changes via CLI only), allow Bash unrestricted.
-- Files: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/judo-model-designer.md.hbs` (lines 3-7: no hooks registered)
-- Impact: Designer could bypass CLI and directly edit .model files, breaking model consistency
-- Fix approach: Create `guards/model-designer-guard.py.hbs` PreToolUse hook blocking Write/Edit, register in agent frontmatter (WIP #8 in state.md)
-
-**Orphaned Agent: `judo-e2e-testing`**
-- Issue: Agent exists with full tools + skill but no command spawns it (not in `judospec:quick` spawn list, not in apply orchestration)
-- Files: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/judo-e2e-testing.md.hbs`
-- Impact: E2E testing agent is unreachable unless users manually invoke via Task
-- Fix approach: Wire into `judospec:quick` or apply orchestration (WIP #16 in state.md) OR document as user-invocable-only pattern
-
-**Unassigned Skills**
-- Issue: Two skills exist but no agent loads them:
-  - `judo-domain-docs` — from `agent-docs/domain/`, contains diagram generation scripts
-  - `judo-agent-documenter` — `.claude/skills/judo-agent-documenter/SKILL.md.hbs`
-- Files: Skills registered in `fullstack-project.yaml` but no `skills:` attribute in any agent
-- Impact: Skill knowledge is unavailable; scripts in domain-docs cannot be discovered
-- Fix approach: Assign to existing agents OR create utility agents OR document as manual-invoke patterns (WIP #17 in state.md)
-
----
+**Resume Command: Basic Status vs Rich Dashboard**
+- Issue: Current resume command hydrates tasks but lacks rich status display — users can't check progress without restoring session
+- Files: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/resume.md.hbs`
+- Impact: Limited observability — users need a "just checking" mode to see change status without session restoration
+- Fix approach: Phase 11 planned enhancement per `.planning/ROADMAP.md` lines 123-124:
+  - Display per-change status (phase, task progress X/Y, files touched, last activity) in dashboard format
+  - Add exit option to show status without restoring session
+- Source: `.planning/ROADMAP.md` RESUME-01, RESUME-02
 
 ## Known Bugs
 
-**Direct Git Commits in Lifecycle Hooks**
-- Issue: `phase-complete.py` and `archive-change.py` directly call `git add -A && git commit` instead of delegating to `judo-git-manager` agent
-- Files: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/lifecycle/phase-complete.py.hbs` (lines 103-135), `archive-change.py.hbs`
-- Symptoms: Auto-commits on feature branches work correctly, but no branch validation, no ticket extraction, no branch policy enforcement
-- Workaround: Settings `integration.version_control.auto_commit=false` disables auto-commit entirely
-- Fix approach: Replace direct git calls with `judo-git-manager` delegation (WIP #14 in state.md)
+**None Currently Identified**
 
-**Apply Command Argument Extraction Not Robust**
-- Issue: `phase-complete.py` extracts change_id from command arguments via regex on state.md, fragile to formatting changes
-- Files: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/lifecycle/phase-complete.py.hbs` (lines 41-73)
-- Pattern: `re.search(r"##\s*Current\s+Change.*?ID:\s*([^\n\s]+)", content, ...)`
-- Impact: If state.md format changes, change_id extraction fails silently
-- Fix approach: Use environment variable `JUDOSPEC_CHANGE_ID` passed by orchestrator instead of parsing state.md
-
----
+No active bugs found in TODO/FIXME/HACK comments. Recent Phase 6-10 work fixed most issues:
+- format-agent-decision.py rewritten as generic validator (Phase 6)
+- All 14 agents now have structured XML output (Phases 6-8)
+- Orchestrators consume structured fields (Phase 9)
+- Meta-agent routing complete (Phase 10)
 
 ## Security Considerations
 
-**Subprocess Calls Without Shell Injection Protection**
-- Risk: Phase-complete.py and archive-change.py invoke git via `subprocess.run()` with list-based args (safe), but command construction is robust to special characters in change_id
-- Files: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/lifecycle/phase-complete.py.hbs` (lines 110-124), `archive-change.py.hbs`
-- Current mitigation: Arguments passed as list (not shell string), so command injection is blocked
-- Recommendation: Add validation on change_id format (should match `^[a-zA-Z0-9_-]+$`) before using in commit messages. Currently accepts any string which could be confusing in git logs.
+**.env File Presence**
+- Risk: Environment files may contain secrets in generated consumer projects
+- Files: `.env*` files (mentioned in exploration patterns but not directly read per policy)
+- Current mitigation: Codebase mapper forbidden_files policy blocks reading .env contents
+- Recommendations: Verify fullstack-project.yaml excludes .env from template generation or includes .gitignore coverage
 
-**JSON Parsing Failures Silent**
-- Risk: Multiple hooks silently fail on malformed JSON instead of raising exceptions
-- Files: `model-researcher-guard.py.hbs` (line 94), `track_files.py.hbs` (line 39), `inject.py.hbs` (line 86)
-- Pattern: `except json.JSONDecodeError: allow_response()` — silently allows tool execution on parse error
-- Impact: If hook input is corrupted, restrictions are bypassed instead of being enforced
-- Recommendation: Log parse errors to stderr, fail closed (exit 1) instead of silently allowing. For guards, errors should block by default.
-
-**Regex Patterns in Guards Not Anchored**
-- Risk: Path validation in guards uses `endswith()` which allows path traversal if not careful
-- Files: `model-researcher-guard.py.hbs` (lines 120-121: `file_path.endswith(ALLOWED_SUFFIX)`)
-- Current mitigation: `ALLOWED_SUFFIX = "research/model.md"` — only matches exact suffix, no wildcard
-- Recommendation: Path should be normalized first: `os.path.normpath(file_path).endswith(allowed_suffix)` to prevent `../research/model.md` tricks
-
-**Environment Variable Dependency on `CLAUDE_PROJECT_DIR`**
-- Risk: Multiple scripts assume `CLAUDE_PROJECT_DIR` environment variable is set. If missing, fall back to `os.getcwd()` which may be wrong
-- Files: `track_files.py.hbs` (line 18), `judospec_registry.py.hbs` (line 27), phase-complete.py (line 28)
-- Impact: If scripts are invoked outside project directory context, they may write to wrong registry location
-- Recommendation: Validate that resolved project directory contains expected `.claude/` subdirectory before proceeding
-
----
+**Guard Hook Coverage**
+- Risk: Missing guards on agents could allow unsafe operations
+- Files: Current guards exist for:
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/guards/model-designer-guard.py.hbs`
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/guards/model-researcher-guard.py.hbs`
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/guards/backend-researcher-guard.py.hbs`
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/guards/frontend-researcher-guard.py.hbs`
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/guards/verifier-guard.py.hbs`
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/guards/proposal-writer-guard.py.hbs`
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/guards/backpropagator-guard.py.hbs`
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/guards/git-manager-guard.py.hbs`
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/guards/guard_common.py.hbs` (shared utilities)
+- Current mitigation: guard_common.py implements supervision_level enforcement (lines 52-119), .model file protection (lines 19-150), Bash safety checks
+- Recommendations: All 8 guards exist and active; supervision_level 2-3 gates mutating tools; model-designer guard blocks Write/Edit correctly (lines 67-72)
 
 ## Performance Bottlenecks
 
-**File Tracking Hook Concurrent Access**
-- Problem: `track_files.py` updates `files_touched` array in registry without explicit locking
-- Files: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/registry/track_files.py.hbs` (lines 69-75: calls `update_files_touched()`)
-- Cause: Registry write is wrapped in `execute_with_retry()` but multiple parallel Write/Edit tools could race
-- Performance target: <100ms per hook invocation stated in header (line 8)
-- Improvement path: Verify `execute_with_retry()` in `judospec_registry.py` uses proper SQLite transaction isolation; add explicit rowlock for deduplication
+**Large Template Files: Frontend Advanced Patterns**
+- Problem: Frontend documentation template is unusually large
+- Files: `judo-esm-fullstack-project-template-root/src/main/resources/agent-docs/frontend/advanced-patterns.md.hbs` (2149 lines)
+- Cause: Comprehensive pattern documentation with many code examples
+- Improvement path: Consider splitting into multiple skill documents (e.g., advanced-patterns-state.md, advanced-patterns-forms.md, advanced-patterns-navigation.md) to reduce per-skill load time
 
-**Mermaid Hook Regex on Every Bash Command**
-- Problem: `inject.py` runs multiple regex checks on every Bash command even when not CLI invocations
-- Files: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/mermaid/inject.py.hbs` (lines 28-67)
-- Cause: `is_cli_execution()` has 3 separate regex.search() calls; runs for every Bash tool call (including `ls`, `grep`, etc.)
-- Impact: <1ms per call but multiplied by frequency of Bash usage
-- Improvement path: Optimize by checking for `judo-cli` or `judo_cli` pattern first (most common), exit early
+**Apply Command Complexity**
+- Problem: apply.md.hbs orchestrator is very large with inline logic
+- Files: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/apply.md.hbs` (848 lines)
+- Cause: Comprehensive 11-step orchestration with wave loop, E2E detection, backpropagation
+- Improvement path: Some inline Python extracted to scripts (parse_tasks.py completed in quick task #3 per `.planning/STATE.md` line 135), continue extracting complex logic to .claude/scripts/ utilities
 
-**Model Finalize Sequence Without Streaming**
-- Problem: WIP #20 specifies model finalize (validate, transform, validate, save, build) runs sequentially without streaming output
-- Files: Referenced in state.md (WIP #20, lines 813-838) but not yet implemented
-- Cause: Apply command not yet created
-- Impact: Large model builds could stall without user feedback
-- Improvement path: Stream build output to `judospec/changes/<id>/logs/build.log` in real-time; return last 20 lines only to orchestrator
-
----
+**Registry Database Contention**
+- Problem: Multiple hooks write to SQLite registry concurrently
+- Files:
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/scripts/judospec_registry.py.hbs` (implements retry with exponential backoff lines 96-98)
+  - All hooks import judospec_registry module
+- Cause: PostToolUse hooks fire frequently during agent execution
+- Improvement path: Current exponential backoff (50ms, 100ms, 200ms, 400ms, 800ms max 5 retries) handles contention; monitor for lock timeout errors in production
 
 ## Fragile Areas
 
-**Phase Complete Hook State.md Parsing**
-- Files: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/lifecycle/phase-complete.py.hbs` (lines 41-73)
-- Why fragile: Regex-based extraction of change_id from markdown heading depends on exact formatting: `## Current Change` with `ID: <value>` on same paragraph
-- Safe modification: Use environment variable instead of parsing; document format clearly; add format validation tests
-- Test coverage: No unit tests for regex extraction; could break silently if state.md format evolves
+**Hook Matcher Patterns**
+- Files: All agent frontmatter in `judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/*.md.hbs`
+- Why fragile: Matcher uses regex — `"Write"` matches only Write tool, but `"Write|Edit"` matches both; forgetting pipe syntax means hooks don't fire
+- Safe modification: Always test matcher patterns; use `"Read|Write|Edit|Bash|Grep"` for comprehensive coverage (see judo-verifier.md.hbs line 14)
+- Test coverage: Hook matchers recently updated (Phase 6-10 work) and consistent across agents; researchers use `"Read|Bash|Write|Edit|Grep"`, developers use tool-specific matchers
 
-**Git Commit Message Construction**
-- Files: `phase-complete.py.hbs` (line 119: `f"judospec: phase complete — {change_id} ({phase})"`), `archive-change.py.hbs`
-- Why fragile: change_id is user-provided (from command args or state.md), no validation on format. Could contain quotes, newlines, unicode
-- Safe modification: Validate change_id format strictly (alphanumeric + dash/underscore only); add defensive quoting around change_id in commit message
-- Test coverage: No validation tests for change_id format
+**Settings.json Consumption Consistency**
+- Files: Multiple files reference `.claude/settings.json`:
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/scripts/judospec_registry.py.hbs` (load_settings function lines 77-94)
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/guards/guard_common.py.hbs` (_load_supervision_level lines 57-68)
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/apply.md.hbs` (inline Python read lines 200-213)
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/research.md.hbs` (references settings)
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/resume.md.hbs` (lines 72-73 mention max_iterations, max_concurrent)
+- Why fragile: Three different read patterns (judospec_registry.load_settings, guard_common._load_supervision_level, inline Python); schema inconsistency could break one but not others
+- Safe modification: Standardize on judospec_registry.load_settings() for all hooks/commands; inline Python in apply.md.hbs is acceptable for commands but hooks should use shared utility
+- Test coverage: Phase 11 includes settings consumption audit per `.planning/ROADMAP.md` line 126
 
-**Settings.json Deep Merge Logic**
-- Files: `judospec_registry.py.hbs` (lines 61-94: `_deep_merge()` function)
-- Why fragile: Custom dict merge logic with no validation on data types. If user provides malformed settings (e.g., string where dict expected), merge will fail
-- Safe modification: Add schema validation using json-schema or pydantic before merging; validate loaded_settings has required keys
-- Test coverage: Merge logic tested in unit tests (if they exist) but not validated against actual settings schema
-
-**Hook Input JSON Field Assumptions**
-- Files: All hooks assume specific fields: `tool_name`, `tool_input`, `session_id`, `cwd`, `hook_event_name`
-- Why fragile: If orchestrator changes field names or structure, hooks silently fail or behave unexpectedly
-- Safe modification: Add input validation at start of every hook main(): check for required fields, provide clear error on missing fields
-- Test coverage: No integration tests of hook input contracts
-
----
+**Lifecycle Hook Git Operations**
+- Files:
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/lifecycle/phase-complete.py.hbs`
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/lifecycle/archive-change.py.hbs`
+- Why fragile: Lifecycle hooks currently perform git operations directly; inconsistent with git-manager delegation pattern used elsewhere
+- Safe modification: Refactor to spawn judo-git-manager agent for commit operations instead of direct git commands
+- Test coverage: Phase 11 planned standardization per `.planning/ROADMAP.md` line 127: "Lifecycle hooks use git-manager delegation pattern consistently"
+- Priority: Medium — current implementation works but breaks delegation pattern
 
 ## Scaling Limits
 
-**Registry Database File-Based Locking**
-- Current capacity: Single SQLite database at `~/.claude/judospec/state/registry.db`
-- Limit: SQLite's default timeout is ~5 seconds. With many parallel agents writing (feature/WIP #4 apply with 10+ concurrent developers), lock contention could cause retries
-- Scaling path: Upgrade to PostgreSQL-backed registry if concurrency exceeds 5 simultaneous writers; add connection pooling; increase `execute_with_retry()` max_retries for higher contention
+**Agent Count Per Template**
+- Current capacity: 14 JUDOSPEC agents registered in fullstack-project.yaml (includes judo-deployment marked for removal = 13 active)
+- Limit: No hard limit, but agent frontmatter parsing and hook registration linear with count
+- Scaling path: Current architecture supports 20+ agents without changes; beyond that consider agent grouping or lazy loading
 
-**Mermaid Output Capture Unbounded**
-- Current capacity: Mermaid diagrams captured to `VISUAL_CHANGELOG` artifact via `strip.py` hook
-- Limit: No size limits on mermaid output. Large models could produce massive diagrams, filling context window
-- Scaling path: Add max size check on mermaid output; truncate gracefully; store full diagrams in separate file, return pointer
-
-**Task Batching In Apply Phase**
-- Current capacity: Not yet implemented (WIP #4) but spec proposes creating all tasks via TaskCreate upfront
-- Limit: Creating 100+ tasks in single apply command could exhaust context window or orchestrator's task limit
-- Scaling path: Implement wave-based task creation (create wave N tasks, wait for completion, then create wave N+1); limit batch size to 10-15 tasks per wave
-
----
+**Command Orchestrator Complexity**
+- Current capacity: apply.md.hbs handles 11-step pipeline with wave loop, 3 concurrent agents (configurable via settings.json)
+- Limit: Single-file orchestrator becomes unmaintainable beyond ~1000 lines
+- Scaling path: Continue extracting inline Python to .claude/scripts/ utilities (parse_tasks.py already extracted); consider splitting orchestrator into phases (wave-loop.md, backpropagation.md)
 
 ## Dependencies at Risk
 
-**Hardcoded CLI Command Patterns in Guards and Hooks**
-- Risk: Multiple guards assume specific `judo-cli.jar` command syntax. If CLI changes subcommand names or flags, guards and regex patterns will break
-- Impact: Model researcher agent could be blocked from legitimate CLI commands; mermaid injection could fail silently
-- Files: `guards/model-researcher-guard.py.hbs` (lines 73-78: checks for `judo-cli.jar` + `model/` ref), `inject.py.hbs` (lines 42-43: regex for `graphql|query|server|validate` subcommands)
-- Migration plan: Maintain compatibility mode in guards (warn on unknown commands, allow by default) OR move guard responsibility to CLI itself (sign commands instead of regex matching)
+**No High-Risk Dependencies**
 
-**Registry Module Import Failure Graceful Degradation**
-- Risk: Multiple hooks catch ImportError for `judospec_registry` and silently continue (e.g., phase-complete.py line 32-33)
-- Impact: If registry module is missing, all tracking/phase updates are skipped silently; change history is lost
-- Migration plan: Make registry module mandatory; fail loudly if unavailable; document setup requirements clearly
-
-**Python 3 Dependency Without Version Pin**
-- Risk: Shebang `#!/usr/bin/env python3` assumes python3 is in PATH and version >= 3.7 (for f-strings)
-- Impact: Environments with only python2 or python3.6 will fail cryptically
-- Migration plan: Pin to python3.9+ in shebang or wrapper; add version check at script start
-
----
+Project uses stable Maven build system and Handlebars templating. Consumer projects generate with known JUDO framework stack. No deprecated or unmaintained critical dependencies identified.
 
 ## Missing Critical Features
 
-**Change Verification Loop**
-- Problem: No verification step after apply phase completes. Cannot confirm implementation matches proposal acceptance criteria.
-- Blocks: Gap detection, backpropagation fixes, user confidence in apply phase
-- Impact: Users cannot trust that apply actually produced the desired model state; must manually verify via CLI
+**Phase 11 Items**
+- Problem: Resume command lacks rich status display
+- Blocks: User workflow — can't check change status without full session restore
+- Source: `.planning/ROADMAP.md` Phase 11, RESUME-01 and RESUME-02
 
-**Gap Backpropagation**
-- Problem: If verification finds gaps (missing entities, incomplete relations), no automated fix loop exists
-- Blocks: Iterative refinement, self-healing apply phase
-- Impact: Apply phase is one-shot; if incomplete, user must manually fix or restart entire workflow
-
-**Model Finalize Sequence**
-- Problem: Apply orchestrator has no logic to run validate → transform → validate derived → save → build after model tasks complete
-- Blocks: Derived model generation (PSM, RDBMS), consistency validation, project build
-- Impact: Model changes are never transformed or built; frontend/backend code is never regenerated
-
-**Git Branch Policy Enforcement**
-- Problem: Direct git commits in lifecycle hooks have no branch validation. Could commit to `develop` or `main` directly.
-- Blocks: Safe CI/CD integration, pull request workflow
-- Impact: Without branch policy, risk of committing incomplete changes to main/develop
-
----
+**Guard Hook for Integration/E2E Testing Agents**
+- Problem: judo-integration-testing and judo-e2e-testing lack PreToolUse guards beyond generic supervision
+- Blocks: Test agents could theoretically write to wrong directories or mutate source files
+- Source: Implicit from guard analysis; integration-testing.md.hbs and e2e-testing.md.hbs hooks only include track_files (PostToolUse) and guard_common supervision
 
 ## Test Coverage Gaps
 
-**Guard Hook Error Handling Not Tested**
-- What's not tested: Guard hook behavior on malformed JSON input, missing tool_input fields, empty commands
-- Files: `guards/model-researcher-guard.py.hbs`, `guards/backend-researcher-guard.py.hbs`, `guards/frontend-researcher-guard.py.hbs`
-- Risk: Silent failures on corrupted input; restrictions bypassed unexpectedly
-- Priority: High — guards are security-critical
+**Hook Matcher Test Coverage**
+- What's not tested: Matcher regex patterns not verified programmatically
+- Files: All agent frontmatter hooks sections with `matcher:` fields
+- Risk: Typo in matcher regex means hook never fires (e.g., `"Write"` instead of `"Write|Edit"` misses Edit calls)
+- Priority: Medium — recent Phase 6-10 work standardized matchers, but no automated validation
 
-**Mermaid Injection Regex Patterns Not Tested**
-- What's not tested: Edge cases like multiline commands, shell variable substitution, `$CLI_JAR` expansion
-- Files: `hooks/judospec/mermaid/inject.py.hbs` (lines 28-79)
-- Risk: Injection could fail silently on non-standard CLI invocation patterns
-- Priority: Medium — feature (not critical, but mermaid feature breaks silently)
+**Lifecycle Hook Integration Tests**
+- What's not tested: phase-complete.py and archive-change.py behavior with concurrent registry updates
+- Files:
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/lifecycle/phase-complete.py.hbs`
+  - `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/lifecycle/archive-change.py.hbs`
+- Risk: Edge case where apply command finishes while another hook updates registry could cause data race
+- Priority: Low — registry implements retry with exponential backoff, but no explicit integration test
 
-**Registry Concurrent Access Not Tested**
-- What's not tested: Multiple parallel Write/Edit tool calls updating same change's files_touched array
-- Files: `judospec_registry.py.hbs` and `track_files.py.hbs`
-- Risk: Race conditions causing incomplete file tracking
-- Priority: High — could lose implementation history under parallel execution
-
-**Settings.json Deep Merge Not Tested**
-- What's not tested: Merging user settings with defaults, handling of malformed user settings, type mismatches
-- Files: `judospec_registry.py.hbs` (lines 61-94)
-- Risk: Crashes on invalid settings; defaults not used correctly; type errors at runtime
-- Priority: Medium — affects all hooks but has graceful fallback
-
-**Apply Command Orchestration Not Testable**
-- What's not tested: Task creation, wave batching, model finalize, verification, backpropagation (all WIP — not implemented yet)
-- Files: `commands/judospec/apply.md.hbs` (currently empty body)
-- Risk: Complex orchestration logic will be buggy on first implementation; no unit tests planned yet
-- Priority: Critical — apply is core feature, needs test suite before release
+**Settings.json Schema Validation**
+- What's not tested: Malformed settings.json handling in all consumers
+- Files: All files that call `load_settings()` or inline Python settings reads
+- Risk: Invalid JSON or missing required keys could break hooks silently (current implementation uses defaults on error)
+- Priority: Low — fail-safe defaults implemented, but no test coverage
 
 ---
 
-## Architectural Concerns
-
-**Auto-Commit Dependency on User Configuration**
-- Concern: Phase-complete and archive hooks auto-commit based on `settings.json` flag, but no validation that git is initialized or branch is valid
-- Files: `phase-complete.py.hbs` (lines 103-135), `archive-change.py.hbs`
-- Impact: If git repo is not initialized, auto-commit fails silently (logged to stderr only)
-- Recommendation: Validate git repo is initialized before attempting commits; fail loudly if repo check fails
-
-**Hook Output Semantics Unclear**
-- Concern: Multiple hooks output to stderr AND exit with status code; unclear what happens if stderr output is malformed
-- Files: All guard hooks, lifecycle hooks
-- Impact: If hook output parsing in orchestrator expects specific format, stderr pollution could break orchestrator
-- Recommendation: Document hook output contract explicitly; use structured JSON for all hook responses; separate diagnostic logs from protocol output
-
-**Missing "Disable All Hooks" Circuit Breaker**
-- Concern: No way to disable all hooks at once if orchestrator is in bad state. Users must modify settings.json individually.
-- Files: `settings.json.hbs` has `auto_commit` flag but no global `enable_hooks` override
-- Impact: If hooks are buggy, workflow is blocked until manual intervention
-- Recommendation: Add `hooks.enabled: true/false` to settings.json with default `true`; allow override via `JUDOSPEC_DISABLE_HOOKS=1` env var
-
----
-
-*Concerns audit: 2026-02-10*
+*Concerns audit: 2026-02-13*
