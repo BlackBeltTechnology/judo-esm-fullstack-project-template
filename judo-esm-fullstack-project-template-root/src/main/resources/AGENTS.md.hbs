@@ -334,7 +334,7 @@ Do: Delegate to judo-frontend-developer subagent
 
 ## JUDOSPEC Configuration
 
-JUDOSPEC workflow behavior is configured via `.claude/settings.json`. Hooks read this file to determine supervision levels, logging, timeouts, model tier assignments, and other runtime behavior.
+JUDOSPEC workflow behavior is configured via `.claude/settings.json`. The workflow section contains `max_concurrent` (agent parallelism limit) and `auto_commit` (automatic git commit after apply). Model tier assignments control which AI model each subagent uses.
 
 Model tier assignments control which AI model each subagent uses:
 

@@ -163,7 +163,7 @@ JUDOSPEC is a spec-driven development pipeline that flows through 5 stages:
 
 ---
 
-### /judospec:apply [change-id] [--user-check] [--skip-verify]
+### /judospec:apply [change-id] [--skip-verify]
 
 **Purpose:** Execute the task plan from a proposal.
 
@@ -171,13 +171,12 @@ JUDOSPEC is a spec-driven development pipeline that flows through 5 stages:
 - After proposal is approved and you're ready to implement
 - After reviewing `proposal.md` and `tasks.md`
 
-**What it does:** Reads `tasks.md`, creates execution entries with dependency tracking, dispatches domain-specific agents (model-designer, backend-developer, frontend-developer, etc.) wave-by-wave. After all tasks complete, optionally runs model finalization, verification against acceptance criteria, and backpropagation for gaps.
+**What it does:** Reads `tasks.md`, creates execution entries with dependency tracking, dispatches domain-specific agents (model-designer, backend-developer, frontend-developer, etc.) wave-by-wave. After all tasks complete, optionally runs verification against acceptance criteria, and backpropagation for gaps (with gap comparison loop detection).
 
 **Flags:**
 
 | Flag | Description |
 |------|-------------|
-| `--user-check` | Forces manual review mode (supervision level 3). Skips auto-verification, gives you control. |
 | `--skip-verify` | Bypass verification and backpropagation entirely. Use when you trust the implementation or want to verify manually. |
 | (no flags) | Fully automatic: implement, verify, fix gaps, commit. |
 
@@ -240,7 +239,6 @@ JUDOSPEC is a spec-driven development pipeline that flows through 5 stages:
 | I have research, now what? | `/judospec:proposal [change-id]` | Create an execution plan from research |
 | Plan before coding | `/judospec:proposal [change-id]` | Proposal creates design + task list |
 | Implement my proposal | `/judospec:apply [change-id]` | Execute the approved plan |
-| Review before auto-implementing | `/judospec:apply --user-check [change-id]` | Manual review mode |
 | Skip verification | `/judospec:apply --skip-verify [change-id]` | Bypass verification + backpropagation |
 | My session expired | `/judospec:resume [change-id]` | Hydrate previous session tasks |
 | I came back after a break | `/judospec:resume [change-id]` | Same as session expired |
