@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""
+JUDOSPEC Task Status Updater - Updates task status in tasks.md.
+
+Reads a change's tasks.md file, finds the specified task by ID, and updates
+its status field. Used by the apply command for dual-write (TaskUpdate +
+tasks.md) to keep persistent task state in sync with session task state.
+
+Handles both regular tasks (T1, T2, ...) and special tasks (T-FINALIZE).
+
+Usage:
+    python3 update_task_status.py --change-id <id> --task-id <task-id> --status <status>
+
+Examples:
+    python3 update_task_status.py --change-id customer-feature --task-id T1 --status completed
+    python3 update_task_status.py --change-id customer-feature --task-id T-FINALIZE --status completed
+
+Generated from judo-esm-fullstack-project-template.
+
+Project: {{model.name}}
+"""
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+
+def update_task_in_content(content: str, task_id: str, new_status: str) -> str:
+    """
+    Update the status of a specific task in tasks.md content.
+
+    Finds the task entry by its ID and adds or updates the status field.
+    Handles both quoted and unquoted task IDs in YAML format.
+
+    Args:
+        content: The full tasks.md file content
+        task_id: The task ID to update (e.g., "T1", "T-FINALIZE")
+        new_status: The new status value (e.g., "completed", "in-progress", "failed")
+
+    Returns:
+        The updated file content with the task status changed
+    """
+    lines = content.split("\n")
+    updated = []
+    found = False
+    status_updated = False
+
+    for i, line in enumerate(lines):
+        # Match task ID line: `- id: "T1"` or `- id: T1` or `  - id: T-FINALIZE`
+        id_pattern = re.compile(
+            r'^(\s*-\s+id:\s*)["\']?' + re.escape(task_id) + r'["\']?\s*$'
+        )
+        if id_pattern.match(line):
+            found = True
+            updated.append(line)
+
+            # Check if the next line is already a status field
+            if i + 1 < len(lines):
+                next_line = lines[i + 1]
+                status_match = re.match(r'^(\s+)status:\s*', next_line)
+                if status_match:
+                    # Replace existing status line
+                    indent = status_match.group(1)
+                    # Skip the next line (it will be replaced)
+                    continue
+            # Add new status line with appropriate indentation
+            # Detect indentation from the id line
+            indent_match = re.match(r'^(\s*)', line)
+            base_indent = indent_match.group(1) if indent_match else ""
+            # Status field is indented one level deeper than the list item marker
+            status_indent = base_indent + "  "
+            updated.append(f"{status_indent}status: {new_status}")
+            status_updated = True
+            continue
+
+        # If we just found the task, check if this is an existing status line to replace
+        if found and not status_updated:
+            status_match = re.match(r'^(\s+)status:\s*', line)
+            if status_match:
+                indent = status_match.group(1)
+                updated.append(f"{indent}status: {new_status}")
+                status_updated = True
+                found = False
+                continue
+            else:
+                # Not a status line - the task had no status, we already added it
+                found = False
+
+        updated.append(line)
+
+    return "\n".join(updated)
+
+
+def main() -> int:
+    """
+    Main entry point for the task status updater.
+
+    Returns:
+        Exit code (0 for success, 1 for errors)
+    """
+    parser = argparse.ArgumentParser(
+        description="Update task status in a JUDOSPEC change's tasks.md file"
+    )
+    parser.add_argument(
+        "--change-id",
+        type=str,
+        required=True,
+        help="Change ID (directory name under judospec/changes/)",
+    )
+    parser.add_argument(
+        "--task-id",
+        type=str,
+        required=True,
+        help="Task ID to update (e.g., T1, T-FINALIZE)",
+    )
+    parser.add_argument(
+        "--status",
+        type=str,
+        required=True,
+        help="New status value (e.g., completed, in-progress, failed)",
+    )
+
+    args = parser.parse_args()
+
+    tasks_file = Path("judospec/changes") / args.change_id / "tasks.md"
+
+    if not tasks_file.exists():
+        print(
+            f"Error: tasks.md not found at {tasks_file}",
+            file=sys.stderr,
+        )
+        return 1
+
+    try:
+        content = tasks_file.read_text(encoding="utf-8")
+    except OSError as e:
+        print(f"Error: Failed to read tasks.md: {e}", file=sys.stderr)
+        return 1
+
+    updated_content = update_task_in_content(content, args.task_id, args.status)
+
+    try:
+        tasks_file.write_text(updated_content, encoding="utf-8")
+    except OSError as e:
+        print(f"Error: Failed to write tasks.md: {e}", file=sys.stderr)
+        return 1
+
+    print(f"Updated tasks.md: {args.task_id} -> {args.status}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

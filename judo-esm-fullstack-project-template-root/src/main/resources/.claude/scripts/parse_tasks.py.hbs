@@ -1,0 +1,288 @@
+#!/usr/bin/env python3
+"""
+JUDOSPEC Task Parser - Parses tasks.md YAML and outputs structured JSON.
+
+This script extracts and parses the YAML task list from a change's tasks.md file,
+producing structured JSON output suitable for TaskCreate/TaskUpdate orchestration.
+
+Features:
+- Extracts YAML from markdown code fence (```yaml ... ```)
+- Line-based YAML parser for task entries
+- Derives activeForm from subject verb for TaskCreate calls
+- Detects T-VERIFY-MODEL task presence
+- Standardized JSON output format
+- Error handling with JSON error responses
+
+Usage:
+    python parse_tasks.py --change <change_id>
+
+Output Format:
+    {
+      "tasks": [
+        {
+          "id": "T1",
+          "subject": "Add Customer entity",
+          "agent": "judo-model-designer",
+          "description": "...",
+          "blockedBy": [],
+          "activeForm": "Adding Customer entity"
+        }
+      ],
+      "has_verify_model": true,
+      "task_count": 3
+    }
+
+Error Format:
+    {
+      "error": "error_code",
+      "message": "Human-readable message",
+      "change_id": "..."
+    }
+
+Project: {{model.name}}
+"""
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+
+# Verb-to-gerund mapping for activeForm derivation
+VERB_GERUND_MAP: Dict[str, str] = {
+    "implement": "Implementing",
+    "add": "Adding",
+    "create": "Creating",
+    "update": "Updating",
+    "remove": "Removing",
+    "fix": "Fixing",
+    "configure": "Configuring",
+    "migrate": "Migrating",
+    "refactor": "Refactoring",
+    "extend": "Extending",
+    "write": "Writing",
+    "design": "Designing",
+    "build": "Building",
+    "test": "Testing",
+    "validate": "Validating",
+    "deploy": "Deploying",
+    "set up": "Setting up",
+    "define": "Defining",
+    "integrate": "Integrating",
+    "enable": "Enabling",
+    "disable": "Disabling",
+}
+
+
+def output_error(
+    error_code: str, message: str, change_id: Optional[str] = None
+) -> None:
+    """
+    Output a standardized error response as JSON to stderr and exit.
+
+    Args:
+        error_code: Machine-readable error code
+        message: Human-readable error message
+        change_id: The change_id that was requested (if available)
+    """
+    error_response: Dict[str, str] = {"error": error_code, "message": message}
+    if change_id:
+        error_response["change_id"] = change_id
+
+    print(json.dumps(error_response, indent=2), file=sys.stderr)
+    sys.exit(1)
+
+
+def derive_active_form(subject: str) -> str:
+    """
+    Derive an activeForm string from a task subject for TaskCreate calls.
+
+    Converts imperative verb subjects to gerund form:
+    - "Implement X" -> "Implementing X"
+    - "Set up X" -> "Setting up X"
+    - If no recognized verb prefix, prepends "Working on "
+
+    Args:
+        subject: The task subject string
+
+    Returns:
+        The activeForm string
+    """
+    subject_lower = subject.lower()
+
+    # Check multi-word verbs first (e.g., "set up")
+    for verb, gerund in sorted(
+        VERB_GERUND_MAP.items(), key=lambda x: len(x[0]), reverse=True
+    ):
+        if subject_lower.startswith(verb + " "):
+            # Preserve the rest of the subject after the verb
+            remainder = subject[len(verb) + 1 :]
+            return f"{gerund} {remainder}"
+
+    return f"Working on {subject}"
+
+
+def extract_yaml_from_markdown(content: str) -> str:
+    """
+    Extract YAML content from a markdown code fence.
+
+    Looks for ```yaml or ```yml code fences. If none found,
+    returns the entire content as YAML text.
+
+    Args:
+        content: The full markdown file content
+
+    Returns:
+        The extracted YAML text
+    """
+    yaml_match = re.search(r"```ya?ml\n(.*?)```", content, re.DOTALL)
+    if yaml_match:
+        return yaml_match.group(1)
+    return content
+
+
+def parse_blocked_by(value: str) -> List[str]:
+    """
+    Parse a blockedBy field value into a list of task IDs.
+
+    Handles:
+    - "[]" -> empty list
+    - "[T1, T2]" -> ["T1", "T2"]
+    - "[\"T1\", \"T2\"]" -> ["T1", "T2"]
+
+    Args:
+        value: The raw blockedBy value string
+
+    Returns:
+        List of task ID strings
+    """
+    value = value.strip()
+    if value == "[]":
+        return []
+    # Strip outer brackets, split by comma, clean each entry
+    inner = value.strip("[]")
+    return [
+        v.strip().strip("\"'").strip()
+        for v in inner.split(",")
+        if v.strip()
+    ]
+
+
+def parse_task_entries(yaml_text: str) -> List[Dict[str, Any]]:
+    """
+    Parse task entries from YAML text using a line-based parser.
+
+    Recognizes entries starting with "- id:" and parses subsequent
+    fields: subject, agent, description, blockedBy.
+
+    Args:
+        yaml_text: The YAML text to parse
+
+    Returns:
+        List of task dicts with id, subject, agent, description, blockedBy, activeForm
+    """
+    tasks: List[Dict[str, Any]] = []
+    current: Dict[str, Any] = {}
+
+    for line in yaml_text.splitlines():
+        stripped = line.strip()
+
+        if stripped.startswith("- id:"):
+            if current:
+                tasks.append(current)
+            task_id = stripped.split(":", 1)[1].strip().strip("\"'")
+            current = {
+                "id": task_id,
+                "subject": "",
+                "agent": "",
+                "description": "",
+                "blockedBy": [],
+            }
+        elif ":" in stripped and current:
+            key = stripped.split(":", 1)[0].strip()
+            val = stripped.split(":", 1)[1].strip().strip("\"'")
+
+            if key == "blockedBy":
+                current[key] = parse_blocked_by(
+                    stripped.split(":", 1)[1].strip()
+                )
+            elif key in ("subject", "agent", "description"):
+                current[key] = val
+
+    # Don't forget the last entry
+    if current:
+        tasks.append(current)
+
+    # Derive activeForm for each task
+    for task in tasks:
+        task["activeForm"] = derive_active_form(task.get("subject", ""))
+
+    return tasks
+
+
+def main() -> int:
+    """
+    Main entry point for the task parser script.
+
+    Returns:
+        Exit code (0 for success, 1 for errors)
+    """
+    parser = argparse.ArgumentParser(
+        description="Parse tasks.md YAML and output structured JSON for JUDOSPEC orchestration"
+    )
+    parser.add_argument(
+        "--change",
+        type=str,
+        required=True,
+        help="Change ID to parse tasks for",
+    )
+
+    args = parser.parse_args()
+    change_id: str = args.change
+
+    # Locate tasks.md
+    tasks_file = Path("judospec/changes") / change_id / "tasks.md"
+
+    if not tasks_file.exists():
+        output_error(
+            "tasks_not_found",
+            f"tasks.md not found at judospec/changes/{change_id}/tasks.md",
+            change_id,
+        )
+        return 1  # unreachable but satisfies type checker
+
+    # Read file content
+    try:
+        content = tasks_file.read_text(encoding="utf-8")
+    except OSError as e:
+        output_error(
+            "read_error",
+            f"Failed to read tasks.md: {e}",
+            change_id,
+        )
+        return 1
+
+    # Extract YAML from markdown code fence
+    yaml_text = extract_yaml_from_markdown(content)
+
+    # Parse task entries
+    tasks = parse_task_entries(yaml_text)
+
+    # Detect T-VERIFY-MODEL task
+    has_verify_model = any(t["id"] == "T-VERIFY-MODEL" for t in tasks)
+
+    # Build and output result
+    result: Dict[str, Any] = {
+        "tasks": tasks,
+        "has_verify_model": has_verify_model,
+        "task_count": len(tasks),
+    }
+
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

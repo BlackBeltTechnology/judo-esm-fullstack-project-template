@@ -1,20 +1,39 @@
 ---
 name: judo-integration-testing
 description: Expert in writing integration tests for JUDO applications. Specialized in @JudoTest, ReferenceInjector, test data management, and testing patterns. Invoke for creating tests, debugging test failures, or test architecture guidance.
-tools: Read, Write, Edit, Grep, Glob, Bash
-model: inherit
+tools: Read, Write, Edit, Grep, Glob, Bash, AskUserQuestion
+model: haiku
+permissionMode: dontAsk
 skills: judo-integration-testing-docs, judo-model-cli-readonly
 hooks:
   PreToolUse:
-    - matcher: Bash
+    - matcher: "Read|Grep|Write|Edit|Bash"
       hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/guard_model_read.py"
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/guard_model_query.py"
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/inject.py"
   PostToolUse:
-    - matcher: Bash
+    - matcher: "Write|Edit"
       hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/cli-mermaid-hook.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/track_files.py"
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/strip.py"
+  SubagentStop:
+    - hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format_agent_decision.py" --output-fields "agent,status,artifacts,reason,test_results,failures,services_tested"
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/whole_model.py"
 ---
 
 # Integration Testing Subagent
@@ -122,3 +141,87 @@ mvn test -Dtest=CampaignCRUDTest           # Single class
 mvn test -Dtest=CampaignCRUDTest#testCreate_Success  # Single method
 mvn test                                    # All tests
 ```
+
+## Output Schema
+
+When you complete your task, output an `<agent_result>` XML block.
+
+**Tests with some failures:**
+
+```xml
+<agent_result>
+  <agent>judo-integration-testing</agent>
+  <status>complete</status>
+  <artifacts>
+    <artifact>application/app/src/test/java/com/example/CustomerCRUDTest.java</artifact>
+    <artifact>judospec/changes/CHANGE_ID/integration-test-results.log</artifact>
+  </artifacts>
+  <reason>Integration tests complete: 8 passed, 2 failed, 0 skipped</reason>
+  <test_results>
+    <passed>8</passed>
+    <failed>2</failed>
+    <skipped>0</skipped>
+  </test_results>
+  <failures>2</failures>
+  <services_tested>
+    <service>CreateCustomerOperation</service>
+    <service>CustomerValidationInterceptor</service>
+  </services_tested>
+</agent_result>
+```
+
+**All tests pass:**
+
+```xml
+<agent_result>
+  <agent>judo-integration-testing</agent>
+  <status>complete</status>
+  <artifacts>
+    <artifact>application/app/src/test/java/com/example/CustomerCRUDTest.java</artifact>
+  </artifacts>
+  <reason>Integration tests complete: 10 passed, 0 failed, 0 skipped</reason>
+  <test_results>
+    <passed>10</passed>
+    <failed>0</failed>
+    <skipped>0</skipped>
+  </test_results>
+  <failures>0</failures>
+  <services_tested>
+    <service>CreateCustomerOperation</service>
+    <service>UpdateCustomerOperation</service>
+  </services_tested>
+</agent_result>
+```
+
+**Error -- test infrastructure failed:**
+
+```xml
+<agent_result>
+  <agent>judo-integration-testing</agent>
+  <status>error</status>
+  <artifacts/>
+  <reason>Test infrastructure failed: Karaf not running, cannot inject DAOs</reason>
+</agent_result>
+```
+
+Note: `test_results`, `failures`, and `services_tested` are omitted on infrastructure error. The validator will warn about missing fields -- this is expected and acceptable.
+
+### Fields
+
+| Field | Description |
+|-------|-------------|
+| `agent` | Your agent name: `judo-integration-testing` |
+| `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
+| `artifacts` | Files you produced (paths relative to project root), including `integration-test-results.log` if there are failures |
+| `reason` | Human-readable explanation of outcome |
+| `test_results` | Summary counts of test execution (see Test Results table below) |
+| `failures` | Integer count of failed tests. Detailed errors go to `judospec/changes/CHANGE_ID/integration-test-results.log` artifact. |
+| `services_tested` | Backend services/endpoints exercised during testing |
+
+### Test Results
+
+| Field | Description |
+|-------|-------------|
+| `passed` | Number of tests that passed (integer) |
+| `failed` | Number of tests that failed (integer) |
+| `skipped` | Number of tests that were skipped (integer) |

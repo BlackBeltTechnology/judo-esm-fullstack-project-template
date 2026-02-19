@@ -1,0 +1,245 @@
+"""
+Guard Common Utilities
+
+Shared functions for all JUDO guard hooks.
+Provides: block/allow responses, .model file protection, and Bash safety checks.
+
+Generated from judo-esm-fullstack-project-template.
+
+HOOK CONVENTION: GUARD (fail-closed)
+On any error, block the tool call. See .claude/docs/hook-conventions.md.
+"""
+
+import os
+import re
+import sys
+
+# Protected file extensions — must never be read or written directly
+PROTECTED_EXTENSIONS = (".model",)
+
+# Bash commands that read file content (unsafe for .model files)
+CONTENT_READING_COMMANDS = frozenset({
+    "cat", "head", "tail", "less", "more", "sed", "awk",
+    "tac", "nl", "strings", "xxd", "hexdump", "od",
+})
+
+# Bash commands that only query metadata/location (safe for .model files)
+LOCATION_ONLY_COMMANDS = frozenset({
+    "ls", "find", "stat", "file", "wc", "test", "echo", "diff",
+})
+
+# Shell metacharacters that can bypass first-word validation
+SHELL_METACHAR_PATTERN = re.compile(
+    r'[;]'           # semicolons
+    r'|&&'           # logical AND
+    r'|\|\|'         # logical OR
+    r'|\$\('         # command substitution $(...)
+    r'|`'            # backtick substitution
+    r'|\bsh\s+-c\b'  # sh -c
+    r'|\bbash\s+-c\b'  # bash -c
+)
+
+# Redirect pattern targeting .model files
+MODEL_REDIRECT_PATTERN = re.compile(
+    r'>+\s*\S*\.model\b'
+)
+
+def _escape_xml(text: str) -> str:
+    """Escape XML special characters in denial reason text."""
+    return (text
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+        .replace("'", "&apos;"))
+
+
+def block_response(reason: str) -> None:
+    """Block a tool call with XML denial format.
+
+    Per Claude Code hook protocol:
+    - Exit code 2 = blocking error
+    - stderr text is fed back to Claude as the error message
+    - XML denial format enables structured orchestrator handling
+
+    All denial messages are wrapped in <denial> XML with <delegate_to>user</delegate_to>
+    to signal that the orchestrator should involve the user when this denial is hit.
+    """
+    escaped = _escape_xml(reason)
+    xml_denial = (
+        "<denial>\n"
+        f"  <status>blocked</status>\n"
+        f"  <reason>{escaped}</reason>\n"
+        "  <delegate_to>user</delegate_to>\n"
+        "</denial>"
+    )
+    print(xml_denial, file=sys.stderr)
+    sys.exit(2)
+
+
+def allow_response() -> None:
+    """Allow the tool call by exiting with status 0."""
+    sys.exit(0)
+
+
+def has_protected_extension(path: str) -> bool:
+    """Check if a file path has a protected extension (e.g. .model)."""
+    if not path:
+        return False
+    lower = path.lower()
+    return any(lower.endswith(ext) for ext in PROTECTED_EXTENSIONS)
+
+
+def check_read_model_file(tool_input: dict) -> None:
+    """Block Read tool if it targets a .model file."""
+    file_path = tool_input.get("file_path", "")
+    if has_protected_extension(file_path):
+        block_response(
+            "Reading .model files directly is forbidden. "
+            "Use judo-cli.jar to query model content. "
+            "You may use Glob, ls, or find to discover .model file locations."
+        )
+
+
+def check_grep_model_file(tool_input: dict) -> None:
+    """Block Grep tool if it would read .model file content.
+
+    Safe modes (files_with_matches, count) are allowed — they return
+    only file names or counts, not file content.
+    Content mode is blocked when targeting .model files.
+    """
+    output_mode = tool_input.get("output_mode", "files_with_matches")
+
+    # files_with_matches and count modes are always safe (location queries)
+    if output_mode in ("files_with_matches", "count"):
+        return
+
+    # Content mode — check path and glob for .model files
+    path = tool_input.get("path", "")
+    glob = tool_input.get("glob", "")
+
+    if has_protected_extension(path) or ".model" in glob:
+        block_response(
+            "Reading .model file content via Grep is forbidden. "
+            "Use judo-cli.jar to query model content. "
+            "Grep with output_mode 'files_with_matches' or 'count' is allowed for .model files."
+        )
+
+
+def check_write_model_file(tool_input: dict) -> None:
+    """Block Write/Edit tool if it targets a .model file."""
+    file_path = tool_input.get("file_path", "")
+    if has_protected_extension(file_path):
+        block_response(
+            "Writing to .model files directly is forbidden. "
+            "Use judo-cli.jar to modify model content."
+        )
+
+
+def reject_shell_metacharacters(command: str, agent_name: str = "this agent") -> None:
+    """Block Bash commands containing shell metacharacters that bypass first-word validation.
+
+    Rejects: semicolons, &&, ||, $(), backticks, bash -c, sh -c.
+    Also rejects redirects (> / >>) targeting .model files.
+    """
+    if SHELL_METACHAR_PATTERN.search(command):
+        block_response(
+            f"Command contains shell metacharacters (;, &&, ||, $(), backticks, or sh/bash -c) "
+            f"which are not allowed for {agent_name}. "
+            f"Use simple single commands only."
+        )
+
+    if MODEL_REDIRECT_PATTERN.search(command):
+        block_response(
+            f"Redirecting output to .model files is forbidden for {agent_name}. "
+            f"Use judo-cli.jar to modify model content."
+        )
+
+
+def check_bash_model_access(command: str) -> None:
+    """Block Bash commands that would read .model file content.
+
+    Allows location-only commands (ls, find, stat, etc.).
+    Blocks content-reading commands (cat, head, tail, grep, etc.) when
+    targeting .model files.
+    """
+    if not command:
+        return
+
+    # Check all pipe segments for .model content access
+    pipe_segments = command.split("|")
+    for segment in pipe_segments:
+        segment = segment.strip()
+        if not segment:
+            continue
+        parts = segment.split()
+        if not parts:
+            continue
+        cmd_word = parts[0].rsplit("/", 1)[-1]  # strip path prefix
+
+        # Check if this is a content-reading command targeting .model files
+        if cmd_word in CONTENT_READING_COMMANDS:
+            # Check if any argument looks like a .model file
+            for arg in parts[1:]:
+                if arg.startswith("-"):
+                    continue  # skip flags
+                if has_protected_extension(arg) or "*.model" in arg:
+                    block_response(
+                        f"Reading .model files via '{cmd_word}' is forbidden. "
+                        f"Use judo-cli.jar to query model content. "
+                        f"You may use ls, find, or stat to discover .model file locations."
+                    )
+
+        # Also block 'grep' Bash command on .model files
+        if cmd_word == "grep":
+            for arg in parts[1:]:
+                if arg.startswith("-"):
+                    continue
+                if has_protected_extension(arg) or "*.model" in arg:
+                    block_response(
+                        f"Searching .model file content via 'grep' in Bash is forbidden. "
+                        f"Use judo-cli.jar to query model content. "
+                        f"Use the Grep tool with output_mode 'files_with_matches' for location queries."
+                    )
+
+
+def parse_hook_input() -> dict:
+    """Parse JSON input from stdin. Fail closed on parse errors."""
+    import json
+    try:
+        return json.load(sys.stdin)
+    except (json.JSONDecodeError, Exception):
+        block_response("Guard hook failed to parse input JSON. Tool call blocked for safety.")
+        return {}  # unreachable, but satisfies type checkers
+
+
+def validate_required_fields(input_data: dict) -> tuple:
+    """Validate required fields exist. Returns (tool_name, tool_input).
+    Blocks on missing fields (fail-closed).
+    """
+    tool_name = input_data.get("tool_name")
+    tool_input = input_data.get("tool_input")
+
+    if not tool_name:
+        block_response("Guard hook received input without tool_name. Tool call blocked for safety.")
+
+    if tool_input is None:
+        block_response("Guard hook received input without tool_input. Tool call blocked for safety.")
+
+    return tool_name, tool_input
+
+
+def check_model_file_access(tool_name: str, tool_input: dict) -> None:
+    """Universal .model file protection. Call this for any tool that can access file content.
+
+    - Read: blocks if file_path ends with .model
+    - Grep: blocks content mode on .model files; allows files_with_matches/count
+    - Write/Edit: blocks if file_path ends with .model
+    - Glob: always safe (returns paths only) — no check needed
+    """
+    if tool_name == "Read":
+        check_read_model_file(tool_input)
+    elif tool_name == "Grep":
+        check_grep_model_file(tool_input)
+    elif tool_name in ("Write", "Edit"):
+        check_write_model_file(tool_input)

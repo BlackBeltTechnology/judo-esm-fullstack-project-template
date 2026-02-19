@@ -1,0 +1,122 @@
+# Hook Conventions
+
+This document defines the error-handling conventions for JUDOSPEC hooks.
+Hooks are classified by their failure mode: **guard** (fail-closed),
+**tracking** (fail-open), or **utility** (fail-open, may modify).
+
+## Guard Hooks (fail-closed)
+
+Guard hooks enforce security boundaries. They are registered as PreToolUse
+hooks and decide whether a tool call should proceed.
+
+**Convention:** Guard hooks MUST fail closed. Any error during input parsing
+or validation MUST result in blocking the tool call.
+
+| Condition | Behavior | Rationale |
+|-----------|----------|-----------|
+| JSON parse error | BLOCK | Cannot validate what cannot be parsed |
+| Missing required fields | BLOCK | Incomplete input cannot be trusted |
+| Unknown/unexpected tool | BLOCK (when matcher is broad) | Deny by default |
+| Unhandled exception | BLOCK | Errors must not silently allow |
+
+**Implementation requirements:**
+- `except json.JSONDecodeError` must call `block_response()`, never `allow_response()`
+- `tool_name` and `tool_input` must be validated for existence before any guard logic
+- `block_response()` must use `sys.exit(2)` (the documented Claude Code blocking exit code)
+
+**Current guard hooks:**
+- `guards/model_researcher_guard.py` -- restricts model researcher to read-only + designated write path
+- `guards/backend_researcher_guard.py` -- restricts backend researcher to read-only + designated write path
+- `guards/frontend_researcher_guard.py` -- restricts frontend researcher to read-only + designated write path
+- `guards/model_designer_guard.py` -- restricts model designer to CLI-only mutations (blocks Write/Edit)
+- `guards/git_manager_guard.py` -- restricts to git add/commit only
+- `guards/verifier_guard.py` -- restricts verifier agent tool access
+- `guards/proposal_writer_guard.py` -- restricts proposal writer to designated write paths
+- `guards/backpropagator_guard.py` -- restricts backpropagator to proposal.md and tasks.md
+
+## Tracking Hooks (fail-open)
+
+Tracking hooks observe and record activity. They are registered as
+PostToolUse or Stop hooks and must never block the agent workflow.
+
+**Convention:** Tracking hooks MUST fail open. Tracking failures must not
+prevent work from proceeding.
+
+| Condition | Behavior | Rationale |
+|-----------|----------|-----------|
+| JSON parse error | ALLOW (silent) | Don't block work for tracking failures |
+| Missing fields | ALLOW (skip) | Incomplete tracking is better than blocked work |
+| Registry error | ALLOW (warn to stderr) | Tracking is best-effort |
+
+**Current tracking hooks:**
+- `registry/track_files.py` -- records files modified by Write/Edit
+- `registry/register_change.py` -- registers change sessions in registry
+- `lifecycle/phase_complete.py` -- sets `{phase}-complete` state in registry when pipeline commands finish (derives phase from command context)
+- `lifecycle/archive_change.py` -- moves change to archive
+
+## Validator Hooks (feedback)
+
+Validator hooks check output format after an agent writes a file. They are
+registered as PostToolUse hooks on the Write tool matcher and provide feedback
+to the agent via exit code 2 when the output is malformed.
+
+**Convention:** Validator hooks MUST fail open on input errors. If the hook
+cannot parse its JSON input, it exits 0 silently. When the written content
+is malformed, the hook exits 2 with a descriptive stderr message that the
+agent receives as feedback to self-correct.
+
+**Key distinction from guards:** Guard hooks (PreToolUse) prevent the action.
+Validator hooks (PostToolUse) give feedback after the action -- the file has
+already been written, but the agent receives the stderr message and rewrites.
+
+| Condition | Behavior | Rationale |
+|-----------|----------|-----------|
+| JSON parse error | ALLOW (silent) | File already written; unhelpful error wastes agent tokens |
+| Missing required sections | FEEDBACK (exit 2) | Agent can self-correct by rewriting |
+| Invalid YAML structure | FEEDBACK (exit 2) | Agent can fix structure and rewrite |
+| Non-matching file path | ALLOW (silent) | Not a file this validator checks |
+
+**Implementation requirements:**
+- `except json.JSONDecodeError` must `sys.exit(0)`, never `sys.exit(2)` (unlike guards)
+- Validate using `tool_input.content` (not filesystem reads)
+- stderr message must describe what is wrong and how to fix it
+- `sys.exit(2)` for feedback, `sys.exit(0)` for pass or skip
+
+**Current validator hooks:**
+- `validators/researcher_validator.py` -- validates model/backend/frontend research output format
+- `validators/summarizer_validator.py` -- validates aggregated research.md format
+- `validators/proposal_writer_validator.py` -- validates proposal.md sections and tasks.md YAML
+- `validators/verifier_validator.py` -- validates verification.md report format
+- `validators/backpropagator_validator.py` -- validates append-only proposal.md and fix tasks
+
+## Utility Hooks (fail-open, may modify)
+
+Utility hooks transform or inject data. They fail open to avoid
+blocking the agent but may modify tool input via `updatedInput`.
+
+**Current utility hooks:**
+- `context/inject_change_context.py` -- auto-injects @path refs into Task prompts
+- `mermaid/inject.py` -- injects --mermaid flag into CLI commands
+- `mermaid/strip.py` -- captures Mermaid output from CLI responses
+- `decisions/format_agent_decision.py` -- formats SubagentStop as XML
+
+## Exit Code Reference
+
+Claude Code hooks use the following exit code protocol:
+
+| Exit Code | Meaning | Effect |
+|-----------|---------|--------|
+| 0 | Success | Tool call proceeds (allow) / hook completed normally |
+| 1 | Non-blocking error | stderr shown in verbose mode, execution continues |
+| 2 | Blocking error | Tool call blocked, stderr message fed to Claude |
+
+**For guard hooks:** Use `sys.exit(2)` to block tool calls, `sys.exit(0)` to allow.
+Never use `sys.exit(1)` for blocking -- it is a non-blocking error code that allows
+execution to continue.
+
+**For tracking/utility hooks:** Use `sys.exit(0)` for all cases (success and failure).
+Tracking hooks should never exit with non-zero codes.
+
+**For validator hooks:** Use `sys.exit(2)` to give feedback on malformed output,
+`sys.exit(0)` for all other cases (pass, skip, or input errors). Exit 2 in
+PostToolUse does NOT block the write -- it feeds stderr to the agent as feedback.

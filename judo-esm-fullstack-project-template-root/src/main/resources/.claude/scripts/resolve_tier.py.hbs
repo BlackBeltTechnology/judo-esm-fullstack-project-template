@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Synchronize agent model: frontmatter with settings.json tier configuration.
+
+Usage:
+    python3 resolve_tier.py sync          -- Update all agent .md files
+    python3 resolve_tier.py show          -- Display current tier→model mapping
+
+Reads model_tiers and agent_tiers from .claude/settings.json, then rewrites
+the 'model:' frontmatter line in every agent file under .claude/agents/.
+
+Called by /judospec:config after updating tier settings.
+"""
+
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+DEFAULT_MODEL = "sonnet"
+
+# Regex matching the model: line in YAML frontmatter
+MODEL_LINE_RE = re.compile(r"^(model:\s*)(\S+)\s*$", re.MULTILINE)
+
+
+def load_settings(project_dir: str) -> dict:
+    """Load .claude/settings.json. Returns empty dict on any error."""
+    try:
+        settings_path = os.path.join(project_dir, ".claude", "settings.json")
+        with open(settings_path, "r") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def resolve_model(agent_name: str, settings: dict) -> str:
+    """Resolve a single agent name to its model alias via tier lookup."""
+    agent_tiers = settings.get("agent_tiers", {})
+    model_tiers = settings.get("model_tiers", {})
+    tier_name = agent_tiers.get(agent_name, "implementation")
+    return model_tiers.get(tier_name, DEFAULT_MODEL)
+
+
+def sync_agent_files(project_dir: str) -> list:
+    """Rewrite model: frontmatter in all .claude/agents/*.md files.
+
+    Returns a list of (agent_name, old_model, new_model) tuples for reporting.
+    """
+    settings = load_settings(project_dir)
+    agents_dir = Path(project_dir) / ".claude" / "agents"
+
+    if not agents_dir.is_dir():
+        print("Error: .claude/agents/ directory not found.", file=sys.stderr)
+        sys.exit(1)
+
+    changes = []
+
+    for agent_file in sorted(agents_dir.glob("*.md")):
+        content = agent_file.read_text(encoding="utf-8")
+
+        # Extract the agent name from frontmatter name: field
+        name_match = re.search(r"^name:\s*(\S+)\s*$", content, re.MULTILINE)
+        if not name_match:
+            continue
+        agent_name = name_match.group(1)
+
+        # Find the model: line
+        model_match = MODEL_LINE_RE.search(content)
+        if not model_match:
+            continue
+
+        old_model = model_match.group(2)
+        new_model = resolve_model(agent_name, settings)
+
+        if old_model != new_model:
+            # Replace only the model value, preserving prefix whitespace
+            updated = MODEL_LINE_RE.sub(
+                lambda m: f"{m.group(1)}{new_model}", content
+            )
+            agent_file.write_text(updated, encoding="utf-8")
+            changes.append((agent_name, old_model, new_model))
+        else:
+            changes.append((agent_name, old_model, None))  # unchanged
+
+    return changes
+
+
+def show_mapping(project_dir: str) -> None:
+    """Display the current tier→model mapping from settings.json."""
+    settings = load_settings(project_dir)
+    model_tiers = settings.get("model_tiers", {})
+    agent_tiers = settings.get("agent_tiers", {})
+
+    # Group agents by tier
+    tier_agents = {}
+    for agent, tier in sorted(agent_tiers.items()):
+        tier_agents.setdefault(tier, []).append(agent)
+
+    print("Tier → Model Mapping:")
+    for tier in ("reasoning", "implementation", "utility"):
+        model = model_tiers.get(tier, DEFAULT_MODEL)
+        agents = tier_agents.get(tier, [])
+        print(f"  {tier}: {model}")
+        for a in agents:
+            print(f"    - {a}")
+
+
+def main():
+    project_dir = os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())
+
+    if len(sys.argv) < 2:
+        print("Usage: python3 resolve_tier.py [sync|show]", file=sys.stderr)
+        sys.exit(1)
+
+    command = sys.argv[1].lower()
+
+    if command == "show":
+        show_mapping(project_dir)
+    elif command == "sync":
+        changes = sync_agent_files(project_dir)
+        updated = [(name, old, new) for name, old, new in changes if new is not None]
+        unchanged = [(name, old) for name, old, new in changes if new is None]
+
+        if updated:
+            print(f"Updated {len(updated)} agent(s):")
+            for name, old, new in updated:
+                print(f"  {name}: {old} → {new}")
+        if unchanged:
+            print(f"{len(unchanged)} agent(s) already at correct model.")
+
+        if not updated:
+            print("All agents are already in sync with settings.json.")
+    else:
+        print(f"Unknown command: {command}", file=sys.stderr)
+        print("Usage: python3 resolve_tier.py [sync|show]", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
