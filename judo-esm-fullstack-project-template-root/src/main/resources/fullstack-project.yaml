@@ -1219,13 +1219,6 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
-  - name: .claude/scripts/scan_active_change.py
-    pathExpression: "'.claude/scripts/scan_active_change.py'"
-    templateName: .claude/scripts/scan_active_change.py.hbs
-    permission: rwxrwx---
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
   - name: .claude/scripts/update_task_status.py
     pathExpression: "'.claude/scripts/update_task_status.py'"
     templateName: .claude/scripts/update_task_status.py.hbs
