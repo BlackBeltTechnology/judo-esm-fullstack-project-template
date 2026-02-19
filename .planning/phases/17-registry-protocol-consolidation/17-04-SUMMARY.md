@@ -65,7 +65,7 @@ completed: 2026-02-19
 
 This was an audit-only plan. No source files were modified, so no per-task commits were created.
 
-**Plan metadata:** (pending) (docs: complete 17-04 guard audit and elimination sweep)
+**Plan metadata:** `93a440e` (docs: complete 17-04 guard audit & elimination sweep)
 
 ## Files Created/Modified
 
