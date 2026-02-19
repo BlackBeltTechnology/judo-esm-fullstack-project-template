@@ -16,7 +16,7 @@ hooks:
 
 # JUDOSPEC Archive
 
-Archive a completed change. This updates the registry and resets the active change in state.md.
+Archive a completed change. The Stop hooks update the registry to mark the change as archived.
 
 ## Usage
 
@@ -28,17 +28,15 @@ Archive a completed change. This updates the registry and resets the active chan
 
 ### Step 1: Resolve Change ID
 
-If a `change-id` argument is provided, use that. Otherwise read `judospec/state.md` for the active `ID:` under `## Current Change`.
-
-### Step 2: Update State
-
-Reset the active change in state.md to clear the current change pointer:
+If a `change-id` argument is provided, use that. Otherwise query the registry:
 
 ```bash
-python3 .claude/scripts/update_state.py --change-id "none" --phase idle --status ready
+CHANGE_ID=$(python3 .claude/scripts/judospec_registry.py get-active)
 ```
 
-### Step 3: Confirm
+If no active change found, prompt the user for a change ID.
+
+### Step 2: Confirm
 
 Output:
 ```

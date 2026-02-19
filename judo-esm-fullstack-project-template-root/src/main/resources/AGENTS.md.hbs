@@ -224,7 +224,11 @@ When routing to the full pipeline, check the current state of the change and rec
 
 ### State-Aware Recommendations
 
-Check `judospec/state.md` and the `judospec/changes/` directory to determine where the user is in the pipeline:
+Query the registry and check the `judospec/changes/` directory to determine where the user is in the pipeline:
+
+```bash
+CHANGE_ID=$(python3 .claude/scripts/judospec_registry.py get-active)
+```
 
 | Current State | Recommendation |
 |---------------|----------------|

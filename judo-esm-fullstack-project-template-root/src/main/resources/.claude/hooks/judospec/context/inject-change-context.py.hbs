@@ -8,9 +8,8 @@ the subagent prompt. This ensures all parallel subagents receive the
 same baseline context without the orchestrator needing to read files.
 
 Discovery order:
-1. Read judospec/state.md for current change ID
-2. Query registry for active change
-3. If no active change found, pass through without modification
+1. Query registry for active change
+2. If no active change found, pass through without modification
 
 Generated from judo-esm-fullstack-project-template.
 """
@@ -63,28 +62,7 @@ def inject_response(updated_input: dict) -> None:
 
 
 def find_active_change_id(project_dir: Path) -> Optional[str]:
-    """Find the active change ID from state.md or registry query."""
-    import re
-
-    # Strategy 1: Read judospec/state.md for current change pointer
-    state_file = project_dir / "judospec" / "state.md"
-    if state_file.exists():
-        try:
-            content = state_file.read_text()
-            # Parse "ID: <change-id>" from Current Change section
-            match = re.search(
-                r"##\s*Current\s+Change.*?ID:\s*([^\n\s]+)",
-                content,
-                re.IGNORECASE | re.DOTALL,
-            )
-            if match:
-                change_id = match.group(1).strip()
-                if change_id and change_id.lower() != "none":
-                    return change_id
-        except IOError:
-            pass
-
-    # Strategy 2: Query registry for active change
+    """Find the active change ID from registry query."""
     try:
         from judospec_registry import get_active_changes
 

@@ -128,7 +128,7 @@ JUDOSPEC is a spec-driven development pipeline that flows through 5 stages:
 | `--global` | Output to `judospec/research/` (project-level, not tied to a change) |
 | `--new-change` | Create a new change and output research there |
 | `--change <id>` | Output to existing change `judospec/changes/<id>/research/` |
-| (no flag) | Auto-detect from `judospec/state.md` active change, or prompt user |
+| (no flag) | Auto-detect from registry active change, or prompt user |
 
 **Prerequisites:** None -- this is the starting command.
 
@@ -245,7 +245,7 @@ JUDOSPEC is a spec-driven development pipeline that flows through 5 stages:
 | My session expired | `/judospec:resume [change-id]` | Hydrate previous session tasks |
 | I came back after a break | `/judospec:resume [change-id]` | Same as session expired |
 | I'm done with this change | `/judospec:archive <change-id>` | Archive completed change |
-| What changes are active? | Check `judospec/state.md` | Direct file check, no command needed |
+| What changes are active? | `/judospec:resume` | Shows status dashboard |
 | What's the status of my change? | `/judospec:resume` | Shows status dashboard |
 | Modify a model entity | `/judospec:research <entity-topic>` | Start pipeline: research the entity first |
 | Fix a bug in my change | `/judospec:apply [change-id]` | Re-apply with updated tasks |

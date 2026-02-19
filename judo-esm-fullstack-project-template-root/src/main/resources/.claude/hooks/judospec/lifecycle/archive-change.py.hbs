@@ -19,14 +19,19 @@ Project: {{model.name}}
 import json
 import logging
 import os
-import re
 import sys
 from pathlib import Path
 
 # Import registry module
-sys.path.insert(0, os.path.join(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()), ".claude", "scripts"))
+sys.path.insert(
+    0,
+    os.path.join(
+        os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()), ".claude", "scripts"
+    ),
+)
 try:
     from judospec_registry import archive_change, load_settings
+
     REGISTRY_AVAILABLE = True
 except ImportError:
     REGISTRY_AVAILABLE = False
@@ -44,7 +49,7 @@ def extract_change_id(input_data: dict) -> str:
     Looks for change_id in:
     1. Command arguments
     2. Environment variable JUDOSPEC_CHANGE_ID
-    3. judospec/state.md current change
+    3. Registry active change query
     """
     # Check command arguments
     args = input_data.get("arguments", "")
@@ -56,18 +61,15 @@ def extract_change_id(input_data: dict) -> str:
     if env_change:
         return env_change
 
-    # Check state.md
-    state_file = get_project_dir() / "judospec" / "state.md"
-    if state_file.exists():
-        try:
-            content = state_file.read_text()
-            match = re.search(r"##\s*Current\s+Change.*?ID:\s*([^\n\s]+)", content, re.IGNORECASE | re.DOTALL)
-            if match:
-                change_id = match.group(1).strip()
-                if change_id and change_id.lower() != "none":
-                    return change_id
-        except IOError:
-            pass
+    # Check registry for active change
+    try:
+        from judospec_registry import get_active_changes
+
+        changes = get_active_changes()
+        if changes:
+            return changes[0]["change_id"]
+    except (ImportError, Exception):
+        pass
 
     return ""
 
@@ -87,7 +89,10 @@ def main():
         input_data = {}
 
     if not REGISTRY_AVAILABLE:
-        print("Warning: Registry module not available, skipping archive update", file=sys.stderr)
+        print(
+            "Warning: Registry module not available, skipping archive update",
+            file=sys.stderr,
+        )
         sys.exit(0)
 
     change_id = extract_change_id(input_data)

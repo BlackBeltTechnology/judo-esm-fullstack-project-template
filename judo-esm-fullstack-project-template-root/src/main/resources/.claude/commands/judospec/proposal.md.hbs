@@ -95,8 +95,7 @@ The workflow is only complete when `TaskList` shows all tasks with `status: "com
 ```
 
 - If `change-id` is provided, use that change
-- If not provided, read `judospec/state.md` for the active change
-- If no active change found, prompt user with AskUserQuestion
+- If not provided, resolve from registry or prompt user with AskUserQuestion
 
 ### Examples
 
@@ -132,10 +131,10 @@ Extract the optional `change-id` from the user's command.
 
 If the directory does not exist, inform the user: "Change directory `judospec/changes/<change-id>/` does not exist. Please check the change ID or run `/judospec:research` first."
 
-**Register active change in state.md** (required for hooks to discover change context):
+**Register active phase in registry:**
 
 ```bash
-python3 .claude/scripts/update_state.py --change-id "<change-id>" --phase proposal --status in_progress
+python3 .claude/scripts/judospec_registry.py update-phase --change-id "<change-id>" --phase proposal
 ```
 
 Replace `<change-id>` with the actual resolved change ID.

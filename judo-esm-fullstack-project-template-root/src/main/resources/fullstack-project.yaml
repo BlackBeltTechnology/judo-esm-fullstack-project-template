@@ -1212,13 +1212,6 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
-  - name: .claude/scripts/update_state.py
-    pathExpression: "'.claude/scripts/update_state.py'"
-    templateName: .claude/scripts/update_state.py.hbs
-    permission: rwxrwx---
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
   - name: .claude/scripts/update_task_status.py
     pathExpression: "'.claude/scripts/update_task_status.py'"
     templateName: .claude/scripts/update_task_status.py.hbs
@@ -1250,13 +1243,6 @@ templates:
   - name: .claude/commands/judospec/config.md
     pathExpression: "'.claude/commands/judospec/config.md'"
     templateName: .claude/commands/judospec/config.md.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
-  # JUDOSPEC - State Template (only when enableAgentCli=true)
-  - name: judospec/state.md
-    pathExpression: "'judospec/state.md'"
-    templateName: judospec/state.md.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 

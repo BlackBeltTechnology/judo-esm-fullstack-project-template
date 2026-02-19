@@ -1,6 +1,6 @@
 ---
 description: Research JUDO codebase for spec-driven development
-argument-hint: "[topic]"
+argument-hint: "[--global | --new-change | --change <id>] <topic>"
 disable-model-invocation: true
 user-invocable: true
 allowed-tools:
@@ -48,7 +48,7 @@ TaskCreate calls (execute sequentially):
    activeForm: "Parsing arguments"
 
 2. subject: "Determine output destination"
-   description: "Resolve output path based on flags or judospec/state.md. Generate slug if needed."
+   description: "Resolve output path based on flags or registry. Generate slug if needed."
    activeForm: "Determining destination"
 
 3. subject: "Check for existing research"
@@ -56,7 +56,7 @@ TaskCreate calls (execute sequentially):
    activeForm: "Checking existing research"
 
 4. subject: "Run setup script"
-   description: "Execute judospec-research script to create directories and scaffolds."
+   description: "Execute judospec-research script based on mode: replace (overwrite), append (add section), or skip for merge."
    activeForm: "Running setup script"
 
 5. subject: "Detect project content"
@@ -116,7 +116,7 @@ The workflow is only complete when `TaskList` shows all tasks with `status: "com
 | `--change <id>` | Output to existing change `judospec/changes/<id>/research/` |
 
 If no flag is provided:
-1. Check `judospec/state.md` for an active change → use that
+1. Query registry for an active change → use that
 2. If no active change → prompt user to choose between "Create new change" or "Global research"
 
 ### Examples
@@ -150,41 +150,95 @@ What aspect of the codebase would you like to research?
 1. If `--global` flag → destination is `judospec/research/`
 2. If `--new-change` flag → generate slug ID from topic, destination is `judospec/changes/<slug-id>/research/`
 3. If `--change <id>` flag → destination is `judospec/changes/<id>/research/`
-4. If no flag, read `judospec/state.md`:
-   - If `## Current Change` section has an ID → use that change
+4. If no flag, query registry for active change:
+   ```bash
+   CHANGE_ID=$(python3 .claude/scripts/judospec_registry.py get-active)
+   ```
+   - If this succeeds (exit 0), use the result
    - If no active change → prompt user with AskUserQuestion:
      - Option 1: "Create new change" → generate slug, use `judospec/changes/<slug>/research/`
      - Option 2: "Global research" → use `judospec/research/`
 
 **Slug generation:** Convert topic to lowercase, replace spaces with hyphens, remove special characters, truncate to 50 chars. Example: "Customer Entity Relationships" → "customer-entity-relationships"
 
-**Register active change in state.md** (skip if `--global` flag was used):
+**Register active phase in registry** (skip if `--global` flag was used):
 
-If the destination is tied to a change (i.e., not global research), register the active change:
+If the destination is tied to a change (i.e., not global research), register the active phase:
 
 ```bash
-python3 .claude/scripts/update_state.py --change-id "<change-id>" --phase research --status in_progress
+python3 .claude/scripts/judospec_registry.py update-phase --change-id "<change-id>" --phase research
 ```
 
 Replace `<change-id>` with the actual resolved change ID or generated slug.
 
 ### Step 3: Check for Existing Research
 
-If research files already exist at the destination:
+Check whether research files already exist at the destination using Glob:
 
-Use AskUserQuestion to prompt:
-- **Append**: Add new timestamped section (ISO 8601 format)
-- **Merge**: Integrate new findings into existing sections
-- **Replace**: Overwrite existing research entirely
+```
+<destination>/research.md
+<destination>/research/model.md
+<destination>/research/backend.md
+<destination>/research/frontend.md
+```
+
+**If ANY files exist**, use AskUserQuestion to prompt:
+
+> Research files already exist at `<destination>`. How should new findings be handled?
+>
+> - **Append** -- Add a new timestamped section to each file. Previous research is preserved; the file grows with each run.
+> - **Merge** -- Researchers read existing files and integrate new findings into the current sections. No scaffold script is run.
+> - **Replace** -- Overwrite all existing research files with fresh scaffolds.
+
+Store the user's choice as `research_mode` (one of: `append`, `merge`, `replace`).
+
+**If NO files exist**, set `research_mode = replace` (first-time creation).
 
 ### Step 4: Run Setup Script
 
-Invoke the script to create directories and scaffolds:
+**Conditional execution based on `research_mode`:**
+
+| Mode | Action |
+|------|--------|
+| **replace** | Run the script with `--mode replace` (overwrites all files with fresh scaffolds) |
+| **append** | Run the script with `--mode append` (appends a new timestamped section template to each existing file; creates files that don't exist yet) |
+| **merge** | **DO NOT run the script.** Skip this step entirely. Researchers will read the existing files and integrate findings directly. |
+
+**For replace mode:**
 
 ```bash
 python3 .claude/scripts/add_spec.py \
   [--global | --change-id <id> | --new-change] \
-  --topic "<topic>"
+  --topic "<topic>" \
+  --mode replace
+```
+
+**For append mode:**
+
+```bash
+python3 .claude/scripts/add_spec.py \
+  [--global | --change-id <id> | --new-change] \
+  --topic "<topic>" \
+  --mode append
+```
+
+**For merge mode:** Skip this step -- proceed directly to Step 5.
+
+#### Viewing the Last Research Entry
+
+After an append, each file contains multiple timestamped sections separated by `---`. To view only the **last** research entry in a file (useful for agents reviewing the most recent run):
+
+```bash
+# Extract the last research section from a file.
+# Sections are delimited by a line containing only "---".
+# This prints from the last "---" separator to the end of the file.
+FILE="<destination>/research/model.md"
+LAST_SEP=$(grep -n '^---$' "$FILE" | tail -1 | cut -d: -f1)
+if [ -n "$LAST_SEP" ]; then
+  tail -n +"$LAST_SEP" "$FILE"
+else
+  cat "$FILE"  # No separator found -- single section, show entire file
+fi
 ```
 
 ### Step 5: Detect Project Content
@@ -227,34 +281,45 @@ Task tool invocations (parallel):
 ```
 Research topic: <topic>
 Output destination: <destination>/research/model.md
+Write mode: <research_mode>
 
 Investigate the model layer related to: <topic>
 
 Write your findings to the output file using the standard research format.
 ```
 
+**Mode-specific instructions to include in ALL researcher prompts:**
+
+| Mode | Additional instruction |
+|------|----------------------|
+| **replace** | `Write your findings to the output file using the standard research format.` |
+| **append** | `The file already contains a new timestamped section template (## Research Run: <timestamp>). Fill in that section with your findings. Do NOT overwrite the rest of the file -- only populate the LAST section (after the last --- separator).` |
+| **merge** | `The file contains existing research. Read the entire file first, then EDIT the existing sections in place to integrate your new findings. Preserve all previous content and add new information alongside it.` |
+
 **Prompt for backend-researcher** (includes model context via `@` reference):
 ```
 Research topic: <topic>
 Output destination: <destination>/research/backend.md
+Write mode: <research_mode>
 
 Reference for entity context: @<destination>/research/model.md
 
 Investigate the backend layer related to: <topic>
 
-Write your findings to the output file using the standard research format.
+<mode-specific instruction from table above>
 ```
 
 **Prompt for frontend-researcher** (includes model context via `@` reference):
 ```
 Research topic: <topic>
 Output destination: <destination>/research/frontend.md
+Write mode: <research_mode>
 
 Reference for entity context: @<destination>/research/model.md
 
 Investigate the frontend layer related to: <topic>
 
-Write your findings to the output file using the standard research format.
+<mode-specific instruction from table above>
 ```
 
 Wait for all spawned researchers to complete. Parse each `<agent_result>` XML:
@@ -297,6 +362,7 @@ After domain researchers complete successfully, spawn `judo-research-summarizer`
 ```
 Topic: <topic>
 Destination: <destination>/research.md
+Write mode: <research_mode>
 
 Research files to synthesize:
 @<destination>/research/model.md
@@ -305,6 +371,14 @@ Research files to synthesize:
 
 Create a unified research.md following the standard format.
 ```
+
+**Mode-specific summarizer instructions:**
+
+| Mode | Additional instruction |
+|------|----------------------|
+| **replace** | `Create a unified research.md following the standard format.` |
+| **append** | `The research.md file already contains a new timestamped section template (## Research Run: <timestamp>). Fill in that section with your synthesis. Do NOT overwrite previous sections -- only populate the LAST section (after the last --- separator).` |
+| **merge** | `The research.md file contains existing synthesis. Read it first, then EDIT the existing sections to integrate the new domain findings. Preserve all previous content.` |
 
 **Note:** Only include `@` references for researchers that actually ran (domains in domains_completed). If a domain was skipped or failed, do not include its reference.
 
