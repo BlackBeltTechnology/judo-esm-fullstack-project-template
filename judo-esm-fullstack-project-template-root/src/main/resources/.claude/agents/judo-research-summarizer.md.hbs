@@ -16,11 +16,11 @@ hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/track_files.py"
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/validators/summarizer-validator.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/validators/summarizer_validator.py"
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,domains_synthesized"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format_agent_decision.py" --output-fields "agent,status,artifacts,reason,domains_synthesized"
 ---
 
 You are the **research summarizer** for JUDO projects. Your role is to aggregate domain-specific research files into a unified summary document.

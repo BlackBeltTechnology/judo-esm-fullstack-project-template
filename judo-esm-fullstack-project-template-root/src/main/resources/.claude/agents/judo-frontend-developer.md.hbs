@@ -23,7 +23,7 @@ hooks:
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,task_id,files_modified,components_affected"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format_agent_decision.py" --output-fields "agent,status,artifacts,reason,task_id,files_modified,components_affected"
 ---
 
 # Frontend Developer Subagent

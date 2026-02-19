@@ -20,7 +20,7 @@ hooks:
     - matcher: "Read|Bash|Write|Grep"
       hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/model-researcher-guard.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/model_researcher_guard.py"
     - matcher: "Bash"
       hooks:
         - type: command
@@ -29,7 +29,7 @@ hooks:
     - matcher: "Write"
       hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/validators/researcher-validator.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/validators/researcher_validator.py"
     - matcher: "Bash"
       hooks:
         - type: command
@@ -37,9 +37,9 @@ hooks:
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,domain"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format_agent_decision.py" --output-fields "agent,status,artifacts,reason,domain"
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/whole-model.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/whole_model.py"
 ---
 
 You are the **model researcher** for JUDO projects. Your role is to explore and document the model layer, gathering context for spec-driven development.

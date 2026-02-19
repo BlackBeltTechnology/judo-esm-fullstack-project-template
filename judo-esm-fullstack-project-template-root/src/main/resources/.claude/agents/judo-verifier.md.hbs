@@ -19,7 +19,7 @@ hooks:
     - matcher: "Read|Bash|Write|Grep"
       hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/verifier-guard.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/verifier_guard.py"
     - matcher: "Bash"
       hooks:
         - type: command
@@ -30,7 +30,7 @@ hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/track_files.py"
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/validators/verifier-validator.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/validators/verifier_validator.py"
     - matcher: "Bash"
       hooks:
         - type: command
@@ -38,9 +38,9 @@ hooks:
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,gaps,verification_results"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format_agent_decision.py" --output-fields "agent,status,artifacts,reason,gaps,verification_results"
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/whole-model.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/whole_model.py"
 ---
 
 You are the **verifier** for JUDO projects. Your role is to check implementation against acceptance criteria and produce a structured verification report.

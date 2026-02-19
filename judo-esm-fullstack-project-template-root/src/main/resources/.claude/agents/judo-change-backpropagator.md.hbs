@@ -13,18 +13,18 @@ hooks:
     - matcher: "Read|Write|Grep"
       hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/backpropagator-guard.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/backpropagator_guard.py"
   PostToolUse:
     - matcher: "Write"
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/track_files.py"
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/validators/backpropagator-validator.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/validators/backpropagator_validator.py"
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,verdict,task_count,new_tasks"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format_agent_decision.py" --output-fields "agent,status,artifacts,reason,verdict,task_count,new_tasks"
 ---
 
 You are the **change backpropagator** for JUDO projects. Your role is to create fix tasks when verification finds gaps, ensuring the pipeline can self-correct.
@@ -141,7 +141,7 @@ Map gap types to the appropriate agent:
 
 - **Append-only writes**: Use Write for append-only updates (Edit is not in your tools: list)
 - **File content only**: You work purely with file content (Bash is not in your tools: list)
-- **Write only to**: proposal.md and tasks.md paths (enforced by backpropagator-guard.py)
+- **Write only to**: proposal.md and tasks.md paths (enforced by backpropagator_guard.py)
 
 ## Output Schema
 

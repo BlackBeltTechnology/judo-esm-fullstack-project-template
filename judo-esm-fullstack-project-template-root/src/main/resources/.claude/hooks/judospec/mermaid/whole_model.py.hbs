@@ -11,7 +11,7 @@ Binding: judo-model-cli and judo-model-cli-readonly skill frontmatter
 
 Behavior:
 1. Check if JUDO CLI JAR exists at application/model/target/judo-cli.jar
-2. Execute hardcoded whole-model query with --mermaid flag
+2. Execute hardcoded whole_model query with --mermaid flag
 3. Parse mermaid diagram from CLI output
 4. Write to MODEL_OVERVIEW.md (change-specific or project root)
 5. Update registry with phase_summary_path
@@ -48,7 +48,7 @@ def log_error(message: str):
         log_dir.mkdir(parents=True, exist_ok=True)
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         with open(log_dir / "mermaid-hooks.log", "a") as f:
-            f.write(f"[{timestamp}] [whole-model] {message}\n")
+            f.write(f"[{timestamp}] [whole_model] {message}\n")
     except Exception:
         pass  # Logging itself must never block execution
 
@@ -170,7 +170,7 @@ def save_model_hash(output_path: Path):
 
 def execute_cli_query() -> tuple:
     """
-    Execute whole-model query against JUDO CLI.
+    Execute whole_model query against JUDO CLI.
 
     Returns:
         tuple: (success: bool, mermaid_content: str or None, error: str or None)
@@ -246,7 +246,7 @@ def main():
         _run()
     except Exception as e:
         log_error(f"Unhandled exception: {e}\n{traceback.format_exc()}")
-        print(f"whole-model hook error: {e}", file=sys.stderr)
+        print(f"whole_model hook error: {e}", file=sys.stderr)
         sys.exit(0)  # Hooks must always exit 0 (TRACKING convention)
 
 

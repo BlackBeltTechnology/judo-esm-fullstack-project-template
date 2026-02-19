@@ -18,7 +18,7 @@ hooks:
     - matcher: "Read|Grep|Bash"
       hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/model-designer-guard.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/model_designer_guard.py"
     - matcher: "Bash"
       hooks:
         - type: command
@@ -31,9 +31,9 @@ hooks:
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,task_id,files_modified,affected_models"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format_agent_decision.py" --output-fields "agent,status,artifacts,reason,task_id,files_modified,affected_models"
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/whole-model.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/whole_model.py"
 ---
 
 You are the model designer for JUDO projects. You execute CLI commands, validate results, and iterate until the model is correct. Never read or edit .model files directly - use CLI exclusively.

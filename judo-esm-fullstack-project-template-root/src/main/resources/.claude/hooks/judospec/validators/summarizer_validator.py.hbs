@@ -60,7 +60,7 @@ def main():
     if not file_path.endswith("research.md"):
         sys.exit(0)
 
-    # Reject domain-specific research files handled by researcher-validator
+    # Reject domain-specific research files handled by researcher_validator
     if file_path.endswith(("research/model.md", "research/backend.md", "research/frontend.md")):
         sys.exit(0)
 

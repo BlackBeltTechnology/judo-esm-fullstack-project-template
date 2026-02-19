@@ -15,13 +15,13 @@ hooks:
     - matcher: "Task"
       hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/context/inject-change-context.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/context/inject_change_context.py"
   Stop:
     - hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/register_change.py"
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/lifecycle/phase-complete.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/lifecycle/phase_complete.py"
 ---
 
 # JUDOSPEC Proposal Skill
@@ -158,7 +158,7 @@ This is the core step.
 
 **IMPORTANT: You are an orchestrator. Do NOT read or write files directly. Use the Task tool to delegate to `judo-proposal-writer`.**
 
-The `inject-change-context.py` hook will automatically prepend `@path` references for all existing context files (`research.md`, `research/model.md`, `research/backend.md`, `research/frontend.md`, `description.md`, etc.) to the Task prompt. Do NOT manually add these references — the hook handles it.
+The `inject_change_context.py` hook will automatically prepend `@path` references for all existing context files (`research.md`, `research/model.md`, `research/backend.md`, `research/frontend.md`, `description.md`, etc.) to the Task prompt. Do NOT manually add these references — the hook handles it.
 
 **Task prompt to send:**
 

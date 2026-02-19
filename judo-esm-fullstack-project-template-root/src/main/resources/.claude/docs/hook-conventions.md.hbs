@@ -25,14 +25,14 @@ or validation MUST result in blocking the tool call.
 - `block_response()` must use `sys.exit(2)` (the documented Claude Code blocking exit code)
 
 **Current guard hooks:**
-- `guards/model-researcher-guard.py` -- restricts model researcher to read-only + designated write path
-- `guards/backend-researcher-guard.py` -- restricts backend researcher to read-only + designated write path
-- `guards/frontend-researcher-guard.py` -- restricts frontend researcher to read-only + designated write path
-- `guards/model-designer-guard.py` -- restricts model designer to CLI-only mutations (blocks Write/Edit)
-- `guards/git-manager-guard.py` -- restricts to git add/commit only
-- `guards/verifier-guard.py` -- restricts verifier agent tool access
-- `guards/proposal-writer-guard.py` -- restricts proposal writer to designated write paths
-- `guards/backpropagator-guard.py` -- restricts backpropagator to proposal.md and tasks.md
+- `guards/model_researcher_guard.py` -- restricts model researcher to read-only + designated write path
+- `guards/backend_researcher_guard.py` -- restricts backend researcher to read-only + designated write path
+- `guards/frontend_researcher_guard.py` -- restricts frontend researcher to read-only + designated write path
+- `guards/model_designer_guard.py` -- restricts model designer to CLI-only mutations (blocks Write/Edit)
+- `guards/git_manager_guard.py` -- restricts to git add/commit only
+- `guards/verifier_guard.py` -- restricts verifier agent tool access
+- `guards/proposal_writer_guard.py` -- restricts proposal writer to designated write paths
+- `guards/backpropagator_guard.py` -- restricts backpropagator to proposal.md and tasks.md
 
 ## Tracking Hooks (fail-open)
 
@@ -51,8 +51,8 @@ prevent work from proceeding.
 **Current tracking hooks:**
 - `registry/track_files.py` -- records files modified by Write/Edit
 - `registry/register_change.py` -- registers change sessions in registry
-- `lifecycle/phase-complete.py` -- sets `{phase}-complete` state in registry when pipeline commands finish (derives phase from command context)
-- `lifecycle/archive-change.py` -- moves change to archive
+- `lifecycle/phase_complete.py` -- sets `{phase}-complete` state in registry when pipeline commands finish (derives phase from command context)
+- `lifecycle/archive_change.py` -- moves change to archive
 
 ## Validator Hooks (feedback)
 
@@ -83,11 +83,11 @@ already been written, but the agent receives the stderr message and rewrites.
 - `sys.exit(2)` for feedback, `sys.exit(0)` for pass or skip
 
 **Current validator hooks:**
-- `validators/researcher-validator.py` -- validates model/backend/frontend research output format
-- `validators/summarizer-validator.py` -- validates aggregated research.md format
-- `validators/proposal-writer-validator.py` -- validates proposal.md sections and tasks.md YAML
-- `validators/verifier-validator.py` -- validates verification.md report format
-- `validators/backpropagator-validator.py` -- validates append-only proposal.md and fix tasks
+- `validators/researcher_validator.py` -- validates model/backend/frontend research output format
+- `validators/summarizer_validator.py` -- validates aggregated research.md format
+- `validators/proposal_writer_validator.py` -- validates proposal.md sections and tasks.md YAML
+- `validators/verifier_validator.py` -- validates verification.md report format
+- `validators/backpropagator_validator.py` -- validates append-only proposal.md and fix tasks
 
 ## Utility Hooks (fail-open, may modify)
 
@@ -95,10 +95,10 @@ Utility hooks transform or inject data. They fail open to avoid
 blocking the agent but may modify tool input via `updatedInput`.
 
 **Current utility hooks:**
-- `context/inject-change-context.py` -- auto-injects @path refs into Task prompts
+- `context/inject_change_context.py` -- auto-injects @path refs into Task prompts
 - `mermaid/inject.py` -- injects --mermaid flag into CLI commands
 - `mermaid/strip.py` -- captures Mermaid output from CLI responses
-- `decisions/format-agent-decision.py` -- formats SubagentStop as XML
+- `decisions/format_agent_decision.py` -- formats SubagentStop as XML
 
 ## Exit Code Reference
 

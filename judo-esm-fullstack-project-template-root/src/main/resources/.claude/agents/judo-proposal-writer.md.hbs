@@ -13,18 +13,18 @@ hooks:
     - matcher: "Read|Write|Grep"
       hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/proposal-writer-guard.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/proposal_writer_guard.py"
   PostToolUse:
     - matcher: "Write"
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/track_files.py"
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/validators/proposal-writer-validator.py"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/validators/proposal_writer_validator.py"
   SubagentStop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason,proposal"
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format_agent_decision.py" --output-fields "agent,status,artifacts,reason,proposal"
 ---
 
 You are the **proposal writer** for JUDO projects. Your role is to transform research findings into a structured execution plan.

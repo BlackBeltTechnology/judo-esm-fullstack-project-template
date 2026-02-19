@@ -138,7 +138,7 @@ The orchestrator has discretion over HOW to involve the user.
 
 ## Agent Responsibility
 
-**Agents produce their own `<agent_result>` XML.** Each agent's template contains a `## Output Schema` section defining its output contract. The SubagentStop hook (`format-agent-decision.py`) validates the agent's XML output but does not generate it.
+**Agents produce their own `<agent_result>` XML.** Each agent's template contains a `## Output Schema` section defining its output contract. The SubagentStop hook (`format_agent_decision.py`) validates the agent's XML output but does not generate it.
 
 **Commands** (apply, research, proposal) use this document to understand the XML format they receive from agents.
 **Agents** should NOT load this document -- they have their own `## Output Schema` section.
