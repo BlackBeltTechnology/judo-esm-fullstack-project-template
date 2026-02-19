@@ -76,6 +76,27 @@ Requirements for v1.1 release. Each maps to roadmap phases.
 - [x] **PERM-02**: All 13 JUDOSPEC agents use granular `tools:` declarations with `permissionMode: dontAsk` instead of `disallowedTools`
 - [x] **PERM-03**: Docwriter skill templates teach the new `allowed-tools` / filtered `tools:` format and no longer reference `disallowedTools`
 
+### Wiring Fixes (added Phase 16)
+
+- [x] **FIX-01**: `research.md.hbs` calls `add_spec.py` (underscore) not `add-spec.py` (hyphen) -- script name matches fullstack-project.yaml registration
+- [x] **FIX-02**: `judo-e2e-testing.md.hbs` has `guard_model_query.py` as Bash PreToolUse hook -- query guard wired for E2E agent model access
+- [x] **FIX-03**: `resume.md.hbs` @-reference uses `@.claude/rules/xml-rule.md` (no `.hbs` suffix) -- correct generated file path
+
+### Hook Protocol Standardization (added Phase 16)
+
+- [x] **DENY-01**: All guard hooks use XML `<denial>` format via centralized `block_response()` in guard_common.py -- consistent with Hook Denial Protocol from Phase 15
+
+### Script Consolidation (added Phase 16)
+
+- [x] **CONSOL-01**: `scan_active_change.py` merged into `manage_registry.py` as `--scan-active` / `--scan-active-fallback` subcommands -- reduces script count
+- [ ] **CONSOL-02**: `update_state.py` elimination *(Deferred to Phase 17 -- depends on REG-02 state.md elimination; 10+ components still read state.md)*
+
+### Registry & Protocol Consolidation (reserved Phase 17)
+
+- [ ] **REG-01**: All meta.json data moved to registry.db; meta.json file eliminated from change lifecycle
+- [ ] **REG-02**: All state.md parsing eliminated; `update_state.py` eliminated (absorbs CONSOL-02)
+- [ ] **SUP-01**: supervision_level unified with XML deny protocol -- `<delegate_to>user</delegate_to>` signals replace inline if/else blocks
+
 ## v2 Requirements
 
 Deferred to future release. Tracked but not in current roadmap.
@@ -150,13 +171,22 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PERM-01 | Phase 12 | Complete |
 | PERM-02 | Phase 12 | Complete |
 | PERM-03 | Phase 12 | Complete |
+| FIX-01 | Phase 16 | Complete |
+| FIX-02 | Phase 16 | Complete |
+| FIX-03 | Phase 16 | Complete |
+| DENY-01 | Phase 16 | Complete |
+| CONSOL-01 | Phase 16 | Complete |
+| CONSOL-02 | Phase 17 | Pending |
+| REG-01 | Phase 17 | Pending |
+| REG-02 | Phase 17 | Pending |
+| SUP-01 | Phase 17 | Pending |
 
 **Coverage:**
-- v1.1 requirements: 39 total (36 original + 3 PERM added in Phase 12)
-- Mapped to phases: 39
+- v1.1 requirements: 48 total (39 prior + 5 Phase 16 + 4 Phase 17 reserved)
+- Mapped to phases: 48
 - Unmapped: 0
-- Satisfied: 38 (33 complete + 5 complete in Phases 7-14 + PERM), 1 modified (TIER-03)
+- Satisfied: 43 complete (38 prior + 5 Phase 16), 1 modified (TIER-03), 4 pending (CONSOL-02, REG-01, REG-02, SUP-01)
 
 ---
 *Requirements defined: 2026-02-12*
-*Last updated: 2026-02-18 after milestone audit gap closure planning*
+*Last updated: 2026-02-19 after Phase 16 planning*

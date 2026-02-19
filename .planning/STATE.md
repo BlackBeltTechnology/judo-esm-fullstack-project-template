@@ -69,7 +69,7 @@ Progress: [#############################] 98% (49/50 plans complete, 3/4 phase 1
 | 15 | 03 | 2.9min | 2 | 1 |
 | 16 | 01 | 1.2min | 2 | 3 |
 | 16 | 02 | 1.3min | 2 | 2 |
-| Phase 16 P03 | 2.3min | 2 tasks | 5 files |
+| 16 | 03 | 2.3min | 2 | 5 |
 
 ## Accumulated Context
 
@@ -196,6 +196,7 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 **Phase 16 decisions:**
 - XML wrapping centralized in block_response() rather than modifying each guard file individually
 - verify-retry-limit.py converted from pre-constructed XML to raw text to prevent double-wrapping
+- scan_active_change.py functionality merged into manage_registry.py as --scan-active and --scan-active-fallback subcommands, output contract preserved
 
 **Phase 14 decisions:**
 - verify-retry-limit.py detects verification type from prompt keywords (T-VERIFY-MODEL for model, acceptance keywords for end-pipeline)
@@ -205,7 +206,6 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Verifier uses same agent_result XML schema for both mid-pipeline and end-pipeline verification
 - Model designer error example updated from build-failure-during-finalize to CLI-mutation-failure
 - Backpropagator distinguishes fix types via orchestrator dispatch prompt context (not self-detection)
-- [Phase 16]: scan_active_change.py functionality merged into manage_registry.py as --scan-active and --scan-active-fallback subcommands, output contract preserved
 
 ### Roadmap Evolution
 
@@ -237,5 +237,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 16-01-PLAN.md and 16-02-PLAN.md
-Resume file: .planning/phases/16-cross-cutting-reference-fixes-traceability-update/16-01-SUMMARY.md
+Stopped at: Completed 16-03-PLAN.md
+Resume file: .planning/phases/16-cross-cutting-reference-fixes-traceability-update/16-03-SUMMARY.md
