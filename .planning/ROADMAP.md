@@ -160,7 +160,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 
 | 14. Serial designer + verifier validation | v1.1 | 5/5 | Complete | 2026-02-18 |
 | 15. Apply inline Python + retry fix | v1.1 | 3/3 | Complete | 2026-02-18 |
 | 16. Reference fixes + traceability | 4/4 | Complete    | 2026-02-19 | 2026-02-19 |
-| 17. Registry & protocol consolidation | v1.1 | 0/4 | In Progress | - |
+| 17. Registry & protocol consolidation | 2/4 | In Progress|  | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
 **Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
@@ -278,7 +278,7 @@ Plans:
 **Plans**: 4 plans
 
 Plans:
-- [ ] 17-01-PLAN.md -- Eliminate meta.json + consolidate manage_registry.py into judospec_registry.py
+- [x] 17-01-PLAN.md -- Eliminate meta.json + consolidate manage_registry.py into judospec_registry.py
 - [ ] 17-02-PLAN.md -- Eliminate state.md + delete update_state.py + migrate 6 commands and 4 hooks to registry
 - [ ] 17-03-PLAN.md -- Remove supervision_level + retry settings + gap comparison loop detection
 - [ ] 17-04-PLAN.md -- Guard audit + comprehensive Phase 17 elimination sweep

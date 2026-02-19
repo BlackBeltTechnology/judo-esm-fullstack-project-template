@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 16 complete -- Cross-cutting reference fixes + traceability update
+**Current focus:** Phase 17 in progress -- Registry & protocol consolidation
 
 ## Current Position
 
-Phase: 16 of 17 (Cross-cutting reference fixes + traceability update)
-Plan: 4 of 4 in current phase (4/4 complete)
-Status: Phase 16 Complete
-Last activity: 2026-02-19 - Completed 16-04 (REQUIREMENTS.md + ROADMAP.md traceability update)
+Phase: 17 of 17 (Registry & protocol consolidation)
+Plan: 2 of 4 in current phase (2/4 complete)
+Status: Executing
+Last activity: 2026-02-19 - Completed 17-02 (eliminate state.md + update_state.py -- verified already done by 17-01)
 
-Progress: [##############################] 100% (50/50 plans complete, 4/4 phase 16)
+Progress: [################################--------] 78% (52/54 plans complete, 2/4 phase 17)
 
 ## Performance Metrics
 
@@ -71,6 +71,8 @@ Progress: [##############################] 100% (50/50 plans complete, 4/4 phase
 | 16 | 02 | 1.3min | 2 | 2 |
 | 16 | 03 | 2.3min | 2 | 5 |
 | 16 | 04 | 3.2min | 2 | 2 |
+| 17 | 01 | - | 2 | 9 |
+| 17 | 02 | 2min | 0 | 0 |
 
 ## Accumulated Context
 
@@ -239,8 +241,15 @@ None.
 
 None.
 
+**Phase 17 decisions:**
+- meta.json fully eliminated: write_meta_json() deleted, no template reads or scans meta.json
+- manage_registry.py absorbed into judospec_registry.py as 5 new subcommands (get-active, get-active-json, list-active, delete, update-phase)
+- inject-change-context.py Strategy 2 changed from meta.json scan to registry query via get_active_changes()
+- All commands use 3-step resolution: argument → registry get-active → prompt user (no file fallbacks)
+- Plan 17-01 already completed all state.md/update_state.py migrations; 17-02 verified with 8-point validation (zero code changes needed)
+
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 16-04-PLAN.md (Phase 16 complete)
-Resume file: .planning/phases/16-cross-cutting-reference-fixes-traceability-update/16-04-SUMMARY.md
+Stopped at: Completed 17-02-PLAN.md (Phase 17 in progress)
+Resume file: .planning/phases/17-registry-protocol-consolidation/17-02-SUMMARY.md

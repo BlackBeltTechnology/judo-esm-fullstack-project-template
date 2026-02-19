@@ -89,12 +89,12 @@ Requirements for v1.1 release. Each maps to roadmap phases.
 ### Script Consolidation (added Phase 16)
 
 - [x] **CONSOL-01**: `scan_active_change.py` merged into `manage_registry.py` as `--scan-active` / `--scan-active-fallback` subcommands -- reduces script count
-- [ ] **CONSOL-02**: `update_state.py` elimination *(Deferred to Phase 17 -- depends on REG-02 state.md elimination; 10+ components still read state.md)*
+- [x] **CONSOL-02**: `update_state.py` elimination *(Deferred to Phase 17 -- depends on REG-02 state.md elimination; 10+ components still read state.md)*
 
 ### Registry & Protocol Consolidation (reserved Phase 17)
 
 - [ ] **REG-01**: All meta.json data moved to registry.db; meta.json file eliminated from change lifecycle
-- [ ] **REG-02**: All state.md parsing eliminated; `update_state.py` eliminated (absorbs CONSOL-02)
+- [x] **REG-02**: All state.md parsing eliminated; `update_state.py` eliminated (absorbs CONSOL-02)
 - [ ] **SUP-01**: supervision_level unified with XML deny protocol -- `<delegate_to>user</delegate_to>` signals replace inline if/else blocks
 
 ## v2 Requirements
@@ -176,9 +176,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FIX-03 | Phase 16 | Complete |
 | DENY-01 | Phase 16 | Complete |
 | CONSOL-01 | Phase 16 | Complete |
-| CONSOL-02 | Phase 17 | Pending |
+| CONSOL-02 | Phase 17 | Complete |
 | REG-01 | Phase 17 | Pending |
-| REG-02 | Phase 17 | Pending |
+| REG-02 | Phase 17 | Complete |
 | SUP-01 | Phase 17 | Pending |
 
 **Coverage:**
