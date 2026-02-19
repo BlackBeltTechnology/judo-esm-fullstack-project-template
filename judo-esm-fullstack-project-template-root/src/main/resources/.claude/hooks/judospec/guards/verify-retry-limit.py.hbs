@@ -122,18 +122,13 @@ def main():
         allow_response()
 
     if new_count > max_retries:
-        # XML deny with context-appropriate message
+        # Plain text reason -- block_response() handles XML wrapping
         verify_label = "Model" if verify_type == "model" else "Acceptance"
-        xml_denial = (
-            "<denial>\n"
-            f"  <status>blocked</status>\n"
-            f"  <reason>{verify_label} verification retry limit ({max_retries}) reached "
-            f"for '{change_id}'. {guidance} The model may need manual intervention.\n"
-            f"Re-run /judospec:apply to start fresh (counters auto-reset on each run).</reason>\n"
-            "  <delegate_to>user</delegate_to>\n"
-            "</denial>"
+        block_response(
+            f"{verify_label} verification retry limit ({max_retries}) reached "
+            f"for '{change_id}'. {guidance} The model may need manual intervention. "
+            f"Re-run /judospec:apply to start fresh (counters auto-reset on each run)."
         )
-        block_response(xml_denial)
 
     # Within limits -- allow dispatch
     allow_response()
