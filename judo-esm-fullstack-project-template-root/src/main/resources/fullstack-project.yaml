@@ -1048,14 +1048,6 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
-  # JUDOSPEC - Retry Limit Guard Hook (only when enableAgentCli=true)
-  - name: .claude/hooks/judospec/guards/verify-retry-limit.py
-    pathExpression: "'.claude/hooks/judospec/guards/verify-retry-limit.py'"
-    templateName: .claude/hooks/judospec/guards/verify-retry-limit.py.hbs
-    permission: rwxrwx---
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
   # JUDOSPEC - Universal Model Guard Hooks (only when enableAgentCli=true)
   - name: .claude/hooks/judospec/guards/guard_model_read.py
     pathExpression: "'.claude/hooks/judospec/guards/guard_model_read.py'"
@@ -1141,14 +1133,6 @@ templates:
   - name: .claude/hooks/judospec/lifecycle/phase-complete.py
     pathExpression: "'.claude/hooks/judospec/lifecycle/phase-complete.py'"
     templateName: .claude/hooks/judospec/lifecycle/phase-complete.py.hbs
-    permission: rwxrwx---
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
-  # JUDOSPEC - Retry Counter Reset Hook (only when enableAgentCli=true)
-  - name: .claude/hooks/judospec/lifecycle/reset-retry-counters.py
-    pathExpression: "'.claude/hooks/judospec/lifecycle/reset-retry-counters.py'"
-    templateName: .claude/hooks/judospec/lifecycle/reset-retry-counters.py.hbs
     permission: rwxrwx---
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"

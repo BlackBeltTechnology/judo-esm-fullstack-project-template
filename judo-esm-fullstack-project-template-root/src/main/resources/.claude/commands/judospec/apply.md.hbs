@@ -1,6 +1,6 @@
 ---
 description: Apply a JUDOSPEC change
-argument-hint: "[change-id] [--user-check] [--skip-verify]"
+argument-hint: "[change-id] [--skip-verify]"
 disable-model-invocation: true
 user-invocable: true
 allowed-tools:
@@ -15,16 +15,10 @@ allowed-tools:
   - TaskGet
 hooks:
   PreToolUse:
-    - matcher: "Skill"
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/lifecycle/reset-retry-counters.py"
     - matcher: "Task"
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/context/inject-change-context.py"
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/verify-retry-limit.py"
   Stop:
     - hooks:
         - type: command
@@ -52,7 +46,7 @@ When this skill is invoked, your **FIRST ACTION** must be to create the followin
 ```
 TaskCreate calls (execute sequentially):
 1. subject: "Parse command arguments and flags"
-   description: "Extract optional change-id from user command. Detect --user-check flag (forces supervision level 3) and --skip-verify flag (bypasses verification)."
+   description: "Extract optional change-id from user command. Detect --skip-verify flag (bypasses verification)."
    activeForm: "Parsing arguments"
 
 2. subject: "Resolve active change"
@@ -60,7 +54,7 @@ TaskCreate calls (execute sequentially):
    activeForm: "Resolving change"
 
 3. subject: "Read settings.json"
-   description: "Load supervision_level, max_concurrent, max_iterations, auto_commit from .claude/settings.json via update_settings.py script."
+   description: "Load max_concurrent and auto_commit from .claude/settings.json via update_settings.py script."
    activeForm: "Reading settings"
 
 4. subject: "Parse tasks.md"
@@ -80,11 +74,11 @@ TaskCreate calls (execute sequentially):
    activeForm: "Running E2E tests"
 
 8. subject: "Run end-pipeline verification"
-   description: "Conditional: respects --skip-verify flag and supervision_level. Spawn judo-verifier to check acceptance criteria from proposal.md. Conditional build only if backend/frontend tasks ran."
+   description: "Conditional: respects --skip-verify flag. Spawn judo-verifier to check acceptance criteria from proposal.md. Conditional build only if backend/frontend tasks ran."
    activeForm: "Running verification"
 
 9. subject: "Handle backpropagation"
-   description: "Conditional: only if verification finds gaps. Spawn judo-change-backpropagator to create fix tasks, re-execute affected waves, max 3 retries."
+   description: "Conditional: only if verification finds gaps. Spawn judo-change-backpropagator to create fix tasks, re-execute affected waves, gap comparison detects circular behavior."
    activeForm: "Handling backpropagation"
 
 10. subject: "Commit and display summary"
@@ -101,9 +95,7 @@ TaskCreate calls (execute sequentially):
 
 ### Settings-Driven Limits
 
-**Iteration limit:** Respect the configured `max_iterations` (default: 20) from `.claude/settings.json` -- do not exceed this many agent spawns or retry cycles.
 **Concurrency:** Spawn at most `max_concurrent` agents (default: 3) from `.claude/settings.json` when dispatching wave tasks in parallel.
-**Supervision:** Respect `supervision_level` from `.claude/settings.json` -- controls verification flow (0=auto, 1=errors-only, 2=phase-boundary, 3=debug/skip).
 
 ### Completion Requirement
 
@@ -121,7 +113,7 @@ The workflow is only complete when `TaskList` shows all tasks with `status: "com
 ## Usage
 
 ```
-/judospec:apply [change-id] [--user-check] [--skip-verify]
+/judospec:apply [change-id] [--skip-verify]
 ```
 
 - If `change-id` is provided, use that change
@@ -131,14 +123,12 @@ The workflow is only complete when `TaskList` shows all tasks with `status: "com
 
 | Flag | Description |
 |------|-------------|
-| `--user-check` | Forces supervision level 3: skip auto-verification, return control to user for manual review |
 | `--skip-verify` | Bypass verification entirely: skip Steps 8-9 (verification and backpropagation) |
 
 ### Examples
 
 ```
 /judospec:apply customer-feature
-/judospec:apply customer-feature --user-check
 /judospec:apply --skip-verify
 /judospec:apply
 ```
@@ -170,7 +160,6 @@ When a hook blocks a Task dispatch (you receive an error message), check for XML
 Extract the optional `change-id` and flags from the user's command.
 
 - If a change-id is provided after `/judospec:apply`, that is the target change. Store it.
-- Detect `--user-check` flag: if present, override supervision_level to 3 (Step 3 applies override).
 - Detect `--skip-verify` flag: if present, skip Steps 8 and 9 entirely.
 - If no change-id is provided, proceed to Step 2 to resolve from state.
 
@@ -218,15 +207,11 @@ Use the settings script to read orchestration settings from `.claude/settings.js
 SETTINGS=$(python3 .claude/scripts/update_settings.py --read)
 ```
 
-The script outputs a flat JSON object with orchestration-relevant values (e.g., `{"supervision_level": 0, "max_concurrent": 3, "max_iterations": 20, "auto_commit": true}`). If the settings file is missing, it returns `{}`.
+The script outputs a flat JSON object with workflow settings (e.g., `{"max_concurrent": 3, "auto_commit": true}`). If the settings file is missing, it returns `{}`.
 
 Extract and store the following values:
-- `supervision_level` from `settings.workflow.supervision_level` (default: 0)
-- `max_concurrent` from `settings.agents.max_concurrent` (default: 3)
-- `max_iterations` from `settings.workflow.max_iterations` (default: 20)
-- `auto_commit` from `settings.integration.version_control.auto_commit` (default: true)
-
-If `--user-check` flag was set in Step 1, override `supervision_level` to 3 regardless of settings.json value.
+- `max_concurrent` from `settings.workflow.max_concurrent` (default: 3)
+- `auto_commit` from `settings.workflow.auto_commit` (default: true)
 
 ### Step 4: Parse tasks.md and Create Task Entries
 
@@ -391,7 +376,7 @@ LOOP:
 
    Files modified this wave: <count>
    Total files modified: <running-total>
-   Model verify: attempt <N>/<max>    (only if model_verify_retries > 0)
+   Model verify: fix cycle <N>        (only if T-VERIFY-MODEL was reset)
    ============================================================
    ```
 
@@ -498,46 +483,13 @@ Parse `<agent_result>` from the E2E agent:
 
 This step runs AFTER the wave loop completes (all tasks either completed or failed). Even if some tasks failed, run verification on whatever DID complete -- partial verification is better than none.
 
-**Flag and supervision level checks (in priority order):**
-
-**Check 1: --skip-verify flag**
+**Skip check:**
 
 If `--skip-verify` was set in Step 1, skip this step entirely:
 
 > Verification skipped (--skip-verify flag). Proceeding to Step 8 (git delegation).
 
 Proceed to Step 8.
-
-**Check 2: supervision_level 3 OR --user-check flag**
-
-If `supervision_level` is 3 (from Step 3, or overridden by `--user-check` in Step 1):
-
-> Supervision level 3: Skipping automatic verification. Review changes manually.
-
-List all completed tasks and their artifacts for manual review:
-```
-Completed tasks:
-- <task-id>: <subject> (agent: <agent-name>)
-  Artifacts: <files created/modified>
-...
-```
-
-Do NOT spawn the verifier. Proceed to Step 8 (git delegation).
-
-**Check 3: supervision_level 2**
-
-If `supervision_level` is 2:
-
-Use AskUserQuestion to prompt the user:
-
-> All tasks complete. Run automatic verification? (yes/no)
-
-- If the user responds **no**: Proceed to Step 8 (git delegation).
-- If the user responds **yes**: Continue to spawn the verifier below.
-
-**Check 4: supervision_level 0 or 1**
-
-If `supervision_level` is 0 or 1, proceed directly to spawn the verifier (fully automatic).
 
 ---
 
@@ -599,38 +551,33 @@ Do NOT include output format instructions -- the agent knows its XML contract vi
     Count the number of `<gap>` child elements in `<gaps>` and store as `gap_count`.
     Display brief gap summary:
     > Verification found <gap_count> gap(s). See: judospec/changes/<change-id>/verification.md
-    - **If `supervision_level` is 1:**
-      Display: "Proceeding to backpropagation (Step 7) to address gaps."
-    - Proceed to Step 7 (backpropagation) with `gap_count` available for the dispatch prompt.
+    Proceed to Step 7 (backpropagation) with `gap_count` available for the dispatch prompt.
 
 ### Step 7: Handle Backpropagation (Conditional)
 
 This step runs ONLY if Step 6 found verification gaps (`<gaps>` present). If verification passed or was skipped, skip this step and proceed to Step 8.
 
-**Supervision level check:**
-
-- **Level 3** (`--user-check`): Skip backpropagation entirely. Display the gaps and return control to the user.
-  > Supervision level 3: Skipping backpropagation. Review verification gaps manually in `judospec/changes/<change-id>/verification.md`.
-
-- **Level 2**: Use AskUserQuestion to prompt:
-  > Verification found N gap(s). Attempt automatic fix? (yes/no)
-
-  - If the user responds **no**: Display gaps and proceed to Step 8.
-  - If the user responds **yes**: Continue to the retry loop below.
-
-- **Level 0-1**: Proceed automatically to the retry loop.
-
----
-
-**Retry loop:**
+**Gap comparison loop (replaces counter-based retry limit):**
 
 ```
-retry_count = 0
-MAX_RETRIES = 3
+previous_gap_text = ""
 
-while verification_status == fail AND retry_count < MAX_RETRIES:
+while verification_status == fail:
 
-  1. Spawn judo-change-backpropagator via Task:
+  1. Extract <gaps> text from the verifier result in verification.md.
+     Normalize: sort gap items alphabetically by text content, strip
+     leading/trailing whitespace from each gap.
+
+  2. If normalized gap text == previous_gap_text:
+     CIRCULAR BEHAVIOR DETECTED. Display to user:
+     > Backpropagation detected circular behavior -- same gaps reappeared after fix attempt.
+     > Remaining gaps: see judospec/changes/<change-id>/verification.md
+     > Re-run /judospec:apply to try fresh, or fix gaps manually.
+     Break loop. Proceed to Step 8 (git commit) with partial results.
+
+  3. previous_gap_text = normalized gap text
+
+  4. Spawn judo-change-backpropagator via Task:
 
      "Fix ACCEPTANCE gaps for change: <change-id>
 
@@ -640,7 +587,7 @@ while verification_status == fail AND retry_count < MAX_RETRIES:
       Verifier found <gap_count> gap(s) -- see @verification.md for details.
 
       Analyze verification.md for gaps and:
-      1. Append a '## Gap Fixes (Retry <retry_count + 1>)' section to proposal.md
+      1. Append a '## Gap Fixes' section to proposal.md
       2. Add fix tasks to tasks.md with appropriate agent assignments
 
       Output destination: judospec/changes/<change-id>/"
@@ -649,7 +596,7 @@ while verification_status == fail AND retry_count < MAX_RETRIES:
      The context injection hook automatically provides additional change context files.
      Do NOT include output format instructions -- the agent knows its XML contract via ## Output Schema.
 
-  2. Parse `<agent_result>` from the backpropagator:
+  5. Parse `<agent_result>` from the backpropagator:
      - Extract `<status>`: must be `complete` or `error`
      - If status is `error`: Break loop, escalate to user.
      - Extract `<verdict>`: `pass` or `fail`
@@ -659,7 +606,7 @@ while verification_status == fail AND retry_count < MAX_RETRIES:
 
      Display: "<verdict> -- <task_count> fix tasks created"
 
-  3. For each `<task>` in `<new_tasks>`:
+  6. For each `<task>` in `<new_tasks>`:
      - Read `<id>`, `<description>`, `<agent>`, `<severity>`, `<source>`
      - Call TaskCreate with:
        - subject: value from `<description>`
@@ -670,7 +617,7 @@ while verification_status == fail AND retry_count < MAX_RETRIES:
        - Translate all blockedBy references through the mapping table (which now includes
          both original task IDs and new fix task IDs)
 
-  4. Re-enter wave loop (Step 5 logic):
+  7. Re-enter wave loop (Step 5 logic):
      - Reset stale_count to 0
      - Poll TaskList to get current state of ALL tasks (original + fix tasks)
      - Dispatch agents for unblocked fix tasks (up to max_concurrent)
@@ -679,38 +626,31 @@ while verification_status == fail AND retry_count < MAX_RETRIES:
      - If fix tasks include model changes (agent: judo-model-designer),
        serial enforcement rule applies (at most 1 model-designer per wave)
 
-  5. Re-run verification (Step 6 logic):
-     - Spawn judo-verifier again with the same prompt format as Step 7
+  8. Re-run verification (Step 6 logic):
+     - Spawn judo-verifier again with the same prompt format as Step 6
      - Parse `<agent_result>`:
        - If `<gaps>` is ABSENT -> Break loop (success!)
-       - If `<gaps>` is PRESENT -> Continue to next retry iteration
-
-  6. retry_count += 1
-
-  7. If supervision_level is 2 AND retry_count < MAX_RETRIES:
-     - Use AskUserQuestion to prompt:
-       > Retry <retry_count>/3 still found gaps. Continue automatic fix? (yes/no)
-     - If the user responds **no**: Break loop.
+       - If `<gaps>` is PRESENT -> Continue to next iteration (back to step 1 of this loop)
 ```
 
 **After loop exits:**
 
 - **If verification passed** (loop broke on success): Log success and proceed to Step 8.
-  > Backpropagation successful after <retry_count> retry(ies). All gaps resolved.
+  > Backpropagation successful. All gaps resolved.
 
 - **If backpropagator failed** (loop broke on agent failure):
-  > Backpropagator agent failed during retry <retry_count>. Manual intervention required.
+  > Backpropagator agent failed. Manual intervention required.
 
   Display the remaining gaps and proceed to Step 8 (still commit what was accomplished).
 
-- **If MAX_RETRIES exceeded** (retry_count reached 3 with gaps remaining):
+- **If circular behavior detected** (same gaps reappeared):
 
   ```
   ============================================================
-  BACKPROPAGATION LIMIT REACHED
+  CIRCULAR BEHAVIOR DETECTED
   ============================================================
 
-  Maximum retry attempts (3) exceeded.
+  Same gaps reappeared after fix attempt.
   Remaining gaps: see judospec/changes/<change-id>/verification.md
 
   Options:
@@ -722,11 +662,6 @@ while verification_status == fail AND retry_count < MAX_RETRIES:
   ```
 
   Proceed to Step 8 (still commit what was accomplished).
-
-- **If user declined retry** (level 2, user said no):
-  > User declined further retries. Proceeding with remaining gaps.
-
-  Display the remaining gaps and proceed to Step 8.
 
 ### Step 8: Commit Changes (Conditional)
 

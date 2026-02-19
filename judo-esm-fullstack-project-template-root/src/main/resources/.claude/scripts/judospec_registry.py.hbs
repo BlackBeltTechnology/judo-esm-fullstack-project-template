@@ -212,6 +212,7 @@ def _migrate_schema(conn: sqlite3.Connection) -> None:
         ("phase_summary_path", "TEXT"),
         ("model_verify_retries", "INTEGER DEFAULT 0"),
         ("acceptance_verify_retries", "INTEGER DEFAULT 0"),
+        ("verify_retries", "INTEGER DEFAULT 0"),
     ]
 
     for column_name, column_type in new_columns:
@@ -403,99 +404,30 @@ def update_files_touched(session_uuid: str, file_path: str) -> bool:
         conn.close()
 
 
-def get_retry_counters(change_id: str) -> Dict[str, int]:
+def increment_retry_counter(change_id: str) -> int:
     """
-    Get retry counters for a change.
-
-    Returns dict with model_verify_retries and acceptance_verify_retries.
-    Returns zeros if change not found or columns are NULL (pre-migration rows).
+    Increment the verify_retries counter atomically and return the new value.
 
     Args:
         change_id: The change identifier
-
-    Returns:
-        Dict with 'model_verify_retries' and 'acceptance_verify_retries' keys
-    """
-    conn = ensure_registry()
-    try:
-        cursor = conn.execute(
-            "SELECT model_verify_retries, acceptance_verify_retries FROM changes WHERE change_id = ?",
-            (change_id,),
-        )
-        row = cursor.fetchone()
-        if row:
-            return {
-                "model_verify_retries": row["model_verify_retries"] or 0,
-                "acceptance_verify_retries": row["acceptance_verify_retries"] or 0,
-            }
-        return {"model_verify_retries": 0, "acceptance_verify_retries": 0}
-    finally:
-        conn.close()
-
-
-def increment_retry_counter(change_id: str, counter_type: str) -> int:
-    """
-    Increment a retry counter atomically and return the new value.
-
-    counter_type must be 'model_verify_retries' or 'acceptance_verify_retries'.
-
-    Args:
-        change_id: The change identifier
-        counter_type: Which counter to increment
 
     Returns:
         The new counter value after increment (0 if change not found)
-
-    Raises:
-        ValueError: If counter_type is not one of the allowed values
     """
-    allowed = ("model_verify_retries", "acceptance_verify_retries")
-    if counter_type not in allowed:
-        raise ValueError(
-            f"counter_type must be one of {allowed}, got: {counter_type!r}"
-        )
-
     conn = ensure_registry()
     try:
         execute_with_retry(
             conn,
-            f"UPDATE changes SET {counter_type} = COALESCE({counter_type}, 0) + 1, "
-            f"last_updated = CURRENT_TIMESTAMP WHERE change_id = ?",
+            "UPDATE changes SET verify_retries = COALESCE(verify_retries, 0) + 1, "
+            "last_updated = CURRENT_TIMESTAMP WHERE change_id = ?",
             (change_id,),
         )
         cursor = conn.execute(
-            f"SELECT {counter_type} FROM changes WHERE change_id = ?",
+            "SELECT verify_retries FROM changes WHERE change_id = ?",
             (change_id,),
         )
         row = cursor.fetchone()
-        return row[counter_type] or 0 if row else 0
-    finally:
-        conn.close()
-
-
-def reset_retry_counters(change_id: str) -> bool:
-    """
-    Reset both retry counters to 0.
-
-    Args:
-        change_id: The change identifier
-
-    Returns:
-        True if change exists and was updated, False otherwise
-    """
-    conn = ensure_registry()
-    try:
-        cursor = execute_with_retry(
-            conn,
-            """
-            UPDATE changes
-            SET model_verify_retries = 0, acceptance_verify_retries = 0,
-                last_updated = CURRENT_TIMESTAMP
-            WHERE change_id = ?
-            """,
-            (change_id,),
-        )
-        return cursor.rowcount > 0
+        return row["verify_retries"] or 0 if row else 0
     finally:
         conn.close()
 
