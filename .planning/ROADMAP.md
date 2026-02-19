@@ -3,7 +3,7 @@
 ## Milestones
 
 - ✅ **v1.0 JUDOSPEC Execution Pipeline** -- Phases 1-5 (shipped 2026-02-11)
-- **v1.1 Structured Agent Intelligence** -- Phases 6-16 (in progress)
+- **v1.1 Structured Agent Intelligence** -- Phases 6-17 (in progress)
 
 ## Phases
 
@@ -131,14 +131,14 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 11-01-PLAN.md -- Status dashboard subcommand + generalized phase-complete hook
-- [ ] 11-02-PLAN.md -- Resume dashboard-first flow + hook wiring + docs
-- [ ] 11-03-PLAN.md -- AGENTS.md routing + mini-apply registry tracking + roadmap updates
+- [x] 11-01-PLAN.md -- Status dashboard subcommand + generalized phase-complete hook
+- [x] 11-02-PLAN.md -- Resume dashboard-first flow + hook wiring + docs
+- [x] 11-03-PLAN.md -- AGENTS.md routing + mini-apply registry tracking + roadmap updates
 
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12
+Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 -> 15 -> 16 -> 17
 (Phases 7 and 8 can potentially run after 6 completes; both depend on 6 but not on each other.)
 (Phase 12 can potentially run after Phase 10; it's independent of Phase 11.)
 
@@ -154,12 +154,13 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12
 | 8. Pipeline Agent Schemas | v1.1 | 4/4 | Complete | 2026-02-13 |
 | 9. Orchestrator Awareness & E2E | v1.1 | 3/3 | Complete | 2026-02-13 |
 | 10. Meta-Agent & Model Tiers | v1.1 | 3/3 | Complete | 2026-02-13 |
-| 11. Resume & Cleanup | v1.1 | Complete    | 2026-02-16 | - |
-| 12. Migrate disallowedTools to allowed-tools | v1.1 | Complete    | 2026-02-17 | - |
-| 13. Consumer testing fixes | v1.1 | Complete    | 2026-02-17 | - |
-| 14. Serial designer + verifier validation | 5/5 | Complete    | 2026-02-18 | - |
-| 15. Apply inline Python + retry fix | 3/3 | Complete    | 2026-02-18 | - |
-| 16. Reference fixes + traceability | 3/4 | In Progress|  | - |
+| 11. Resume & Cleanup | v1.1 | 3/3 | Complete | 2026-02-16 |
+| 12. Migrate disallowedTools to allowed-tools | v1.1 | 4/4 | Complete | 2026-02-17 |
+| 13. Consumer testing fixes | v1.1 | 6/6 | Complete | 2026-02-17 |
+| 14. Serial designer + verifier validation | v1.1 | 5/5 | Complete | 2026-02-18 |
+| 15. Apply inline Python + retry fix | v1.1 | 3/3 | Complete | 2026-02-18 |
+| 16. Reference fixes + traceability | v1.1 | 4/4 | Complete | 2026-02-19 |
+| 17. Registry & protocol consolidation | v1.1 | TBD | Pending | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
 **Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
@@ -176,10 +177,10 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12
 **Plans**: 4 plans
 
 Plans:
-- [ ] 12-01-PLAN.md -- Migrate commands to allowed-tools + update docwriter templates
-- [ ] 12-02-PLAN.md -- Migrate all 14 agents (frontmatter + body text)
-- [ ] 12-03-PLAN.md -- Guard hook cleanup + deployment removal + matcher updates
-- [ ] 12-04-PLAN.md -- Settings consumption audit (CLEAN-02) + lifecycle hook verification (CLEAN-03)
+- [x] 12-01-PLAN.md -- Migrate commands to allowed-tools + update docwriter templates
+- [x] 12-02-PLAN.md -- Migrate all 14 agents (frontmatter + body text)
+- [x] 12-03-PLAN.md -- Guard hook cleanup + deployment removal + matcher updates
+- [x] 12-04-PLAN.md -- Settings consumption audit (CLEAN-02) + lifecycle hook verification (CLEAN-03)
 
 ### Phase 13: Consumer testing fixes — inline script extraction, model query guard, visual changelog, context injection
 
@@ -196,12 +197,12 @@ Plans:
 **Plans:** 6/6 plans complete
 
 Plans:
-- [ ] 13-01-PLAN.md -- Create new scripts (scan_active_change, update_task_status, manage_registry, update_settings with --read mode) + guard hooks (guard_model_read, guard_model_query) + YAML registration
-- [ ] 13-02-PLAN.md -- Visual changelog fixes (whole-model.py -q bug + strip.py filtering/sanitization/cap)
-- [ ] 13-03-PLAN.md -- Apply command inline Python extraction + backpropagator context injection
-- [ ] 13-04-PLAN.md -- Remaining command inline Python extraction (proposal, resume, config, research)
-- [ ] 13-05-PLAN.md -- Guard refactoring (model-designer/researcher) + universal guard_model_read.py wiring into all 13 agents
-- [ ] 13-06-PLAN.md -- Query guard wiring (guard_model_query.py into 8 model-cli agents) + ui.model removal from frontend developer
+- [x] 13-01-PLAN.md -- Create new scripts (scan_active_change, update_task_status, manage_registry, update_settings with --read mode) + guard hooks (guard_model_read, guard_model_query) + YAML registration
+- [x] 13-02-PLAN.md -- Visual changelog fixes (whole-model.py -q bug + strip.py filtering/sanitization/cap)
+- [x] 13-03-PLAN.md -- Apply command inline Python extraction + backpropagator context injection
+- [x] 13-04-PLAN.md -- Remaining command inline Python extraction (proposal, resume, config, research)
+- [x] 13-05-PLAN.md -- Guard refactoring (model-designer/researcher) + universal guard_model_read.py wiring into all 13 agents
+- [x] 13-06-PLAN.md -- Query guard wiring (guard_model_query.py into 8 model-cli agents) + ui.model removal from frontend developer
 
 ### Phase 14: Serial model-designer enforcement with verifier-owned build and validation workflow
 
@@ -219,11 +220,11 @@ Plans:
 **Plans:** 5/5 plans complete
 
 Plans:
-- [ ] 14-01-PLAN.md -- Foundation: retry settings, parse_tasks.py flag rename, context injection, verify-retry-limit.py hook
-- [ ] 14-02-PLAN.md -- Model query guard wiring (guard_model_query.py into 8 model-cli agents)
-- [ ] 14-03-PLAN.md -- Agent template updates (proposal-writer chaining, verifier mid-pipeline, designer scope, backpropagator naming)
-- [ ] 14-04-PLAN.md -- Apply command restructure (serial enforcement, T-FINALIZE elimination, fix loop, step renumbering)
-- [ ] 14-05-PLAN.md -- Gap closure: T-FINALIZE elimination in validator, designer output schema cleanup, acceptance retry counter fix
+- [x] 14-01-PLAN.md -- Foundation: retry settings, parse_tasks.py flag rename, context injection, verify-retry-limit.py hook
+- [x] 14-02-PLAN.md -- Model query guard wiring (guard_model_query.py into 8 model-cli agents)
+- [x] 14-03-PLAN.md -- Agent template updates (proposal-writer chaining, verifier mid-pipeline, designer scope, backpropagator naming)
+- [x] 14-04-PLAN.md -- Apply command restructure (serial enforcement, T-FINALIZE elimination, fix loop, step renumbering)
+- [x] 14-05-PLAN.md -- Gap closure: T-FINALIZE elimination in validator, designer output schema cleanup, acceptance retry counter fix
 
 ### Phase 15: Apply inline Python extraction + retry counter fix
 **Goal**: Restore zero inline Python convention in apply.md.hbs by making retry counter management fully hook-driven via registry.db, introduce XML deny protocol in xml-rule.md, and fix the broken retry limit recovery flow
@@ -241,26 +242,37 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 15-01-PLAN.md -- Registry schema migration (retry counter columns + functions) + XML deny protocol in xml-rule.md
-- [ ] 15-02-PLAN.md -- Hook implementation (reset-retry-counters.py + verify-retry-limit.py rewrite + YAML registration)
-- [ ] 15-03-PLAN.md -- Apply command cleanup (delete 4 inline Python blocks + add Skill hook + denial handler)
+- [x] 15-01-PLAN.md -- Registry schema migration (retry counter columns + functions) + XML deny protocol in xml-rule.md
+- [x] 15-02-PLAN.md -- Hook implementation (reset-retry-counters.py + verify-retry-limit.py rewrite + YAML registration)
+- [x] 15-03-PLAN.md -- Apply command cleanup (delete 4 inline Python blocks + add Skill hook + denial handler)
 
 ### Phase 16: Cross-cutting reference fixes + traceability update
-**Goal**: Fix 3 cross-cutting wiring bugs (script name mismatch, missing guard, @-reference suffix) and update REQUIREMENTS.md traceability to reflect all satisfied requirements
-**Depends on**: Phase 13 (scripts/guards created there)
-**Gap Closure**: Closes audit gaps — Integration #3 (add-spec name), Integration #4 (E2E guard), Integration #5 (resume @-ref), Requirements (PERM-01/02/03 orphaned, checkboxes stale)
+**Goal**: Fix 3 wiring bugs (script name mismatch, E2E guard, @-reference suffix), migrate all guard hooks to XML `<denial>` format, consolidate scan_active_change.py into manage_registry.py, and add formal requirement IDs with traceability for Phase 16 and Phase 17
+**Depends on**: Phase 13 (scripts/guards created there), Phase 15 (XML deny protocol introduced)
+**Requirements**: FIX-01, FIX-02, FIX-03, DENY-01, CONSOL-01, CONSOL-02
 **Success Criteria** (what must be TRUE):
   1. `research.md.hbs` calls `add_spec.py` (underscore) not `add-spec.py` (hyphen)
   2. `judo-e2e-testing.md.hbs` has `guard_model_query.py` as Bash PreToolUse hook after `guard_model_read.py`
   3. `resume.md.hbs` @-reference uses `@.claude/rules/xml-rule.md` (no `.hbs` suffix)
-  4. REQUIREMENTS.md checkboxes updated: all 33 satisfied requirements marked `[x]`, TIER-03 marked as Modified
-  5. PERM-01, PERM-02, PERM-03 added to REQUIREMENTS.md requirements list and traceability table (Phase 12, Complete)
-  6. Traceability table Status column updated from Pending to Complete for all phases 7-14
-  7. Coverage count updated to 39 total (36 original + 3 PERM)
+  4. All guard hooks produce XML `<denial>` format denials via centralized `block_response()` in guard_common.py
+  5. `scan_active_change.py` merged into `manage_registry.py --scan-active` / `--scan-active-fallback`; old script and YAML registration removed
+  6. REQUIREMENTS.md has FIX-01/02/03, DENY-01, CONSOL-01/02 with traceability; Phase 17 reserved IDs (REG-01/02, SUP-01) added
+  7. ROADMAP.md updated with expanded Phase 16 scope and Phase 17 stub
+  8. CONSOL-02 (update_state.py elimination) formally deferred to Phase 17 -- state.md read by 10+ components
 **Plans**: 4 plans
 
 Plans:
-- [ ] 16-01-PLAN.md -- Fix 3 wiring bugs (script name, E2E guard hook, @-reference suffix)
-- [ ] 16-02-PLAN.md -- XML deny migration (centralized block_response() + verify-retry-limit.py raw text)
-- [ ] 16-03-PLAN.md -- Script consolidation (scan_active_change.py into manage_registry.py)
-- [ ] 16-04-PLAN.md -- REQUIREMENTS.md + ROADMAP.md traceability update
+- [x] 16-01-PLAN.md -- Fix 3 wiring bugs (script name, E2E guard hook, @-reference suffix)
+- [x] 16-02-PLAN.md -- XML deny migration (centralized block_response() + verify-retry-limit.py raw text)
+- [x] 16-03-PLAN.md -- Script consolidation (scan_active_change.py into manage_registry.py)
+- [x] 16-04-PLAN.md -- REQUIREMENTS.md + ROADMAP.md traceability update
+
+### Phase 17: Registry & protocol consolidation
+**Goal**: Eliminate meta.json and state.md as data sources by migrating all consumers to registry.db, eliminate update_state.py (completing CONSOL-02), and unify supervision_level with the XML deny protocol
+**Depends on**: Phase 16 (XML deny format established, script consolidation patterns proven)
+**Requirements**: REG-01, REG-02, SUP-01, CONSOL-02
+**Success Criteria** (what must be TRUE):
+  1. All meta.json data (change_id, phase, status) stored in registry.db; meta.json file no longer created or read
+  2. All state.md parsing eliminated; `update_state.py` removed; 6 commands and 4 hooks migrated to registry queries
+  3. supervision_level handling produces `<delegate_to>user</delegate_to>` signals through XML deny protocol instead of inline if/else blocks in apply.md.hbs
+**Plans**: TBD
