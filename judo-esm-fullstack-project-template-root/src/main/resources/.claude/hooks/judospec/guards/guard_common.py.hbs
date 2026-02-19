@@ -2,8 +2,7 @@
 Guard Common Utilities
 
 Shared functions for all JUDO guard hooks.
-Provides: block/allow responses, .model file protection, Bash safety checks,
-and supervision_level enforcement.
+Provides: block/allow responses, .model file protection, and Bash safety checks.
 
 Generated from judo-esm-fullstack-project-template.
 
@@ -11,7 +10,6 @@ HOOK CONVENTION: GUARD (fail-closed)
 On any error, block the tool call. See .claude/docs/hook-conventions.md.
 """
 
-import json
 import os
 import re
 import sys
@@ -45,78 +43,6 @@ SHELL_METACHAR_PATTERN = re.compile(
 MODEL_REDIRECT_PATTERN = re.compile(
     r'>+\s*\S*\.model\b'
 )
-
-# Tools that mutate state (used for supervision_level 2 gating)
-MUTATING_TOOLS = frozenset({"Write", "Edit", "Bash"})
-
-# Supervision level thresholds
-SUPERVISION_PHASE_BOUNDARY = 2  # Gate mutating tools
-SUPERVISION_DEBUG = 3           # Gate ALL tool calls
-
-
-def _load_supervision_level() -> int:
-    """Read supervision_level from .claude/settings.json.
-    Returns 0 (auto) on any error — fail open for supervision only.
-    """
-    try:
-        project_dir = os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())
-        settings_path = os.path.join(project_dir, ".claude", "settings.json")
-        with open(settings_path, "r") as f:
-            settings = json.load(f)
-        return int(settings.get("workflow", {}).get("supervision_level", 0))
-    except Exception:
-        return 0
-
-
-# Cache the supervision level per process (one guard invocation = one process)
-_supervision_level_cache = None
-
-
-def get_supervision_level() -> int:
-    """Get cached supervision level. Loaded once per guard invocation."""
-    global _supervision_level_cache
-    if _supervision_level_cache is None:
-        _supervision_level_cache = _load_supervision_level()
-    return _supervision_level_cache
-
-
-def check_supervision(tool_name: str, agent_name: str = "this agent") -> None:
-    """Enforce supervision_level gating on tool calls.
-
-    Supervision levels:
-      0 (Auto)             — no gating, all tools proceed freely
-      1 (Errors Only)      — no gating (errors handled by orchestrator)
-      2 (Phase Boundaries)  — gate mutating tools (Write, Edit, Bash)
-      3 (Debug)            — gate ALL tool calls
-
-    When gated, the tool call is blocked with an instruction for the agent
-    to use AskUserQuestion to get user approval before retrying.
-    """
-    level = get_supervision_level()
-
-    if level <= 1:
-        return  # No gating
-
-    # Never gate AskUserQuestion (would create infinite loop) or Glob (read-only)
-    if tool_name in ("AskUserQuestion", "Glob"):
-        return
-
-    if level >= SUPERVISION_DEBUG:
-        # Debug mode: gate every tool call
-        block_response(
-            f"[Supervision level {level}] Tool '{tool_name}' requires user approval. "
-            f"Use AskUserQuestion to describe what {agent_name} wants to do with "
-            f"'{tool_name}' and ask the user to approve before retrying."
-        )
-
-    if level >= SUPERVISION_PHASE_BOUNDARY and tool_name in MUTATING_TOOLS:
-        # Phase boundary mode: gate only mutating tools
-        block_response(
-            f"[Supervision level {level}] Mutating tool '{tool_name}' requires user approval. "
-            f"Use AskUserQuestion to describe the intended change and ask the user "
-            f"to approve before retrying."
-        )
-
 
 def _escape_xml(text: str) -> str:
     """Escape XML special characters in denial reason text."""

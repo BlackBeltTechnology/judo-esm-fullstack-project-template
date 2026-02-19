@@ -22,7 +22,7 @@ import subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from guard_common import (
     block_response, allow_response, parse_hook_input, validate_required_fields,
-    reject_shell_metacharacters, check_supervision,
+    reject_shell_metacharacters,
 )
 
 AGENT_NAME = "judo-git-manager"
@@ -100,9 +100,6 @@ def validate_bash_command(command: str) -> None:
 def main():
     input_data = parse_hook_input()
     tool_name, tool_input = validate_required_fields(input_data)
-
-    # Supervision level gating (blocks + asks user before proceeding)
-    check_supervision(tool_name, AGENT_NAME)
 
     # AskUserQuestion is always safe (GIT-06)
     if tool_name == "AskUserQuestion":

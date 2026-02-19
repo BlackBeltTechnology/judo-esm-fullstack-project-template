@@ -22,7 +22,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from guard_common import (
     block_response, allow_response, parse_hook_input, validate_required_fields,
-    check_model_file_access, check_supervision,
+    check_model_file_access,
 )
 
 AGENT_NAME = "judo-proposal-writer"
@@ -37,9 +37,6 @@ GUIDANCE = "Write your proposal and task plan to the designated output files (pr
 def main():
     input_data = parse_hook_input()
     tool_name, tool_input = validate_required_fields(input_data)
-
-    # Supervision level gating (blocks + asks user before proceeding)
-    check_supervision(tool_name, AGENT_NAME)
 
     # Glob is always safe (returns paths only)
     if tool_name == "Glob":

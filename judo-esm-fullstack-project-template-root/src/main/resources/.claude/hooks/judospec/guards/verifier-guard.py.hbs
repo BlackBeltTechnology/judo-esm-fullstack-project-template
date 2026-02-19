@@ -22,7 +22,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from guard_common import (
     block_response, allow_response, parse_hook_input, validate_required_fields,
     check_model_file_access, reject_shell_metacharacters, check_bash_model_access,
-    check_supervision,
 )
 
 AGENT_NAME = "judo-verifier"
@@ -90,9 +89,6 @@ def validate_bash_command(command: str) -> None:
 def main():
     input_data = parse_hook_input()
     tool_name, tool_input = validate_required_fields(input_data)
-
-    # Supervision level gating (blocks + asks user before proceeding)
-    check_supervision(tool_name, AGENT_NAME)
 
     # Glob is always safe (returns paths only)
     if tool_name == "Glob":

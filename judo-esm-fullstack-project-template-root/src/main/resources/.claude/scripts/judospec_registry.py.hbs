@@ -42,22 +42,12 @@ SETTINGS_PATH = (
 
 DEFAULT_SETTINGS = {
     "workflow": {
-        "supervision_level": 0,
-        "max_iterations": 20,
-        "stop_on_critical_error": True,
-    },
-    "agents": {
-        "default_timeout": 300,
         "max_concurrent": 3,
+        "auto_commit": True,
     },
     "logging": {
         "level": "info",
         "directory": "judospec/.logs",
-    },
-    "integration": {
-        "version_control": {
-            "auto_commit": True,
-        },
     },
 }
 

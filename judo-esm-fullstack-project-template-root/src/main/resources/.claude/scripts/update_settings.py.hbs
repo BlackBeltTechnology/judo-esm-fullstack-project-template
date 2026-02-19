@@ -3,7 +3,7 @@
 JUDOSPEC Settings Manager - Read and write .claude/settings.json.
 
 Provides settings.json operations for the apply and config commands:
-- Read mode: outputs orchestration settings as JSON to stdout
+- Read mode: outputs workflow settings as JSON to stdout
 - Write mode: updates tier/model settings in settings.json
 
 Handles missing files gracefully (creates with defaults on write,
@@ -14,8 +14,8 @@ Usage:
     python3 update_settings.py --tier <tier-name> --model <model-name>
 
 Output (--read):
-    JSON object with orchestration settings to stdout:
-    {"supervision_level": 0, "max_concurrent": 3, "max_iterations": 20, "auto_commit": true}
+    JSON object with workflow settings to stdout:
+    {"max_concurrent": 3, "auto_commit": true}
 
 Output (--tier/--model):
     Confirmation message to stdout. Exit 0 on success, exit 1 on failure.
@@ -76,10 +76,10 @@ def save_settings(settings: dict) -> None:
 
 def read_settings() -> int:
     """
-    Read orchestration settings and output as JSON.
+    Read workflow settings and output as JSON.
 
-    Extracts supervision_level, max_concurrent, max_iterations, and auto_commit
-    from the nested settings structure and outputs them as a flat JSON object.
+    Extracts max_concurrent and auto_commit from the workflow section
+    and outputs them as a flat JSON object.
 
     Returns:
         Exit code (0 for success)
@@ -90,17 +90,12 @@ def read_settings() -> int:
         print("{}")
         return 0
 
-    # Extract orchestration-relevant settings with defaults
+    # Extract workflow settings with defaults
     workflow = settings.get("workflow", {})
-    agents = settings.get("agents", {})
-    integration = settings.get("integration", {})
-    version_control = integration.get("version_control", {})
 
     result = {
-        "supervision_level": workflow.get("supervision_level", 0),
-        "max_concurrent": agents.get("max_concurrent", 3),
-        "max_iterations": workflow.get("max_iterations", 20),
-        "auto_commit": version_control.get("auto_commit", True),
+        "max_concurrent": workflow.get("max_concurrent", 3),
+        "auto_commit": workflow.get("auto_commit", True),
     }
 
     print(json.dumps(result, indent=2))
