@@ -31,7 +31,7 @@ See: `.planning/milestones/v1.0-ROADMAP.md` for full details.
 - [x] **Phase 10: Meta-Agent & Model Tiers** -- Intelligent entry point routes work by scope, model tier propagation optimizes cost/quality -- completed 2026-02-13
 - [x] **Phase 11: Resume Enhancement & Pipeline Cleanup** -- Rich status display, dead code removal, settings and lifecycle standardization (completed 2026-02-16)
 - [x] **Phase 15: Apply inline Python extraction + retry counter fix** -- Extract meta.json inline Python to update_meta.py, auto-reset retry counters at apply start (completed 2026-02-18)
-- [ ] **Phase 16: Cross-cutting reference fixes + traceability update** -- Fix script name mismatch, E2E guard wiring, resume @-reference, REQUIREMENTS.md bookkeeping
+- [x] **Phase 16: Cross-cutting reference fixes + traceability update** -- Fix script name mismatch, E2E guard wiring, resume @-reference, REQUIREMENTS.md bookkeeping (completed 2026-02-19)
 
 ## Phase Details
 
@@ -159,7 +159,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 
 | 13. Consumer testing fixes | v1.1 | 6/6 | Complete | 2026-02-17 |
 | 14. Serial designer + verifier validation | v1.1 | 5/5 | Complete | 2026-02-18 |
 | 15. Apply inline Python + retry fix | v1.1 | 3/3 | Complete | 2026-02-18 |
-| 16. Reference fixes + traceability | v1.1 | 4/4 | Complete | 2026-02-19 |
+| 16. Reference fixes + traceability | 4/4 | Complete   | 2026-02-19 | 2026-02-19 |
 | 17. Registry & protocol consolidation | v1.1 | TBD | Pending | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions

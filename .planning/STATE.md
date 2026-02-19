@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 16 in progress -- Cross-cutting reference fixes + traceability update
+**Current focus:** Phase 16 complete -- Cross-cutting reference fixes + traceability update
 
 ## Current Position
 
-Phase: 16 of 16 (Cross-cutting reference fixes + traceability update)
-Plan: 4 of 4 in current phase (3/4 complete)
-Status: Executing Phase 16
-Last activity: 2026-02-19 - Completed 16-03 (consolidate scan_active_change.py into manage_registry.py)
+Phase: 16 of 17 (Cross-cutting reference fixes + traceability update)
+Plan: 4 of 4 in current phase (4/4 complete)
+Status: Phase 16 Complete
+Last activity: 2026-02-19 - Completed 16-04 (REQUIREMENTS.md + ROADMAP.md traceability update)
 
-Progress: [#############################] 98% (49/50 plans complete, 3/4 phase 16)
+Progress: [##############################] 100% (50/50 plans complete, 4/4 phase 16)
 
 ## Performance Metrics
 
@@ -26,8 +26,8 @@ Progress: [#############################] 98% (49/50 plans complete, 3/4 phase 1
 - Files modified: 39
 
 **v1.1:**
-- Total plans completed: 23
-- Total execution time: 0.88 hours
+- Total plans completed: 24
+- Total execution time: 0.93 hours
 
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
@@ -70,6 +70,7 @@ Progress: [#############################] 98% (49/50 plans complete, 3/4 phase 1
 | 16 | 01 | 1.2min | 2 | 3 |
 | 16 | 02 | 1.3min | 2 | 2 |
 | 16 | 03 | 2.3min | 2 | 5 |
+| 16 | 04 | 3.2min | 2 | 2 |
 
 ## Accumulated Context
 
@@ -197,6 +198,8 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - XML wrapping centralized in block_response() rather than modifying each guard file individually
 - verify-retry-limit.py converted from pre-constructed XML to raw text to prevent double-wrapping
 - scan_active_change.py functionality merged into manage_registry.py as --scan-active and --scan-active-fallback subcommands, output contract preserved
+- Phase 17 reserved with 4 requirements (REG-01/02, SUP-01, CONSOL-02) for meta.json/state.md elimination
+- CONSOL-02 formally deferred to Phase 17 due to 10+ components reading state.md
 
 **Phase 14 decisions:**
 - verify-retry-limit.py detects verification type from prompt keywords (T-VERIFY-MODEL for model, acceptance keywords for end-pipeline)
@@ -215,6 +218,8 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Phase 12 added: Migrate disallowedTools to allowed-tools with filtered permissions (independent of Phase 11)
 - Phase 13 added: Consumer testing fixes — inline script extraction, model query guard, visual changelog, context injection (from ~/webshop testing)
 - Phase 14 added: Serial model-designer enforcement with verifier-owned build/validation workflow — no parallel designers, designer only edits, verifier owns build+transform+trace, build-failure delegation loop
+- Phase 16 expanded: from 3 wiring fixes to 6 requirements (FIX-01/02/03, DENY-01, CONSOL-01/02) covering XML deny migration and script consolidation
+- Phase 17 reserved: Registry & protocol consolidation (REG-01/02, SUP-01, CONSOL-02) for meta.json/state.md elimination
 
 ### Quick Tasks Completed
 
@@ -237,5 +242,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 16-03-PLAN.md
-Resume file: .planning/phases/16-cross-cutting-reference-fixes-traceability-update/16-03-SUMMARY.md
+Stopped at: Completed 16-04-PLAN.md (Phase 16 complete)
+Resume file: .planning/phases/16-cross-cutting-reference-fixes-traceability-update/16-04-SUMMARY.md
