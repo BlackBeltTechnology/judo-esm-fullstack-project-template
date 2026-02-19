@@ -95,7 +95,7 @@ Requirements for v1.1 release. Each maps to roadmap phases.
 
 - [ ] **REG-01**: All meta.json data moved to registry.db; meta.json file eliminated from change lifecycle
 - [x] **REG-02**: All state.md parsing eliminated; `update_state.py` eliminated (absorbs CONSOL-02)
-- [ ] **SUP-01**: supervision_level unified with XML deny protocol -- `<delegate_to>user</delegate_to>` signals replace inline if/else blocks
+- [x] **SUP-01**: supervision_level unified with XML deny protocol -- `<delegate_to>user</delegate_to>` signals replace inline if/else blocks
 
 ## v2 Requirements
 
@@ -179,7 +179,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CONSOL-02 | Phase 17 | Complete |
 | REG-01 | Phase 17 | Pending |
 | REG-02 | Phase 17 | Complete |
-| SUP-01 | Phase 17 | Pending |
+| SUP-01 | Phase 17 | Complete |
 
 **Coverage:**
 - v1.1 requirements: 48 total (39 prior + 5 Phase 16 + 4 Phase 17 reserved)

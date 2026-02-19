@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 ## Current Position
 
 Phase: 17 of 17 (Registry & protocol consolidation)
-Plan: 2 of 4 in current phase (2/4 complete)
+Plan: 3 of 4 in current phase (3/4 complete)
 Status: Executing
-Last activity: 2026-02-19 - Completed 17-02 (eliminate state.md + update_state.py -- verified already done by 17-01)
+Last activity: 2026-02-19 - Completed 17-03 (supervision & retry removal, gap comparison loop)
 
-Progress: [################################--------] 78% (52/54 plans complete, 2/4 phase 17)
+Progress: [####################################----] 81% (53/54 plans complete, 3/4 phase 17)
 
 ## Performance Metrics
 
@@ -73,6 +73,7 @@ Progress: [################################--------] 78% (52/54 plans complete, 
 | 16 | 04 | 3.2min | 2 | 2 |
 | 17 | 01 | - | 2 | 9 |
 | 17 | 02 | 2min | 0 | 0 |
+| 17 | 03 | 10.8min | 3 | 22 |
 
 ## Accumulated Context
 
@@ -247,9 +248,13 @@ None.
 - inject-change-context.py Strategy 2 changed from meta.json scan to registry query via get_active_changes()
 - All commands use 3-step resolution: argument → registry get-active → prompt user (no file fallbacks)
 - Plan 17-01 already completed all state.md/update_state.py migrations; 17-02 verified with 8-point validation (zero code changes needed)
+- Gap comparison replaces counter-based MAX_RETRIES=3 for backpropagation loop detection (normalized gap text comparison)
+- Workflow settings flattened: max_concurrent and auto_commit in single workflow object (removed agents/integration nesting)
+- Old SQLite columns (model_verify_retries, acceptance_verify_retries) left inert; new verify_retries column is unified counter
+- supervision_level completely removed from all templates (settings, guards, commands, scripts, AGENTS.md)
 
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 17-02-PLAN.md (Phase 17 in progress)
-Resume file: .planning/phases/17-registry-protocol-consolidation/17-02-SUMMARY.md
+Stopped at: Completed 17-03-PLAN.md (Phase 17 in progress)
+Resume file: .planning/phases/17-registry-protocol-consolidation/17-03-SUMMARY.md
