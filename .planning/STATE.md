@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 15 complete -- Apply inline Python extraction + retry counter fix
+**Current focus:** Phase 16 in progress -- Cross-cutting reference fixes + traceability update
 
 ## Current Position
 
-Phase: 15 of 16 (Inline Python extraction + retry counter fix)
-Plan: 3 of 3 in current phase (3/3 complete)
-Status: Phase 15 Complete
-Last activity: 2026-02-18 - Completed 15-03 (apply cleanup -- zero inline Python + denial handler)
+Phase: 16 of 16 (Cross-cutting reference fixes + traceability update)
+Plan: 4 of 4 in current phase (3/4 complete)
+Status: Executing Phase 16
+Last activity: 2026-02-19 - Completed 16-03 (consolidate scan_active_change.py into manage_registry.py)
 
-Progress: [############################] 100% (46/46 plans complete, 3/3 phase 15)
+Progress: [#############################] 98% (49/50 plans complete, 3/4 phase 16)
 
 ## Performance Metrics
 
@@ -67,6 +67,9 @@ Progress: [############################] 100% (46/46 plans complete, 3/3 phase 1
 | 15 | 01 | 1.5min | 2 | 2 |
 | 15 | 02 | 2.5min | 2 | 3 |
 | 15 | 03 | 2.9min | 2 | 1 |
+| 16 | 01 | 1.2min | 2 | 3 |
+| 16 | 02 | 1.3min | 2 | 2 |
+| Phase 16 P03 | 2.3min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -190,6 +193,10 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Wave progress display updated to remove meta.json reference -- fix cycle tracking uses T-VERIFY-MODEL reset detection instead
 - Zero inline Python convention fully enforced in apply.md.hbs: all 4 blocks deleted, all retry management delegated to hooks
 
+**Phase 16 decisions:**
+- XML wrapping centralized in block_response() rather than modifying each guard file individually
+- verify-retry-limit.py converted from pre-constructed XML to raw text to prevent double-wrapping
+
 **Phase 14 decisions:**
 - verify-retry-limit.py detects verification type from prompt keywords (T-VERIFY-MODEL for model, acceptance keywords for end-pipeline)
 - Missing settings.json or meta.json handled gracefully with defaults (allow through, not block)
@@ -198,6 +205,7 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Verifier uses same agent_result XML schema for both mid-pipeline and end-pipeline verification
 - Model designer error example updated from build-failure-during-finalize to CLI-mutation-failure
 - Backpropagator distinguishes fix types via orchestrator dispatch prompt context (not self-detection)
+- [Phase 16]: scan_active_change.py functionality merged into manage_registry.py as --scan-active and --scan-active-fallback subcommands, output contract preserved
 
 ### Roadmap Evolution
 
@@ -228,6 +236,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-02-18
-Stopped at: Completed 15-03-PLAN.md (apply cleanup -- zero inline Python + denial handler)
-Resume file: .planning/phases/15-apply-inline-python-extraction-retry-counter-fix/15-03-SUMMARY.md
+Last session: 2026-02-19
+Stopped at: Completed 16-01-PLAN.md and 16-02-PLAN.md
+Resume file: .planning/phases/16-cross-cutting-reference-fixes-traceability-update/16-01-SUMMARY.md

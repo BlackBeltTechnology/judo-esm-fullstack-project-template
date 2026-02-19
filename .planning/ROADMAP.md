@@ -158,8 +158,8 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12
 | 12. Migrate disallowedTools to allowed-tools | v1.1 | Complete    | 2026-02-17 | - |
 | 13. Consumer testing fixes | v1.1 | Complete    | 2026-02-17 | - |
 | 14. Serial designer + verifier validation | 5/5 | Complete    | 2026-02-18 | - |
-| 15. Apply inline Python + retry fix | 3/3 | Complete   | 2026-02-18 | - |
-| 16. Reference fixes + traceability | v1.1 | TBD | Pending | - |
+| 15. Apply inline Python + retry fix | 3/3 | Complete    | 2026-02-18 | - |
+| 16. Reference fixes + traceability | 3/4 | In Progress|  | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
 **Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
@@ -257,4 +257,10 @@ Plans:
   5. PERM-01, PERM-02, PERM-03 added to REQUIREMENTS.md requirements list and traceability table (Phase 12, Complete)
   6. Traceability table Status column updated from Pending to Complete for all phases 7-14
   7. Coverage count updated to 39 total (36 original + 3 PERM)
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+- [ ] 16-01-PLAN.md -- Fix 3 wiring bugs (script name, E2E guard hook, @-reference suffix)
+- [ ] 16-02-PLAN.md -- XML deny migration (centralized block_response() + verify-retry-limit.py raw text)
+- [ ] 16-03-PLAN.md -- Script consolidation (scan_active_change.py into manage_registry.py)
+- [ ] 16-04-PLAN.md -- REQUIREMENTS.md + ROADMAP.md traceability update
