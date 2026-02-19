@@ -9,7 +9,7 @@ same baseline context without the orchestrator needing to read files.
 
 Discovery order:
 1. Read judospec/state.md for current change ID
-2. Fall back to scanning judospec/changes/*/meta.json for most recently updated change
+2. Query registry for active change
 3. If no active change found, pass through without modification
 
 Generated from judo-esm-fullstack-project-template.
@@ -21,6 +21,11 @@ import sys
 from pathlib import Path
 from typing import List, Optional
 
+# Add scripts directory to path for judospec_registry import
+scripts_dir = (
+    Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())) / ".claude" / "scripts"
+)
+sys.path.insert(0, str(scripts_dir))
 
 # Context files to inject (in order), relative to change directory
 CONTEXT_FILES = [
@@ -50,7 +55,7 @@ def inject_response(updated_input: dict) -> None:
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": "allow",
-            "updatedInput": updated_input
+            "updatedInput": updated_input,
         }
     }
     print(json.dumps(response))
@@ -58,7 +63,7 @@ def inject_response(updated_input: dict) -> None:
 
 
 def find_active_change_id(project_dir: Path) -> Optional[str]:
-    """Find the active change ID from state.md or meta.json scan."""
+    """Find the active change ID from state.md or registry query."""
     import re
 
     # Strategy 1: Read judospec/state.md for current change pointer
@@ -67,7 +72,11 @@ def find_active_change_id(project_dir: Path) -> Optional[str]:
         try:
             content = state_file.read_text()
             # Parse "ID: <change-id>" from Current Change section
-            match = re.search(r"##\s*Current\s+Change.*?ID:\s*([^\n\s]+)", content, re.IGNORECASE | re.DOTALL)
+            match = re.search(
+                r"##\s*Current\s+Change.*?ID:\s*([^\n\s]+)",
+                content,
+                re.IGNORECASE | re.DOTALL,
+            )
             if match:
                 change_id = match.group(1).strip()
                 if change_id and change_id.lower() != "none":
@@ -75,29 +84,17 @@ def find_active_change_id(project_dir: Path) -> Optional[str]:
         except IOError:
             pass
 
-    # Strategy 2: Scan meta.json files, pick most recently updated
-    changes_dir = project_dir / "judospec" / "changes"
-    if not changes_dir.exists():
-        return None
+    # Strategy 2: Query registry for active change
+    try:
+        from judospec_registry import get_active_changes
 
-    best_id = None
-    best_time = ""
-    for meta_file in changes_dir.glob("*/meta.json"):
-        try:
-            with open(meta_file) as f:
-                meta = json.load(f)
-            phase = meta.get("phase", "")
-            # Skip archived changes
-            if phase == "archived":
-                continue
-            last_updated = meta.get("last_updated", "")
-            if last_updated > best_time:
-                best_time = last_updated
-                best_id = meta.get("change_id", meta_file.parent.name)
-        except (json.JSONDecodeError, IOError):
-            continue
+        changes = get_active_changes()
+        if changes:
+            return changes[0]["change_id"]
+    except (ImportError, Exception):
+        pass
 
-    return best_id
+    return None
 
 
 def discover_context_files(project_dir: Path, change_id: str) -> List[str]:

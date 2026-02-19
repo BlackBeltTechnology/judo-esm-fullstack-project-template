@@ -172,7 +172,7 @@ Use the **AskUserQuestion** tool:
 Query the registry for active changes:
 
 ```bash
-ACTIVE_CHANGES=$(python3 .claude/scripts/manage_registry.py --list-active)
+ACTIVE_CHANGES=$(python3 .claude/scripts/judospec_registry.py list-active)
 ```
 
 Present the user with a selection menu sorted by `last_updated` (most recent first). The user already saw the dashboard, so this menu is specifically for selecting which change to resume.
@@ -477,7 +477,7 @@ If `get_tasks.py` returns `{"error": "session_not_found"}`:
 
 3. **If user selects "Yes, remove entry":**
    ```bash
-   python3 .claude/scripts/manage_registry.py --delete <change_id>
+   python3 .claude/scripts/judospec_registry.py delete <change_id>
    ```
 
 4. **Stop workflow** after handling orphaned session.

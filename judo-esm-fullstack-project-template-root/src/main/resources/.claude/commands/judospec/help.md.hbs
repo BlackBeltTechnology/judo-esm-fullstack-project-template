@@ -21,7 +21,7 @@ Before executing ANY workflow step, you MUST call `TaskCreate` to create task en
 
 1. **Task: Check pipeline state**
    - `subject`: "Check pipeline state"
-   - `description`: "Use Glob and Read to check judospec/state.md and judospec/changes/*/meta.json. Determine current phase and active changes."
+   - `description`: "Use Bash to run judospec_registry.py status. Determine current phase and active changes."
    - `activeForm`: "Checking pipeline state"
 
 2. **Task: Answer user question**
@@ -246,7 +246,7 @@ JUDOSPEC is a spec-driven development pipeline that flows through 5 stages:
 | I came back after a break | `/judospec:resume [change-id]` | Same as session expired |
 | I'm done with this change | `/judospec:archive <change-id>` | Archive completed change |
 | What changes are active? | Check `judospec/state.md` | Direct file check, no command needed |
-| What's the status of my change? | Check `judospec/changes/<id>/meta.json` | Direct file check |
+| What's the status of my change? | `/judospec:resume` | Shows status dashboard |
 | Modify a model entity | `/judospec:research <entity-topic>` | Start pipeline: research the entity first |
 | Fix a bug in my change | `/judospec:apply [change-id]` | Re-apply with updated tasks |
 | Generate model docs/diagrams | `/judo-model-documentation [type]` | Legacy command, still available |
@@ -261,9 +261,8 @@ Before answering the user's question, check the current pipeline state to provid
 
 ### Detection Steps
 
-1. Use Glob to check for active changes: `judospec/changes/*/meta.json`
-2. If changes found, read `judospec/state.md` for the active change ID
-3. Check which artifacts exist for the active change:
+1. Use Bash to query registry: `python3 .claude/scripts/judospec_registry.py get-active`
+2. If active change found, check which artifacts exist for it:
 
 | Artifact | Path | Meaning |
 |----------|------|---------|
@@ -304,10 +303,9 @@ When this command is invoked, follow these steps:
 
 Use your allowed tools (Glob, Read) to determine the current pipeline state:
 
-1. Use Glob to check for active changes: `judospec/changes/*/meta.json`
-2. If changes found, read `judospec/state.md` for the active change ID
-3. Check which artifacts exist for the active change (research.md, proposal.md, tasks.md, verification.md)
-4. Use the State-Aware Routing section above to determine the current phase
+1. Use Bash to query registry: `python3 .claude/scripts/judospec_registry.py get-active`
+2. If active change found, check which artifacts exist for it (research.md, proposal.md, tasks.md, verification.md)
+3. Use the State-Aware Routing section above to determine the current phase
 
 ### Step 2: Answer User Question
 

@@ -1226,13 +1226,6 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
-  - name: .claude/scripts/manage_registry.py
-    pathExpression: "'.claude/scripts/manage_registry.py'"
-    templateName: .claude/scripts/manage_registry.py.hbs
-    permission: rwxrwx---
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
   - name: .claude/scripts/update_settings.py
     pathExpression: "'.claude/scripts/update_settings.py'"
     templateName: .claude/scripts/update_settings.py.hbs

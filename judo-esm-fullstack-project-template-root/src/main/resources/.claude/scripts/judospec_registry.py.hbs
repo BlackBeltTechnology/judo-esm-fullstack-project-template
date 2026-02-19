@@ -34,7 +34,11 @@ REGISTRY_DIR = Path.home() / ".claude" / "judospec" / "state"
 REGISTRY_DB_PATH = REGISTRY_DIR / "registry.db"
 
 # Settings configuration
-SETTINGS_PATH = Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())) / ".claude" / "settings.json"
+SETTINGS_PATH = (
+    Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()))
+    / ".claude"
+    / "settings.json"
+)
 
 DEFAULT_SETTINGS = {
     "workflow": {
@@ -92,6 +96,7 @@ def load_settings() -> Dict[str, Any]:
         logger.warning(f"Could not read settings.json: {e}, using defaults")
 
     return _deep_merge(DEFAULT_SETTINGS, {})
+
 
 # Exponential backoff configuration (in milliseconds)
 RETRY_DELAYS_MS = [50, 100, 200, 400, 800]
@@ -667,15 +672,17 @@ def update_phase_summary_path(change_id: str, path: str) -> bool:
 
 # --- Status Dashboard ---
 
+
 class Colors:
     """ANSI color codes for terminal output."""
-    GREEN = '\033[32m'      # Completed phases
-    YELLOW = '\033[33m'     # In-progress states
-    DIM = '\033[2m'         # Idle state
-    CYAN = '\033[36m'       # Change IDs
-    BOLD = '\033[1m'        # Section headers
-    RED = '\033[31m'        # Error states
-    RESET = '\033[0m'       # Reset
+
+    GREEN = "\033[32m"  # Completed phases
+    YELLOW = "\033[33m"  # In-progress states
+    DIM = "\033[2m"  # Idle state
+    CYAN = "\033[36m"  # Change IDs
+    BOLD = "\033[1m"  # Section headers
+    RED = "\033[31m"  # Error states
+    RESET = "\033[0m"  # Reset
 
 
 def colored(text: str, color: str) -> str:
@@ -684,25 +691,25 @@ def colored(text: str, color: str) -> str:
 
 
 NEXT_STEP_MAP = {
-    'idle':               'Start with: /judospec:research {cid}',
-    'research':           'Research in progress...',
-    'research-complete':  'Next: /judospec:proposal {cid}',
-    'proposal':           'Proposal in progress...',
-    'proposal-complete':  'Next: /judospec:apply {cid}',
-    'apply':              'Apply in progress...',
-    'apply-complete':     'Verify results, then: /judospec:archive {cid}',
-    'verify':             'Verification in progress...',
-    'verify-complete':    'Ready to archive: /judospec:archive {cid}',
-    'mini-apply':         'Mini-apply in progress...',
-    'mini-apply-complete':'Complete',
+    "idle": "Start with: /judospec:research {cid}",
+    "research": "Research in progress...",
+    "research-complete": "Next: /judospec:proposal {cid}",
+    "proposal": "Proposal in progress...",
+    "proposal-complete": "Next: /judospec:apply {cid}",
+    "apply": "Apply in progress...",
+    "apply-complete": "Verify results, then: /judospec:archive {cid}",
+    "verify": "Verification in progress...",
+    "verify-complete": "Ready to archive: /judospec:archive {cid}",
+    "mini-apply": "Mini-apply in progress...",
+    "mini-apply-complete": "Complete",
 }
 
 
 def _color_phase(phase: str) -> str:
     """Apply color to a phase string based on its state."""
-    if phase.endswith('-complete'):
+    if phase.endswith("-complete"):
         return colored(phase, Colors.GREEN)
-    elif phase == 'idle':
+    elif phase == "idle":
         return colored(phase, Colors.DIM)
     else:
         return colored(phase, Colors.YELLOW)
@@ -710,8 +717,8 @@ def _color_phase(phase: str) -> str:
 
 def _get_next_step(phase: str, change_id: str) -> str:
     """Get the next-step hint for a phase, replacing {cid} placeholder."""
-    hint = NEXT_STEP_MAP.get(phase, f'Unknown phase: {phase}')
-    return hint.replace('{cid}', change_id)
+    hint = NEXT_STEP_MAP.get(phase, f"Unknown phase: {phase}")
+    return hint.replace("{cid}", change_id)
 
 
 def display_status_dashboard() -> None:
@@ -732,6 +739,7 @@ def display_status_dashboard() -> None:
     get_tasks_func = None
     try:
         from get_tasks import get_tasks_for_session
+
         get_tasks_func = get_tasks_for_session
     except ImportError:
         pass
@@ -740,7 +748,7 @@ def display_status_dashboard() -> None:
     full_pipeline = []
     quick_changes = []
     for change in changes:
-        if change['active_phase'].startswith('mini-apply'):
+        if change["active_phase"].startswith("mini-apply"):
             quick_changes.append(change)
         else:
             full_pipeline.append(change)
@@ -768,16 +776,16 @@ def display_status_dashboard() -> None:
 
 def _print_change_entry(change: Dict[str, Any], get_tasks_func) -> None:
     """Print a single change entry with task progress, files count, and next-step hint."""
-    change_id = change['change_id']
-    phase = change['active_phase']
-    last_updated = change.get('last_updated', 'N/A')
+    change_id = change["change_id"]
+    phase = change["active_phase"]
+    last_updated = change.get("last_updated", "N/A")
 
     # Task progress
     progress = "N/A"
-    if get_tasks_func and change.get('session_uuid'):
+    if get_tasks_func and change.get("session_uuid"):
         try:
-            tasks = get_tasks_func(change['session_uuid'])
-            completed = sum(1 for t in tasks if t['status'] == 'completed')
+            tasks = get_tasks_func(change["session_uuid"])
+            completed = sum(1 for t in tasks if t["status"] == "completed")
             total = len(tasks)
             progress = f"{completed}/{total}"
         except Exception:
@@ -785,18 +793,20 @@ def _print_change_entry(change: Dict[str, Any], get_tasks_func) -> None:
 
     # Files touched count
     try:
-        files_touched = json.loads(change.get('files_touched', '[]') or '[]')
+        files_touched = json.loads(change.get("files_touched", "[]") or "[]")
         files_count = len(files_touched)
     except (json.JSONDecodeError, TypeError):
         files_count = 0
 
     # Format last_updated to short date if possible
-    date_str = str(last_updated)[:16] if last_updated else 'N/A'
+    date_str = str(last_updated)[:16] if last_updated else "N/A"
 
     # Print main line
     cid_str = colored(change_id, Colors.CYAN)
     phase_str = _color_phase(phase)
-    print(f"  {cid_str:<40s}  {phase_str:<35s}  Tasks: {progress:<8s}  Files: {files_count:<5d}  {date_str}")
+    print(
+        f"  {cid_str:<40s}  {phase_str:<35s}  Tasks: {progress:<8s}  Files: {files_count:<5d}  {date_str}"
+    )
 
     # Print next-step hint
     next_step = _get_next_step(phase, change_id)
@@ -823,6 +833,30 @@ if __name__ == "__main__":
 
     # status command
     subparsers.add_parser("status", help="Display rich status dashboard")
+
+    # get-active command
+    subparsers.add_parser("get-active", help="Print the active change ID to stdout")
+
+    # get-active-json command
+    subparsers.add_parser(
+        "get-active-json", help="Print the active change record as JSON"
+    )
+
+    # list-active command
+    subparsers.add_parser("list-active", help="List all active changes as JSON array")
+
+    # delete command
+    delete_parser = subparsers.add_parser("delete", help="Delete a change entry by ID")
+    delete_parser.add_argument("change_id", help="Change ID to delete")
+
+    # update-phase command
+    update_phase_parser = subparsers.add_parser(
+        "update-phase", help="Update active_phase for a change"
+    )
+    update_phase_parser.add_argument(
+        "--change-id", required=True, help="Change ID to update"
+    )
+    update_phase_parser.add_argument("--phase", required=True, help="New phase value")
 
     args = parser.parse_args()
 
@@ -851,6 +885,50 @@ if __name__ == "__main__":
 
     elif args.command == "status":
         display_status_dashboard()
+
+    elif args.command == "get-active":
+        changes = get_active_changes()
+        if changes:
+            print(changes[0]["change_id"])
+        else:
+            print("No active change found.", file=sys.stderr)
+            sys.exit(1)
+
+    elif args.command == "get-active-json":
+        changes = get_active_changes()
+        if changes:
+            print(json.dumps(changes[0], indent=2, default=str))
+        else:
+            print("No active change found.", file=sys.stderr)
+            sys.exit(1)
+
+    elif args.command == "list-active":
+        changes = get_active_changes()
+        print(json.dumps(changes, indent=2, default=str))
+
+    elif args.command == "delete":
+        success = delete_change(args.change_id)
+        if success:
+            print(f"Registry entry removed: {args.change_id}")
+        else:
+            print(f"Change not found: {args.change_id}", file=sys.stderr)
+            sys.exit(1)
+
+    elif args.command == "update-phase":
+        conn = ensure_registry()
+        try:
+            cursor = execute_with_retry(
+                conn,
+                "UPDATE changes SET active_phase = ?, last_updated = CURRENT_TIMESTAMP WHERE change_id = ?",
+                (args.phase, args.change_id),
+            )
+            if cursor.rowcount > 0:
+                print(f"Updated phase to '{args.phase}' for change: {args.change_id}")
+            else:
+                print(f"Change not found: {args.change_id}", file=sys.stderr)
+                sys.exit(1)
+        finally:
+            conn.close()
 
     else:
         parser.print_help()

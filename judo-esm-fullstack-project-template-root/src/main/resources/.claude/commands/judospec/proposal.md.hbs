@@ -43,11 +43,11 @@ When this skill is invoked, your **FIRST ACTION** must be to create the followin
 ```
 TaskCreate calls (execute sequentially):
 1. subject: "Parse command arguments"
-   description: "Extract optional change-id from user command. If not provided, resolve from state.md or prompt user."
+   description: "Extract optional change-id from user command. If not provided, resolve from registry or prompt user."
    activeForm: "Parsing arguments"
 
 2. subject: "Resolve active change"
-   description: "Determine change ID: argument > state.md > meta.json scan > prompt user. Validate change directory exists."
+   description: "Determine change ID: argument > registry query > prompt user. Validate change directory exists."
    activeForm: "Resolving change"
 
 3. subject: "Validate research artifacts"
@@ -121,12 +121,12 @@ Extract the optional `change-id` from the user's command.
 **Resolution order:**
 
 1. If a `change-id` argument was provided in Step 1 -> use that
-2. Read `judospec/state.md` -> look for `ID:` line in `## Current Change` section -> if found and not "none", use it
-3. As fallback, use Bash to scan for the most recent non-archived change:
+2. Query registry for active change:
    ```bash
-   CHANGE_ID=$(python3 .claude/scripts/manage_registry.py --scan-active-fallback)
+   CHANGE_ID=$(python3 .claude/scripts/judospec_registry.py get-active)
    ```
-4. If still no change found -> prompt user with AskUserQuestion: "No active change found. Please provide a change ID or run `/judospec:research` first."
+   If this succeeds (exit 0), use the result.
+3. If still no change found -> prompt user with AskUserQuestion: "No active change found. Please provide a change ID or run `/judospec:research` first."
 
 **Validate** the change directory exists: `judospec/changes/<change-id>/` must be a real directory.
 

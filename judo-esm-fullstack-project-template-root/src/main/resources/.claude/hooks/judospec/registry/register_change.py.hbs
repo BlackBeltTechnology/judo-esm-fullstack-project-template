@@ -3,13 +3,12 @@
 JUDOSPEC Register Change Hook - Registry Indexer for State Management
 
 SubagentStop hook that registers change sessions in the JUDOSPEC registry.
-Tracks session metadata and writes anchor files for change resumption.
+Tracks session metadata for change resumption.
 
 This hook fires when a judospec command's subagent stops, registering:
 - Session UUID for task retrieval
 - Native log directory for transcript access
 - Active phase derived from command pattern
-- meta.json anchor file in the change directory
 
 Features:
 - SubagentStop event binding with JSON stdin parsing
@@ -17,7 +16,6 @@ Features:
 - Phase derivation from judospec command patterns
 - Session metadata capture (session_uuid, native_log_dir)
 - Registry INSERT OR REPLACE with automatic timestamp refresh
-- meta.json anchor file writing
 - Self-healing registry initialization
 
 Exit Codes:
@@ -31,16 +29,17 @@ import json
 import os
 import re
 import sys
-from datetime import datetime
 from pathlib import Path
 from typing import Optional, Tuple
 
 # Add scripts directory to path for judospec_registry import
-scripts_dir = Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())) / ".claude" / "scripts"
+scripts_dir = (
+    Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())) / ".claude" / "scripts"
+)
 sys.path.insert(0, str(scripts_dir))
 
 try:
-    from judospec_registry import ensure_registry, upsert_change, load_settings
+    from judospec_registry import ensure_registry, load_settings, upsert_change
 except ImportError as e:
     # Graceful degradation - log and exit if registry module not available
     print(f"Warning: Could not import judospec_registry: {e}", file=sys.stderr)
@@ -136,7 +135,11 @@ def extract_change_id_from_context(cwd: str) -> Optional[str]:
         try:
             content = state_file.read_text()
             # Parse "ID: <change-id>" from Current Change section
-            match = re.search(r"##\s*Current\s+Change.*?ID:\s*([^\n\s]+)", content, re.IGNORECASE | re.DOTALL)
+            match = re.search(
+                r"##\s*Current\s+Change.*?ID:\s*([^\n\s]+)",
+                content,
+                re.IGNORECASE | re.DOTALL,
+            )
             if match:
                 change_id = match.group(1).strip()
                 if change_id and change_id.lower() != "none":
@@ -147,7 +150,11 @@ def extract_change_id_from_context(cwd: str) -> Optional[str]:
     # Check for change directory in cwd path
     cwd_path = Path(cwd)
     for part_idx, part in enumerate(cwd_path.parts):
-        if part == "changes" and part_idx > 0 and cwd_path.parts[part_idx - 1] == "judospec":
+        if (
+            part == "changes"
+            and part_idx > 0
+            and cwd_path.parts[part_idx - 1] == "judospec"
+        ):
             # Next part after "changes" is the change_id
             if part_idx + 1 < len(cwd_path.parts):
                 return cwd_path.parts[part_idx + 1]
@@ -217,75 +224,6 @@ def derive_native_log_dir(transcript_path: str) -> Optional[str]:
     return None
 
 
-def write_meta_json(change_id: str, session_uuid: str, native_log_dir: Optional[str],
-                    phase: str, cwd: str) -> bool:
-    """
-    Write meta.json anchor file to the change directory.
-
-    Creates or updates judospec/changes/<change_id>/meta.json with:
-    - session_uuid: Current session UUID for task retrieval
-    - native_log_dir: Path to native Claude logs
-    - phase: Current workflow phase
-    - last_updated: ISO timestamp
-
-    Args:
-        change_id: The change identifier
-        session_uuid: Current session UUID
-        native_log_dir: Path to native log directory
-        phase: Current workflow phase
-        cwd: Current working directory (project root)
-
-    Returns:
-        True if write successful, False otherwise
-    """
-    project_dir = Path(cwd)
-    change_dir = project_dir / "judospec" / "changes" / change_id
-    meta_file = change_dir / "meta.json"
-
-    # Ensure change directory exists
-    try:
-        change_dir.mkdir(parents=True, exist_ok=True)
-    except OSError as e:
-        print(f"Warning: Could not create change directory {change_dir}: {e}", file=sys.stderr)
-        return False
-
-    # Build meta.json content
-    meta = {
-        "change_id": change_id,
-        "session_uuid": session_uuid,
-        "native_log_dir": native_log_dir,
-        "phase": phase,
-        "last_updated": datetime.now().isoformat()
-    }
-
-    # Read existing meta.json to preserve other fields
-    if meta_file.exists():
-        try:
-            with open(meta_file, "r") as f:
-                existing = json.load(f)
-            # Preserve fields not managed by this hook
-            for key in ["created", "description", "files_touched"]:
-                if key in existing and key not in meta:
-                    meta[key] = existing[key]
-            # Set created if not present
-            if "created" not in meta:
-                meta["created"] = existing.get("created", meta["last_updated"])
-        except (json.JSONDecodeError, IOError):
-            pass
-    else:
-        # New file - set created timestamp
-        meta["created"] = meta["last_updated"]
-
-    # Write meta.json
-    try:
-        with open(meta_file, "w") as f:
-            json.dump(meta, f, indent=2)
-        return True
-    except IOError as e:
-        print(f"Warning: Could not write meta.json to {meta_file}: {e}", file=sys.stderr)
-        return False
-
-
 def main():
     """
     Main hook entry point.
@@ -296,10 +234,10 @@ def main():
     3. Derive phase from command pattern
     4. Capture session metadata
     5. Upsert registry entry
-    6. Write meta.json anchor file
     """
     # Load settings and configure logging
     import logging
+
     settings = load_settings()
     log_level = settings["logging"]["level"].upper()
     logging.getLogger().setLevel(getattr(logging, log_level, logging.INFO))
@@ -354,19 +292,11 @@ def main():
             native_log_dir=native_log_dir,
             active_phase=phase,
             last_command=last_command,
-            status=status
+            status=status,
         )
     except Exception as e:
         print(f"Warning: Registry upsert failed: {e}", file=sys.stderr)
-        # Continue to write meta.json anyway
-
-    # Phase boundary supervision signal
-    supervision_level = settings["workflow"]["supervision_level"]
-    if supervision_level >= 2:
-        print("[JUDOSPEC] Phase boundary — review before continuing", file=sys.stderr)
-
-    # Write meta.json anchor file
-    write_meta_json(change_id, session_id, native_log_dir, phase, cwd)
+        # Continue without blocking
 
     # Success - allow subagent to stop
     sys.exit(0)
