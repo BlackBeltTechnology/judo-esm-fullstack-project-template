@@ -12,7 +12,7 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 Phase: 17 of 17 (Registry & protocol consolidation)
 Plan: 4 of 4 in current phase (4/4 complete)
 Status: Phase Complete
-Last activity: 2026-02-19 - Completed 17-04 (guard audit & elimination sweep)
+Last activity: 2026-02-20 - Completed quick task 7: remove logging infrastructure
 
 Progress: [########################################] 100% (54/54 plans complete, 4/4 phase 17)
 
@@ -238,7 +238,7 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 
 ### Pending Todos
 
-None.
+1. **Enhance judospec archive with archiver subagent and changelog** (area: judospec) -- redesign archive command with judo-archiver subagent, summary generation, changelog append, inline registry script, git-manager commit
 
 ### Blockers/Concerns
 
