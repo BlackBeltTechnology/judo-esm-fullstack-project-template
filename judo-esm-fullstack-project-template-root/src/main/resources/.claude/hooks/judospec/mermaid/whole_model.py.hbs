@@ -41,18 +41,6 @@ except ImportError:
     REGISTRY_AVAILABLE = False
 
 
-def log_error(message: str):
-    """Log error to judospec/.logs/mermaid-hooks.log with timestamp."""
-    try:
-        log_dir = Path("judospec/.logs")
-        log_dir.mkdir(parents=True, exist_ok=True)
-        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        with open(log_dir / "mermaid-hooks.log", "a") as f:
-            f.write(f"[{timestamp}] [whole_model] {message}\n")
-    except Exception:
-        pass  # Logging itself must never block execution
-
-
 # CLI configuration
 CLI_PATH = "application/model/target/judo-cli.jar"
 
@@ -201,20 +189,20 @@ def execute_cli_query() -> tuple:
             mermaid_content = parts[1].strip() if len(parts) > 1 else None
             if not mermaid_content:
                 error_msg = "Mermaid marker found but no content after it"
-                log_error(f"Mermaid parsing failure: {error_msg}")
+                print(f"Mermaid parsing failure: {error_msg}", file=sys.stderr)
                 return False, None, error_msg
             return True, mermaid_content, None
         else:
             error_msg = f"No mermaid output in CLI response:\n{output[:500]}"
-            log_error(f"CLI output missing mermaid marker: {output[:200]}")
+            print(f"CLI output missing mermaid marker: {output[:200]}", file=sys.stderr)
             return False, None, error_msg
 
     except subprocess.TimeoutExpired:
         error_msg = "CLI query timed out after 60 seconds"
-        log_error(error_msg)
+        print(error_msg, file=sys.stderr)
         return False, None, error_msg
     except Exception as e:
-        log_error(f"Subprocess error: {e}")
+        print(f"Subprocess error: {e}", file=sys.stderr)
         return False, None, str(e)
 
 
@@ -245,7 +233,6 @@ def main():
     try:
         _run()
     except Exception as e:
-        log_error(f"Unhandled exception: {e}\n{traceback.format_exc()}")
         print(f"whole_model hook error: {e}", file=sys.stderr)
         sys.exit(0)  # Hooks must always exit 0 (TRACKING convention)
 
@@ -277,12 +264,10 @@ def _run():
     success, mermaid_content, error = execute_cli_query()
 
     if not success:
-        log_error(f"CLI query failed: {error}")
         print(f"CLI query failed: {error}", file=sys.stderr)
         sys.exit(0)  # Don't block skill stop on errors
 
     if not mermaid_content:
-        log_error("No mermaid content extracted from CLI output")
         print("No mermaid content extracted from CLI output", file=sys.stderr)
         sys.exit(0)
 
@@ -292,7 +277,6 @@ def _run():
         save_model_hash(output_path)
         print(f"Generated MODEL_OVERVIEW.md at {output_path}", file=sys.stderr)
     except IOError as e:
-        log_error(f"Failed to write MODEL_OVERVIEW.md: {e}")
         print(f"Failed to write MODEL_OVERVIEW.md: {e}", file=sys.stderr)
         sys.exit(0)
 
@@ -303,7 +287,6 @@ def _run():
             relative_path = str(output_path.relative_to(project_dir))
             update_phase_summary_path(change_id, relative_path)
         except Exception as e:
-            log_error(f"Failed to update registry: {e}")
             print(f"Failed to update registry: {e}", file=sys.stderr)
 
     sys.exit(0)

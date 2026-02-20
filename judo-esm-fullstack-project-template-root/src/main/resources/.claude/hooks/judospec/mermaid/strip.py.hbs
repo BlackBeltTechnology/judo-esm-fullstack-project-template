@@ -48,18 +48,6 @@ MERMAID_MARKER = "[INFO] Mermaid diagram:"
 MAX_CHANGELOG_ENTRIES = 100
 
 
-def log_error(message: str):
-    """Log error to judospec/.logs/mermaid-hooks.log with timestamp."""
-    try:
-        log_dir = Path("judospec/.logs")
-        log_dir.mkdir(parents=True, exist_ok=True)
-        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        with open(log_dir / "mermaid-hooks.log", "a") as f:
-            f.write(f"[{timestamp}] [strip] {message}\n")
-    except Exception:
-        pass  # Logging itself must never block execution
-
-
 def get_project_dir():
     """Get the project directory path."""
     return Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()))
@@ -175,7 +163,7 @@ def extract_mermaid_content(output: str) -> tuple:
         mermaid_part = sanitize_mermaid(mermaid_part)
 
     if mermaid_part and not is_valid_mermaid(mermaid_part):
-        log_error(f"Invalid mermaid content after sanitization: {mermaid_part[:100]}")
+        print(f"Invalid mermaid content after sanitization: {mermaid_part[:100]}", file=sys.stderr)
         json_output = json_output + "\n\n[Mermaid Error]\n" + mermaid_part
         mermaid_part = None
 
@@ -215,7 +203,7 @@ def cap_changelog_entries(log_file: Path):
     try:
         content = log_file.read_text()
     except IOError as e:
-        log_error(f"Failed to read changelog for capping: {e}")
+        print(f"Failed to read changelog for capping: {e}", file=sys.stderr)
         return
 
     # Split on entry headings (## [timestamp])
@@ -236,9 +224,9 @@ def cap_changelog_entries(log_file: Path):
 
     try:
         log_file.write_text(header + "".join(kept_entries))
-        log_error(f"Capped changelog from {len(entries)} to {MAX_CHANGELOG_ENTRIES} entries")
+        print(f"Capped changelog from {len(entries)} to {MAX_CHANGELOG_ENTRIES} entries", file=sys.stderr)
     except IOError as e:
-        log_error(f"Failed to write capped changelog: {e}")
+        print(f"Failed to write capped changelog: {e}", file=sys.stderr)
 
 
 def append_to_visual_changelog(command: str, output: str, tool_input: dict, session_id: str):
@@ -257,7 +245,7 @@ def append_to_visual_changelog(command: str, output: str, tool_input: dict, sess
 
     # Skip entries where mermaid diagram is null, empty, or invalid
     if not mermaid_part:
-        log_error(f"Skipping entry: no valid mermaid content after sanitization/validation")
+        print("Skipping entry: no valid mermaid content after sanitization/validation", file=sys.stderr)
         return log_file
 
     with open(log_file, "a") as f:
@@ -312,7 +300,6 @@ def append_to_visual_changelog(command: str, output: str, tool_input: dict, sess
             relative_path = str(log_file.relative_to(project_dir))
             update_visual_changelog_path(change_id, relative_path)
         except Exception as e:
-            log_error(f"Failed to update registry: {e}")
             print(f"Failed to update registry: {e}", file=sys.stderr)
 
     return log_file
@@ -323,7 +310,6 @@ def main():
     try:
         _run()
     except Exception as e:
-        log_error(f"Unhandled exception: {e}\n{traceback.format_exc()}")
         print(f"strip hook error: {e}", file=sys.stderr)
         print(json.dumps({"continue": True, "suppressOutput": True}))
         sys.exit(0)  # Hooks must always exit 0 (TRACKING convention)
@@ -334,7 +320,6 @@ def _run():
     try:
         input_data = json.load(sys.stdin)
     except json.JSONDecodeError as e:
-        log_error(f"JSON parse error: {e}")
         print(f"Error parsing JSON input: {e}", file=sys.stderr)
         print(json.dumps({"continue": True, "suppressOutput": True}))
         sys.exit(0)
@@ -383,7 +368,6 @@ def _run():
         append_to_visual_changelog(command, output, tool_input, session_id)
         print(json.dumps({"continue": True, "suppressOutput": True}))
     except Exception as e:
-        log_error(f"Error writing to visual changelog: {e}")
         print(f"Error writing to visual changelog: {e}", file=sys.stderr)
         print(json.dumps({"continue": True, "suppressOutput": True}))
 
