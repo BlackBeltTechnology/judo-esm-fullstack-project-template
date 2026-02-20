@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""
+JUDOSPEC Mini-Apply Scaffolder - Creates quick change directory and proposal template.
+
+Sets up the directory structure, registers the change in the JUDOSPEC registry,
+and generates a proposal.md template for the LLM to fill in.
+
+Usage:
+    python3 scaffold_mini_apply.py --slug <slug> --title "<title>" [--description "<scope>"]
+
+Examples:
+    python3 scaffold_mini_apply.py --slug add-displayname --title "Add displayName to Customer"
+    python3 scaffold_mini_apply.py --slug fix-search --title "Fix case-sensitive search" --description "Search ignores case"
+
+Generated from judo-esm-fullstack-project-template.
+
+Project: {{model.name}}
+"""
+
+import argparse
+import os
+import sys
+from datetime import date
+from pathlib import Path
+
+# Import judospec_registry for change registration
+sys.path.insert(
+    0,
+    os.path.join(
+        os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()), ".claude", "scripts"
+    ),
+)
+from judospec_registry import upsert_change
+
+
+def create_proposal_content(title: str, description: str, iso_date: str) -> str:
+    """
+    Generate the proposal.md template content.
+
+    Args:
+        title: Human-readable change title
+        description: 1-2 sentence scope description
+        iso_date: ISO-8601 date string
+
+    Returns:
+        Markdown content for proposal.md
+    """
+    return f"""# Quick Change: {title}
+
+**Scope:** {description}
+**Date:** {iso_date}
+
+## Tasks
+
+| # | Task | Agent | Status |
+|---|------|-------|--------|
+| 1 | <task description> | <agent-name> | pending |
+
+## Acceptance Criteria
+
+- [ ] <criterion 1>
+- [ ] <criterion 2>
+"""
+
+
+def main() -> int:
+    """
+    Main entry point for the mini-apply scaffolder.
+
+    Returns:
+        Exit code (0 for success, 1 for errors)
+    """
+    parser = argparse.ArgumentParser(
+        description="Scaffold a JUDOSPEC mini-apply quick change directory"
+    )
+    parser.add_argument(
+        "--slug",
+        type=str,
+        required=True,
+        help="Kebab-case identifier for the quick change (e.g., add-displayname)",
+    )
+    parser.add_argument(
+        "--title",
+        type=str,
+        required=True,
+        help="Human-readable title for the quick change",
+    )
+    parser.add_argument(
+        "--description",
+        type=str,
+        default="",
+        help="1-2 sentence scope description (optional)",
+    )
+
+    args = parser.parse_args()
+
+    slug = args.slug
+    title = args.title
+    description = args.description or title
+    iso_date = date.today().isoformat()
+
+    quick_dir = Path("judospec/quick") / slug
+
+    try:
+        # Step 1: Create directory
+        quick_dir.mkdir(parents=True, exist_ok=True)
+
+        # Step 2: Register in JUDOSPEC registry
+        upsert_change(
+            change_id=slug,
+            session_uuid=f"mini-apply-{slug}",
+            active_phase="mini-apply",
+            last_command="mini-apply",
+            status="active",
+        )
+
+        # Step 3: Write proposal.md template
+        proposal_path = quick_dir / "proposal.md"
+        proposal_content = create_proposal_content(title, description, iso_date)
+        proposal_path.write_text(proposal_content, encoding="utf-8")
+
+        print(f"Scaffolded mini-apply: {slug}")
+        print(f"  Directory: {quick_dir}/")
+        print(f"  Proposal:  {proposal_path}")
+        print(f"  Registry:  registered as active")
+        return 0
+
+    except OSError as e:
+        print(f"Error: Failed to scaffold mini-apply: {e}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
