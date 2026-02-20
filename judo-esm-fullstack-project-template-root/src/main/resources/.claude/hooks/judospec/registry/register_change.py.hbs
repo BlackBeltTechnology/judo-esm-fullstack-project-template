@@ -39,7 +39,7 @@ scripts_dir = (
 sys.path.insert(0, str(scripts_dir))
 
 try:
-    from judospec_registry import ensure_registry, load_settings, upsert_change
+    from judospec_registry import ensure_registry, upsert_change
 except ImportError as e:
     # Graceful degradation - log and exit if registry module not available
     print(f"Warning: Could not import judospec_registry: {e}", file=sys.stderr)
@@ -225,13 +225,6 @@ def main():
     4. Capture session metadata
     5. Upsert registry entry
     """
-    # Load settings and configure logging
-    import logging
-
-    settings = load_settings()
-    log_level = settings["logging"]["level"].upper()
-    logging.getLogger().setLevel(getattr(logging, log_level, logging.INFO))
-
     # Read hook input
     hook_input = read_hook_input()
     if not hook_input:

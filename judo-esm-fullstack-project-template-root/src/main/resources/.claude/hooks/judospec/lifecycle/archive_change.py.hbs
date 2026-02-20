@@ -17,7 +17,6 @@ Project: {{model.name}}
 """
 
 import json
-import logging
 import os
 import sys
 from pathlib import Path
@@ -30,7 +29,7 @@ sys.path.insert(
     ),
 )
 try:
-    from judospec_registry import archive_change, load_settings
+    from judospec_registry import archive_change
 
     REGISTRY_AVAILABLE = True
 except ImportError:
@@ -76,13 +75,6 @@ def extract_change_id(input_data: dict) -> str:
 
 def main():
     """Command Stop hook entry point."""
-    # Load settings and configure logging
-    settings = None
-    if REGISTRY_AVAILABLE:
-        settings = load_settings()
-        log_level = settings["logging"]["level"].upper()
-        logging.getLogger().setLevel(getattr(logging, log_level, logging.INFO))
-
     try:
         input_data = json.load(sys.stdin)
     except json.JSONDecodeError:

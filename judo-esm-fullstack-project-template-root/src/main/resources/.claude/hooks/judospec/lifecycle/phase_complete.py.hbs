@@ -19,7 +19,6 @@ Project: {{model.name}}
 """
 
 import json
-import logging
 import os
 import re
 import sys
@@ -33,7 +32,7 @@ sys.path.insert(
     ),
 )
 try:
-    from judospec_registry import ensure_registry, execute_with_retry, load_settings
+    from judospec_registry import ensure_registry, execute_with_retry
 
     REGISTRY_AVAILABLE = True
 except ImportError:
@@ -125,13 +124,6 @@ def update_phase(change_id: str, phase: str) -> bool:
 
 def main():
     """Command Stop hook entry point."""
-    # Load settings and configure logging
-    settings = None
-    if REGISTRY_AVAILABLE:
-        settings = load_settings()
-        log_level = settings["logging"]["level"].upper()
-        logging.getLogger().setLevel(getattr(logging, log_level, logging.INFO))
-
     try:
         input_data = json.load(sys.stdin)
     except json.JSONDecodeError:
