@@ -6,6 +6,7 @@ PreToolUse hook for judo-frontend-researcher agent.
 - Blocks Read/Grep/Bash from accessing .model file content
 - Allows Glob and location-only commands for .model discovery
 - Validates Bash commands against whitelist + judo-cli.jar
+- Blocks build commands (mvn, judo.sh build) with explicit error message
 - Allows Write only to paths ending with research/frontend.md
 
 Generated from judo-esm-fullstack-project-template.
@@ -38,6 +39,9 @@ ALLOWED_BASH_PREFIXES = (
     "python3", "test", "echo", "stat", "file", "diff",
 )
 
+# Build commands that must never run in researcher agents
+BUILD_COMMANDS = ("mvn", "judo.sh", "./judo.sh")
+
 # Frontend can also use judo-cli.jar for model context queries
 ALLOWED_CLI_JAR = "judo-cli.jar"
 ALLOWED_MODEL_GLOB = "model/"
@@ -53,6 +57,11 @@ def validate_bash_command(command: str) -> None:
 
     # Block Bash commands that read .model file content
     check_bash_model_access(command)
+
+    # Block build commands explicitly
+    first_token = command.split()[0].rsplit("/", 1)[-1] if command.split() else ""
+    if first_token in BUILD_COMMANDS or "judo.sh" in command:
+        block_response(f"Build commands are not allowed in researcher agents. Researchers are read-only and must not trigger builds. {GUIDANCE}")
 
     # Split on pipe and check first command segment
     pipe_segments = command.split("|")

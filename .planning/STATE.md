@@ -12,7 +12,7 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 Phase: 17 of 17 (Registry & protocol consolidation)
 Plan: 4 of 4 in current phase (4/4 complete)
 Status: Phase Complete
-Last activity: 2026-02-20 - Completed quick task 7: remove logging infrastructure
+Last activity: 2026-02-20 - Completed quick task 8: extract mini-apply inline Python into scripts
 
 Progress: [########################################] 100% (54/54 plans complete, 4/4 phase 17)
 
@@ -235,6 +235,7 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 | 5 | Replace all inline $CLAUDE_PROJECT_DIR with relative paths in 7 template files (15 references) | 2026-02-16 | 2c12ff6 | [5-replace-all-inline-bash-claude-project-d](./quick/5-replace-all-inline-bash-claude-project-d/) |
 | 6 | Fix mini-apply auto-archive: add status='archived' to Step 7 completion UPDATE in AGENTS.md.hbs | 2026-02-16 | 87c4761 | [6-fix-mini-apply-auto-archive-in-agents-md](./quick/6-fix-mini-apply-auto-archive-in-agents-md/) |
 | 7 | Remove all file-based logging infrastructure from JUDOSPEC templates (log_error, Python logging, judospec/.logs/) | 2026-02-20 | bf00666 | [7-remove-logging-infrastructure-from-judos](./quick/7-remove-logging-infrastructure-from-judos/) |
+| 8 | Extract mini-apply inline Python into scaffold_mini_apply.py and update_quick_state.py scripts | 2026-02-20 | bb7f9c4 | [8-mini-apply-new-script-inside-claude-scri](./quick/8-mini-apply-new-script-inside-claude-scri/) |
 
 ### Pending Todos
 
@@ -260,5 +261,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-20
-Stopped at: Completed quick task 7 (remove logging infrastructure)
-Resume file: .planning/quick/7-remove-logging-infrastructure-from-judos/7-SUMMARY.md
+Stopped at: Completed quick task 8 (extract mini-apply inline Python into scripts)
+Resume file: .planning/quick/8-mini-apply-new-script-inside-claude-scri/8-SUMMARY.md
