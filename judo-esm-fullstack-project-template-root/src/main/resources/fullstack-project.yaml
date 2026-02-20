@@ -1229,11 +1229,3 @@ templates:
     templateName: .claude/commands/judospec/config.md.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
-
-  # JUDOSPEC - Log directory (only when enableAgentCli=true)
-  - name: judospec/.logs/.gitkeep
-    pathExpression: "'judospec/.logs/.gitkeep'"
-    templateName: judospec/.logs/.gitkeep
-    actorTypeBased: false
-    copy: true
-    conditionExpression: "#shouldGenerateAgentCli()"

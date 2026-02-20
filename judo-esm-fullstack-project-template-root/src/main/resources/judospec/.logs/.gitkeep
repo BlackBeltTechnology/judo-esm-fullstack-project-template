@@ -1,2 +1,0 @@
-# This file ensures the log directory exists in version control.
-# Log files (*.log) are gitignored but this directory structure is preserved.
