@@ -234,6 +234,7 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 | 3 | Extract inline Python YAML parser from apply.md Step 4 into standalone parse_tasks.py with activeForm derivation | 2026-02-13 | 4623b95 | [3-add-python-script-to-parse-tasks-md-for-](./quick/3-add-python-script-to-parse-tasks-md-for-/) |
 | 5 | Replace all inline $CLAUDE_PROJECT_DIR with relative paths in 7 template files (15 references) | 2026-02-16 | 2c12ff6 | [5-replace-all-inline-bash-claude-project-d](./quick/5-replace-all-inline-bash-claude-project-d/) |
 | 6 | Fix mini-apply auto-archive: add status='archived' to Step 7 completion UPDATE in AGENTS.md.hbs | 2026-02-16 | 87c4761 | [6-fix-mini-apply-auto-archive-in-agents-md](./quick/6-fix-mini-apply-auto-archive-in-agents-md/) |
+| 7 | Remove all file-based logging infrastructure from JUDOSPEC templates (log_error, Python logging, judospec/.logs/) | 2026-02-20 | bf00666 | [7-remove-logging-infrastructure-from-judos](./quick/7-remove-logging-infrastructure-from-judos/) |
 
 ### Pending Todos
 
@@ -258,6 +259,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-02-19
-Stopped at: Completed 17-04-PLAN.md (Phase 17 complete)
-Resume file: .planning/phases/17-registry-protocol-consolidation/17-04-SUMMARY.md
+Last session: 2026-02-20
+Stopped at: Completed quick task 7 (remove logging infrastructure)
+Resume file: .planning/quick/7-remove-logging-infrastructure-from-judos/7-SUMMARY.md
