@@ -74,55 +74,21 @@ If magnitude signals are present alongside small-change keywords, escalate to UN
 
 When the user confirms a quick change (or keyword override forces mini-apply), execute the following steps inline. Mini-apply is a lightweight execution path for small changes (1-2 tasks) that runs directly without the full research/proposal/apply pipeline.
 
-### Step 1: Create Quick Change Directory
+### Step 1: Scaffold Quick Change
 
 ```bash
-mkdir -p judospec/quick/<slug>/
+python3 .claude/scripts/scaffold_mini_apply.py --slug <slug> --title "<title>" --description "<1-2 sentence scope>"
 ```
 
-Where `<slug>` is a short kebab-case identifier derived from the user's request (e.g., "add-displayname-to-customer").
+Where `<slug>` is a short kebab-case identifier derived from the user's request (e.g., "add-displayname-to-customer"), `<title>` is the human-readable change title, and `<description>` is the scope line.
 
-Register the quick change in the JUDOSPEC registry:
+This script creates the `judospec/quick/<slug>/` directory, registers the change in the JUDOSPEC registry, and generates a `proposal.md` template.
 
-```bash
-python3 -c "
-import sys, os
-sys.path.insert(0, os.path.join(os.environ.get('CLAUDE_PROJECT_DIR', os.getcwd()), '.claude', 'scripts'))
-from judospec_registry import upsert_change
-upsert_change(
-    change_id='<slug>',
-    session_uuid='mini-apply-<slug>',
-    active_phase='mini-apply',
-    last_command='mini-apply',
-    status='active'
-)
-print('Registered quick change: <slug>')
-"
-```
+### Step 2: Fill In Proposal
 
-Where `<slug>` is the same kebab-case identifier used for the directory.
-
-### Step 2: Write Proposal
-
-Create `judospec/quick/<slug>/proposal.md` with the following format:
-
-```markdown
-# Quick Change: <title>
-
-**Scope:** <1-2 sentence description of what will change>
-**Date:** <ISO-8601 date>
-
-## Tasks
-
-| # | Task | Agent | Status |
-|---|------|-------|--------|
-| 1 | <task description> | <agent-name> | pending |
-
-## Acceptance Criteria
-
-- [ ] <criterion 1>
-- [ ] <criterion 2>
-```
+Open `judospec/quick/<slug>/proposal.md` (created by scaffold_mini_apply.py in Step 1) and fill in:
+1. The task table rows with concrete task descriptions and agent assignments
+2. The acceptance criteria based on the user's request
 
 Constraints:
 - Maximum 2 tasks
@@ -164,39 +130,15 @@ If verification fails (gaps found):
 
 ### Step 6: Update Quick State
 
-Update `judospec/quick-state.md` (create if it does not exist) with the result. Format:
-
-```markdown
-# Quick Changes
-
-| # | Slug | Description | Date | Status | Directory |
-|---|------|-------------|------|--------|-----------|
-| 1 | <slug> | <short description> | <ISO-8601> | <complete/failed> | [<slug>](./quick/<slug>/) |
-```
-
-Append a new row for each quick change. Increment the `#` counter.
-
-### Step 7: Display Completion Summary
-
-Update the registry to mark the quick change complete:
+Update the quick state tracking and archive the registry entry:
 
 ```bash
-python3 -c "
-import sys, os
-sys.path.insert(0, os.path.join(os.environ.get('CLAUDE_PROJECT_DIR', os.getcwd()), '.claude', 'scripts'))
-from judospec_registry import ensure_registry, execute_with_retry
-conn = ensure_registry()
-execute_with_retry(conn, '''
-    UPDATE changes
-    SET active_phase = 'mini-apply-complete',
-        status = 'archived',
-        last_updated = CURRENT_TIMESTAMP
-    WHERE change_id = ? AND status = 'active'
-''', ('<slug>',))
-conn.close()
-print('Quick change complete: <slug>')
-"
+python3 .claude/scripts/update_quick_state.py --slug <slug> --description "<short description>" --status <complete/failed> --archive
 ```
+
+This appends a new row to `judospec/quick-state.md` (creates the file if needed) and updates the registry to mark the change as archived.
+
+### Step 7: Display Completion Summary
 
 Output a brief summary:
 
