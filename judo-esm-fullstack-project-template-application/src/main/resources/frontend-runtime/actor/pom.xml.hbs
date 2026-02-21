@@ -61,7 +61,17 @@
                         </goals>
                         <phase>compile</phase>
                         <configuration>
-                            <arguments>install</arguments>
+                            <arguments>install --ignore-scripts</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>pnpm-prepare</id>
+                        <goals>
+                            <goal>pnpm</goal>
+                        </goals>
+                        <phase>compile</phase>
+                        <configuration>
+                            <arguments>run prepare</arguments>
                         </configuration>
                     </execution>
                     <execution>
