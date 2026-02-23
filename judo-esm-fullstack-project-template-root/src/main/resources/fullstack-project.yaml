@@ -882,10 +882,28 @@ templates:
     templateName: agent-docs/model/esm_metamodel/ui.md.hbs
     actorTypeBased: false
 
-  # JUDOSPEC - XML Delegation Rule (only when enableAgentCli=true)
+  # JUDOSPEC - Rule Files (only when enableAgentCli=true)
   - name: .claude/rules/xml-rule.md
     pathExpression: "'.claude/rules/xml-rule.md'"
     templateName: .claude/rules/xml-rule.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/rules/task-protocol.md
+    pathExpression: "'.claude/rules/task-protocol.md'"
+    templateName: .claude/rules/task-protocol.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/rules/arg-resolution.md
+    pathExpression: "'.claude/rules/arg-resolution.md'"
+    templateName: .claude/rules/arg-resolution.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/rules/file-validation.md
+    pathExpression: "'.claude/rules/file-validation.md'"
+    templateName: .claude/rules/file-validation.md.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 

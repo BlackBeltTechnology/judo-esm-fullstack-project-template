@@ -161,3 +161,52 @@ When integrating a new agent into a command's workflow:
 4. Each command owns its agent-specific handling -- keep instructions inline at each step
 
 See each agent's `## Output Schema` section for available fields.
+
+## Agent Dispatch Protocol
+
+This section defines the standard pattern for dispatching subagents via the Task tool.
+
+### Dispatch Prompt Format
+
+When dispatching an agent via Task, include:
+
+1. **Task description**: A clear statement of what to do, including the change ID
+2. **Agent name**: Which agent to spawn (e.g., `Agent: judo-model-designer`)
+3. **Task-specific instructions**: Context the agent needs for this particular task
+
+```
+Execute task: <subject>
+
+Agent: <agent-name>
+Task ID: <original T-id from tasks.md>
+
+<task description/instructions>
+```
+
+### Context Injection
+
+The `inject_change_context.py` PreToolUse hook automatically prepends `@path` references for change context files (proposal.md, tasks.md, research.md, etc.) to each Task prompt.
+
+**Do NOT manually add these references.** The hook handles context injection -- adding them manually creates duplicate context and wastes tokens.
+
+### Output Format Rule
+
+**Do NOT include output format instructions in the dispatch prompt.** Each agent knows its own XML contract via its `## Output Schema` section. Adding output instructions overrides agent behavior and may produce malformed results.
+
+### Result Parsing
+
+Parse the `<agent_result>` XML from the agent response:
+
+1. **Extract `<status>`**: Must be one of `complete`, `error`, or `blocked`
+2. **Extract `<reason>`**: Human-readable explanation of what happened
+3. **Extract `<artifacts>`**: List of files produced (if status is `complete`)
+
+**Handle by status:**
+
+| Status | Action |
+|--------|--------|
+| `complete` | Mark task completed, record artifacts, continue workflow |
+| `error` | Log reason, cascade-fail dependents if applicable, continue if possible |
+| `blocked` | Log reason, check `<delegate_to>` hint, may retry or escalate |
+
+Agent-specific field extraction (e.g., `<files_modified>`, `<components_affected>`, `<commit>`) is handled inline at each command's dispatch step. Each command owns its agent-specific parsing.
