@@ -163,7 +163,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 
 | 17. Registry & protocol consolidation | 4/4 | Complete    | 2026-02-19 | - |
 | 18. Archive + Changelog | 5/5 | Complete    | 2026-02-23 | 2026-02-23 |
 | 19. Orchestrator DRY refactoring | 3/3 | Complete    | 2026-02-23 | 2026-02-23 |
-| 20. File lifecycle manager | 1/3 | In Progress|  | - |
+| 20. File lifecycle manager | 2/3 | In Progress|  | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
 **Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
@@ -336,7 +336,7 @@ Plans:
   3. `templating-rule.md` documents the marker protocol and is referenced by relevant commands
   4. All 7 callers migrated from old scripts to `template_manager.py` calls
   5. Old scripts removed with YAML registrations deleted, zero references remaining
-**Plans:** 1/3 plans executed
+**Plans:** 2/3 plans executed
 
 Plans:
 - [ ] 20-01-PLAN.md -- Create template_manager.py, external templates, templating-rule.md, and YAML registrations

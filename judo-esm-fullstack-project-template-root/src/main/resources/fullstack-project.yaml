@@ -991,13 +991,6 @@ templates:
     conditionExpression: "#shouldGenerateAgentCli()"
 
   # JUDOSPEC - Scripts (only when enableAgentCli=true)
-  - name: .claude/scripts/add_spec.py
-    pathExpression: "'.claude/scripts/add_spec.py'"
-    templateName: .claude/scripts/add_spec.py.hbs
-    permission: rwxrwx---
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
   - name: .claude/scripts/resolve_tier.py
     pathExpression: "'.claude/scripts/resolve_tier.py'"
     templateName: .claude/scripts/resolve_tier.py.hbs
@@ -1297,13 +1290,6 @@ templates:
   - name: .claude/scripts/update_settings.py
     pathExpression: "'.claude/scripts/update_settings.py'"
     templateName: .claude/scripts/update_settings.py.hbs
-    permission: rwxrwx---
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
-  - name: .claude/scripts/scaffold_mini_apply.py
-    pathExpression: "'.claude/scripts/scaffold_mini_apply.py'"
-    templateName: .claude/scripts/scaffold_mini_apply.py.hbs
     permission: rwxrwx---
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
