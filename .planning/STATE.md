@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 18 complete -- Enhance judospec archive with archiver subagent and changelog
+**Current focus:** Phase 19 -- Extract common judospec orchestrator patterns into shared scripts and rule files
 
 ## Current Position
 
-Phase: 18 of 19 (Enhance judospec archive with archiver subagent and changelog)
-Plan: 5 of 5 in current phase (5/5 complete)
-Status: Phase Complete
-Last activity: 2026-02-23 - Completed 18-05: documentation updates (AGENTS.md.hbs, help.md.hbs, REQUIREMENTS.md, ROADMAP.md)
+Phase: 19 of 19 (Extract common judospec orchestrator patterns into shared scripts and rule files)
+Plan: 1 of 3 in current phase (1/3 complete)
+Status: In Progress
+Last activity: 2026-02-23 - Completed 19-01: create shared rule files (task-protocol, arg-resolution, file-validation, Agent Dispatch Protocol)
 
-Progress: [##################################################] 59/59 plans (5/5 phase 18)
+Progress: [##################################################--] 60/62 plans (1/3 phase 19)
 
 ## Performance Metrics
 
@@ -80,6 +80,7 @@ Progress: [##################################################] 59/59 plans (5/5 
 | 18 | 03 | 2min | 1 | 1 |
 | 18 | 04 | 1min | 1 | 1 |
 | 18 | 05 | 3min | 2 | 4 |
+| 19 | 01 | 2min | 2 | 5 |
 
 ## Accumulated Context
 
@@ -278,8 +279,13 @@ None.
 - State transition (Step 5) runs BEFORE archiver dispatch -- change is archived regardless of archiver outcome
 - Git-manager failure uses defer_to_user with two options: keep archived + manual commit, or revert to applied status
 
+**Phase 19 decisions:**
+- Rule files are pure markdown with zero Handlebars variables (protocol docs not dependent on model context)
+- Registry phase transitions included in task-protocol.md for single-source-of-truth despite CONTEXT.md noting they could stay inline
+- Agent Dispatch Protocol kept as a section in existing xml-rule.md rather than a separate file per CONTEXT.md
+
 ## Session Continuity
 
 Last session: 2026-02-23
-Stopped at: Completed 18-05-PLAN.md (documentation updates -- Phase 18 complete)
-Resume file: .planning/phases/18-enhance-judospec-archive-with-archiver-subagent-and-changelog/18-05-SUMMARY.md
+Stopped at: Completed 19-01-PLAN.md (shared rule files created)
+Resume file: .planning/phases/19-extract-common-judospec-orchestrator-patterns-into-shared-scripts-and-rule-files/19-01-SUMMARY.md

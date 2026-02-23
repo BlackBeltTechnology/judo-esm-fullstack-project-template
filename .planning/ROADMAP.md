@@ -138,7 +138,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 -> 15 -> 16 -> 17 -> 18
+Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 -> 15 -> 16 -> 17 -> 18 -> 19
 (Phases 7 and 8 can potentially run after 6 completes; both depend on 6 but not on each other.)
 (Phase 12 can potentially run after Phase 10; it's independent of Phase 11.)
 
@@ -161,7 +161,8 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 
 | 15. Apply inline Python + retry fix | v1.1 | 3/3 | Complete | 2026-02-18 |
 | 16. Reference fixes + traceability | 4/4 | Complete    | 2026-02-19 | 2026-02-19 |
 | 17. Registry & protocol consolidation | 4/4 | Complete    | 2026-02-19 | - |
-| 18. Archive + Changelog | 5/5 | Complete   | 2026-02-23 | 2026-02-23 |
+| 18. Archive + Changelog | 5/5 | Complete    | 2026-02-23 | 2026-02-23 |
+| 19. Orchestrator DRY refactoring | 1/3 | In Progress|  | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
 **Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
@@ -306,9 +307,19 @@ Plans:
 
 ### Phase 19: Extract common judospec orchestrator patterns into shared scripts and rule files
 
-**Goal:** [To be planned]
+**Goal:** Extract 4 duplicated patterns from 7 judospec orchestrator commands into 3 shared rule files and 1 xml-rule section, reducing duplication by ~14% and establishing a convention for future commands via docwriter template
 **Depends on:** Phase 18
-**Plans:** 0 plans
+**Requirements:** DRY-01, DRY-02, DRY-03, DRY-04
+**Success Criteria** (what must be TRUE):
+  1. Task management protocol extracted to `task-protocol.md` and referenced by 5 commands (apply, research, proposal, resume, help)
+  2. Argument parsing + change ID resolution extracted to `arg-resolution.md` and referenced by 4 commands (apply, research, proposal, archive)
+  3. Agent dispatch protocol documented in xml-rule.md Agent Dispatch Protocol section, referenced by 4 commands via existing `@.claude/rules/xml-rule.md`
+  4. File validation pattern extracted to `file-validation.md` and referenced by 3 commands (apply, proposal, archive)
+  5. Docwriter command-template.md teaches new command authors to use shared rules
+  6. Before/after line count table shows meaningful reduction across all affected commands
+**Plans:** 1/3 plans executed
 
 Plans:
-- [ ] TBD (run /gsd:plan-phase 19 to break down)
+- [ ] 19-01-PLAN.md -- Create shared rule files + xml-rule dispatch section + YAML registration
+- [ ] 19-02-PLAN.md -- Refactor apply, research, proposal commands with rule references
+- [ ] 19-03-PLAN.md -- Refactor archive, resume, help + docwriter template + requirements + roadmap
