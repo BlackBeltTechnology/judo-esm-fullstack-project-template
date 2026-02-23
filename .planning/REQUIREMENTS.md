@@ -118,7 +118,7 @@ Requirements for v1.1 release. Each maps to roadmap phases.
 - [ ] **LIFE-02**: External `.md.hbs` templates at `.claude/templates/` registered in `fullstack-project.yaml`, using `<!-- FILL: section-name -->` markers for LLM fill-in sections
 - [ ] **LIFE-03**: `templating-rule.md` shared rule documents the marker protocol and is referenced by commands whose agents write template-generated files
 - [ ] **LIFE-04**: All 7 callers (research, proposal, apply, archive, AGENTS.md, judo-archiver, docwriter) migrated from old scripts to `template_manager.py` calls
-- [ ] **LIFE-05**: Old scripts (`add_spec.py.hbs`, `scaffold_mini_apply.py.hbs`, `validate_prerequisites.py.hbs`) deleted with YAML registrations removed
+- [x] **LIFE-05**: Old scripts (`add_spec.py.hbs`, `scaffold_mini_apply.py.hbs`, `validate_prerequisites.py.hbs`) deleted with YAML registrations removed
 
 ## v2 Requirements
 
@@ -216,7 +216,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | LIFE-02 | Phase 20 | Pending |
 | LIFE-03 | Phase 20 | Pending |
 | LIFE-04 | Phase 20 | Pending |
-| LIFE-05 | Phase 20 | Pending |
+| LIFE-05 | Phase 20 | Complete |
 
 **Coverage:**
 - v1.1 requirements: 62 total (57 prior + 5 Phase 20)
