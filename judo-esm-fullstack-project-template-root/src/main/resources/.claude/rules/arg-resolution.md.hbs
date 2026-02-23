@@ -1,0 +1,47 @@
+# Change ID Resolution Protocol
+
+This rule defines the standard 3-step protocol for resolving a change ID from command arguments. Used by commands that operate on a specific change (research, proposal, apply, archive).
+
+**Note:** The `resume` command has a unique resolution flow (dashboard-first with selection menu) and does NOT use this protocol.
+
+## Resolution Order
+
+Follow these steps in order to determine the active change ID:
+
+### Step 1: Check Command Argument
+
+If the user provided a `change-id` argument after the command invocation (e.g., `/judospec:apply customer-feature`), use that value directly. Store it and proceed to validation.
+
+### Step 2: Query Registry
+
+If no argument was provided, query the registry for an active change:
+
+```bash
+CHANGE_ID=$(python3 .claude/scripts/judospec_registry.py get-active)
+```
+
+If this command succeeds (exit code 0), use the returned value. If it fails or returns nothing, proceed to Step 3.
+
+### Step 3: Prompt User
+
+If no change was found via argument or registry, prompt the user:
+
+```
+No active change found. Please provide a change ID or run `/judospec:research` first.
+```
+
+Use the `AskUserQuestion` tool to collect the change ID from the user.
+
+## Change Directory Validation
+
+After resolving the change ID, validate that the change directory exists:
+
+```bash
+test -d judospec/changes/<change-id>/
+```
+
+If the directory does **not** exist, inform the user and **STOP**:
+
+> Change directory `judospec/changes/<change-id>/` does not exist. Please check the change ID or run `/judospec:research` first.
+
+Do not proceed to subsequent steps if the change directory is missing.
