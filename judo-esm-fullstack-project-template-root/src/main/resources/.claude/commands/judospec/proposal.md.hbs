@@ -20,8 +20,6 @@ hooks:
     - hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/register_change.py"
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/lifecycle/phase_complete.py"
 ---
 
 # JUDOSPEC Proposal Skill
@@ -32,11 +30,9 @@ Transform research artifacts into a structured execution plan by delegating to t
 
 ## Task Management Protocol
 
-> **CRITICAL: You are an ORCHESTRATOR. You must use task management tools to track workflow progress.**
+@.claude/rules/task-protocol.md
 
-### Initialization Requirement
-
-**Before executing ANY step**, you MUST call `TaskCreate` to map out the entire workflow. This is NOT optional.
+### TaskCreate List for Proposal
 
 When this skill is invoked, your **FIRST ACTION** must be to create the following tasks:
 
@@ -63,27 +59,9 @@ TaskCreate calls (execute sequentially):
    activeForm: "Displaying summary"
 ```
 
-### State Management Rules
+**Concurrency note:** This workflow spawns exactly 1 subagent (proposal-writer). No parallel spawning needed.
 
-1. **Starting a task**: Call `TaskUpdate` with `status: "in_progress"` BEFORE beginning work.
-2. **Completing a task**: Call `TaskUpdate` with `status: "completed"` ONLY after verifying the task output is correct.
-3. **Blocked tasks**: If a task cannot proceed, mark it as `in_progress` and note the blocker. Create a new task if needed.
-4. **Context refresh**: Call `TaskList` periodically to refresh your view of the global plan.
-
-### Settings-Driven Limits
-
-**Concurrency:** This workflow spawns exactly 1 subagent (proposal-writer). No parallel spawning needed.
-
-### Completion Requirement
-
-**DO NOT STOP** until ALL tasks are marked as `completed`.
-
-After each task completion:
-1. Call `TaskList` to see remaining work
-2. Find the next `pending` task
-3. Continue execution
-
-The workflow is only complete when `TaskList` shows all tasks with `status: "completed"`.
+The `<PHASE>` placeholder in the shared protocol is `proposal` for this command.
 
 ---
 
@@ -116,19 +94,7 @@ Extract the optional `change-id` from the user's command.
 
 ### Step 2: Resolve Active Change
 
-**Resolution order:**
-
-1. If a `change-id` argument was provided in Step 1 -> use that
-2. Query registry for active change:
-   ```bash
-   CHANGE_ID=$(python3 .claude/scripts/judospec_registry.py get-active)
-   ```
-   If this succeeds (exit 0), use the result.
-3. If still no change found -> prompt user with AskUserQuestion: "No active change found. Please provide a change ID or run `/judospec:research` first."
-
-**Validate** the change directory exists: `judospec/changes/<change-id>/` must be a real directory.
-
-If the directory does not exist, inform the user: "Change directory `judospec/changes/<change-id>/` does not exist. Please check the change ID or run `/judospec:research` first."
+@.claude/rules/arg-resolution.md
 
 **Register active phase in registry:**
 
@@ -136,21 +102,11 @@ If the directory does not exist, inform the user: "Change directory `judospec/ch
 python3 .claude/scripts/judospec_registry.py update-phase --change-id "<change-id>" --phase proposal
 ```
 
-Replace `<change-id>` with the actual resolved change ID.
-
 ### Step 3: Validate Research Artifacts
 
-Use Bash to check that research exists for the change:
+@.claude/rules/file-validation.md
 
-```bash
-test -f judospec/changes/<change-id>/research.md
-```
-
-If `research.md` does **not** exist, inform the user:
-
-> No research found for change '<change-id>'. Run `/judospec:research` first to gather context before creating a proposal.
-
-Then **STOP** — do not proceed to Step 4.
+**Prerequisite for proposal:** `judospec/changes/<change-id>/research.md` (research). If missing, stop with the research error message.
 
 ### Step 4: Spawn Proposal Writer
 
