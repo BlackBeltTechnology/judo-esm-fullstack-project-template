@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 ## Current Position
 
 Phase: 18 of 19 (Enhance judospec archive with archiver subagent and changelog)
-Plan: 3 of 5 in current phase (2/5 complete)
+Plan: 5 of 5 in current phase (4/5 complete)
 Status: In Progress
-Last activity: 2026-02-23 - Completed 18-02: agent templates and YAML registration
+Last activity: 2026-02-23 - Completed 18-04: archive command orchestrator rewrite
 
-Progress: [########################################---------] 56/59 plans (2/5 phase 18)
+Progress: [#############################################----] 58/59 plans (4/5 phase 18)
 
 ## Performance Metrics
 
@@ -77,6 +77,8 @@ Progress: [########################################---------] 56/59 plans (2/5 p
 | 17 | 04 | 1min | 2 | 0 |
 | 18 | 01 | 3min | 2 | 4 |
 | 18 | 02 | 2min | 2 | 3 |
+| 18 | 03 | 2min | 1 | 1 |
+| 18 | 04 | 1min | 1 | 1 |
 
 ## Accumulated Context
 
@@ -270,9 +272,13 @@ None.
 - Archiver guard allows three write paths: CHANGELOG.md, research/*.md, summaries/*.md
 - YAML parsing reuses the line-based pattern from parse_tasks.py (not external YAML library)
 - Category detection maps agent names to Model/Frontend/Backend categories with fixed ordering
+- Step 10 placed after completion summary (Step 9) as final non-blocking step per CONTEXT.md decision
+- Task Management Protocol renumbered: summary generation is task 10, commit+display is task 11 (was 10)
+- State transition (Step 5) runs BEFORE archiver dispatch -- change is archived regardless of archiver outcome
+- Git-manager failure uses defer_to_user with two options: keep archived + manual commit, or revert to applied status
 
 ## Session Continuity
 
 Last session: 2026-02-23
-Stopped at: Completed 18-02-PLAN.md (agent templates and YAML registration)
-Resume file: .planning/phases/18-enhance-judospec-archive-with-archiver-subagent-and-changelog/18-02-SUMMARY.md
+Stopped at: Completed 18-04-PLAN.md (archive command orchestrator rewrite)
+Resume file: .planning/phases/18-enhance-judospec-archive-with-archiver-subagent-and-changelog/18-04-SUMMARY.md
