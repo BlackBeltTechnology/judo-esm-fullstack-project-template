@@ -901,9 +901,64 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
-  - name: .claude/rules/file-validation.md
-    pathExpression: "'.claude/rules/file-validation.md'"
-    templateName: .claude/rules/file-validation.md.hbs
+  - name: .claude/rules/templating-rule.md
+    pathExpression: "'.claude/rules/templating-rule.md'"
+    templateName: .claude/rules/templating-rule.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Templates (only when enableAgentCli=true)
+  - name: .claude/templates/research-summary.md
+    pathExpression: "'.claude/templates/research-summary.md'"
+    templateName: .claude/templates/research-summary.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/templates/research-model.md
+    pathExpression: "'.claude/templates/research-model.md'"
+    templateName: .claude/templates/research-model.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/templates/research-backend.md
+    pathExpression: "'.claude/templates/research-backend.md'"
+    templateName: .claude/templates/research-backend.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/templates/research-frontend.md
+    pathExpression: "'.claude/templates/research-frontend.md'"
+    templateName: .claude/templates/research-frontend.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/templates/research-summary-append.md
+    pathExpression: "'.claude/templates/research-summary-append.md'"
+    templateName: .claude/templates/research-summary-append.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/templates/research-model-append.md
+    pathExpression: "'.claude/templates/research-model-append.md'"
+    templateName: .claude/templates/research-model-append.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/templates/research-backend-append.md
+    pathExpression: "'.claude/templates/research-backend-append.md'"
+    templateName: .claude/templates/research-backend-append.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/templates/research-frontend-append.md
+    pathExpression: "'.claude/templates/research-frontend-append.md'"
+    templateName: .claude/templates/research-frontend-append.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/templates/mini-apply-proposal.md
+    pathExpression: "'.claude/templates/mini-apply-proposal.md'"
+    templateName: .claude/templates/mini-apply-proposal.md.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
@@ -1221,6 +1276,13 @@ templates:
   - name: .claude/scripts/parse_tasks.py
     pathExpression: "'.claude/scripts/parse_tasks.py'"
     templateName: .claude/scripts/parse_tasks.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/scripts/template_manager.py
+    pathExpression: "'.claude/scripts/template_manager.py'"
+    templateName: .claude/scripts/template_manager.py.hbs
     permission: rwxrwx---
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
