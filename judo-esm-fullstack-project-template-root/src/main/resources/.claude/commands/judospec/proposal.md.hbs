@@ -104,9 +104,13 @@ python3 .claude/scripts/judospec_registry.py update-phase --change-id "<change-i
 
 ### Step 3: Validate Research Artifacts
 
-@.claude/rules/file-validation.md
+```bash
+PREREQ=$(python3 .claude/scripts/template_manager.py --command proposal --change-id "<change-id>")
+```
 
-**Prerequisite for proposal:** `judospec/changes/<change-id>/research.md` (research). If missing, stop with the research error message.
+Parse the JSON output:
+- If `"status": "pass"` — research exists, proceed to Step 4.
+- If `"status": "fail"` — display `first_missing.error_message` to the user and **STOP**.
 
 ### Step 4: Spawn Proposal Writer
 

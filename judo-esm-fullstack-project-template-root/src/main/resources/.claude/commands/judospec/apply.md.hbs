@@ -30,6 +30,7 @@ hooks:
 Transform a proposal's task plan into working code by orchestrating domain-specific agents in dependency order. This skill reads `tasks.md`, creates execution entries with dependency tracking, and dispatches agents wave-by-wave until all tasks complete.
 
 @.claude/rules/xml-rule.md
+@.claude/rules/templating-rule.md
 
 ## Task Management Protocol
 
@@ -149,11 +150,15 @@ Extract the optional `change-id` and flags from the user's command.
 
 @.claude/rules/arg-resolution.md
 
-After resolving the change ID, validate that `tasks.md` exists:
+After resolving the change ID, validate prerequisites:
 
-@.claude/rules/file-validation.md
+```bash
+PREREQ=$(python3 .claude/scripts/template_manager.py --command apply --change-id "<change-id>")
+```
 
-**Prerequisite for apply:** `judospec/changes/<change-id>/tasks.md` (task plan). If missing, stop with the task plan error message.
+Parse the JSON output:
+- If `"status": "pass"` — task plan exists, proceed.
+- If `"status": "fail"` — display `first_missing.error_message` to the user and **STOP**.
 
 **Register active phase in registry:**
 

@@ -37,11 +37,15 @@ Archive a completed change: merge knowledge into global research files, append c
 
 ### Step 2: Validate Prerequisites
 
-@.claude/rules/file-validation.md
+```bash
+PREREQ=$(python3 .claude/scripts/template_manager.py --command archive --change-id "<CHANGE_ID>")
+```
 
-Validate these prerequisites in order (stop at first missing):
-1. Change directory: `judospec/changes/<CHANGE_ID>` (if not found, also check `judospec/archived-changes/<CHANGE_ID>`)
-2. Summary file: `judospec/summaries/<CHANGE_ID>.md`
+Parse the JSON output:
+- If `"status": "pass"` — all prerequisites exist (change directory + summary), proceed to Step 3.
+- If `"status": "fail"` — display `first_missing.error_message` to the user and **STOP**.
+
+The script checks both `judospec/changes/<CHANGE_ID>` and `judospec/archived-changes/<CHANGE_ID>` for the change directory.
 
 ### Step 3: Read Settings
 

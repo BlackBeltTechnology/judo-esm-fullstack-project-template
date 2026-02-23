@@ -28,6 +28,7 @@ hooks:
 Research your JUDO project codebase to gather context before making changes. This skill spawns domain-specific researchers that understand JUDO project structure.
 
 @.claude/rules/xml-rule.md
+@.claude/rules/templating-rule.md
 
 ## Task Management Protocol
 
@@ -141,16 +142,15 @@ python3 .claude/scripts/judospec_registry.py update-phase --change-id "<change-i
 
 ### Step 3: Check for Existing Research
 
-Check whether research files already exist at the destination using Glob:
+Probe for existing research files at the destination:
 
-```
-<destination>/research.md
-<destination>/research/model.md
-<destination>/research/backend.md
-<destination>/research/frontend.md
+```bash
+PROBE=$(python3 .claude/scripts/template_manager.py --command research --change-id "<change-id>" --destination "<destination>")
 ```
 
-**If ANY files exist**, use AskUserQuestion to prompt:
+Parse the JSON output:
+- If `"status": "empty"` — no files exist. Set `research_mode = replace` (first-time creation).
+- If `"status": "exists"` — files found. Use AskUserQuestion to prompt:
 
 > Research files already exist at `<destination>`. How should new findings be handled?
 >
@@ -159,8 +159,6 @@ Check whether research files already exist at the destination using Glob:
 > - **Replace** -- Overwrite all existing research files with fresh scaffolds.
 
 Store the user's choice as `research_mode` (one of: `append`, `merge`, `replace`).
-
-**If NO files exist**, set `research_mode = replace` (first-time creation).
 
 ### Step 4: Run Setup Script
 
@@ -175,19 +173,21 @@ Store the user's choice as `research_mode` (one of: `append`, `merge`, `replace`
 **For replace mode:**
 
 ```bash
-python3 .claude/scripts/add_spec.py \
-  [--global | --change-id <id> | --new-change] \
+python3 .claude/scripts/template_manager.py --command research \
+  [--change-id <id> | --global] \
   --topic "<topic>" \
-  --mode replace
+  --mode replace --create \
+  [--domains model,backend,frontend]
 ```
 
 **For append mode:**
 
 ```bash
-python3 .claude/scripts/add_spec.py \
-  [--global | --change-id <id> | --new-change] \
+python3 .claude/scripts/template_manager.py --command research \
+  [--change-id <id> | --global] \
   --topic "<topic>" \
-  --mode append
+  --mode append --create \
+  [--domains model,backend,frontend]
 ```
 
 **For merge mode:** Skip this step -- proceed directly to Step 5.
