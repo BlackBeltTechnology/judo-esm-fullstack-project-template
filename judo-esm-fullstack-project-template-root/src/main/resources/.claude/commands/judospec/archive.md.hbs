@@ -1,22 +1,27 @@
 ---
 description: Archive a completed JUDOSPEC change
 argument-hint: "<change-id>"
+disable-model-invocation: true
 user-invocable: true
 allowed-tools:
+  - Task(judo-archiver, judo-git-manager)
   - Bash
   - AskUserQuestion
 hooks:
+  PreToolUse:
+    - matcher: "Task"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/context/inject_change_context.py"
   Stop:
     - hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/register_change.py"
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/lifecycle/archive_change.py"
 ---
 
 # JUDOSPEC Archive
 
-Archive a completed change. The Stop hooks update the registry to mark the change as archived.
+Archive a completed change: merge knowledge into global research files, append changelog, move to archived-changes, and optionally commit.
 
 ## Usage
 
@@ -34,14 +39,169 @@ If a `change-id` argument is provided, use that. Otherwise query the registry:
 CHANGE_ID=$(python3 .claude/scripts/judospec_registry.py get-active)
 ```
 
-If no active change found, prompt the user for a change ID.
+If no active change found, prompt the user with AskUserQuestion: "No active change found. Please provide a change ID."
 
-### Step 2: Confirm
+### Step 2: Validate Prerequisites
+
+Check the change directory exists:
+
+```bash
+test -d judospec/changes/<CHANGE_ID>
+```
+
+If not found, check archived:
+
+```bash
+test -d judospec/archived-changes/<CHANGE_ID>
+```
+
+If neither exists: "Change directory not found for '<CHANGE_ID>'. Check the change ID."
+
+Check summary exists:
+
+```bash
+test -f judospec/summaries/<CHANGE_ID>.md
+```
+
+If summary does not exist:
+
+> Summary not found: `judospec/summaries/<CHANGE_ID>.md`
+> Run `/judospec:apply <CHANGE_ID>` first to generate it.
+
+**STOP** -- do not proceed.
+
+### Step 3: Read Settings
+
+```bash
+SETTINGS=$(python3 .claude/scripts/update_settings.py --read)
+```
+
+Extract `auto_commit` from settings (default: true).
+
+### Step 4: Confirm with User
+
+Use AskUserQuestion:
+
+> Archive change '<CHANGE_ID>'? This will:
+>   1. Merge change knowledge into global research files
+>   2. Append changelog entry to judospec/CHANGELOG.md
+>   3. Move change to judospec/archived-changes/<CHANGE_ID>/
+>   4. {Commit changes (auto_commit=true) | Skip commit (auto_commit=false)}
+>
+> Proceed? (yes/no)
+
+If user declines: "Archive cancelled." STOP.
+
+### Step 5: Update Registry Phase
+
+```bash
+python3 .claude/scripts/judospec_registry.py update-phase --change-id "<CHANGE_ID>" --phase archived --status archived
+```
+
+This sets the state BEFORE the archiver runs (the change IS archived regardless of archiver outcome).
+
+### Step 6: Spawn Archiver Agent
+
+Dispatch judo-archiver via Task:
+
+```
+Archive change: <CHANGE_ID>
+
+Agent: judo-archiver
+Change ID: <CHANGE_ID>
+
+Merge change knowledge into global research files and append a changelog entry.
+```
+
+The inject_change_context.py hook automatically adds change context.
+Do NOT include output format instructions -- the agent knows its XML contract via ## Output Schema.
+
+Parse `<agent_result>`:
+- If status is "complete":
+  - Extract `<artifacts>` to note which files were modified
+  - Display: "Archiver completed: <reason>"
+- If status is "error":
+  - Extract `<reason>`
+  - Display warning: "Archiver failed: <reason>. Changelog entry may need manual creation."
+  - Continue to Step 7 (don't block -- change is already marked archived)
+
+### Step 7: Move Change Directory
+
+```bash
+mkdir -p judospec/archived-changes
+mv judospec/changes/<CHANGE_ID> judospec/archived-changes/<CHANGE_ID>
+```
+
+If source directory doesn't exist (already moved or was never in changes/), skip silently.
+
+### Step 8: Git Commit (Conditional)
+
+If auto_commit is false:
+
+> Auto-commit disabled. Archive artifacts are not committed.
+
+Proceed to Step 9.
+
+If auto_commit is true:
+
+1. Collect files to commit via git status:
+
+```bash
+git status --short
+```
+
+Include all modified files (CHANGELOG.md, research files, archived-changes/).
+
+2. Spawn judo-git-manager via Task:
+
+```
+Commit changes for JUDOSPEC archive phase.
+
+Change ID: <CHANGE_ID>
+Description: judospec: archive -- <CHANGE_ID>
+
+Files to commit:
+<file list from git status>
+```
+
+Do NOT include output format instructions.
+
+3. Parse `<agent_result>` from git-manager:
+- If status is "complete":
+  - Extract `<commit>` sub-elements (hash, branch, files_committed, message)
+  - Display: "Committed <hash> on <branch> (<files_committed> files)"
+- If status is "blocked" or "error":
+  - Extract `<reason>`
+  - Use AskUserQuestion (defer_to_user pattern):
+
+    > Git commit failed: <reason>
+    >
+    > Options:
+    > 1. Keep archived status and commit manually later
+    > 2. Revert to 'applied' status (run: `python3 .claude/scripts/judospec_registry.py update-phase --change-id '<CHANGE_ID>' --phase apply --status completed`)
+    >
+    > What would you like to do?
+
+  Handle user's choice accordingly.
+
+### Step 9: Display Summary
 
 Output:
-```
-Archived change: <change-id>
-State reset to idle.
-```
 
-The Stop hooks will handle the registry update and lifecycle archival automatically.
+```
+============================================================
+JudoSpec Archive Complete
+============================================================
+
+Change ID: <CHANGE_ID>
+
+Knowledge Merge: <merged N research files / no research files to merge / archiver failed>
+Changelog: <entry appended to judospec/CHANGELOG.md / archiver failed>
+Directory: judospec/archived-changes/<CHANGE_ID>/
+Git Commit: <committed hash on branch (N files) / skipped (auto_commit=false) / failed>
+
+Summary: judospec/summaries/<CHANGE_ID>.md
+Changelog: judospec/CHANGELOG.md
+
+============================================================
+```
