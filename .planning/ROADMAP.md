@@ -161,7 +161,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 
 | 15. Apply inline Python + retry fix | v1.1 | 3/3 | Complete | 2026-02-18 |
 | 16. Reference fixes + traceability | 4/4 | Complete    | 2026-02-19 | 2026-02-19 |
 | 17. Registry & protocol consolidation | 4/4 | Complete    | 2026-02-19 | - |
-| 18. Archive + Changelog | 1/5 | In Progress|  | - |
+| 18. Archive + Changelog | 2/5 | In Progress|  | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
 **Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
@@ -289,7 +289,7 @@ Plans:
 **Goal:** Redesign `/judospec:archive` as a richer orchestrator with a new `judo-archiver` subagent that generates changelog entries and merges research, add `judo-summarizer` to apply command for summary generation, and create supporting Python scripts for summary extraction and changelog management
 **Depends on:** Phase 17
 **Requirements:** ARCH-01, ARCH-02, ARCH-03, ARCH-04, ARCH-05
-**Plans:** 1/5 plans executed
+**Plans:** 2/5 plans executed
 
 Plans:
 - [ ] 18-01-PLAN.md -- Create Python scripts (generate_summary, manage_changelog) and guard hooks (summarizer_guard, archiver_guard)
