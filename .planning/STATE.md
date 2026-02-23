@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 ## Current Position
 
 Phase: 19 of 19 (Extract common judospec orchestrator patterns into shared scripts and rule files)
-Plan: 1 of 3 in current phase (1/3 complete)
-Status: In Progress
-Last activity: 2026-02-23 - Completed 19-01: create shared rule files (task-protocol, arg-resolution, file-validation, Agent Dispatch Protocol)
+Plan: 3 of 3 in current phase (3/3 complete)
+Status: Complete
+Last activity: 2026-02-23 - Completed 19-03: refactor archive, resume, help + docwriter + requirements + roadmap
 
-Progress: [##################################################--] 60/62 plans (1/3 phase 19)
+Progress: [####################################################] 62/62 plans (3/3 phase 19)
 
 ## Performance Metrics
 
@@ -81,6 +81,8 @@ Progress: [##################################################--] 60/62 plans (1/
 | 18 | 04 | 1min | 1 | 1 |
 | 18 | 05 | 3min | 2 | 4 |
 | 19 | 01 | 2min | 2 | 5 |
+| 19 | 02 | 3min | 2 | 3 |
+| 19 | 03 | 4min | 2 | 6 |
 
 ## Accumulated Context
 
@@ -283,9 +285,15 @@ None.
 - Rule files are pure markdown with zero Handlebars variables (protocol docs not dependent on model context)
 - Registry phase transitions included in task-protocol.md for single-source-of-truth despite CONTEXT.md noting they could stay inline
 - Agent Dispatch Protocol kept as a section in existing xml-rule.md rather than a separate file per CONTEXT.md
+- Command-specific TaskCreate lists kept inline with section heading linking to shared protocol via @ reference
+- Research flag-based routing kept inline since it extends the standard 3-step resolution; shared arg-resolution.md referenced for the common path
+- archive.md.hbs gets arg-resolution + file-validation only (no task-protocol since no TaskCreate/TaskUpdate/TaskList)
+- resume.md.hbs gets task-protocol only (unique dashboard-first arg resolution, no file validation)
+- help.md.hbs gets task-protocol only (reads pipeline state differently, no arg resolution or file validation)
+- Docwriter command-template.md teaches which rules to include based on command type
 
 ## Session Continuity
 
 Last session: 2026-02-23
-Stopped at: Completed 19-01-PLAN.md (shared rule files created)
-Resume file: .planning/phases/19-extract-common-judospec-orchestrator-patterns-into-shared-scripts-and-rule-files/19-01-SUMMARY.md
+Stopped at: Completed 19-03-PLAN.md (Phase 19 complete)
+Resume file: .planning/phases/19-extract-common-judospec-orchestrator-patterns-into-shared-scripts-and-rule-files/19-03-SUMMARY.md
