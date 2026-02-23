@@ -97,6 +97,14 @@ Requirements for v1.1 release. Each maps to roadmap phases.
 - [x] **REG-02**: All state.md parsing eliminated; `update_state.py` eliminated (absorbs CONSOL-02)
 - [x] **SUP-01**: supervision_level unified with XML deny protocol -- `<delegate_to>user</delegate_to>` signals replace inline if/else blocks
 
+### Archive Enhancement (added Phase 18)
+
+- [ ] **ARCH-01**: `judo-summarizer` agent generates `judospec/summaries/<change-id>.md` from change artifacts (proposal.md, tasks.md, verification.md) as final step of apply command
+- [ ] **ARCH-02**: `judo-archiver` agent merges change knowledge into global `judospec/research/` files and appends structured changelog entry to `judospec/CHANGELOG.md`
+- [ ] **ARCH-03**: `judospec/CHANGELOG.md` maintained in keep-a-changelog format with Model/Frontend/Backend categories, date-grouped entries, and summary links
+- [ ] **ARCH-04**: Archive command rewritten as Task-dispatching orchestrator with judo-archiver dispatch, judo-git-manager integration, and inline registry state transitions
+- [ ] **ARCH-05**: Both new agents (judo-summarizer, judo-archiver) have guard hooks, SubagentStop validators, and proper fullstack-project.yaml registration
+
 ## v2 Requirements
 
 Deferred to future release. Tracked but not in current roadmap.
@@ -180,13 +188,18 @@ Which phases cover which requirements. Updated during roadmap creation.
 | REG-01 | Phase 17 | Complete |
 | REG-02 | Phase 17 | Complete |
 | SUP-01 | Phase 17 | Complete |
+| ARCH-01 | Phase 18 | Pending |
+| ARCH-02 | Phase 18 | Pending |
+| ARCH-03 | Phase 18 | Pending |
+| ARCH-04 | Phase 18 | Pending |
+| ARCH-05 | Phase 18 | Pending |
 
 **Coverage:**
-- v1.1 requirements: 48 total (39 prior + 5 Phase 16 + 4 Phase 17 reserved)
-- Mapped to phases: 48
+- v1.1 requirements: 53 total (48 prior + 5 Phase 18)
+- Mapped to phases: 53
 - Unmapped: 0
-- Satisfied: 48 complete (38 prior + 5 Phase 16 + 4 Phase 17 + CONSOL-01), 1 modified (TIER-03), 0 pending
+- Satisfied: 48 complete, 1 modified (TIER-03), 5 pending
 
 ---
 *Requirements defined: 2026-02-12*
-*Last updated: 2026-02-19 after Phase 17 completion*
+*Last updated: 2026-02-23 after Phase 18 requirement addition*
