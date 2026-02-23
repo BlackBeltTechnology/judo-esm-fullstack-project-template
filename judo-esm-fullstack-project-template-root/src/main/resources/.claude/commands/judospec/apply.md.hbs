@@ -4,7 +4,7 @@ argument-hint: "[change-id] [--skip-verify]"
 disable-model-invocation: true
 user-invocable: true
 allowed-tools:
-  - Task(judo-model-designer, judo-backend-developer, judo-frontend-developer, judo-integration-testing, judo-e2e-testing, judo-verifier, judo-change-backpropagator, judo-git-manager)
+  - Task(judo-model-designer, judo-backend-developer, judo-frontend-developer, judo-integration-testing, judo-e2e-testing, judo-verifier, judo-change-backpropagator, judo-git-manager, judo-summarizer)
   - Bash
   - Glob
   - Grep
@@ -23,8 +23,6 @@ hooks:
     - hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/register_change.py"
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/lifecycle/phase_complete.py"
 ---
 
 # JUDOSPEC Apply Skill
@@ -81,7 +79,11 @@ TaskCreate calls (execute sequentially):
    description: "Conditional: only if verification finds gaps. Spawn judo-change-backpropagator to create fix tasks, re-execute affected waves, gap comparison detects circular behavior."
    activeForm: "Handling backpropagation"
 
-10. subject: "Commit and display summary"
+10. subject: "Generate change summary"
+    description: "Conditional: if apply completed successfully (at least some tasks completed). Spawn judo-summarizer to generate judospec/summaries/<change-id>.md from change artifacts. Warn but don't block if summarizer fails."
+    activeForm: "Generating summary"
+
+11. subject: "Commit and display summary"
     description: "Delegate git commit to judo-git-manager if auto_commit is enabled. Output formatted completion summary with change ID, task results, and next steps."
     activeForm: "Committing and summarizing"
 ```
@@ -107,6 +109,25 @@ After each task completion:
 3. Continue execution
 
 The workflow is only complete when `TaskList` shows all tasks with `status: "completed"`.
+
+### State Management
+
+You own your phase state in the registry. Call `judospec_registry.py update-phase` at these moments:
+
+1. **On start** (after resolving the change ID, before dispatching agents):
+   ```bash
+   python3 .claude/scripts/judospec_registry.py update-phase --change-id <CHANGE_ID> --phase apply --status active
+   ```
+
+2. **On successful completion** (after displaying the completion summary):
+   ```bash
+   python3 .claude/scripts/judospec_registry.py update-phase --change-id <CHANGE_ID> --phase apply --status completed
+   ```
+
+3. **On error** (if a critical failure prevents completion):
+   ```bash
+   python3 .claude/scripts/judospec_registry.py update-phase --change-id <CHANGE_ID> --phase apply --status error
+   ```
 
 ---
 
@@ -749,6 +770,7 @@ Output Files:
   + judospec/changes/<change-id>/tasks.md
   + judospec/changes/<change-id>/verification.md (if verification ran)
   + judospec/changes/<change-id>/logs/build.log (if T-VERIFY-MODEL or end-pipeline build ran)
+  + judospec/summaries/<change-id>.md (if summary was generated)
 
 Next Steps:
   1. If all passed: Change is ready for review
@@ -757,3 +779,40 @@ Next Steps:
 
 ============================================================
 ```
+
+### Step 10: Generate Change Summary (Conditional)
+
+This step runs AFTER the completion summary (Step 9). It is non-blocking -- if summarizer fails, the apply is still considered complete.
+
+**Skip check:** If ALL tasks failed (zero completed tasks), skip this step:
+
+> No tasks completed -- skipping summary generation.
+
+**1. Ensure summaries directory exists:**
+
+```bash
+mkdir -p judospec/summaries
+```
+
+**2. Spawn judo-summarizer via Task:**
+
+```
+Generate summary for change: <change-id>
+
+Agent: judo-summarizer
+Output: judospec/summaries/<change-id>.md
+
+Read the change artifacts and generate a structured summary.
+```
+
+Do NOT include output format instructions -- the agent knows its XML contract via ## Output Schema.
+
+**3. Parse `<agent_result>` from the summarizer:**
+
+- If status is `complete`:
+  - Extract `<artifacts>` to confirm summary path
+  - Display: "Summary generated: judospec/summaries/<change-id>.md"
+- If status is `error`:
+  - Extract `<reason>`
+  - Display warning (do NOT stop execution):
+    > Summary generation failed: <reason>. You can regenerate by re-running /judospec:apply <change-id>.
