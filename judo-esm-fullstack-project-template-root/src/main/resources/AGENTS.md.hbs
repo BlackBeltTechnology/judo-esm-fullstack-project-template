@@ -228,6 +228,8 @@ JUDO projects include specialized AI subagents for different domains. **Always d
 | `judo-e2e-testing` | Playwright E2E tests | utility | Browser automation, form/table interactions, CRUD workflows |
 | `judo-research-summarizer` | Synthesize multi-domain research results | utility | Combine researcher outputs into unified summary |
 | `judo-git-manager` | Git operations and commit management | utility | Commit changes, branch management |
+| `judo-summarizer` | Generate structured change summary from artifacts | utility | Apply completion, summarize what changed and why |
+| `judo-archiver` | Merge change knowledge and append changelog | utility | Archive phase, research merge and changelog entry |
 
 See individual agent files in `.claude/agents/` for detailed guidance on each specialization.
 
@@ -284,6 +286,6 @@ Model tier assignments control which AI model each subagent uses:
 |------|---------------|--------|
 | reasoning | opus | verifier, proposal-writer, model-researcher, backend-researcher, frontend-researcher |
 | implementation | sonnet | backend-developer, frontend-developer, model-designer, change-backpropagator |
-| utility | haiku | git-manager, integration-testing, e2e-testing, research-summarizer |
+| utility | haiku | git-manager, integration-testing, e2e-testing, research-summarizer, summarizer, archiver |
 
 Use `/judospec:config` to view or modify tier assignments.
