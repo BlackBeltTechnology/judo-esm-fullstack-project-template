@@ -57,15 +57,18 @@ After the frontmatter, use this structure:
 ```markdown
 Brief description of what this command does.
 
-@.claude/rules/xml-rule.md.hbs
+## Shared Rule References
 
-## Task Management Protocol
+Include these @ references based on command type (see Notes for guidance):
 
-> **CRITICAL: You are an ORCHESTRATOR.** Your job is to coordinate work by delegating to specialized agents and tracking progress through tasks. You MUST use the Task tools to track your work. Never skip task management - it is how you maintain state across context boundaries.
+@.claude/rules/xml-rule.md
+@.claude/rules/task-protocol.md
+@.claude/rules/arg-resolution.md    (if command resolves change IDs)
+@.claude/rules/file-validation.md   (if command validates prerequisite files)
 
-### Initialization Requirement
+### Command-Specific Task Initialization
 
-Before executing ANY workflow step, you MUST call `TaskCreate` to create task entries for your workflow. Create tasks like this:
+Create the following tasks before starting work:
 
 1. **Task: [First Step Name]**
    - `subject`: "[First Step Name]"
@@ -81,20 +84,6 @@ Before executing ANY workflow step, you MUST call `TaskCreate` to create task en
    - `subject`: "[Third Step Name]"
    - `description`: "[What this step accomplishes]"
    - `activeForm`: "[Present continuous form]"
-
-### State Management Rules
-
-1. **Starting a task**: Call `TaskUpdate` with `status: "in_progress"` BEFORE beginning work
-2. **Completing a task**: Call `TaskUpdate` with `status: "completed"` AFTER verifying the work is done
-3. **Blocked tasks**: Keep as `in_progress`, note the blocker in your response
-4. **Context refresh**: Call `TaskList` periodically to refresh your view of task state
-
-### Completion Requirement
-
-**DO NOT STOP** until ALL tasks are marked as completed. After completing a task:
-1. Call `TaskList` to see remaining pending tasks
-2. If pending tasks exist, continue to the next one
-3. Only stop when `TaskList` shows all tasks completed
 
 ---
 
@@ -150,7 +139,13 @@ When this skill is invoked, follow these steps:
 
 ## Notes
 
-- The task list in "Initialization Requirement" should correspond to the Steps in "Orchestrator Instructions"
+- The task list in "Command-Specific Task Initialization" should correspond to the Steps in "Orchestrator Instructions"
 - Each Step should have a matching task with the same name
 - The `activeForm` should be present-continuous (e.g., "Processing" not "Process")
+- **Shared rule references** -- include based on command type:
+  - `@.claude/rules/xml-rule.md` -- all commands that dispatch agents via Task tool
+  - `@.claude/rules/task-protocol.md` -- all commands that use TaskCreate/TaskUpdate/TaskList
+  - `@.claude/rules/arg-resolution.md` -- commands that resolve a change ID from arguments (e.g., apply, research, proposal, archive). Omit for commands with unique resolution flows (e.g., resume uses dashboard-first menu).
+  - `@.claude/rules/file-validation.md` -- commands that validate prerequisite files exist before proceeding (e.g., apply validates tasks.md, proposal validates research.md, archive validates summary)
+- Do NOT use `.hbs` suffix in `@` references -- the generated file path has no `.hbs` extension
 ```

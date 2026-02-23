@@ -105,6 +105,13 @@ Requirements for v1.1 release. Each maps to roadmap phases.
 - [x] **ARCH-04**: Archive command rewritten as Task-dispatching orchestrator with judo-archiver dispatch, judo-git-manager integration, and inline registry state transitions
 - [x] **ARCH-05**: Both new agents (judo-summarizer, judo-archiver) have guard hooks, SubagentStop validators, and proper fullstack-project.yaml registration
 
+### Orchestrator DRY Refactoring (added Phase 19)
+
+- [x] **DRY-01**: Task management protocol extracted to `.claude/rules/task-protocol.md` and referenced by 5 commands (apply, research, proposal, resume, help)
+- [x] **DRY-02**: Argument parsing and change ID resolution extracted to `.claude/rules/arg-resolution.md` and referenced by 4 commands (apply, research, proposal, archive)
+- [x] **DRY-03**: Agent dispatch protocol documented in `xml-rule.md` Agent Dispatch Protocol section, referenced by 4 commands (apply, research, proposal, archive) via existing `@.claude/rules/xml-rule.md`
+- [x] **DRY-04**: Prerequisite file validation extracted to `.claude/rules/file-validation.md` and referenced by 3 commands (apply, proposal, archive)
+
 ## v2 Requirements
 
 Deferred to future release. Tracked but not in current roadmap.
@@ -193,13 +200,17 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ARCH-03 | Phase 18 | Complete |
 | ARCH-04 | Phase 18 | Complete |
 | ARCH-05 | Phase 18 | Complete |
+| DRY-01 | Phase 19 | Complete |
+| DRY-02 | Phase 19 | Complete |
+| DRY-03 | Phase 19 | Complete |
+| DRY-04 | Phase 19 | Complete |
 
 **Coverage:**
-- v1.1 requirements: 53 total (48 prior + 5 Phase 18)
-- Mapped to phases: 53
+- v1.1 requirements: 57 total (53 prior + 4 Phase 19)
+- Mapped to phases: 57
 - Unmapped: 0
-- Satisfied: 53 complete, 1 modified (TIER-03), 0 pending
+- Satisfied: 57 complete, 1 modified (TIER-03), 0 pending
 
 ---
 *Requirements defined: 2026-02-12*
-*Last updated: 2026-02-23 after Phase 18 completion*
+*Last updated: 2026-02-23 after Phase 19 completion*

@@ -162,7 +162,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 
 | 16. Reference fixes + traceability | 4/4 | Complete    | 2026-02-19 | 2026-02-19 |
 | 17. Registry & protocol consolidation | 4/4 | Complete    | 2026-02-19 | - |
 | 18. Archive + Changelog | 5/5 | Complete    | 2026-02-23 | 2026-02-23 |
-| 19. Orchestrator DRY refactoring | 1/3 | In Progress|  | - |
+| 19. Orchestrator DRY refactoring | v1.1 | 3/3 | Complete | 2026-02-23 |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
 **Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
@@ -317,9 +317,9 @@ Plans:
   4. File validation pattern extracted to `file-validation.md` and referenced by 3 commands (apply, proposal, archive)
   5. Docwriter command-template.md teaches new command authors to use shared rules
   6. Before/after line count table shows meaningful reduction across all affected commands
-**Plans:** 1/3 plans executed
+**Plans:** 3/3 plans complete
 
 Plans:
-- [ ] 19-01-PLAN.md -- Create shared rule files + xml-rule dispatch section + YAML registration
-- [ ] 19-02-PLAN.md -- Refactor apply, research, proposal commands with rule references
-- [ ] 19-03-PLAN.md -- Refactor archive, resume, help + docwriter template + requirements + roadmap
+- [x] 19-01-PLAN.md -- Create shared rule files + xml-rule dispatch section + YAML registration
+- [x] 19-02-PLAN.md -- Refactor apply, research, proposal commands with rule references
+- [x] 19-03-PLAN.md -- Refactor archive, resume, help + docwriter template + requirements + roadmap
