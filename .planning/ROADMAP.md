@@ -138,7 +138,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 -> 15 -> 16 -> 17
+Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 -> 15 -> 16 -> 17 -> 18
 (Phases 7 and 8 can potentially run after 6 completes; both depend on 6 but not on each other.)
 (Phase 12 can potentially run after Phase 10; it's independent of Phase 11.)
 
@@ -161,6 +161,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 
 | 15. Apply inline Python + retry fix | v1.1 | 3/3 | Complete | 2026-02-18 |
 | 16. Reference fixes + traceability | 4/4 | Complete    | 2026-02-19 | 2026-02-19 |
 | 17. Registry & protocol consolidation | 4/4 | Complete    | 2026-02-19 | - |
+| 18. Archive + Changelog | 1/5 | In Progress|  | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
 **Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
@@ -282,3 +283,26 @@ Plans:
 - [ ] 17-02-PLAN.md -- Eliminate state.md + delete update_state.py + migrate 6 commands and 4 hooks to registry
 - [ ] 17-03-PLAN.md -- Remove supervision_level + retry settings + gap comparison loop detection
 - [x] 17-04-PLAN.md -- Guard audit + comprehensive Phase 17 elimination sweep (completed 2026-02-19)
+
+### Phase 18: Enhance judospec archive with archiver subagent and changelog
+
+**Goal:** Redesign `/judospec:archive` as a richer orchestrator with a new `judo-archiver` subagent that generates changelog entries and merges research, add `judo-summarizer` to apply command for summary generation, and create supporting Python scripts for summary extraction and changelog management
+**Depends on:** Phase 17
+**Requirements:** ARCH-01, ARCH-02, ARCH-03, ARCH-04, ARCH-05
+**Plans:** 1/5 plans executed
+
+Plans:
+- [ ] 18-01-PLAN.md -- Create Python scripts (generate_summary, manage_changelog) and guard hooks (summarizer_guard, archiver_guard)
+- [ ] 18-02-PLAN.md -- Create agent templates (judo-summarizer, judo-archiver) and register all 6 new files in fullstack-project.yaml
+- [ ] 18-03-PLAN.md -- Integrate judo-summarizer into apply.md.hbs as Step 10
+- [ ] 18-04-PLAN.md -- Rewrite archive.md.hbs as Task-dispatching orchestrator
+- [ ] 18-05-PLAN.md -- Update AGENTS.md.hbs, help.md.hbs, REQUIREMENTS.md, ROADMAP.md
+
+### Phase 19: Extract common judospec orchestrator patterns into shared scripts and rule files
+
+**Goal:** [To be planned]
+**Depends on:** Phase 18
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd:plan-phase 19 to break down)

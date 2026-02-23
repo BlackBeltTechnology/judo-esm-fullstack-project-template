@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 17 complete -- Registry & protocol consolidation
+**Current focus:** Phase 18 -- Enhance judospec archive with archiver subagent and changelog
 
 ## Current Position
 
-Phase: 17 of 17 (Registry & protocol consolidation)
-Plan: 4 of 4 in current phase (4/4 complete)
-Status: Phase Complete
-Last activity: 2026-02-20 - Completed quick task 9: block build commands in researcher guard hooks
+Phase: 18 of 19 (Enhance judospec archive with archiver subagent and changelog)
+Plan: 2 of 5 in current phase (1/5 complete)
+Status: In Progress
+Last activity: 2026-02-23 - Completed 18-01: foundation scripts and guard hooks
 
-Progress: [########################################] 100% (54/54 plans complete, 4/4 phase 17)
+Progress: [########################################---------] 55/59 plans (1/5 phase 18)
 
 ## Performance Metrics
 
@@ -75,6 +75,7 @@ Progress: [########################################] 100% (54/54 plans complete,
 | 17 | 02 | 2min | 0 | 0 |
 | 17 | 03 | 10.8min | 3 | 22 |
 | 17 | 04 | 1min | 2 | 0 |
+| 18 | 01 | 3min | 2 | 4 |
 
 ## Accumulated Context
 
@@ -244,6 +245,7 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 
 1. **Enhance judospec archive with archiver subagent and changelog** (area: judospec) -- redesign archive command with judo-archiver subagent, summary generation, changelog append, inline registry script, git-manager commit
 2. **Enforce custom operation file placement in backend developer agent docs** (area: tooling) -- add explicit prohibition in agent-docs/backend against writing to .generated-files paths; mirror skill enforcement language
+3. **Make judospec commands check pending todos after resume** (area: judospec) -- enhance resume.md.hbs to surface pending todos and route to next action after context restoration
 
 ### Blockers/Concerns
 
@@ -262,8 +264,14 @@ None.
 - All 8 guards confirmed compliant with block_response() -- audit-only, no code changes needed
 - Phase 17 acceptance gate passed: comprehensive elimination sweep confirms zero references to removed patterns
 
+**Phase 18 decisions:**
+- Both guards use 'judospec/' path prefix + .md suffix check for Read, consistent with research recommendation
+- Archiver guard allows three write paths: CHANGELOG.md, research/*.md, summaries/*.md
+- YAML parsing reuses the line-based pattern from parse_tasks.py (not external YAML library)
+- Category detection maps agent names to Model/Frontend/Backend categories with fixed ordering
+
 ## Session Continuity
 
-Last session: 2026-02-20
-Stopped at: Completed quick task 9 (block build commands in researcher guard hooks)
-Resume file: .planning/quick/9-block-build-commands-judo-sh-build-mvn-c/9-SUMMARY.md
+Last session: 2026-02-23
+Stopped at: Completed 18-01-PLAN.md (foundation scripts and guard hooks)
+Resume file: .planning/phases/18-enhance-judospec-archive-with-archiver-subagent-and-changelog/18-01-SUMMARY.md
