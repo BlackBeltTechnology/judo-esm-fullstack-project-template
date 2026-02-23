@@ -33,11 +33,9 @@ Transform a proposal's task plan into working code by orchestrating domain-speci
 
 ## Task Management Protocol
 
-> **CRITICAL: You are an ORCHESTRATOR. You must use task management tools to track workflow progress.**
+@.claude/rules/task-protocol.md
 
-### Initialization Requirement
-
-**Before executing ANY step**, you MUST call `TaskCreate` to map out the entire workflow. This is NOT optional.
+### TaskCreate List for Apply
 
 When this skill is invoked, your **FIRST ACTION** must be to create the following tasks:
 
@@ -88,46 +86,9 @@ TaskCreate calls (execute sequentially):
     activeForm: "Committing and summarizing"
 ```
 
-### State Management Rules
+Tasks 3-7 are conditional -- see step descriptions for when they execute.
 
-1. **Starting a task**: Call `TaskUpdate` with `status: "in_progress"` BEFORE beginning work.
-2. **Completing a task**: Call `TaskUpdate` with `status: "completed"` ONLY after verifying the task output is correct.
-3. **Blocked tasks**: If a task cannot proceed, mark it as `in_progress` and note the blocker. Create a new task if needed.
-4. **Context refresh**: Call `TaskList` periodically to refresh your view of the global plan.
-
-### Settings-Driven Limits
-
-**Concurrency:** Spawn at most `max_concurrent` agents (default: 3) from `.claude/settings.json` when dispatching wave tasks in parallel.
-
-### Completion Requirement
-
-**DO NOT STOP** until ALL tasks are marked as `completed`.
-
-After each task completion:
-1. Call `TaskList` to see remaining work
-2. Find the next `pending` task
-3. Continue execution
-
-The workflow is only complete when `TaskList` shows all tasks with `status: "completed"`.
-
-### State Management
-
-You own your phase state in the registry. Call `judospec_registry.py update-phase` at these moments:
-
-1. **On start** (after resolving the change ID, before dispatching agents):
-   ```bash
-   python3 .claude/scripts/judospec_registry.py update-phase --change-id <CHANGE_ID> --phase apply --status active
-   ```
-
-2. **On successful completion** (after displaying the completion summary):
-   ```bash
-   python3 .claude/scripts/judospec_registry.py update-phase --change-id <CHANGE_ID> --phase apply --status completed
-   ```
-
-3. **On error** (if a critical failure prevents completion):
-   ```bash
-   python3 .claude/scripts/judospec_registry.py update-phase --change-id <CHANGE_ID> --phase apply --status error
-   ```
+The `<PHASE>` placeholder in the shared protocol is `apply` for this command.
 
 ---
 
@@ -186,39 +147,19 @@ Extract the optional `change-id` and flags from the user's command.
 
 ### Step 2: Resolve Active Change
 
-**Resolution order:**
+@.claude/rules/arg-resolution.md
 
-1. If a `change-id` argument was provided in Step 1 -> use that
-2. Query registry for active change:
-   ```bash
-   CHANGE_ID=$(python3 .claude/scripts/judospec_registry.py get-active)
-   ```
-   If this succeeds (exit 0), use the result.
-3. If still no change found -> prompt user with AskUserQuestion: "No active change found. Please provide a change ID or run `/judospec:research` first."
+After resolving the change ID, validate that `tasks.md` exists:
 
-**Validate** the change directory exists: `judospec/changes/<change-id>/` must be a real directory.
+@.claude/rules/file-validation.md
 
-If the directory does not exist, inform the user: "Change directory `judospec/changes/<change-id>/` does not exist. Please check the change ID or run `/judospec:research` first."
-
-**Validate** that `tasks.md` exists for this change:
-
-```bash
-test -f judospec/changes/<change-id>/tasks.md
-```
-
-If `tasks.md` does **not** exist, inform the user:
-
-> No task plan found for change '<change-id>'. Run `/judospec:proposal` first to create a proposal and task plan.
-
-Then **STOP** -- do not proceed to Step 3.
+**Prerequisite for apply:** `judospec/changes/<change-id>/tasks.md` (task plan). If missing, stop with the task plan error message.
 
 **Register active phase in registry:**
 
 ```bash
 python3 .claude/scripts/judospec_registry.py update-phase --change-id "<change-id>" --phase apply
 ```
-
-Replace `<change-id>` with the actual resolved change ID.
 
 ### Step 3: Read Settings
 
