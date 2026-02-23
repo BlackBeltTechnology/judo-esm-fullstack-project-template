@@ -22,14 +22,11 @@ Resume an active JUDOSPEC change by hydrating tasks from a previous session into
 This command first displays a status dashboard, then optionally restores task state from Claude Code's native storage (`~/.claude/tasks/`) via the registry index, replaying tasks into the current session using `TaskCreate`/`TaskUpdate`.
 
 @.claude/rules/xml-rule.md
+@.claude/rules/task-protocol.md
 
-## Task Management Protocol
+### Command-Specific Task Initialization
 
-> **CRITICAL: You are an ORCHESTRATOR.** Your job is to coordinate session resumption by hydrating tasks from a previous session. You MUST use the Task tools to track your own workflow AND to hydrate the restored tasks.
-
-### Initialization Requirement
-
-Before executing ANY workflow step, you MUST call `TaskCreate` to map out the hydration workflow. Create the following tasks:
+Create the following tasks before starting work:
 
 ```
 TaskCreate calls (execute sequentially):
@@ -63,24 +60,6 @@ TaskCreate calls (execute sequentially):
 ```
 
 Tasks 3-7 are conditional on the user selecting "Yes" in Task 2.
-
-### State Management Rules
-
-1. **Starting a task**: Call `TaskUpdate` with `status: "in_progress"` BEFORE beginning work.
-2. **Completing a task**: Call `TaskUpdate` with `status: "completed"` AFTER verifying the work is done.
-3. **Blocked tasks**: Keep as `in_progress`, note the blocker in your response.
-4. **Context refresh**: Call `TaskList` periodically to refresh your view of task state.
-
-### Settings-Driven Limits
-
-**Concurrency:** Spawn at most `max_concurrent` agents (default: 3) from `.claude/settings.json` when running agents in parallel.
-
-### Completion Requirement
-
-**DO NOT STOP** until ALL tasks are marked as completed. After completing a task:
-1. Call `TaskList` to see remaining pending tasks
-2. If pending tasks exist, continue to the next one
-3. Only stop when `TaskList` shows all tasks completed
 
 **Exception:** If the user selects "No - just checking" in Step 2, mark Tasks 3-7 as completed (skipped) and stop gracefully.
 

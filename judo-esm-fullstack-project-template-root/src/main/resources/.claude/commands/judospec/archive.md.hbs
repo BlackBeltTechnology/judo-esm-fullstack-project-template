@@ -33,42 +33,15 @@ Archive a completed change: merge knowledge into global research files, append c
 
 ### Step 1: Resolve Change ID
 
-If a `change-id` argument is provided, use that. Otherwise query the registry:
-
-```bash
-CHANGE_ID=$(python3 .claude/scripts/judospec_registry.py get-active)
-```
-
-If no active change found, prompt the user with AskUserQuestion: "No active change found. Please provide a change ID."
+@.claude/rules/arg-resolution.md
 
 ### Step 2: Validate Prerequisites
 
-Check the change directory exists:
+@.claude/rules/file-validation.md
 
-```bash
-test -d judospec/changes/<CHANGE_ID>
-```
-
-If not found, check archived:
-
-```bash
-test -d judospec/archived-changes/<CHANGE_ID>
-```
-
-If neither exists: "Change directory not found for '<CHANGE_ID>'. Check the change ID."
-
-Check summary exists:
-
-```bash
-test -f judospec/summaries/<CHANGE_ID>.md
-```
-
-If summary does not exist:
-
-> Summary not found: `judospec/summaries/<CHANGE_ID>.md`
-> Run `/judospec:apply <CHANGE_ID>` first to generate it.
-
-**STOP** -- do not proceed.
+Validate these prerequisites in order (stop at first missing):
+1. Change directory: `judospec/changes/<CHANGE_ID>` (if not found, also check `judospec/archived-changes/<CHANGE_ID>`)
+2. Summary file: `judospec/summaries/<CHANGE_ID>.md`
 
 ### Step 3: Read Settings
 

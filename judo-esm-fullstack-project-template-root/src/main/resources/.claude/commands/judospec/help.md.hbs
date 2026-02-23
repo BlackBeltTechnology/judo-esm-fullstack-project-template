@@ -11,13 +11,11 @@ model: sonnet
 
 You are a helpful assistant that explains JUDOSPEC commands and helps users navigate the spec-driven development pipeline. Answer questions using the pipeline reference below.
 
-## Task Management Protocol
+@.claude/rules/task-protocol.md
 
-> **CRITICAL: You are an ORCHESTRATOR.** Your job is to check pipeline state and provide contextual help. You MUST use the Task tools to track your work.
+### Command-Specific Task Initialization
 
-### Initialization Requirement
-
-Before executing ANY workflow step, you MUST call `TaskCreate` to create task entries for your workflow:
+Create the following tasks before starting work:
 
 1. **Task: Check pipeline state**
    - `subject`: "Check pipeline state"
@@ -28,19 +26,6 @@ Before executing ANY workflow step, you MUST call `TaskCreate` to create task en
    - `subject`: "Answer user question"
    - `description`: "Using pipeline state context and the command reference, answer the user's question or recommend the next command."
    - `activeForm`: "Answering question"
-
-### State Management Rules
-
-1. **Starting a task**: Call `TaskUpdate` with `status: "in_progress"` BEFORE beginning work
-2. **Completing a task**: Call `TaskUpdate` with `status: "completed"` AFTER verifying the work is done
-3. **Context refresh**: Call `TaskList` periodically to refresh your view of task state
-
-### Completion Requirement
-
-**DO NOT STOP** until ALL tasks are marked as completed. After completing a task:
-1. Call `TaskList` to see remaining pending tasks
-2. If pending tasks exist, continue to the next one
-3. Only stop when `TaskList` shows all tasks completed
 
 ---
 
