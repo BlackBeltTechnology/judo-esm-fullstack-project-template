@@ -982,6 +982,18 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  - name: .claude/agents/judo-summarizer.md
+    pathExpression: "'.claude/agents/judo-summarizer.md'"
+    templateName: .claude/agents/judo-summarizer.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/agents/judo-archiver.md
+    pathExpression: "'.claude/agents/judo-archiver.md'"
+    templateName: .claude/agents/judo-archiver.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   # JUDOSPEC - Guard common module (only when enableAgentCli=true)
   - name: .claude/hooks/judospec/guards/guard_common.py
     pathExpression: "'.claude/hooks/judospec/guards/guard_common.py'"
@@ -1044,6 +1056,20 @@ templates:
   - name: .claude/hooks/judospec/guards/model_designer_guard.py
     pathExpression: "'.claude/hooks/judospec/guards/model_designer_guard.py'"
     templateName: .claude/hooks/judospec/guards/model_designer_guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/guards/summarizer_guard.py
+    pathExpression: "'.claude/hooks/judospec/guards/summarizer_guard.py'"
+    templateName: .claude/hooks/judospec/guards/summarizer_guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/guards/archiver_guard.py
+    pathExpression: "'.claude/hooks/judospec/guards/archiver_guard.py'"
+    templateName: .claude/hooks/judospec/guards/archiver_guard.py.hbs
     permission: rwxrwx---
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
@@ -1118,21 +1144,6 @@ templates:
   - name: .claude/hooks/judospec/decisions/format_agent_decision.py
     pathExpression: "'.claude/hooks/judospec/decisions/format_agent_decision.py'"
     templateName: .claude/hooks/judospec/decisions/format_agent_decision.py.hbs
-    permission: rwxrwx---
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
-  # JUDOSPEC - Lifecycle Hooks (only when enableAgentCli=true)
-  - name: .claude/hooks/judospec/lifecycle/archive_change.py
-    pathExpression: "'.claude/hooks/judospec/lifecycle/archive_change.py'"
-    templateName: .claude/hooks/judospec/lifecycle/archive_change.py.hbs
-    permission: rwxrwx---
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
-  - name: .claude/hooks/judospec/lifecycle/phase_complete.py
-    pathExpression: "'.claude/hooks/judospec/lifecycle/phase_complete.py'"
-    templateName: .claude/hooks/judospec/lifecycle/phase_complete.py.hbs
     permission: rwxrwx---
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
@@ -1220,6 +1231,20 @@ templates:
   - name: .claude/scripts/update_quick_state.py
     pathExpression: "'.claude/scripts/update_quick_state.py'"
     templateName: .claude/scripts/update_quick_state.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/scripts/generate_summary.py
+    pathExpression: "'.claude/scripts/generate_summary.py'"
+    templateName: .claude/scripts/generate_summary.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/scripts/manage_changelog.py
+    pathExpression: "'.claude/scripts/manage_changelog.py'"
+    templateName: .claude/scripts/manage_changelog.py.hbs
     permission: rwxrwx---
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
