@@ -138,7 +138,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 -> 15 -> 16 -> 17 -> 18 -> 19
+Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 -> 15 -> 16 -> 17 -> 18 -> 19 -> 20
 (Phases 7 and 8 can potentially run after 6 completes; both depend on 6 but not on each other.)
 (Phase 12 can potentially run after Phase 10; it's independent of Phase 11.)
 
@@ -162,7 +162,8 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 
 | 16. Reference fixes + traceability | 4/4 | Complete    | 2026-02-19 | 2026-02-19 |
 | 17. Registry & protocol consolidation | 4/4 | Complete    | 2026-02-19 | - |
 | 18. Archive + Changelog | 5/5 | Complete    | 2026-02-23 | 2026-02-23 |
-| 19. Orchestrator DRY refactoring | 3/3 | Complete   | 2026-02-23 | 2026-02-23 |
+| 19. Orchestrator DRY refactoring | 3/3 | Complete    | 2026-02-23 | 2026-02-23 |
+| 20. File lifecycle manager | 1/3 | In Progress|  | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
 **Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
@@ -323,3 +324,21 @@ Plans:
 - [x] 19-01-PLAN.md -- Create shared rule files + xml-rule dispatch section + YAML registration
 - [x] 19-02-PLAN.md -- Refactor apply, research, proposal commands with rule references
 - [x] 19-03-PLAN.md -- Refactor archive, resume, help + docwriter template + requirements + roadmap
+
+### Phase 20: Centralized file lifecycle script (validate/scaffold) with template-driven file creation for all commands and agents
+
+**Goal:** Consolidate all file validation, scaffolding, and creation operations into a single `template_manager.py` with external `.md.hbs` templates, replace 3 separate scripts, and establish a `templating-rule.md` marker protocol for LLM interaction with template-generated files
+**Depends on:** Phase 19
+**Requirements:** LIFE-01, LIFE-02, LIFE-03, LIFE-04, LIFE-05
+**Success Criteria** (what must be TRUE):
+  1. `template_manager.py` replaces `add_spec.py`, `scaffold_mini_apply.py`, and `validate_prerequisites.py` with a single subcommand-style CLI using an internal manifest
+  2. External templates at `.claude/templates/` use `<!-- FILL: section-name -->` markers and are registered in `fullstack-project.yaml`
+  3. `templating-rule.md` documents the marker protocol and is referenced by relevant commands
+  4. All 7 callers migrated from old scripts to `template_manager.py` calls
+  5. Old scripts removed with YAML registrations deleted, zero references remaining
+**Plans:** 1/3 plans executed
+
+Plans:
+- [ ] 20-01-PLAN.md -- Create template_manager.py, external templates, templating-rule.md, and YAML registrations
+- [ ] 20-02-PLAN.md -- Migrate all 7 callers (4 commands + AGENTS.md + archiver + docwriter) to template_manager.py
+- [ ] 20-03-PLAN.md -- Remove old scripts, update REQUIREMENTS.md and ROADMAP.md

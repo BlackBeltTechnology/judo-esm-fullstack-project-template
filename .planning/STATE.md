@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 19 -- Extract common judospec orchestrator patterns into shared scripts and rule files
+**Current focus:** Phase 20 -- Centralized file lifecycle script (validate/scaffold) with template-driven file creation for all commands and agents
 
 ## Current Position
 
-Phase: 19 of 19 (Extract common judospec orchestrator patterns into shared scripts and rule files)
-Plan: 3 of 3 in current phase (3/3 complete)
-Status: Complete
-Last activity: 2026-02-23 - Completed 19-03: refactor archive, resume, help + docwriter + requirements + roadmap
+Phase: 20 of 20 (Centralized file lifecycle script with template-driven file creation)
+Plan: 2 of 3 in current phase (1/3 complete)
+Status: In Progress
+Last activity: 2026-02-23 - Completed 20-01: template_manager.py, external templates, templating-rule.md
 
-Progress: [####################################################] 62/62 plans (3/3 phase 19)
+Progress: [####################################################..] 63/65 plans (1/3 phase 20)
 
 ## Performance Metrics
 
@@ -83,6 +83,7 @@ Progress: [####################################################] 62/62 plans (3/
 | 19 | 01 | 2min | 2 | 5 |
 | 19 | 02 | 3min | 2 | 3 |
 | 19 | 03 | 4min | 2 | 6 |
+| 20 | 01 | 3min | 2 | 12 |
 
 ## Accumulated Context
 
@@ -234,6 +235,7 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Phase 17 reserved: Registry & protocol consolidation (REG-01/02, SUP-01, CONSOL-02) for meta.json/state.md elimination
 - Phase 18 added: Enhance judospec archive with archiver subagent and changelog
 - Phase 19 added: Extract common judospec orchestrator patterns into shared scripts and rule files
+- Phase 20 added: Centralized file lifecycle script (validate/scaffold) with template-driven file creation for all commands and agents
 
 ### Quick Tasks Completed
 
@@ -292,8 +294,13 @@ None.
 - help.md.hbs gets task-protocol only (reads pipeline state differently, no arg resolution or file validation)
 - Docwriter command-template.md teaches which rules to include based on command type
 
+**Phase 20 decisions:**
+- HTML comment markers (`<!-- FILL: section-name -->`) for LLM fill-in sections -- invisible in rendered markdown, no HBS collision
+- Separate append template files (e.g., research-model-append.md) rather than subsection extraction from main templates
+- MANIFEST dict as single source of truth for file lifecycle -- maps commands to prerequisites and outputs
+
 ## Session Continuity
 
 Last session: 2026-02-23
-Stopped at: Completed 19-03-PLAN.md (Phase 19 complete)
-Resume file: .planning/phases/19-extract-common-judospec-orchestrator-patterns-into-shared-scripts-and-rule-files/19-03-SUMMARY.md
+Stopped at: Completed 20-01-PLAN.md
+Resume file: .planning/phases/20-file-lifecycle-manager/20-01-SUMMARY.md
