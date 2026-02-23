@@ -112,6 +112,14 @@ Requirements for v1.1 release. Each maps to roadmap phases.
 - [x] **DRY-03**: Agent dispatch protocol documented in `xml-rule.md` Agent Dispatch Protocol section, referenced by 4 commands (apply, research, proposal, archive) via existing `@.claude/rules/xml-rule.md`
 - [x] **DRY-04**: Prerequisite file validation extracted to `.claude/rules/file-validation.md` and referenced by 3 commands (apply, proposal, archive)
 
+### File Lifecycle Management (added Phase 20)
+
+- [ ] **LIFE-01**: Single `template_manager.py` script replaces `add_spec.py`, `scaffold_mini_apply.py`, and `validate_prerequisites.py` with subcommand-style CLI, dual-mode (validate/scaffold), and internal manifest
+- [ ] **LIFE-02**: External `.md.hbs` templates at `.claude/templates/` registered in `fullstack-project.yaml`, using `<!-- FILL: section-name -->` markers for LLM fill-in sections
+- [ ] **LIFE-03**: `templating-rule.md` shared rule documents the marker protocol and is referenced by commands whose agents write template-generated files
+- [ ] **LIFE-04**: All 7 callers (research, proposal, apply, archive, AGENTS.md, judo-archiver, docwriter) migrated from old scripts to `template_manager.py` calls
+- [ ] **LIFE-05**: Old scripts (`add_spec.py.hbs`, `scaffold_mini_apply.py.hbs`, `validate_prerequisites.py.hbs`) deleted with YAML registrations removed
+
 ## v2 Requirements
 
 Deferred to future release. Tracked but not in current roadmap.
@@ -204,13 +212,18 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DRY-02 | Phase 19 | Complete |
 | DRY-03 | Phase 19 | Complete |
 | DRY-04 | Phase 19 | Complete |
+| LIFE-01 | Phase 20 | Pending |
+| LIFE-02 | Phase 20 | Pending |
+| LIFE-03 | Phase 20 | Pending |
+| LIFE-04 | Phase 20 | Pending |
+| LIFE-05 | Phase 20 | Pending |
 
 **Coverage:**
-- v1.1 requirements: 57 total (53 prior + 4 Phase 19)
-- Mapped to phases: 57
+- v1.1 requirements: 62 total (57 prior + 5 Phase 20)
+- Mapped to phases: 62
 - Unmapped: 0
-- Satisfied: 57 complete, 1 modified (TIER-03), 0 pending
+- Satisfied: 57 complete, 1 modified (TIER-03), 5 pending (LIFE-01..LIFE-05)
 
 ---
 *Requirements defined: 2026-02-12*
-*Last updated: 2026-02-23 after Phase 19 completion*
+*Last updated: 2026-02-23 after Phase 20 plan 03*
