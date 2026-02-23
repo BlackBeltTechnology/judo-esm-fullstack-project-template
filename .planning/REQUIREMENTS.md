@@ -99,11 +99,11 @@ Requirements for v1.1 release. Each maps to roadmap phases.
 
 ### Archive Enhancement (added Phase 18)
 
-- [ ] **ARCH-01**: `judo-summarizer` agent generates `judospec/summaries/<change-id>.md` from change artifacts (proposal.md, tasks.md, verification.md) as final step of apply command
-- [ ] **ARCH-02**: `judo-archiver` agent merges change knowledge into global `judospec/research/` files and appends structured changelog entry to `judospec/CHANGELOG.md`
-- [ ] **ARCH-03**: `judospec/CHANGELOG.md` maintained in keep-a-changelog format with Model/Frontend/Backend categories, date-grouped entries, and summary links
-- [ ] **ARCH-04**: Archive command rewritten as Task-dispatching orchestrator with judo-archiver dispatch, judo-git-manager integration, and inline registry state transitions
-- [ ] **ARCH-05**: Both new agents (judo-summarizer, judo-archiver) have guard hooks, SubagentStop validators, and proper fullstack-project.yaml registration
+- [x] **ARCH-01**: `judo-summarizer` agent generates `judospec/summaries/<change-id>.md` from change artifacts (proposal.md, tasks.md, verification.md) as final step of apply command
+- [x] **ARCH-02**: `judo-archiver` agent merges change knowledge into global `judospec/research/` files and appends structured changelog entry to `judospec/CHANGELOG.md`
+- [x] **ARCH-03**: `judospec/CHANGELOG.md` maintained in keep-a-changelog format with Model/Frontend/Backend categories, date-grouped entries, and summary links
+- [x] **ARCH-04**: Archive command rewritten as Task-dispatching orchestrator with judo-archiver dispatch, judo-git-manager integration, and inline registry state transitions
+- [x] **ARCH-05**: Both new agents (judo-summarizer, judo-archiver) have guard hooks, SubagentStop validators, and proper fullstack-project.yaml registration
 
 ## v2 Requirements
 
@@ -188,18 +188,18 @@ Which phases cover which requirements. Updated during roadmap creation.
 | REG-01 | Phase 17 | Complete |
 | REG-02 | Phase 17 | Complete |
 | SUP-01 | Phase 17 | Complete |
-| ARCH-01 | Phase 18 | Pending |
-| ARCH-02 | Phase 18 | Pending |
-| ARCH-03 | Phase 18 | Pending |
-| ARCH-04 | Phase 18 | Pending |
-| ARCH-05 | Phase 18 | Pending |
+| ARCH-01 | Phase 18 | Complete |
+| ARCH-02 | Phase 18 | Complete |
+| ARCH-03 | Phase 18 | Complete |
+| ARCH-04 | Phase 18 | Complete |
+| ARCH-05 | Phase 18 | Complete |
 
 **Coverage:**
 - v1.1 requirements: 53 total (48 prior + 5 Phase 18)
 - Mapped to phases: 53
 - Unmapped: 0
-- Satisfied: 48 complete, 1 modified (TIER-03), 5 pending
+- Satisfied: 53 complete, 1 modified (TIER-03), 0 pending
 
 ---
 *Requirements defined: 2026-02-12*
-*Last updated: 2026-02-23 after Phase 18 requirement addition*
+*Last updated: 2026-02-23 after Phase 18 completion*

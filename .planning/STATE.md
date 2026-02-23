@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 18 -- Enhance judospec archive with archiver subagent and changelog
+**Current focus:** Phase 18 complete -- Enhance judospec archive with archiver subagent and changelog
 
 ## Current Position
 
 Phase: 18 of 19 (Enhance judospec archive with archiver subagent and changelog)
-Plan: 5 of 5 in current phase (4/5 complete)
-Status: In Progress
-Last activity: 2026-02-23 - Completed 18-04: archive command orchestrator rewrite
+Plan: 5 of 5 in current phase (5/5 complete)
+Status: Phase Complete
+Last activity: 2026-02-23 - Completed 18-05: documentation updates (AGENTS.md.hbs, help.md.hbs, REQUIREMENTS.md, ROADMAP.md)
 
-Progress: [#############################################----] 58/59 plans (4/5 phase 18)
+Progress: [##################################################] 59/59 plans (5/5 phase 18)
 
 ## Performance Metrics
 
@@ -79,6 +79,7 @@ Progress: [#############################################----] 58/59 plans (4/5 p
 | 18 | 02 | 2min | 2 | 3 |
 | 18 | 03 | 2min | 1 | 1 |
 | 18 | 04 | 1min | 1 | 1 |
+| 18 | 05 | 3min | 2 | 4 |
 
 ## Accumulated Context
 
@@ -280,5 +281,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-23
-Stopped at: Completed 18-04-PLAN.md (archive command orchestrator rewrite)
-Resume file: .planning/phases/18-enhance-judospec-archive-with-archiver-subagent-and-changelog/18-04-SUMMARY.md
+Stopped at: Completed 18-05-PLAN.md (documentation updates -- Phase 18 complete)
+Resume file: .planning/phases/18-enhance-judospec-archive-with-archiver-subagent-and-changelog/18-05-SUMMARY.md

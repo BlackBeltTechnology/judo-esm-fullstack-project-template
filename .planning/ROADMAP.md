@@ -161,7 +161,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 
 | 15. Apply inline Python + retry fix | v1.1 | 3/3 | Complete | 2026-02-18 |
 | 16. Reference fixes + traceability | 4/4 | Complete    | 2026-02-19 | 2026-02-19 |
 | 17. Registry & protocol consolidation | 4/4 | Complete    | 2026-02-19 | - |
-| 18. Archive + Changelog | v1.1 | 5/5 | Complete | 2026-02-23 |
+| 18. Archive + Changelog | 5/5 | Complete   | 2026-02-23 | 2026-02-23 |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
 **Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
@@ -295,7 +295,7 @@ Plans:
   3. `judospec/CHANGELOG.md` is maintained in keep-a-changelog format with Model/Frontend/Backend categories
   4. Both new agents have guard hooks, SubagentStop validators, and are registered in fullstack-project.yaml
   5. AGENTS.md.hbs subagent table includes both new agents
-**Plans:** 5 plans
+**Plans:** 5/5 plans complete
 
 Plans:
 - [x] 18-01-PLAN.md -- Create Python scripts (generate_summary, manage_changelog) and guard hooks (summarizer_guard, archiver_guard)
