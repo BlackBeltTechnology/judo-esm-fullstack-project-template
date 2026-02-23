@@ -77,7 +77,7 @@ When the user confirms a quick change (or keyword override forces mini-apply), e
 ### Step 1: Scaffold Quick Change
 
 ```bash
-python3 .claude/scripts/scaffold_mini_apply.py --slug <slug> --title "<title>" --description "<1-2 sentence scope>"
+python3 .claude/scripts/template_manager.py --command mini-apply --slug <slug> --title "<title>" --description "<1-2 sentence scope>" --create
 ```
 
 Where `<slug>` is a short kebab-case identifier derived from the user's request (e.g., "add-displayname-to-customer"), `<title>` is the human-readable change title, and `<description>` is the scope line.
@@ -86,7 +86,7 @@ This script creates the `judospec/quick/<slug>/` directory, registers the change
 
 ### Step 2: Fill In Proposal
 
-Open `judospec/quick/<slug>/proposal.md` (created by scaffold_mini_apply.py in Step 1) and fill in:
+Open `judospec/quick/<slug>/proposal.md` (created by template_manager.py in Step 1) and fill in:
 1. The task table rows with concrete task descriptions and agent assignments
 2. The acceptance criteria based on the user's request
 

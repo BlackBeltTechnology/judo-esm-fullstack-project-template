@@ -64,7 +64,15 @@ Include these @ references based on command type (see Notes for guidance):
 @.claude/rules/xml-rule.md
 @.claude/rules/task-protocol.md
 @.claude/rules/arg-resolution.md    (if command resolves change IDs)
-@.claude/rules/file-validation.md   (if command validates prerequisite files)
+@.claude/rules/templating-rule.md    (if command writes template-generated files)
+
+For commands that validate prerequisite files, use the validation script instead of a rule reference:
+
+```bash
+PREREQ=$(python3 .claude/scripts/template_manager.py --command <command-name> --change-id "<change-id>")
+```
+
+Parse JSON: `"status": "pass"` → proceed, `"status": "fail"` → display `first_missing.error_message` and STOP.
 
 ### Command-Specific Task Initialization
 
@@ -146,6 +154,7 @@ When this skill is invoked, follow these steps:
   - `@.claude/rules/xml-rule.md` -- all commands that dispatch agents via Task tool
   - `@.claude/rules/task-protocol.md` -- all commands that use TaskCreate/TaskUpdate/TaskList
   - `@.claude/rules/arg-resolution.md` -- commands that resolve a change ID from arguments (e.g., apply, research, proposal, archive). Omit for commands with unique resolution flows (e.g., resume uses dashboard-first menu).
-  - `@.claude/rules/file-validation.md` -- commands that validate prerequisite files exist before proceeding (e.g., apply validates tasks.md, proposal validates research.md, archive validates summary)
+  - `template_manager.py` script -- commands that validate prerequisite files (e.g., apply validates tasks.md, proposal validates research.md, archive validates summary). Use the script call pattern instead of a rule reference.
+  - `@.claude/rules/templating-rule.md` -- commands whose agents write into template-generated files (e.g., research agents fill research templates)
 - Do NOT use `.hbs` suffix in `@` references -- the generated file path has no `.hbs` extension
 ```
