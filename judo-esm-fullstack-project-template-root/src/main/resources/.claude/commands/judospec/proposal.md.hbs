@@ -11,11 +11,6 @@ allowed-tools:
   - TaskUpdate
   - TaskList
 hooks:
-  PreToolUse:
-    - matcher: "Task"
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/context/inject_change_context.py"
   Stop:
     - hooks:
         - type: command
@@ -134,7 +129,7 @@ This is the core step.
 
 **IMPORTANT: You are an orchestrator. Do NOT read or write files directly. Use the Task tool to delegate to `judo-proposal-writer`.**
 
-The `inject_change_context.py` hook will automatically prepend `@path` references for all existing context files (`research.md`, `research/model.md`, `research/backend.md`, `research/frontend.md`, `description.md`, etc.) to the Task prompt. Do NOT manually add these references — the hook handles it.
+Before dispatching the proposal writer, Read the following context files from `judospec/changes/<change-id>/` (skip any that don't exist): description.md, research.md, research/model.md, research/backend.md, research/frontend.md, design.md. Include their content in the Task prompt so the subagent has full context.
 
 **Task prompt to send:**
 
@@ -147,7 +142,7 @@ Write your outputs to:
 - judospec/changes/<change-id>/proposal.md
 - judospec/changes/<change-id>/tasks.md
 
-Research context has been auto-injected via @ references above.
+Research context has been included in this prompt above.
 
 Follow your agent instructions for proposal format and tasks.md YAML schema.
 ```

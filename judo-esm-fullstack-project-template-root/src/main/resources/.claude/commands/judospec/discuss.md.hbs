@@ -11,11 +11,6 @@ allowed-tools:
   - TaskUpdate
   - TaskList
 hooks:
-  PreToolUse:
-    - matcher: "Task"
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/context/inject_change_context.py"
   Stop:
     - hooks:
         - type: command
@@ -137,7 +132,7 @@ python3 .claude/scripts/template_manager.py --command discuss --change-id "<chan
 
 **IMPORTANT: You are an orchestrator. Do NOT read or write files directly. Use the Task tool to delegate to `judo-proposal-writer`.**
 
-The `inject_change_context.py` hook will automatically prepend `@path` references for all existing context files to the Task prompt. Do NOT manually add these references — the hook handles it.
+Before dispatching, Read the change context files from `judospec/changes/<change-id>/` (description.md, research.md, research/model.md, research/backend.md, research/frontend.md, design.md, proposal.md, tasks.md -- skip missing). Include relevant content in the Task prompt.
 
 **Task prompt to send:**
 
@@ -180,7 +175,7 @@ Wait for the proposal-writer to complete. Parse `<agent_result>` from the propos
 
 **IMPORTANT: You are an orchestrator. Do NOT read or write files directly. Use the Task tool to delegate to `judo-proposal-writer`.**
 
-The `inject_change_context.py` hook will automatically prepend `@path` references for all existing context files to the Task prompt. Do NOT manually add these references — the hook handles it.
+Before dispatching, Read the change context files from `judospec/changes/<change-id>/` (description.md, research.md, research/model.md, research/backend.md, research/frontend.md, design.md, proposal.md, tasks.md -- skip missing). Include relevant content in the Task prompt.
 
 **Task prompt to send:**
 

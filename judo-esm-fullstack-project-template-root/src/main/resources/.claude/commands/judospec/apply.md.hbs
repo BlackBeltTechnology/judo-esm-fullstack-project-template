@@ -14,11 +14,6 @@ allowed-tools:
   - TaskList
   - TaskGet
 hooks:
-  PreToolUse:
-    - matcher: "Task"
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/context/inject_change_context.py"
   Stop:
     - hooks:
         - type: command
@@ -413,9 +408,16 @@ LOOP:
 
        <task description/instructions from tasks.md>"
 
-      The inject_change_context.py hook automatically prepends @path references
-      for proposal.md, tasks.md, research.md, etc. to each Task prompt.
-      Do NOT manually add these references.
+      **Change context loading:** After resolving the change ID, Read the following context files from `judospec/changes/<change-id>/` (skip any that don't exist):
+      - `description.md`
+      - `research.md`, `research/model.md`, `research/backend.md`, `research/frontend.md`
+      - `design.md`
+      - `proposal.md`
+      - `tasks.md`
+      - `verification.md`
+      - `spec.md`
+
+      Include relevant content from these files when dispatching agents via Task tool.
       Do NOT include output format instructions -- agents know their own XML contract via ## Output Schema.
 
    d. Parse `<agent_result>` from the agent response:
@@ -651,7 +653,7 @@ Skip build -- T-VERIFY-MODEL already built successfully.
 
 Replace `<change-id>` with the actual resolved change ID from Step 2.
 
-The context injection hook (`inject_change_context.py`) automatically adds `@proposal.md`, `@tasks.md`, and other change context files to the Task prompt. Do NOT manually add these references.
+Include the change context files (description.md, research.md, proposal.md, tasks.md, etc.) from `judospec/changes/<change-id>/` in the Task prompt.
 Do NOT include output format instructions -- the agent knows its XML contract via ## Output Schema.
 
 **Parse `<agent_result>` from the verifier:**

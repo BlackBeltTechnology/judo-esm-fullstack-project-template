@@ -8,11 +8,6 @@ allowed-tools:
   - Bash
   - AskUserQuestion
 hooks:
-  PreToolUse:
-    - matcher: "Task"
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/context/inject_change_context.py"
   Stop:
     - hooks:
         - type: command
@@ -90,7 +85,7 @@ Change ID: <CHANGE_ID>
 Merge change knowledge into global research files and append a changelog entry.
 ```
 
-The inject_change_context.py hook automatically adds change context.
+Before dispatching, Read the change context files from `judospec/changes/<CHANGE_ID>/` (description.md, research.md, proposal.md, tasks.md, verification.md, spec.md -- skip missing). Include relevant content in the Task prompt.
 Do NOT include output format instructions -- the agent knows its XML contract via ## Output Schema.
 
 Parse `<agent_result>`:
