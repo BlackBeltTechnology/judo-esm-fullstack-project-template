@@ -138,7 +138,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 -> 15 -> 16 -> 17 -> 18 -> 19 -> 20 -> 21
+Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 -> 15 -> 16 -> 17 -> 18 -> 19 -> 20 -> 21 -> 22
 (Phases 7 and 8 can potentially run after 6 completes; both depend on 6 but not on each other.)
 (Phase 12 can potentially run after Phase 10; it's independent of Phase 11.)
 
@@ -165,6 +165,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 
 | 19. Orchestrator DRY refactoring | 3/3 | Complete    | 2026-02-23 | 2026-02-23 |
 | 20. File lifecycle manager | 3/3 | Complete   | 2026-02-23 | 2026-02-23 |
 | 21. Add --resume flag to apply command | 5/5 | Complete    | 2026-02-24 | - |
+| 22. Pipeline correction commands | 2/5 | In Progress|  |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
 **Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
@@ -356,3 +357,23 @@ Plans:
 - [ ] 21-03-PLAN.md -- Simplify resume.md.hbs to status viewer
 - [ ] 21-04-PLAN.md -- Delete get_tasks.py entirely
 - [ ] 21-05-PLAN.md -- Registry cleanup (session UUID removal)
+
+### Phase 22: Add judospec pipeline correction commands (debug, proposal editing, backpropagation interrupts)
+
+**Goal:** Enable pipeline error recovery and mid-flight correction: a new `/judospec:discuss` command for interactive design Q&A (pre-proposal and post-proposal modes), enhanced apply with backpropagation-on-resume for interrupted executions, and template scaffolding for all proposal output files
+**Depends on:** Phase 21
+**Requirements:** CORR-01, CORR-02, CORR-03, CORR-04, CORR-05, CORR-06
+**Success Criteria** (what must be TRUE):
+  1. All proposal output files (proposal.md, design.md, tasks.md) scaffolded via template_manager.py with FILL markers
+  2. Proposal writer enforces "never assume" with inline GAP markers for unresolved decisions
+  3. `/judospec:discuss` command operates in pre-proposal (design Q&A) and post-proposal (gap filling + tasks regeneration) modes
+  4. Apply command offers "Describe an issue" option when partial state detected, dispatching backpropagator for correction
+  5. Backpropagator supports insert + rewrite of pending tasks while preserving completed task entries
+**Plans:** 2/5 plans executed
+
+Plans:
+- [ ] 22-01-PLAN.md -- Template scaffolding (proposal/design/tasks scaffolds, MANIFEST entries, GAP marker docs)
+- [ ] 22-02-PLAN.md -- Agent updates (proposal writer GAP protocol, guard/context wiring, backpropagator Mode 2)
+- [ ] 22-03-PLAN.md -- Discuss command (two-mode orchestrator with pre/post-proposal flows)
+- [ ] 22-04-PLAN.md -- Apply backpropagation-on-resume (third option in Step 4b, new Step 4e)
+- [ ] 22-05-PLAN.md -- Wiring + docs (AGENTS.md routing, registry, proposal scaffolding, REQUIREMENTS.md, ROADMAP.md)

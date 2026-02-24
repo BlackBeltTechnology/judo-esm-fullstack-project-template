@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 21 -- Add --resume flag to apply command
+**Current focus:** Phase 22 -- Add judospec pipeline correction commands
 
 ## Current Position
 
-Phase: 21 of 21 (Add --resume flag to apply command)
-Plan: 5 of 5 in current phase (5/5 complete)
-Status: Complete
-Last activity: 2026-02-24 - Completed 21-05: registry session UUID cleanup
+Phase: 22 of 22 (Add judospec pipeline correction commands)
+Plan: 3 of 5 in current phase (2/5 complete)
+Status: In Progress
+Last activity: 2026-02-24 - Completed 22-02: agent updates (GAP markers, backpropagator modes)
 
-Progress: [##########################################################] 70/70 plans (5/5 phase 21)
+Progress: [##########################################################-] 72/75 plans (2/5 phase 22)
 
 ## Performance Metrics
 
@@ -91,6 +91,8 @@ Progress: [##########################################################] 70/70 pla
 | 21 | 03 | 2min | 1 | 1 |
 | 21 | 04 | 1min | 1 | 2 |
 | 21 | 05 | 2min | 2 | 2 |
+| Phase 22 P01 | 2min | 2 tasks | 6 files |
+| Phase 22 P02 | 2min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -238,6 +240,10 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - [Phase 21]: Deleted get_tasks.py entirely per CONTEXT.md decision (no deprecation notice)
 - [Phase 21]: Kept get_change_by_session() despite plan -- active callers in whole_model.py.hbs and strip.py.hbs
 - [Phase 21]: Kept update_files_touched() with session_uuid signature -- active caller in track_files.py.hbs
+- [Phase 22]: discuss MANIFEST entry outputs only design.md (not proposal.md or tasks.md) to prevent overwriting existing proposal files in post-proposal mode
+- [Phase 22]: GAP markers use question text (not labels) to describe what needs clarification, enabling meaningful Q&A resolution via discuss command
+- [Phase 22]: GAP markers use HTML comment format for invisible rendering in markdown, discoverable by /judospec:discuss
+- [Phase 22]: Backpropagator Mode 2 preserves completed tasks verbatim while enabling read-then-rewrite for pending tasks in issue correction
 
 ### Roadmap Evolution
 
@@ -253,6 +259,7 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Phase 19 added: Extract common judospec orchestrator patterns into shared scripts and rule files
 - Phase 20 added: Centralized file lifecycle script (validate/scaffold) with template-driven file creation for all commands and agents
 - Phase 21 added: Add --resume flag to apply command
+- Phase 22 added: Add judospec pipeline correction commands (debug, proposal editing, backpropagation interrupts)
 
 ### Quick Tasks Completed
 
@@ -321,5 +328,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-24
-Stopped at: Completed 21-05-PLAN.md (registry session UUID cleanup)
-Resume file: .planning/phases/21-add-resume-flag-to-apply-command/21-05-SUMMARY.md
+Stopped at: Completed 22-01-PLAN.md (template scaffolding)
+Resume file: .planning/phases/22-add-judospec-pipeline-correction-commands-debug-proposal-editing-backpropagation-interrupts/22-01-SUMMARY.md
