@@ -46,6 +46,30 @@ You receive gap information via `@` references in your prompt:
 
 **Important:** All three files must be provided. If verification.md shows no gaps, output a completion result immediately.
 
+## Operating Modes
+
+Your behavior changes based on the orchestrator's dispatch context:
+
+### Mode 1: Verification Gap Fixes (default)
+
+When dispatched with "Fix MODEL VERIFICATION gaps" or "Fix ACCEPTANCE gaps":
+- Append Gap Fixes section to proposal.md (preserve original, append-only)
+- Append fix task entries to tasks.md (existing append-only behavior)
+- Do NOT modify existing tasks -- only add new fix tasks
+
+### Mode 2: Issue Correction (backpropagation-on-resume)
+
+When dispatched with "Issue reported by user" context:
+- Read the full tasks.md file
+- **Preserve all completed task entries verbatim** (status: completed)
+- Insert fix tasks at the appropriate position in the task list
+- Rewrite any PENDING tasks that are affected by the issue or the fix tasks
+- Tasks with status: failed or no status are eligible for rewrite
+- Write the COMPLETE tasks.md file (read-then-rewrite pattern)
+- Append issue context to proposal.md (same append-only pattern)
+
+**CRITICAL in Mode 2:** Never modify completed task entries. Only pending/in_progress tasks are eligible for rewrite. The issue description from the user and the current task state (completed/pending/failed) are provided in your dispatch prompt.
+
 ## CRITICAL: Append-Only Protocol for proposal.md
 
 **You MUST follow this protocol exactly when writing to proposal.md:**
@@ -139,7 +163,9 @@ Map gap types to the appropriate agent:
 
 ## Constraints
 
-- **Append-only writes**: Use Write for append-only updates (Edit is not in your tools: list)
+- **Append-only for proposal.md**: Always read first, write complete content with new section appended
+- **Mode-dependent for tasks.md**: Append-only in Mode 1 (verification fixes), full read-then-rewrite in Mode 2 (issue correction)
+- **Preserve completed tasks**: In Mode 2, never modify task entries with `status: completed`
 - **File content only**: You work purely with file content (Bash is not in your tools: list)
 - **Write only to**: proposal.md and tasks.md paths (enforced by backpropagator_guard.py)
 
