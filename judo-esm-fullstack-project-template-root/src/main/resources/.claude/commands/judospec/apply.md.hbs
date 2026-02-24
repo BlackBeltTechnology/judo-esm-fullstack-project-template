@@ -202,6 +202,10 @@ Extract and store the following values:
 
 ### Step 4: Parse tasks.md and Create Task Entries
 
+**Mode detection:** Check if `--resume` flag was detected in Step 1.
+
+#### Normal mode (no --resume flag):
+
 Use the `parse_tasks.py` script to parse the tasks.md YAML task list into structured JSON:
 
 ```bash
@@ -222,6 +226,50 @@ For each task in the parsed output:
 After all TaskCreate calls complete, wire up dependencies using the ID mapping:
 - For each task that has `blockedBy` entries in tasks.md, call `TaskUpdate(taskId: mapping[task_id], addBlockedBy: [mapping[dep] for dep in blockedBy])`
 - Translate ALL blockedBy references through the mapping table before calling TaskUpdate
+
+#### Resume mode (--resume flag):
+
+Use the `parse_tasks.py` script with `--pending-only` to read durable task state:
+
+```bash
+python3 .claude/scripts/parse_tasks.py --change <change-id> --pending-only
+```
+
+Parse the JSON output. Handle edge cases:
+
+1. **All tasks complete** (`pending_count == 0`):
+   Display: "All <task_count> tasks already completed for change <change-id>. Nothing to resume."
+   Proceed to Step 10 (commit/summary) to finalize if needed, then STOP.
+
+2. **Failed tasks exist** (`failed_count > 0`):
+   Display: "Note: <failed_count> task(s) previously failed: <failed_ids>.
+   These and their dependents will be skipped. Use normal apply mode (without --resume) to retry from scratch."
+
+3. **Tasks blocked by failed tasks** (tasks with `_blocked_by_failure` flag):
+   Skip these tasks entirely -- do not create TaskCreate entries.
+   Display: "Skipping <N> task(s) blocked by previously failed tasks."
+
+Display resume summary:
+```
+============================================================
+RESUME MODE: <pending_count> pending of <task_count> total tasks
+============================================================
+Completed: <completed_count> (<completed_ids>)
+Failed:    <failed_count> (<failed_ids or "none">)
+Pending:   <pending_count> (will execute now)
+============================================================
+```
+
+For each PENDING task in the output (the `tasks` array, excluding `_blocked_by_failure`):
+1. Call `TaskCreate` with `subject`, `description` (including agent), `activeForm`
+   -- **identical to normal mode's TaskCreate logic**
+2. Store ID mapping: `{ "T3": "<new-id>", "T4": "<new-id>" }`
+
+Note: The `blockedBy` references in the script output already exclude completed tasks
+(the script cleaned them). Wire dependencies normally using the mapping table.
+
+After all TaskCreate calls, wire dependencies via `TaskUpdate(addBlockedBy: [...])` --
+**same as normal mode**.
 
 ### Step 5: Execute Wave Loop
 
