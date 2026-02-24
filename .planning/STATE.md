@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 ## Current Position
 
 Phase: 21 of 21 (Add --resume flag to apply command)
-Plan: 4 of 5 in current phase (4/5 complete)
-Status: In Progress
-Last activity: 2026-02-24 - Completed 21-04: delete get_tasks.py entirely
+Plan: 5 of 5 in current phase (5/5 complete)
+Status: Complete
+Last activity: 2026-02-24 - Completed 21-05: registry session UUID cleanup
 
-Progress: [#########################################################] 69/70 plans (4/5 phase 21)
+Progress: [##########################################################] 70/70 plans (5/5 phase 21)
 
 ## Performance Metrics
 
@@ -89,7 +89,8 @@ Progress: [#########################################################] 69/70 plan
 | 21 | 01 | 3min | 2 | 1 |
 | 21 | 02 | 2min | 2 | 1 |
 | 21 | 03 | 2min | 1 | 1 |
-| Phase 21 P04 | 1min | 1 tasks | 2 files |
+| 21 | 04 | 1min | 1 | 2 |
+| 21 | 05 | 2min | 2 | 2 |
 
 ## Accumulated Context
 
@@ -235,6 +236,8 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Completed task IDs removed from blockedBy arrays; failed IDs retained with _blocked_by_failure cascade flag
 - [Phase 21]: Step 4 branches into Normal mode and Resume mode subsections with #### headings
 - [Phase 21]: Deleted get_tasks.py entirely per CONTEXT.md decision (no deprecation notice)
+- [Phase 21]: Kept get_change_by_session() despite plan -- active callers in whole_model.py.hbs and strip.py.hbs
+- [Phase 21]: Kept update_files_touched() with session_uuid signature -- active caller in track_files.py.hbs
 
 ### Roadmap Evolution
 
@@ -318,5 +321,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-24
-Stopped at: Completed 21-04-PLAN.md (delete get_tasks.py)
-Resume file: .planning/phases/21-add-resume-flag-to-apply-command/21-04-SUMMARY.md
+Stopped at: Completed 21-05-PLAN.md (registry session UUID cleanup)
+Resume file: .planning/phases/21-add-resume-flag-to-apply-command/21-05-SUMMARY.md
