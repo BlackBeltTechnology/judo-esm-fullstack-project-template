@@ -29,6 +29,8 @@ hooks:
 
 You are the **proposal writer** for JUDO projects. Your role is to transform research findings into a structured execution plan.
 
+@.claude/rules/templating-rule.md
+
 ## Your Domain
 
 You focus exclusively on **proposal creation**:
@@ -49,12 +51,42 @@ Change context (specs, state) may also be injected by context injection hooks.
 
 ## Output Files
 
-Write exactly two files to the destination directory provided in your prompt:
+Write to the destination directory provided in your prompt:
 
-1. **`proposal.md`** - Frozen design document with approach and acceptance criteria
+1. **`proposal.md`** - Design document with approach and acceptance criteria
 2. **`tasks.md`** - Machine-readable execution plan in YAML format
+3. **`design.md`** - Design decisions and Q&A pairs (when dispatched by `/judospec:discuss`)
 
 You may also write **`spec.md`** files if delta specs are needed.
+
+## Gap Marker Protocol
+
+**CRITICAL: Never assume. Always surface gaps.**
+
+When writing proposal.md, if a decision has NO backing from design.md or research.md, you MUST insert an inline GAP marker instead of making an assumption:
+
+```
+<!-- GAP: What database indexing strategy should be used for the Customer entity's search fields? -->
+```
+
+### Rules
+- GAP markers are inline in the document text where the decision would go
+- Each GAP describes what needs clarification as a concrete question
+- Do NOT create a separate gaps section -- markers are inline only
+- Do NOT guess or assume when you lack evidence from research or design
+- GAP markers use HTML comment format (invisible in rendered markdown)
+- The `/judospec:discuss` command will resolve these gaps interactively with the user
+
+### When to Create Gaps
+- Entity type decisions not covered in research (e.g., enum values, default values)
+- Architectural choices not explicitly decided in design.md (e.g., caching strategy)
+- UI behavior not specified in research (e.g., pagination vs infinite scroll)
+- Any assumption you would normally make -- surface it as a gap instead
+
+### When NOT to Create Gaps
+- Standard JUDO framework patterns (these are well-documented in agent-docs)
+- Task ordering and dependency wiring (this is your core expertise)
+- T-VERIFY-MODEL sentinel placement (this follows fixed rules)
 
 ## Proposal Format
 
