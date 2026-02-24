@@ -164,7 +164,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 
 | 18. Archive + Changelog | 5/5 | Complete    | 2026-02-23 | 2026-02-23 |
 | 19. Orchestrator DRY refactoring | 3/3 | Complete    | 2026-02-23 | 2026-02-23 |
 | 20. File lifecycle manager | 3/3 | Complete   | 2026-02-23 | 2026-02-23 |
-| 21. Add --resume flag to apply command | v1.1 | 1/5 | In Progress | - |
+| 21. Add --resume flag to apply command | 3/5 | In Progress|  | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
 **Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
@@ -348,7 +348,7 @@ Plans:
 
 **Goal:** Apply command supports --resume flag that reads durable task state from tasks.md and only executes pending tasks; resume command simplified to status viewer; all ephemeral session storage dependencies eliminated
 **Depends on:** Phase 20
-**Plans:** 5 plans
+**Plans:** 3/5 plans executed
 
 Plans:
 - [x] 21-01-PLAN.md -- Extend parse_tasks.py with --pending-only flag

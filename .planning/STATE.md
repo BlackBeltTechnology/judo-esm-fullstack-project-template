@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 ## Current Position
 
 Phase: 21 of 21 (Add --resume flag to apply command)
-Plan: 1 of 5 in current phase (1/5 complete)
+Plan: 3 of 5 in current phase (3/5 complete)
 Status: In Progress
-Last activity: 2026-02-24 - Completed 21-01: extend parse_tasks.py with --pending-only flag
+Last activity: 2026-02-24 - Completed 21-03: rewrite resume.md.hbs as lightweight status viewer
 
-Progress: [######################################################--] 66/70 plans (1/5 phase 21)
+Progress: [########################################################] 68/70 plans (3/5 phase 21)
 
 ## Performance Metrics
 
@@ -87,6 +87,8 @@ Progress: [######################################################--] 66/70 plans
 | 20 | 02 | 2min | 2 | 7 |
 | 20 | 03 | 2min | 2 | 4 |
 | 21 | 01 | 3min | 2 | 1 |
+| 21 | 02 | 2min | 2 | 1 |
+| 21 | 03 | 2min | 1 | 1 |
 
 ## Accumulated Context
 
@@ -230,6 +232,7 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Status field defaults to pending when missing (backward compat with pre-resume tasks.md)
 - in_progress status treated as pending (session died mid-task, needs re-execution)
 - Completed task IDs removed from blockedBy arrays; failed IDs retained with _blocked_by_failure cascade flag
+- [Phase 21]: Step 4 branches into Normal mode and Resume mode subsections with #### headings
 
 ### Roadmap Evolution
 
@@ -313,5 +316,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-24
-Stopped at: Completed 21-01-PLAN.md (parse_tasks.py --pending-only flag)
-Resume file: .planning/phases/21-add-resume-flag-to-apply-command/21-01-SUMMARY.md
+Stopped at: Completed 21-02-PLAN.md (apply --resume flag)
+Resume file: .planning/phases/21-add-resume-flag-to-apply-command/21-02-SUMMARY.md
