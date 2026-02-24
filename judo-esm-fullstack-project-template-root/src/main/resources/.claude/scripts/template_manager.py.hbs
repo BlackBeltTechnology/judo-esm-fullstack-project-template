@@ -97,7 +97,49 @@ MANIFEST: Dict[str, Dict[str, Any]] = {
                 "error_message": "No research found for change '{change_id}'. Run `/judospec:research` first to gather context before creating a proposal.",
             },
         ],
-        "outputs": [],
+        "outputs": [
+            {
+                "template": "proposal-scaffold.md",
+                "append_template": None,
+                "output": "{destination}/proposal.md",
+                "artifact": "proposal",
+                "domain": None,
+            },
+            {
+                "template": "design-scaffold.md",
+                "append_template": None,
+                "output": "{destination}/design.md",
+                "artifact": "design",
+                "domain": None,
+            },
+            {
+                "template": "tasks-scaffold.md",
+                "append_template": None,
+                "output": "{destination}/tasks.md",
+                "artifact": "task plan",
+                "domain": None,
+            },
+        ],
+    },
+    "discuss": {
+        "prerequisites": [
+            {
+                "path": "judospec/changes/{change_id}/research.md",
+                "type": "file",
+                "artifact": "research",
+                "producer": "/judospec:research",
+                "error_message": "No research found for change '{change_id}'. Run `/judospec:research` first.",
+            },
+        ],
+        "outputs": [
+            {
+                "template": "design-scaffold.md",
+                "append_template": None,
+                "output": "{destination}/design.md",
+                "artifact": "design",
+                "domain": None,
+            },
+        ],
     },
     "apply": {
         "prerequisites": [

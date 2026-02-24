@@ -164,7 +164,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 
 | 18. Archive + Changelog | 5/5 | Complete    | 2026-02-23 | 2026-02-23 |
 | 19. Orchestrator DRY refactoring | 3/3 | Complete    | 2026-02-23 | 2026-02-23 |
 | 20. File lifecycle manager | 3/3 | Complete   | 2026-02-23 | 2026-02-23 |
-| 21. Add --resume flag to apply command | 5/5 | Complete   | 2026-02-24 | - |
+| 21. Add --resume flag to apply command | 5/5 | Complete    | 2026-02-24 | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
 **Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
