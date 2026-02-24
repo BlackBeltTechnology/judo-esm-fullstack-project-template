@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 ## Current Position
 
 Phase: 22 of 22 (Add judospec pipeline correction commands)
-Plan: 5 of 5 in current phase (3/5 complete)
-Status: In Progress
-Last activity: 2026-02-24 - Completed 22-04: apply backpropagation-on-resume
+Plan: 5 of 5 in current phase (5/5 complete)
+Status: Complete
+Last activity: 2026-02-24 - Completed 22-05: wiring + docs (AGENTS.md routing, registry, REQUIREMENTS, ROADMAP)
 
-Progress: [##########################################################-] 73/75 plans (3/5 phase 22)
+Progress: [############################################################] 75/75 plans (5/5 phase 22)
 
 ## Performance Metrics
 
@@ -95,6 +95,7 @@ Progress: [##########################################################-] 73/75 pl
 | Phase 22 P02 | 2min | 2 tasks | 4 files |
 | Phase 22 P04 | 1min | 1 tasks | 1 files |
 | Phase 22 P03 | 2min | 2 tasks | 2 files |
+| Phase 22 P05 | 2min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -249,6 +250,7 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - [Phase 22]: After backpropagation-on-resume, route to fresh apply (4c) not continue (4d) -- backpropagator may rewrite pending tasks
 - [Phase 22]: discuss command uses template_manager.py --command proposal to detect post-proposal mode (proposal.md existence)
 - [Phase 22]: discuss command positioned after proposal in fullstack-project.yaml (logically extends proposal workflow)
+- [Phase 22]: CORR-06 wiring covers AGENTS.md routing, registry NEXT_STEP_MAP, and proposal scaffolding as final integration plan
 
 ### Roadmap Evolution
 
@@ -333,5 +335,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-24
-Stopped at: Completed 22-04-PLAN.md (apply backpropagation-on-resume)
-Resume file: .planning/phases/22-add-judospec-pipeline-correction-commands-debug-proposal-editing-backpropagation-interrupts/22-04-SUMMARY.md
+Stopped at: Completed 22-05-PLAN.md (wiring + docs -- Phase 22 complete)
+Resume file: .planning/phases/22-add-judospec-pipeline-correction-commands-debug-proposal-editing-backpropagation-interrupts/22-05-SUMMARY.md

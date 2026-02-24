@@ -127,7 +127,7 @@ Requirements for v1.1 release. Each maps to roadmap phases.
 - [ ] **CORR-03**: `/judospec:discuss` command with pre-proposal mode (scaffold and fill design.md) and post-proposal mode (fill GAP markers, regenerate tasks.md)
 - [ ] **CORR-04**: Apply command Step 4b has third "Describe an issue" option that dispatches backpropagator for mid-execution correction
 - [ ] **CORR-05**: Backpropagator agent supports Mode 2 (insert fix tasks + rewrite affected pending tasks) preserving all completed task entries
-- [ ] **CORR-06**: AGENTS.md.hbs routing updated for discuss command; registry NEXT_STEP_MAP extended; proposal command scaffolds output files
+- [x] **CORR-06**: AGENTS.md.hbs routing updated for discuss command; registry NEXT_STEP_MAP extended; proposal command scaffolds output files
 
 ## v2 Requirements
 
@@ -231,7 +231,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CORR-03 | Phase 22 | Pending |
 | CORR-04 | Phase 22 | Pending |
 | CORR-05 | Phase 22 | Pending |
-| CORR-06 | Phase 22 | Pending |
+| CORR-06 | Phase 22 | Complete |
 
 **Coverage:**
 - v1.1 requirements: 68 total (62 prior + 6 Phase 22)
