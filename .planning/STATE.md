@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** Phase 20 -- Centralized file lifecycle script (validate/scaffold) with template-driven file creation for all commands and agents
+**Current focus:** Phase 21 -- Add --resume flag to apply command
 
 ## Current Position
 
-Phase: 20 of 20 (Centralized file lifecycle script with template-driven file creation)
-Plan: 3 of 3 in current phase (3/3 complete)
-Status: Complete
-Last activity: 2026-02-23 - Completed 20-03: removed old scripts, updated REQUIREMENTS.md and ROADMAP.md
+Phase: 21 of 21 (Add --resume flag to apply command)
+Plan: 1 of 5 in current phase (1/5 complete)
+Status: In Progress
+Last activity: 2026-02-24 - Completed 21-01: extend parse_tasks.py with --pending-only flag
 
-Progress: [######################################################] 65/65 plans (3/3 phase 20)
+Progress: [######################################################--] 66/70 plans (1/5 phase 21)
 
 ## Performance Metrics
 
@@ -86,6 +86,7 @@ Progress: [######################################################] 65/65 plans (
 | 20 | 01 | 3min | 2 | 12 |
 | 20 | 02 | 2min | 2 | 7 |
 | 20 | 03 | 2min | 2 | 4 |
+| 21 | 01 | 3min | 2 | 1 |
 
 ## Accumulated Context
 
@@ -225,6 +226,11 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Model designer error example updated from build-failure-during-finalize to CLI-mutation-failure
 - Backpropagator distinguishes fix types via orchestrator dispatch prompt context (not self-detection)
 
+**Phase 21 decisions:**
+- Status field defaults to pending when missing (backward compat with pre-resume tasks.md)
+- in_progress status treated as pending (session died mid-task, needs re-execution)
+- Completed task IDs removed from blockedBy arrays; failed IDs retained with _blocked_by_failure cascade flag
+
 ### Roadmap Evolution
 
 - v1.0 phases 1-5 shipped and archived to `.planning/milestones/v1.0-ROADMAP.md`
@@ -238,6 +244,7 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - Phase 18 added: Enhance judospec archive with archiver subagent and changelog
 - Phase 19 added: Extract common judospec orchestrator patterns into shared scripts and rule files
 - Phase 20 added: Centralized file lifecycle script (validate/scaffold) with template-driven file creation for all commands and agents
+- Phase 21 added: Add --resume flag to apply command
 
 ### Quick Tasks Completed
 
@@ -305,6 +312,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-02-23
-Stopped at: Completed 20-03-PLAN.md (Phase 20 complete, all v1.1 plans done)
-Resume file: .planning/phases/20-file-lifecycle-manager/20-03-SUMMARY.md
+Last session: 2026-02-24
+Stopped at: Completed 21-01-PLAN.md (parse_tasks.py --pending-only flag)
+Resume file: .planning/phases/21-add-resume-flag-to-apply-command/21-01-SUMMARY.md

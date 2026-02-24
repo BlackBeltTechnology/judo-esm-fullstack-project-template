@@ -1,6 +1,6 @@
 ---
 description: Apply a JUDOSPEC change
-argument-hint: "[change-id] [--skip-verify]"
+argument-hint: "[change-id] [--skip-verify] [--resume]"
 disable-model-invocation: true
 user-invocable: true
 allowed-tools:
@@ -55,11 +55,11 @@ TaskCreate calls (execute sequentially):
    activeForm: "Reading settings"
 
 4. subject: "Parse tasks.md"
-   description: "Read and parse YAML task list from tasks.md via parse_tasks.py script. Extract task entries with IDs, subjects, agents, and dependencies."
+   description: "Normal mode: parse full YAML task list via parse_tasks.py. Resume mode: parse with --pending-only flag to get only pending tasks with completion metadata."
    activeForm: "Parsing tasks"
 
 5. subject: "Create task entries with dependencies"
-   description: "Call TaskCreate for each parsed task. Build ID mapping table (tasks.md T-id -> session ID). Set blockedBy dependencies via TaskUpdate."
+   description: "Normal mode: TaskCreate for ALL tasks. Resume mode: TaskCreate for PENDING tasks only (completed/failed excluded). Wire blockedBy dependencies (completed refs already cleaned by script)."
    activeForm: "Creating task entries"
 
 6. subject: "Execute wave loop"
@@ -96,7 +96,7 @@ The `<PHASE>` placeholder in the shared protocol is `apply` for this command.
 ## Usage
 
 ```
-/judospec:apply [change-id] [--skip-verify]
+/judospec:apply [change-id] [--skip-verify] [--resume]
 ```
 
 - If `change-id` is provided, use that change
@@ -107,6 +107,7 @@ The `<PHASE>` placeholder in the shared protocol is `apply` for this command.
 | Flag | Description |
 |------|-------------|
 | `--skip-verify` | Bypass verification entirely: skip Steps 8-9 (verification and backpropagation) |
+| `--resume` | Resume an interrupted apply session. Reads task state from tasks.md and only creates/executes pending tasks. Completed tasks are skipped. Failed tasks and their dependents are skipped (use normal mode to retry). |
 
 ### Examples
 
@@ -114,6 +115,8 @@ The `<PHASE>` placeholder in the shared protocol is `apply` for this command.
 /judospec:apply customer-feature
 /judospec:apply --skip-verify
 /judospec:apply
+/judospec:apply customer-feature --resume
+/judospec:apply --resume
 ```
 
 ## Orchestrator Instructions
@@ -144,6 +147,10 @@ Extract the optional `change-id` and flags from the user's command.
 
 - If a change-id is provided after `/judospec:apply`, that is the target change. Store it.
 - Detect `--skip-verify` flag: if present, skip Steps 8 and 9 entirely.
+- Detect `--resume` flag: if present, use resume mode in Step 4.
+  Resume mode reads existing task completion state from tasks.md and only
+  creates TaskCreate entries for pending tasks. The wave loop (Step 5+)
+  is identical regardless of mode.
 - If no change-id is provided, proceed to Step 2 to resolve from state.
 
 ### Step 2: Resolve Active Change
@@ -165,6 +172,19 @@ Parse the JSON output:
 ```bash
 python3 .claude/scripts/judospec_registry.py update-phase --change-id "<change-id>" --phase apply
 ```
+
+**Resume-mode discovery (--resume without change-id):**
+
+If --resume flag AND no change-id argument:
+  1. Query registry for changes in "apply" phase:
+     ```bash
+     python3 .claude/scripts/judospec_registry.py list-active
+     ```
+  2. Filter results to changes where `active_phase == "apply"`
+  3. If exactly ONE match: auto-select it, display:
+     "Resuming change: <change-id> (<pending>/<total> tasks pending)"
+  4. If MULTIPLE matches: present selection menu via AskUserQuestion
+  5. If ZERO matches: display "No changes in apply phase. Nothing to resume." and STOP.
 
 ### Step 3: Read Settings
 

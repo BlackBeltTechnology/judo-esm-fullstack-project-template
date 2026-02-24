@@ -138,7 +138,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 -> 15 -> 16 -> 17 -> 18 -> 19 -> 20
+Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 -> 15 -> 16 -> 17 -> 18 -> 19 -> 20 -> 21
 (Phases 7 and 8 can potentially run after 6 completes; both depend on 6 but not on each other.)
 (Phase 12 can potentially run after Phase 10; it's independent of Phase 11.)
 
@@ -164,6 +164,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 
 | 18. Archive + Changelog | 5/5 | Complete    | 2026-02-23 | 2026-02-23 |
 | 19. Orchestrator DRY refactoring | 3/3 | Complete    | 2026-02-23 | 2026-02-23 |
 | 20. File lifecycle manager | 3/3 | Complete   | 2026-02-23 | 2026-02-23 |
+| 21. Add --resume flag to apply command | v1.1 | 1/5 | In Progress | - |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
 **Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
@@ -342,3 +343,16 @@ Plans:
 - [x] 20-01-PLAN.md -- Create template_manager.py, external templates, templating-rule.md, and YAML registrations
 - [x] 20-02-PLAN.md -- Migrate all 7 callers (4 commands + AGENTS.md + archiver + docwriter) to template_manager.py
 - [x] 20-03-PLAN.md -- Remove old scripts, update REQUIREMENTS.md and ROADMAP.md
+
+### Phase 21: Add --resume flag to apply command
+
+**Goal:** Apply command supports --resume flag that reads durable task state from tasks.md and only executes pending tasks; resume command simplified to status viewer; all ephemeral session storage dependencies eliminated
+**Depends on:** Phase 20
+**Plans:** 5 plans
+
+Plans:
+- [x] 21-01-PLAN.md -- Extend parse_tasks.py with --pending-only flag
+- [ ] 21-02-PLAN.md -- Add --resume flag to apply.md.hbs with branched Step 4
+- [ ] 21-03-PLAN.md -- Simplify resume.md.hbs to status viewer
+- [ ] 21-04-PLAN.md -- Delete get_tasks.py entirely
+- [ ] 21-05-PLAN.md -- Registry cleanup (session UUID removal)
