@@ -328,5 +328,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-24
-Stopped at: Completed 22-01-PLAN.md (template scaffolding)
-Resume file: .planning/phases/22-add-judospec-pipeline-correction-commands-debug-proposal-editing-backpropagation-interrupts/22-01-SUMMARY.md
+Stopped at: Completed 22-02-PLAN.md (agent updates: GAP markers, backpropagator modes)
+Resume file: .planning/phases/22-add-judospec-pipeline-correction-commands-debug-proposal-editing-backpropagation-interrupts/22-02-SUMMARY.md

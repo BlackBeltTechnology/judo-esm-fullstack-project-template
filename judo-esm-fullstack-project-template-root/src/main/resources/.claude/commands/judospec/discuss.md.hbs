@@ -1,0 +1,248 @@
+---
+description: Interactive design Q&A for a JUDOSPEC change
+argument-hint: "[change-id]"
+disable-model-invocation: true
+user-invocable: true
+allowed-tools:
+  - Task(judo-proposal-writer)
+  - Bash
+  - AskUserQuestion
+  - TaskCreate
+  - TaskUpdate
+  - TaskList
+hooks:
+  PreToolUse:
+    - matcher: "Task"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/context/inject_change_context.py"
+  Stop:
+    - hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/register_change.py"
+---
+
+# JUDOSPEC Discuss Skill
+
+Interactively gather design decisions for a JUDOSPEC change. This skill operates in two modes: pre-proposal (fill design.md with Q&A pairs before creating a proposal) and post-proposal (fill inline GAP markers in existing files, then regenerate tasks.md).
+
+@.claude/rules/xml-rule.md
+@.claude/rules/templating-rule.md
+
+## Task Management Protocol
+
+@.claude/rules/task-protocol.md
+
+### TaskCreate List for Discuss
+
+When this skill is invoked, your **FIRST ACTION** must be to create the following tasks:
+
+```
+TaskCreate calls (execute sequentially):
+1. subject: "Parse command arguments"
+   description: "Extract optional change-id from user command."
+   activeForm: "Parsing arguments"
+
+2. subject: "Resolve active change"
+   description: "Determine change ID: argument > registry query > prompt user. Validate change directory exists."
+   activeForm: "Resolving change"
+
+3. subject: "Detect operating mode"
+   description: "Check if proposal.md exists for the change. Pre-proposal mode if no proposal.md. Post-proposal mode if proposal.md exists. If no research.md, STOP and inform user to run /judospec:research first."
+   activeForm: "Detecting mode"
+
+4. subject: "Execute discuss mode"
+   description: "Pre-proposal: scaffold design.md, dispatch proposal writer to fill Q&A pairs. Post-proposal: scan for GAP markers, dispatch proposal writer to fill gaps, then regenerate tasks.md."
+   activeForm: "Executing discussion"
+
+5. subject: "Display completion summary"
+   description: "Show what was discussed, files modified, and next steps."
+   activeForm: "Displaying summary"
+```
+
+**Concurrency note:** This workflow spawns exactly 1 subagent (proposal-writer) per mode. No parallel spawning needed.
+
+The `<PHASE>` placeholder in the shared protocol is `discuss` for this command.
+
+---
+
+## Usage
+
+```
+/judospec:discuss [change-id]
+```
+
+- If `change-id` is provided, use that change
+- If not provided, resolve from registry or prompt user with AskUserQuestion
+
+### Examples
+
+```
+/judospec:discuss customer-feature
+/judospec:discuss
+```
+
+## Orchestrator Instructions
+
+When this skill is invoked, follow these steps:
+
+### Step 1: Parse Arguments
+
+Extract the optional `change-id` from the user's command.
+
+- If a change-id is provided after `/judospec:discuss`, that is the target change. Proceed to Step 2 with this ID.
+- If no change-id is provided, proceed to Step 2 to resolve from state.
+
+### Step 2: Resolve Active Change
+
+@.claude/rules/arg-resolution.md
+
+**Validate prerequisites:**
+
+```bash
+PREREQ=$(python3 .claude/scripts/template_manager.py --command discuss --change-id "<change-id>")
+```
+
+Parse the JSON output:
+- If `"status": "pass"` — research exists, proceed to Step 3.
+- If `"status": "fail"` — display `first_missing.error_message` to the user and **STOP**. The user must run `/judospec:research` first.
+
+**Register active phase in registry:**
+
+```bash
+python3 .claude/scripts/judospec_registry.py update-phase --change-id "<change-id>" --phase discuss
+```
+
+### Step 3: Detect Operating Mode
+
+Check file existence to determine mode:
+
+```bash
+PROPOSAL_CHECK=$(python3 .claude/scripts/template_manager.py --command proposal --change-id "<change-id>")
+```
+
+Parse the JSON output:
+- If `"status": "pass"` (proposal.md exists) — **Post-proposal mode** (proceed to Step 4b)
+- If `"status": "fail"` (no proposal.md, but research.md was already validated in Step 2) — **Pre-proposal mode** (proceed to Step 4a)
+
+### Step 4a: Pre-Proposal Mode (no proposal.md yet)
+
+**1. Scaffold design.md:**
+
+```bash
+python3 .claude/scripts/template_manager.py --command discuss --change-id "<change-id>" --topic "<change-id>" --create
+```
+
+**2. Dispatch judo-proposal-writer via Task tool:**
+
+**IMPORTANT: You are an orchestrator. Do NOT read or write files directly. Use the Task tool to delegate to `judo-proposal-writer`.**
+
+The `inject_change_context.py` hook will automatically prepend `@path` references for all existing context files to the Task prompt. Do NOT manually add these references — the hook handles it.
+
+**Task prompt to send:**
+
+```
+Output destination: judospec/changes/<change-id>/
+
+**MODE: Design Q&A only.** Do NOT create proposal.md or tasks.md.
+
+Read the research artifacts and identify all design decisions that need to be made before a proposal can be created. For each decision:
+
+1. Use AskUserQuestion to present the question with suggested options
+2. Record the user's decision in design.md using the Decision Template format
+
+Write your decisions to: judospec/changes/<change-id>/design.md
+
+Focus on decisions that affect:
+- Entity design choices (naming, types, relationships)
+- Backend behavior (interceptor logic, validation rules)
+- Frontend behavior (UI patterns, data presentation)
+- Integration approach (API contracts, service boundaries)
+
+IMPORTANT: You are in design Q&A mode. Your ONLY output file is design.md. Do NOT create proposal.md or tasks.md.
+```
+
+**3. Parse agent_result:**
+
+Wait for the proposal-writer to complete. Parse `<agent_result>` from the proposal-writer:
+  - Extract `<status>`: must be `complete`, `error`, or `blocked`
+  - If status is `complete`:
+    - Extract `<artifacts>` for the list of output files
+    - Extract `<reason>` for the summary of decisions gathered
+    - Proceed to Step 5 with mode = "Pre-proposal"
+  - If status is `error` or `blocked`:
+    - Extract `<reason>` for error details
+    - Display error and suggest checking research quality or re-running `/judospec:research`
+
+### Step 4b: Post-Proposal Mode (proposal.md exists)
+
+**1. Dispatch judo-proposal-writer via Task tool:**
+
+**IMPORTANT: You are an orchestrator. Do NOT read or write files directly. Use the Task tool to delegate to `judo-proposal-writer`.**
+
+The `inject_change_context.py` hook will automatically prepend `@path` references for all existing context files to the Task prompt. Do NOT manually add these references — the hook handles it.
+
+**Task prompt to send:**
+
+```
+Output destination: judospec/changes/<change-id>/
+
+**MODE: Gap resolution.** Scan proposal.md and design.md for inline GAP markers (`<!-- GAP: ... -->`).
+
+For each GAP marker found:
+1. Use AskUserQuestion to present the gap question to the user with suggested options
+2. Replace the GAP marker with the user's decision in the file
+
+If no GAP markers are found, inform the user that no gaps need resolution.
+
+After resolving all gaps, regenerate tasks.md based on the updated proposal.md and design.md:
+- Read the current proposal.md (with gaps filled)
+- Read design.md for additional context
+- Write an updated tasks.md following the standard YAML task format
+
+Write your outputs to:
+- judospec/changes/<change-id>/proposal.md (gap markers replaced with decisions)
+- judospec/changes/<change-id>/design.md (new decisions appended if needed)
+- judospec/changes/<change-id>/tasks.md (regenerated from updated proposal)
+```
+
+**2. Parse agent_result:**
+
+Wait for the proposal-writer to complete. Parse `<agent_result>` from the proposal-writer:
+  - Extract `<status>`: must be `complete`, `error`, or `blocked`
+  - If status is `complete`:
+    - Extract `<artifacts>` for the full list of output files
+    - Extract `<reason>` for the summary of gaps resolved
+    - Proceed to Step 5 with mode = "Post-proposal"
+  - If status is `error` or `blocked`:
+    - Extract `<reason>` for error details
+    - Display error and suggest reviewing proposal content
+
+### Step 5: Display Completion Summary
+
+Output a formatted summary:
+
+```
+============================================================
+JudoSpec Discuss Complete
+============================================================
+
+Change ID: <change-id>
+Mode: <Pre-proposal | Post-proposal>
+Destination: judospec/changes/<change-id>/
+
+Files Modified:
+  <list of files the proposal writer reported in artifacts>
+
+Next Steps:
+  <If Pre-proposal>
+  1. Review: judospec/changes/<change-id>/design.md
+  2. Create proposal: /judospec:proposal <change-id>
+  <If Post-proposal>
+  1. Review updated files in judospec/changes/<change-id>/
+  2. Apply changes: /judospec:apply <change-id>
+
+============================================================
+```
+
+Replace `<change-id>` with the actual change ID. Extract the file list from the `<artifacts>` field and the summary from the `<reason>` field of the `<agent_result>` XML returned by the proposal-writer. If the agent did not return structured data, use reasonable defaults based on the output.
