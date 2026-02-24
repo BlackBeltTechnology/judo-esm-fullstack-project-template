@@ -120,6 +120,15 @@ Requirements for v1.1 release. Each maps to roadmap phases.
 - [ ] **LIFE-04**: All 7 callers (research, proposal, apply, archive, AGENTS.md, judo-archiver, docwriter) migrated from old scripts to `template_manager.py` calls
 - [x] **LIFE-05**: Old scripts (`add_spec.py.hbs`, `scaffold_mini_apply.py.hbs`, `validate_prerequisites.py.hbs`) deleted with YAML registrations removed
 
+### Pipeline Correction Commands (added Phase 22)
+
+- [ ] **CORR-01**: All proposal output files (proposal.md, design.md, tasks.md) added to template_manager.py MANIFEST with scaffold templates using `<!-- FILL: -->` markers
+- [ ] **CORR-02**: Proposal writer enforces "never assume" behavior via inline `<!-- GAP: -->` markers for unresolved decisions; templating-rule.md documents GAP protocol
+- [ ] **CORR-03**: `/judospec:discuss` command with pre-proposal mode (scaffold and fill design.md) and post-proposal mode (fill GAP markers, regenerate tasks.md)
+- [ ] **CORR-04**: Apply command Step 4b has third "Describe an issue" option that dispatches backpropagator for mid-execution correction
+- [ ] **CORR-05**: Backpropagator agent supports Mode 2 (insert fix tasks + rewrite affected pending tasks) preserving all completed task entries
+- [ ] **CORR-06**: AGENTS.md.hbs routing updated for discuss command; registry NEXT_STEP_MAP extended; proposal command scaffolds output files
+
 ## v2 Requirements
 
 Deferred to future release. Tracked but not in current roadmap.
@@ -217,13 +226,19 @@ Which phases cover which requirements. Updated during roadmap creation.
 | LIFE-03 | Phase 20 | Pending |
 | LIFE-04 | Phase 20 | Pending |
 | LIFE-05 | Phase 20 | Complete |
+| CORR-01 | Phase 22 | Pending |
+| CORR-02 | Phase 22 | Pending |
+| CORR-03 | Phase 22 | Pending |
+| CORR-04 | Phase 22 | Pending |
+| CORR-05 | Phase 22 | Pending |
+| CORR-06 | Phase 22 | Pending |
 
 **Coverage:**
-- v1.1 requirements: 62 total (57 prior + 5 Phase 20)
-- Mapped to phases: 62
+- v1.1 requirements: 68 total (62 prior + 6 Phase 22)
+- Mapped to phases: 68
 - Unmapped: 0
-- Satisfied: 57 complete, 1 modified (TIER-03), 5 pending (LIFE-01..LIFE-05)
+- Satisfied: 57 complete, 1 modified (TIER-03), 4 pending (LIFE-01..LIFE-04), 6 pending (CORR-01..CORR-06)
 
 ---
 *Requirements defined: 2026-02-12*
-*Last updated: 2026-02-23 after Phase 20 plan 03*
+*Last updated: 2026-02-24 after Phase 22 plan 05*

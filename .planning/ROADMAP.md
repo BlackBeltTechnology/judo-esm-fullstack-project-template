@@ -165,7 +165,7 @@ Phases execute in numeric order: 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 
 | 19. Orchestrator DRY refactoring | 3/3 | Complete    | 2026-02-23 | 2026-02-23 |
 | 20. File lifecycle manager | 3/3 | Complete   | 2026-02-23 | 2026-02-23 |
 | 21. Add --resume flag to apply command | 5/5 | Complete    | 2026-02-24 | - |
-| 22. Pipeline correction commands | 4/5 | In Progress|  |
+| 22. Pipeline correction commands | 5/5 | Complete | 2026-02-24 |
 
 ### Phase 12: Migrate disallowedTools to allowed-tools with filtered permissions
 **Goal**: All commands and agents use the new `allowed-tools` frontmatter format with granular tool filtering instead of the deprecated `disallowedTools` blocklist; docwriter skill teaches the new format
@@ -369,11 +369,11 @@ Plans:
   3. `/judospec:discuss` command operates in pre-proposal (design Q&A) and post-proposal (gap filling + tasks regeneration) modes
   4. Apply command offers "Describe an issue" option when partial state detected, dispatching backpropagator for correction
   5. Backpropagator supports insert + rewrite of pending tasks while preserving completed task entries
-**Plans:** 4/5 plans executed
+**Plans:** 5 plans
 
 Plans:
-- [ ] 22-01-PLAN.md -- Template scaffolding (proposal/design/tasks scaffolds, MANIFEST entries, GAP marker docs)
-- [ ] 22-02-PLAN.md -- Agent updates (proposal writer GAP protocol, guard/context wiring, backpropagator Mode 2)
-- [ ] 22-03-PLAN.md -- Discuss command (two-mode orchestrator with pre/post-proposal flows)
-- [ ] 22-04-PLAN.md -- Apply backpropagation-on-resume (third option in Step 4b, new Step 4e)
-- [ ] 22-05-PLAN.md -- Wiring + docs (AGENTS.md routing, registry, proposal scaffolding, REQUIREMENTS.md, ROADMAP.md)
+- [x] 22-01-PLAN.md -- Template scaffolding (proposal/design/tasks scaffolds, MANIFEST entries, GAP marker docs)
+- [x] 22-02-PLAN.md -- Agent updates (proposal writer GAP protocol, guard/context wiring, backpropagator Mode 2)
+- [x] 22-03-PLAN.md -- Discuss command (two-mode orchestrator with pre/post-proposal flows)
+- [x] 22-04-PLAN.md -- Apply backpropagation-on-resume (third option in Step 4b, new Step 4e)
+- [x] 22-05-PLAN.md -- Wiring + docs (AGENTS.md routing, registry, proposal scaffolding, REQUIREMENTS.md, ROADMAP.md)
