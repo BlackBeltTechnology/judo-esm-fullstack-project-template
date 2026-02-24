@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 ## Current Position
 
 Phase: 22 of 22 (Add judospec pipeline correction commands)
-Plan: 3 of 5 in current phase (2/5 complete)
+Plan: 5 of 5 in current phase (3/5 complete)
 Status: In Progress
-Last activity: 2026-02-24 - Completed 22-02: agent updates (GAP markers, backpropagator modes)
+Last activity: 2026-02-24 - Completed 22-04: apply backpropagation-on-resume
 
-Progress: [##########################################################-] 72/75 plans (2/5 phase 22)
+Progress: [##########################################################-] 73/75 plans (3/5 phase 22)
 
 ## Performance Metrics
 
@@ -93,6 +93,8 @@ Progress: [##########################################################-] 72/75 pl
 | 21 | 05 | 2min | 2 | 2 |
 | Phase 22 P01 | 2min | 2 tasks | 6 files |
 | Phase 22 P02 | 2min | 2 tasks | 4 files |
+| Phase 22 P04 | 1min | 1 tasks | 1 files |
+| Phase 22 P03 | 2min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -244,6 +246,9 @@ v1.1 pending decisions: AGENTS.md as main entry point, relative model tiers, min
 - [Phase 22]: GAP markers use question text (not labels) to describe what needs clarification, enabling meaningful Q&A resolution via discuss command
 - [Phase 22]: GAP markers use HTML comment format for invisible rendering in markdown, discoverable by /judospec:discuss
 - [Phase 22]: Backpropagator Mode 2 preserves completed tasks verbatim while enabling read-then-rewrite for pending tasks in issue correction
+- [Phase 22]: After backpropagation-on-resume, route to fresh apply (4c) not continue (4d) -- backpropagator may rewrite pending tasks
+- [Phase 22]: discuss command uses template_manager.py --command proposal to detect post-proposal mode (proposal.md existence)
+- [Phase 22]: discuss command positioned after proposal in fullstack-project.yaml (logically extends proposal workflow)
 
 ### Roadmap Evolution
 
@@ -328,5 +333,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-24
-Stopped at: Completed 22-02-PLAN.md (agent updates: GAP markers, backpropagator modes)
-Resume file: .planning/phases/22-add-judospec-pipeline-correction-commands-debug-proposal-editing-backpropagation-interrupts/22-02-SUMMARY.md
+Stopped at: Completed 22-04-PLAN.md (apply backpropagation-on-resume)
+Resume file: .planning/phases/22-add-judospec-pipeline-correction-commands-debug-proposal-editing-backpropagation-interrupts/22-04-SUMMARY.md
