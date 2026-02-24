@@ -1,6 +1,6 @@
 ---
 description: Apply a JUDOSPEC change
-argument-hint: "[change-id] [--skip-verify] [--resume]"
+argument-hint: "[change-id] [--skip-verify]"
 disable-model-invocation: true
 user-invocable: true
 allowed-tools:
@@ -43,7 +43,7 @@ When this skill is invoked, your **FIRST ACTION** must be to create the followin
 ```
 TaskCreate calls (execute sequentially):
 1. subject: "Parse command arguments and flags"
-   description: "Extract optional change-id from user command. Detect --skip-verify flag (bypasses verification)."
+   description: "Extract optional change-id from user command. Detect --skip-verify flag (bypasses verification). No other flags."
    activeForm: "Parsing arguments"
 
 2. subject: "Resolve active change"
@@ -54,12 +54,12 @@ TaskCreate calls (execute sequentially):
    description: "Load max_concurrent and auto_commit from .claude/settings.json via update_settings.py script."
    activeForm: "Reading settings"
 
-4. subject: "Parse tasks.md"
-   description: "Normal mode: parse full YAML task list via parse_tasks.py. Resume mode: parse with --pending-only flag to get only pending tasks with completion metadata."
+4. subject: "Parse tasks.md and detect state"
+   description: "Call parse_tasks.py --pending-only first to check for existing task state. Auto-detect: if completed_count and failed_count are both 0, this is a fresh apply. If either > 0, partial state exists — prompt user to continue, start fresh, or describe an issue for backpropagation correction."
    activeForm: "Parsing tasks"
 
 5. subject: "Create task entries with dependencies"
-   description: "Normal mode: TaskCreate for ALL tasks. Resume mode: TaskCreate for PENDING tasks only (completed/failed excluded). Wire blockedBy dependencies (completed refs already cleaned by script)."
+   description: "If fresh or user chose 'Start fresh': TaskCreate for ALL tasks (parse_tasks.py without --pending-only). If user chose 'Continue': TaskCreate for PENDING tasks only (from --pending-only output). Wire blockedBy dependencies."
    activeForm: "Creating task entries"
 
 6. subject: "Execute wave loop"
@@ -96,18 +96,18 @@ The `<PHASE>` placeholder in the shared protocol is `apply` for this command.
 ## Usage
 
 ```
-/judospec:apply [change-id] [--skip-verify] [--resume]
+/judospec:apply [change-id] [--skip-verify]
 ```
 
 - If `change-id` is provided, use that change
 - If not provided, resolve from registry or prompt user with AskUserQuestion
+- If the change has existing task state (partial completion), the command auto-detects and asks whether to continue, start fresh, or describe an issue for backpropagation correction
 
 ### Flags
 
 | Flag | Description |
 |------|-------------|
 | `--skip-verify` | Bypass verification entirely: skip Steps 8-9 (verification and backpropagation) |
-| `--resume` | Resume an interrupted apply session. Reads task state from tasks.md and only creates/executes pending tasks. Completed tasks are skipped. Failed tasks and their dependents are skipped (use normal mode to retry). |
 
 ### Examples
 
@@ -115,8 +115,6 @@ The `<PHASE>` placeholder in the shared protocol is `apply` for this command.
 /judospec:apply customer-feature
 /judospec:apply --skip-verify
 /judospec:apply
-/judospec:apply customer-feature --resume
-/judospec:apply --resume
 ```
 
 ## Orchestrator Instructions
@@ -147,10 +145,6 @@ Extract the optional `change-id` and flags from the user's command.
 
 - If a change-id is provided after `/judospec:apply`, that is the target change. Store it.
 - Detect `--skip-verify` flag: if present, skip Steps 8 and 9 entirely.
-- Detect `--resume` flag: if present, use resume mode in Step 4.
-  Resume mode reads existing task completion state from tasks.md and only
-  creates TaskCreate entries for pending tasks. The wave loop (Step 5+)
-  is identical regardless of mode.
 - If no change-id is provided, proceed to Step 2 to resolve from state.
 
 ### Step 2: Resolve Active Change
@@ -173,19 +167,6 @@ Parse the JSON output:
 python3 .claude/scripts/judospec_registry.py update-phase --change-id "<change-id>" --phase apply
 ```
 
-**Resume-mode discovery (--resume without change-id):**
-
-If --resume flag AND no change-id argument:
-  1. Query registry for changes in "apply" phase:
-     ```bash
-     python3 .claude/scripts/judospec_registry.py list-active
-     ```
-  2. Filter results to changes where `active_phase == "apply"`
-  3. If exactly ONE match: auto-select it, display:
-     "Resuming change: <change-id> (<pending>/<total> tasks pending)"
-  4. If MULTIPLE matches: present selection menu via AskUserQuestion
-  5. If ZERO matches: display "No changes in apply phase. Nothing to resume." and STOP.
-
 ### Step 3: Read Settings
 
 Use the settings script to read orchestration settings from `.claude/settings.json`:
@@ -202,17 +183,67 @@ Extract and store the following values:
 
 ### Step 4: Parse tasks.md and Create Task Entries
 
-**Mode detection:** Check if `--resume` flag was detected in Step 1.
+#### 4a. Detect existing task state
 
-#### Normal mode (no --resume flag):
+Always start by checking for existing task state:
 
-Use the `parse_tasks.py` script to parse the tasks.md YAML task list into structured JSON:
+```bash
+python3 .claude/scripts/parse_tasks.py --change <change-id> --pending-only
+```
+
+Replace `<change-id>` with the actual resolved change ID from Step 2.
+
+Parse the JSON output. Check `completed_count` and `failed_count`:
+
+- **If `completed_count == 0` AND `failed_count == 0`**: Fresh apply — all tasks are pending. Proceed to **4c (Fresh apply)**.
+- **If either > 0**: Partial state detected. Proceed to **4b (Auto-detection prompt)**.
+
+#### 4b. Auto-detection prompt (partial state)
+
+Display a summary and ask the user how to proceed:
+
+```
+Change <change-id> has existing task state:
+  Completed: <completed_count>  |  Failed: <failed_count>  |  Pending: <pending_count>
+```
+
+Use **AskUserQuestion**:
+
+```json
+{
+  "questions": [{
+    "question": "How would you like to proceed?",
+    "header": "Task state",
+    "options": [
+      {
+        "label": "Continue where you left off",
+        "description": "Skip completed tasks, skip failed tasks and their dependents, execute only pending tasks"
+      },
+      {
+        "label": "Start fresh",
+        "description": "Re-execute all tasks from scratch (ignores previous task state)"
+      },
+      {
+        "label": "Describe an issue",
+        "description": "Report a problem -- backpropagator will insert fix tasks and rewrite affected pending tasks"
+      }
+    ],
+    "multiSelect": false
+  }]
+}
+```
+
+- If **"Continue"**: Proceed to **4d (Continue mode)**.
+- If **"Start fresh"**: Proceed to **4c (Fresh apply)**.
+- If **"Describe an issue"**: Proceed to **4e (Issue correction)**.
+
+#### 4c. Fresh apply (all tasks)
+
+Use the `parse_tasks.py` script WITHOUT `--pending-only` to get all tasks:
 
 ```bash
 python3 .claude/scripts/parse_tasks.py --change <change-id>
 ```
-
-Replace `<change-id>` with the actual resolved change ID from Step 2.
 
 The script outputs JSON with `tasks` (array), `has_verify_model` (boolean), and `task_count` (integer). Each task includes `id`, `subject`, `agent`, `description`, `blockedBy`, and a pre-computed `activeForm` field.
 
@@ -227,32 +258,26 @@ After all TaskCreate calls complete, wire up dependencies using the ID mapping:
 - For each task that has `blockedBy` entries in tasks.md, call `TaskUpdate(taskId: mapping[task_id], addBlockedBy: [mapping[dep] for dep in blockedBy])`
 - Translate ALL blockedBy references through the mapping table before calling TaskUpdate
 
-#### Resume mode (--resume flag):
+#### 4d. Continue mode (pending tasks only)
 
-Use the `parse_tasks.py` script with `--pending-only` to read durable task state:
-
-```bash
-python3 .claude/scripts/parse_tasks.py --change <change-id> --pending-only
-```
-
-Parse the JSON output. Handle edge cases:
+Use the `--pending-only` output already fetched in Step 4a. Handle edge cases:
 
 1. **All tasks complete** (`pending_count == 0`):
-   Display: "All <task_count> tasks already completed for change <change-id>. Nothing to resume."
+   Display: "All <task_count> tasks already completed for change <change-id>. Nothing to continue."
    Proceed to Step 10 (commit/summary) to finalize if needed, then STOP.
 
 2. **Failed tasks exist** (`failed_count > 0`):
    Display: "Note: <failed_count> task(s) previously failed: <failed_ids>.
-   These and their dependents will be skipped. Use normal apply mode (without --resume) to retry from scratch."
+   These and their dependents will be skipped. Use 'Start fresh' to retry from scratch."
 
 3. **Tasks blocked by failed tasks** (tasks with `_blocked_by_failure` flag):
    Skip these tasks entirely -- do not create TaskCreate entries.
    Display: "Skipping <N> task(s) blocked by previously failed tasks."
 
-Display resume summary:
+Display continuation summary:
 ```
 ============================================================
-RESUME MODE: <pending_count> pending of <task_count> total tasks
+CONTINUING: <pending_count> pending of <task_count> total tasks
 ============================================================
 Completed: <completed_count> (<completed_ids>)
 Failed:    <failed_count> (<failed_ids or "none">)
@@ -262,14 +287,75 @@ Pending:   <pending_count> (will execute now)
 
 For each PENDING task in the output (the `tasks` array, excluding `_blocked_by_failure`):
 1. Call `TaskCreate` with `subject`, `description` (including agent), `activeForm`
-   -- **identical to normal mode's TaskCreate logic**
+   -- **identical to fresh apply's TaskCreate logic**
 2. Store ID mapping: `{ "T3": "<new-id>", "T4": "<new-id>" }`
 
 Note: The `blockedBy` references in the script output already exclude completed tasks
 (the script cleaned them). Wire dependencies normally using the mapping table.
 
 After all TaskCreate calls, wire dependencies via `TaskUpdate(addBlockedBy: [...])` --
-**same as normal mode**.
+**same as fresh apply**.
+
+#### 4e. Issue correction (backpropagation-on-resume)
+
+The user wants to report an issue encountered during a previous apply session.
+
+**Step 4e-1: Gather issue description**
+
+Use **AskUserQuestion** to get the issue details:
+
+```json
+{
+  "questions": [{
+    "question": "Describe the issue you encountered",
+    "header": "Issue Description",
+    "allowFreeText": true
+  }]
+}
+```
+
+Store the user's response as `issue_description`.
+
+**Step 4e-2: Dispatch backpropagator for issue correction**
+
+Dispatch `judo-change-backpropagator` via Task tool with this prompt:
+
+```
+**Issue reported by user** (Mode 2: Issue Correction)
+
+Change ID: <change-id>
+Issue description: <issue_description>
+
+Current task state:
+- Completed tasks (<completed_count>): <completed_ids>
+- Failed tasks (<failed_count>): <failed_ids>
+- Pending tasks (<pending_count>): <pending_task_ids_and_subjects>
+
+INSTRUCTIONS:
+1. Read tasks.md at judospec/changes/<change-id>/tasks.md
+2. Read proposal.md at judospec/changes/<change-id>/proposal.md
+3. Analyze the issue in context of the current task state
+4. Insert fix tasks to address the issue
+5. Rewrite any PENDING tasks that are affected by the issue or the fix tasks
+6. PRESERVE all completed task entries verbatim (do not modify entries with status: completed)
+7. Write the COMPLETE updated tasks.md
+8. Append an Issue Correction section to proposal.md
+
+Output: Updated tasks.md and proposal.md
+```
+
+Replace `<change-id>`, `<issue_description>`, `<completed_count>`, `<completed_ids>`, `<failed_count>`, `<failed_ids>`, `<pending_count>`, and `<pending_task_ids_and_subjects>` with actual values from the Step 4a parse_tasks.py output.
+
+**Step 4e-3: Parse result and continue**
+
+Parse the `<agent_result>` XML from the backpropagator:
+- If `<verdict>fail</verdict>` (fix tasks created): Display "Backpropagator created <task_count> fix tasks. Continuing with updated task plan."
+- If `<verdict>pass</verdict>`: Display "Backpropagator found no changes needed. Continuing with original task plan."
+- If `<status>error</status>`: Display error and fall back to "Continue where you left off" behavior.
+
+After backpropagation completes, proceed to **4c (Fresh apply)** to re-parse the updated tasks.md and execute all tasks from scratch. This ensures the fix tasks and rewritten tasks are picked up correctly.
+
+Note: We use fresh apply (4c) rather than continue (4d) because the backpropagator may have rewritten pending tasks, changing their subjects, agents, or dependencies. A fresh parse ensures consistency.
 
 ### Step 5: Execute Wave Loop
 
