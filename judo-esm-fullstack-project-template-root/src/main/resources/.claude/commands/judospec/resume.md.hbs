@@ -1,5 +1,5 @@
 ---
-description: Resume a JUDOSPEC change session using Clone & Hydrate pattern
+description: Check JUDOSPEC change status and get resume instructions
 argument-hint: "[change-id]"
 user-invocable: true
 allowed-tools:
@@ -17,9 +17,7 @@ hooks:
 
 # JUDOSPEC Resume Command
 
-Resume an active JUDOSPEC change by hydrating tasks from a previous session into the current session using the **Clone & Hydrate** pattern.
-
-This command first displays a status dashboard, then optionally restores task state from Claude Code's native storage (`~/.claude/tasks/`) via the registry index, replaying tasks into the current session using `TaskCreate`/`TaskUpdate`.
+Check status of active JUDOSPEC changes and get resume instructions. This command displays a status dashboard, shows task completion state from tasks.md, and prints the `/judospec:apply --resume` command.
 
 @.claude/rules/xml-rule.md
 @.claude/rules/task-protocol.md
@@ -34,34 +32,18 @@ TaskCreate calls (execute sequentially):
    description: "Run judospec_registry.py status to display ANSI dashboard of all active changes. If no active changes, inform user and stop."
    activeForm: "Showing dashboard"
 
-2. subject: "Ask to resume or exit"
-   description: "Ask user whether to resume a change or just check status. If 'No - just checking', stop immediately with no side effects."
-   activeForm: "Asking to resume"
+2. subject: "Select change to resume"
+   description: "If change-id argument provided, use it. Otherwise present selection menu from judospec_registry.py list-active. Filter to changes in apply phase. If user selects 'just checking', stop."
+   activeForm: "Selecting change"
 
-3. subject: "Display change selection menu"
-   description: "Present menu to user with change_id, files_touched count, last_updated. Sort by last_updated descending. Use AskUserQuestion tool. Skip if change-id argument was provided."
-   activeForm: "Displaying menu"
+3. subject: "Fetch task state"
+   description: "Run parse_tasks.py --change <id> --pending-only to get durable task state from tasks.md. Display pending/completed/failed breakdown."
+   activeForm: "Fetching task state"
 
-4. subject: "Fetch tasks from previous session"
-   description: "Invoke get_tasks.py with selected change_id. Parse JSON output. Handle errors (session_not_found, change_not_found)."
-   activeForm: "Fetching tasks"
-
-5. subject: "Hydrate tasks into current session"
-   description: "Create tasks in current session using TaskCreate. Maintain ID mapping. Optimize large lists (>15 tasks: collapse completed). Set dependencies via TaskUpdate."
-   activeForm: "Hydrating tasks"
-
-6. subject: "Inject phase context"
-   description: "Inject context message based on active_phase and last_command from registry. Provide phase-specific guidance."
-   activeForm: "Injecting context"
-
-7. subject: "Display completion summary"
-   description: "Output summary showing tasks hydrated, phase context restored, and next steps."
-   activeForm: "Displaying summary"
+4. subject: "Display resume instructions"
+   description: "Show formatted task state breakdown and print the /judospec:apply <id> --resume command. If all tasks complete, suggest /judospec:archive instead."
+   activeForm: "Displaying instructions"
 ```
-
-Tasks 3-7 are conditional on the user selecting "Yes" in Task 2.
-
-**Exception:** If the user selects "No - just checking" in Step 2, mark Tasks 3-7 as completed (skipped) and stop gracefully.
 
 ---
 
@@ -75,7 +57,7 @@ Tasks 3-7 are conditional on the user selecting "Yes" in Task 2.
 **Arguments:**
 | Argument | Description |
 |----------|-------------|
-| `change-id` | (Optional) The ID of the change to resume. If omitted, displays selection menu. |
+| `change-id` | (Optional) The ID of the change to check. If omitted, displays selection menu. |
 
 **Examples:**
 ```
@@ -105,21 +87,21 @@ Display the output directly to the user. The dashboard shows per-change status w
 - Suggest: "Use `/judospec:research` or `/judospec:proposal` to start a new change."
 - Stop workflow gracefully.
 
-### Step 2: Ask to Resume
+### Step 2: Select Change
 
-After displaying the dashboard, ask the user whether they want to resume a change or were just checking status.
+After displaying the dashboard, ask the user whether they want to check a specific change or were just checking status.
 
 Use the **AskUserQuestion** tool:
 
 ```json
 {
   "questions": [{
-    "question": "Would you like to resume a change?",
+    "question": "Would you like to check a specific change for resume?",
     "header": "Resume or Just Checking",
     "options": [
       {
-        "label": "Yes - resume a specific change",
-        "description": "Restore task state and context from a previous session"
+        "label": "Yes - check a specific change",
+        "description": "View task completion state and get the resume command"
       },
       {
         "label": "No - just checking",
@@ -133,17 +115,14 @@ Use the **AskUserQuestion** tool:
 
 **If the user selects "No - just checking":**
 - Stop the command immediately
-- Do NOT query the registry again, do NOT hydrate tasks, do NOT write anything
+- Do NOT query the registry again, do NOT run any scripts
 - This is a purely read-only exit path
 
-**If the user selects "Yes - resume a specific change":**
-- Proceed to Step 3 (change selection)
-
-### Step 3: Display Change Selection Menu
+**If the user selects "Yes - check a specific change":**
 
 **If a change-id argument was provided** (e.g., `/judospec:resume add-customer-feature`):
-- Skip this step entirely
-- Use the provided change-id and proceed directly to Step 4
+- Skip the selection menu
+- Use the provided change-id and proceed directly to Step 3
 
 **If no change-id argument was provided:**
 
@@ -153,23 +132,17 @@ Query the registry for active changes:
 ACTIVE_CHANGES=$(python3 .claude/scripts/judospec_registry.py list-active)
 ```
 
-Present the user with a selection menu sorted by `last_updated` (most recent first). The user already saw the dashboard, so this menu is specifically for selecting which change to resume.
-
-Use the **AskUserQuestion** tool:
+Filter to changes in the `apply` phase. Present the user with a selection menu via **AskUserQuestion**:
 
 ```json
 {
   "questions": [{
-    "question": "Which change would you like to resume?",
-    "header": "Active Changes",
+    "question": "Which change would you like to check?",
+    "header": "Changes in Apply Phase",
     "options": [
       {
         "label": "add-customer-feature",
         "description": "Phase: apply | Files: 5 | Last updated: 2026-02-05 10:30"
-      },
-      {
-        "label": "refactor-auth-flow",
-        "description": "Phase: proposal | Files: 2 | Last updated: 2026-02-04 15:45"
       }
     ],
     "multiSelect": false
@@ -177,301 +150,78 @@ Use the **AskUserQuestion** tool:
 }
 ```
 
-**Menu format:**
-- **label**: change_id
-- **description**: `Phase: <active_phase> | Files: <count> | Last updated: <timestamp>`
-
 Store the selected `change_id` for subsequent steps.
 
-### Step 4: Fetch Tasks from Previous Session
+### Step 3: Fetch Task State
 
-Invoke the task fetcher script:
+Run the task parser to get durable task state from tasks.md:
 
 ```bash
-python3 .claude/scripts/get_tasks.py --change "<change_id>"
+TASK_STATE=$(python3 .claude/scripts/parse_tasks.py --change "<change_id>" --pending-only)
 ```
 
-**Expected success output:**
-```json
-{
-  "status": "success",
-  "change_id": "add-customer-feature",
-  "session_uuid": "abc123-...",
-  "active_phase": "apply",
-  "last_command": "/judospec:apply add-customer-feature",
-  "task_count": 8,
-  "tasks": [
-    {
-      "id": "1",
-      "subject": "Parse command arguments",
-      "description": "Extract flags and topic from user command.",
-      "activeForm": "Parsing arguments",
-      "status": "completed",
-      "blockedBy": [],
-      "blocks": ["2"]
-    },
-    {
-      "id": "2",
-      "subject": "Validate model changes",
-      "description": "Check model file syntax and constraints.",
-      "activeForm": "Validating model",
-      "status": "in_progress",
-      "blockedBy": ["1"],
-      "blocks": []
-    }
-  ]
-}
-```
+Parse the JSON output. The output includes:
+- `tasks`: array of pending tasks
+- `task_count`: total number of tasks
+- `pending_count`: number of pending tasks
+- `completed_count`: number of completed tasks
+- `completed_ids`: list of completed task IDs
+- `failed_count`: number of failed tasks
+- `failed_ids`: list of failed task IDs
 
-**Error handling:**
+**If the script returns an error** (tasks.md not found):
+- Display: "Change `<change_id>` has no tasks.md. It may not have reached the apply phase yet."
+- Stop workflow gracefully.
 
-If output contains `"error": "session_not_found"`:
-- This means the native task storage (`~/.claude/tasks/<uuid>/`) no longer exists
-- The registry entry is orphaned
-- Jump to **Orphaned Session Handling** (below)
+### Step 4: Display Resume Instructions
 
-If output contains `"error": "change_not_found"`:
-- The change_id doesn't exist in the registry
-- Inform user and list available changes
-- Stop workflow
+Based on the parsed task state, display the appropriate message:
 
-### Step 5: Hydrate Tasks into Current Session
-
-This is the core **Clone & Hydrate** operation. You must:
-
-1. **Maintain an ID remapping table**: `{ oldId: newId }`
-2. **Handle large task lists** (>15 tasks): Collapse completed tasks
-3. **Preserve dependencies**: Translate `blockedBy` through the ID mapping
-
-**Large Task List Optimization (>15 tasks):**
-
-If `task_count > 15`:
-1. Separate tasks into `completed` and `non_completed` (pending + in_progress)
-2. Create a single summary task for all completed tasks:
-   ```
-   TaskCreate:
-     subject: "Restored N completed tasks from previous session"
-     description: |
-       The following tasks were completed in the previous session:
-       - Task 1: <subject>
-       - Task 2: <subject>
-       ...
-     activeForm: "Completed tasks summary"
-     status: completed (set via TaskUpdate immediately)
-   ```
-3. Only hydrate `pending` and `in_progress` tasks individually
-
-**Hydration Protocol:**
-
-For each task to hydrate (in original ID order):
-
-```
-1. Call TaskCreate:
-   - subject: <task.subject>
-   - description: <task.description>
-   - activeForm: <task.activeForm>
-
-2. Capture the returned new ID
-
-3. Store mapping: idMap[oldId] = newId
-
-4. If task.status is "completed":
-   - Immediately call TaskUpdate with status: "completed"
-
-5. If task.status is "in_progress":
-   - Immediately call TaskUpdate with status: "in_progress"
-```
-
-**After all tasks created, set dependencies:**
-
-For each task that had `blockedBy`:
-
-```
-1. Translate old IDs to new IDs:
-   newBlockedBy = task.blockedBy.map(oldId => idMap[oldId])
-
-2. Call TaskUpdate:
-   - taskId: idMap[task.id]
-   - addBlockedBy: newBlockedBy
-```
-
-**Example ID Remapping:**
-
-```
-Old session: Task 1 blocks Task 2, Task 2 blocks Task 3
-Old IDs: 1 -> 2 -> 3
-
-Hydration:
-- Create Task 1 -> receives new ID "7"
-- Create Task 2 -> receives new ID "8"
-- Create Task 3 -> receives new ID "9"
-
-ID Map: { "1": "7", "2": "8", "3": "9" }
-
-Set dependencies:
-- TaskUpdate(taskId: "8", addBlockedBy: ["7"])  // Task 8 blocked by Task 7
-- TaskUpdate(taskId: "9", addBlockedBy: ["8"])  // Task 9 blocked by Task 8
-```
-
-### Step 6: Inject Phase Context
-
-After hydration, inject context based on `active_phase` and `last_command`:
-
-**Context Message Format:**
+**If `pending_count == 0` (all tasks complete):**
 
 ```
 ============================================================
-CONTEXT RESTORATION
+JUDOSPEC: All tasks complete
 ============================================================
 
-This change was in the **<PHASE>** phase.
-Last command: `<last_command>`
+Change: <change_id>
+All <task_count> tasks completed.
 
-Resume execution of pending tasks as if the command was just issued.
-
-<PHASE-SPECIFIC GUIDANCE>
+Next step: /judospec:archive <change_id>
 ============================================================
 ```
 
-**Phase-Specific Guidance:**
-
-| Phase | Guidance |
-|-------|----------|
-| `proposal` | Focus on documentation and specification writing. The proposal phase creates design documents, not code. |
-| `apply` | Focus on code implementation and testing. The apply phase implements the approved proposal. |
-| `research` | Focus on investigation and analysis. The research phase gathers context before proposals. |
-| `verify` | Focus on verification and validation. The verify phase confirms implementation matches specification. |
-| `idle` | No specific phase context. Review pending tasks and determine next action. |
-
-**Output the context message directly** - do not write to any file.
-
-**Visual Context Injection:**
-
-After outputting the phase context message, check if visual context files exist and inject their paths.
-
-1. **Check file existence using Bash:**
-   ```bash
-   # Check if visual_changelog_path exists (use actual path from registry response)
-   test -f "<visual_changelog_path>" && echo "VISUAL_CHANGELOG_EXISTS=true" || echo "VISUAL_CHANGELOG_EXISTS=false"
-
-   # Check if phase_summary_path exists (use actual path from registry response)
-   test -f "<phase_summary_path>" && echo "PHASE_SUMMARY_EXISTS=true" || echo "PHASE_SUMMARY_EXISTS=false"
-   ```
-
-2. **If at least one file exists, output the Visual Context section:**
-   ```
-   ============================================================
-   VISUAL CONTEXT AVAILABLE
-   ============================================================
-
-   The following visual context files are available from the previous session:
-
-   <if VISUAL_CHANGELOG_EXISTS=true>
-   - VISUAL_CHANGELOG.md: <visual_changelog_path>
-     Contains: CLI query history with Mermaid diagrams
-   </if>
-
-   <if PHASE_SUMMARY_EXISTS=true>
-   - PHASE_SUMMARY.md: <phase_summary_path>
-     Contains: Model state snapshot from last phase completion
-   </if>
-
-   To review visual context, you may read these files.
-   ============================================================
-   ```
-
-3. **If neither file exists:**
-   - Skip the "Visual Context Available" section entirely
-   - Do not output any error or warning - this is expected for older sessions
-
-**Note:** The visual context files are optional. Sessions created before this feature was implemented will not have them. Handle their absence gracefully.
-
-### Step 7: Display Completion Summary
-
-Output a formatted summary:
+**If pending tasks remain:**
 
 ```
 ============================================================
-JUDOSPEC Resume Complete
+JUDOSPEC Resume
 ============================================================
 
-Change ID: <change_id>
-Session UUID: <session_uuid>
-Phase: <active_phase>
+Change: <change_id>
+Phase:  apply
 
-Tasks Hydrated:
-  Total from previous session: <original_count>
-  Completed (summary): <completed_count>
-  Pending: <pending_count>
-  In Progress: <in_progress_count>
+Completed: <completed_count>/<task_count>
+  <for each completed_id: "  T1: completed">
 
-ID Mapping:
-  Old ID 1 -> New ID 7
-  Old ID 2 -> New ID 8
-  ...
+Failed: <failed_count>
+  <for each failed_id: "  T5: failed">
 
-Next Steps:
-  1. Call TaskList to see hydrated tasks
-  2. Continue execution of pending tasks
-  3. The <active_phase> phase protocol is now active
+Pending: <pending_count>
+  <for each pending task: "  T3: <subject> (blocked by: T2)">
+
+To continue execution, run:
+
+  /judospec:apply <change_id> --resume
 
 ============================================================
 ```
 
 ---
-
-## Orphaned Session Handling
-
-If `get_tasks.py` returns `{"error": "session_not_found"}`:
-
-1. **Display message:**
-   ```
-   Session data no longer available.
-
-   The native task storage for this change has been deleted or is inaccessible.
-   The registry entry is orphaned.
-   ```
-
-2. **Offer cleanup via AskUserQuestion:**
-   ```json
-   {
-     "questions": [{
-       "question": "Would you like to remove this orphaned registry entry?",
-       "header": "Orphaned Session: <change_id>",
-       "options": [
-         {
-           "label": "Yes, remove entry",
-           "description": "Delete the orphaned registry entry. The change can be restarted fresh."
-         },
-         {
-           "label": "No, keep entry",
-           "description": "Keep the registry entry. It will remain orphaned until manually cleaned."
-         }
-       ],
-       "multiSelect": false
-     }]
-   }
-   ```
-
-3. **If user selects "Yes, remove entry":**
-   ```bash
-   python3 .claude/scripts/judospec_registry.py delete <change_id>
-   ```
-
-4. **Stop workflow** after handling orphaned session.
-
----
-
-## Notes
-
-- Task IDs are session-scoped in Claude Code - the ID remapping is essential
-- Large task lists (>15) are optimized by collapsing completed tasks (Design Risk mitigation)
-- Phase context enables the AI to adopt the correct workflow behavior
-- "Just checking" (Step 2, No) is the zero-friction path -- dashboard only, no side effects
 
 ## Related Commands
 
+- `/judospec:apply` - Apply an approved proposal (use `--resume` flag to continue interrupted sessions)
 - `/judospec:archive` - Archive a completed change (sets status='archived')
 - `/judospec:research` - Start research for a change
 - `/judospec:proposal` - Create a proposal for a change
-- `/judospec:apply` - Apply an approved proposal
