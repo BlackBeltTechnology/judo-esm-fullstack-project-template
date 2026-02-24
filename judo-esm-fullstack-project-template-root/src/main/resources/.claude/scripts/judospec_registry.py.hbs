@@ -595,6 +595,9 @@ NEXT_STEP_MAP = {
     ("proposal", "active"): "Proposal in progress...",
     ("proposal", "completed"): "Next: /judospec:apply {cid}",
     ("proposal", "error"): "Proposal failed. Check research, then: /judospec:proposal {cid}",
+    ("discuss", "active"): "Design discussion in progress...",
+    ("discuss", "completed"): "Next: /judospec:proposal {cid}",
+    ("discuss", "error"): "Discussion failed. Re-run: /judospec:discuss {cid}",
     ("apply", "active"): "Apply in progress...",
     ("apply", "completed"): "Verify results, then: /judospec:archive {cid}",
     ("apply", "error"): "Apply failed. Review errors, then: /judospec:apply {cid}",
@@ -639,7 +642,7 @@ def display_status_dashboard() -> None:
         print("No active changes found. Start with: /judospec:research <topic>")
         return
 
-    get_tasks_func = None  # Task progress via get_tasks.py removed; use /judospec:resume for status
+    get_tasks_func = None  # Task progress via get_tasks.py removed; use /judospec:status for details
 
     # Separate into Full Pipeline and Quick Changes
     full_pipeline = []

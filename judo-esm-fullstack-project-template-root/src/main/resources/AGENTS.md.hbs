@@ -37,6 +37,11 @@ Analyze the user message for scope indicators:
 - Status phrasing: "what's the status", "show me progress", "dashboard", "list changes", "what am I working on"
 - No code change intent, only wants visibility
 
+**DISCUSS signals** (route to discuss command):
+- Design Q&A language: "discuss", "design decisions", "fill gaps", "clarify design"
+- Gap resolution: "proposal has gaps", "unresolved decisions", "design questions"
+- User wants to refine proposal or pre-proposal design before execution
+
 **RESEARCH signals** (route to research command):
 - Question phrasing: "how does", "explain", "show me how"
 - Investigation language: "research", "investigate", "understand", "analyze"
@@ -55,6 +60,7 @@ Based on the scope assessment:
   python3 .claude/scripts/judospec_registry.py status
   ```
   Display the output and stop. No command invocation needed.
+- **DISCUSS** -> Suggest: `/judospec:discuss <change-id>` for design Q&A or gap resolution
 - **RESEARCH** -> Suggest: `/judospec:research <topic>`
 - **UNCERTAIN** -> Ask: "This looks like it could be small or large. Quick fix or full pipeline?"
 
@@ -175,8 +181,9 @@ CHANGE_ID=$(python3 .claude/scripts/judospec_registry.py get-active)
 | Current State | Recommendation |
 |---------------|----------------|
 | No research exists | "I'd suggest `/judospec:research <topic>` to start." |
-| Research exists, no proposal | "Research is complete. Run `/judospec:proposal` next." |
-| Proposal exists, not applied | "Proposal ready. Run `/judospec:apply <change-id>` to execute." |
+| Research exists, no proposal | "Research is complete. Run `/judospec:proposal` next. Or run `/judospec:discuss <change-id>` to review design decisions before proposing." |
+| Proposal exists, has GAP markers | "Your proposal has unresolved design decisions. Run `/judospec:discuss <change-id>` to fill them." |
+| Proposal exists, not applied | "Proposal ready. Run `/judospec:apply <change-id>` to execute. Or run `/judospec:discuss <change-id>` to review and fill any design gaps." |
 | Applied, needs verification | "Apply completed. Check verification results in `judospec/changes/<id>/verification.md`." |
 | Applied, verification passed | "Change is ready for review. Archive when done: `/judospec:archive <change-id>`." |
 
@@ -199,8 +206,9 @@ CHANGE_ID=$(python3 .claude/scripts/judospec_registry.py get-active)
 |---------|---------|-------------|
 | `/judospec:research` | Research codebase before changes | Starting a new change, need to understand current state |
 | `/judospec:proposal` | Create change proposal from research | Research complete, need execution plan |
+| `/judospec:discuss` | Interactive design Q&A | Before proposal (specify design decisions) or after (fill gaps) |
 | `/judospec:apply` | Execute proposal tasks with agent orchestration | Proposal ready, execute the change |
-| `/judospec:resume` | Check status of active changes | Mid-change, need to see progress or continue |
+| `/judospec:status` | Check status of active changes | Mid-change, need to see progress or task state |
 | `/judospec:archive` | Archive completed changes | Change done, clean up state |
 | `/judospec:config` | Configure model tiers and settings | Adjust agent model assignments or workflow settings |
 | `/judospec:help` | Show available commands and guidance | Need help navigating the workflow |

@@ -112,6 +112,22 @@ Parse the JSON output:
 - If `"status": "pass"` — research exists, proceed to Step 4.
 - If `"status": "fail"` — display `first_missing.error_message` to the user and **STOP**.
 
+### Step 3b: Scaffold Proposal Output Files
+
+Before dispatching the proposal writer, scaffold the output files if they don't already exist:
+
+```bash
+python3 .claude/scripts/template_manager.py --command proposal --change-id "<change-id>" --topic "<change-id>" --create
+```
+
+The script will:
+- Create proposal.md from the proposal-scaffold template if it doesn't exist
+- Create design.md from the design-scaffold template if it doesn't exist
+- Create tasks.md from the tasks-scaffold template if it doesn't exist
+- Skip files that already exist (safe to call multiple times)
+
+This ensures the proposal writer has scaffold files with FILL markers to work with.
+
 ### Step 4: Spawn Proposal Writer
 
 This is the core step.
