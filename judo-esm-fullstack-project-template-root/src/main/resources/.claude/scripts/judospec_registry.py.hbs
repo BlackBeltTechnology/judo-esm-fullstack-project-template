@@ -160,7 +160,7 @@ def _create_schema(conn: sqlite3.Connection) -> None:
             - files_touched: JSON array of modified file paths
             - active_phase: Current workflow phase (idle, proposal, apply, etc.)
             - last_command: Full command string that was running
-            - status: Change lifecycle status (active, archived)
+            - status: Change lifecycle status (active, completed, error, archived)
             - visual_changelog_path: Path to VISUAL_CHANGELOG.md file
             - phase_summary_path: Path to PHASE_SUMMARY.md file
             - last_updated: Timestamp of last modification
@@ -168,7 +168,7 @@ def _create_schema(conn: sqlite3.Connection) -> None:
     conn.execute("""
         CREATE TABLE IF NOT EXISTS changes (
             change_id TEXT PRIMARY KEY,
-            session_uuid TEXT NOT NULL,
+            session_uuid TEXT DEFAULT '',
             native_log_dir TEXT,
             files_touched TEXT DEFAULT '[]',
             active_phase TEXT DEFAULT 'idle',
@@ -280,7 +280,7 @@ def get_change(change_id: str) -> Optional[Dict[str, Any]]:
 
 def get_active_changes() -> List[Dict[str, Any]]:
     """
-    Retrieve all active (non-archived) changes.
+    Retrieve all non-archived changes (active, completed, error).
 
     Returns:
         List of change records sorted by last_updated descending
@@ -288,7 +288,7 @@ def get_active_changes() -> List[Dict[str, Any]]:
     conn = ensure_registry()
     try:
         cursor = conn.execute(
-            "SELECT * FROM changes WHERE status = 'active' ORDER BY last_updated DESC"
+            "SELECT * FROM changes WHERE status != 'archived' ORDER BY last_updated DESC"
         )
         return [dict(row) for row in cursor.fetchall()]
     finally:
@@ -297,7 +297,7 @@ def get_active_changes() -> List[Dict[str, Any]]:
 
 def upsert_change(
     change_id: str,
-    session_uuid: str,
+    session_uuid: str = "",
     native_log_dir: Optional[str] = None,
     files_touched: Optional[List[str]] = None,
     active_phase: str = "idle",
@@ -472,20 +472,6 @@ def delete_change(change_id: str) -> bool:
         conn.close()
 
 
-def get_session_uuid(change_id: str) -> Optional[str]:
-    """
-    Get the session UUID for a change.
-
-    Args:
-        change_id: The change identifier
-
-    Returns:
-        Session UUID or None if not found
-    """
-    change = get_change(change_id)
-    return change["session_uuid"] if change else None
-
-
 def get_change_by_session(session_uuid: str) -> Optional[Dict[str, Any]]:
     """
     Get active change for a session UUID.
@@ -599,34 +585,43 @@ def colored(text: str, color: str) -> str:
     return f"{color}{text}{Colors.RESET}"
 
 
+# Next step hints keyed by (phase, status)
+# Status: active = in progress, completed = done, error = failed, archived = terminal
 NEXT_STEP_MAP = {
-    "idle": "Start with: /judospec:research {cid}",
-    "research": "Research in progress...",
-    "research-complete": "Next: /judospec:proposal {cid}",
-    "proposal": "Proposal in progress...",
-    "proposal-complete": "Next: /judospec:apply {cid}",
-    "apply": "Apply in progress...",
-    "apply-complete": "Verify results, then: /judospec:archive {cid}",
-    "verify": "Verification in progress...",
-    "verify-complete": "Ready to archive: /judospec:archive {cid}",
-    "mini-apply": "Mini-apply in progress...",
-    "mini-apply-complete": "Complete",
+    ("idle", "active"): "Start with: /judospec:research {cid}",
+    ("research", "active"): "Research in progress...",
+    ("research", "completed"): "Next: /judospec:proposal {cid}",
+    ("research", "error"): "Research failed. Re-run: /judospec:research {cid}",
+    ("proposal", "active"): "Proposal in progress...",
+    ("proposal", "completed"): "Next: /judospec:apply {cid}",
+    ("proposal", "error"): "Proposal failed. Check research, then: /judospec:proposal {cid}",
+    ("apply", "active"): "Apply in progress...",
+    ("apply", "completed"): "Verify results, then: /judospec:archive {cid}",
+    ("apply", "error"): "Apply failed. Review errors, then: /judospec:apply {cid}",
+    ("verify", "active"): "Verification in progress...",
+    ("verify", "completed"): "Ready to archive: /judospec:archive {cid}",
+    ("verify", "error"): "Verification failed. Fix issues, then: /judospec:apply {cid}",
+    ("mini-apply", "active"): "Mini-apply in progress...",
+    ("mini-apply", "completed"): "Complete",
+    ("mini-apply", "error"): "Mini-apply failed. Review errors.",
 }
 
 
-def _color_phase(phase: str) -> str:
-    """Apply color to a phase string based on its state."""
-    if phase.endswith("-complete"):
+def _color_phase(phase: str, status: str) -> str:
+    """Apply color to a phase string based on its status."""
+    if status == "completed":
         return colored(phase, Colors.GREEN)
-    elif phase == "idle":
-        return colored(phase, Colors.DIM)
-    else:
+    elif status == "error":
+        return colored(phase, Colors.RED)
+    elif status == "active":
         return colored(phase, Colors.YELLOW)
+    else:
+        return colored(phase, Colors.DIM)
 
 
-def _get_next_step(phase: str, change_id: str) -> str:
-    """Get the next-step hint for a phase, replacing {cid} placeholder."""
-    hint = NEXT_STEP_MAP.get(phase, f"Unknown phase: {phase}")
+def _get_next_step(phase: str, status: str, change_id: str) -> str:
+    """Get the next-step hint for a phase+status, replacing {cid} placeholder."""
+    hint = NEXT_STEP_MAP.get((phase, status), f"Phase: {phase}, status: {status}")
     return hint.replace("{cid}", change_id)
 
 
@@ -644,14 +639,7 @@ def display_status_dashboard() -> None:
         print("No active changes found. Start with: /judospec:research <topic>")
         return
 
-    # Import get_tasks for task progress (same .claude/scripts/ directory)
-    get_tasks_func = None
-    try:
-        from get_tasks import get_tasks_for_session
-
-        get_tasks_func = get_tasks_for_session
-    except ImportError:
-        pass
+    get_tasks_func = None  # Task progress via get_tasks.py removed; use /judospec:resume for status
 
     # Separate into Full Pipeline and Quick Changes
     full_pipeline = []
@@ -711,14 +699,16 @@ def _print_change_entry(change: Dict[str, Any], get_tasks_func) -> None:
     date_str = str(last_updated)[:16] if last_updated else "N/A"
 
     # Print main line
+    status = change.get("status", "active")
     cid_str = colored(change_id, Colors.CYAN)
-    phase_str = _color_phase(phase)
+    phase_str = _color_phase(phase, status)
+    status_str = colored(f"[{status}]", Colors.GREEN if status == "completed" else Colors.YELLOW if status == "active" else Colors.RED if status == "error" else Colors.DIM)
     print(
-        f"  {cid_str:<40s}  {phase_str:<35s}  Tasks: {progress:<8s}  Files: {files_count:<5d}  {date_str}"
+        f"  {cid_str:<40s}  {phase_str:<25s} {status_str:<20s}  Tasks: {progress:<8s}  Files: {files_count:<5d}  {date_str}"
     )
 
     # Print next-step hint
-    next_step = _get_next_step(phase, change_id)
+    next_step = _get_next_step(phase, status, change_id)
     print(f"    {colored('Next:', Colors.DIM)} {next_step}")
     print()
 
@@ -760,12 +750,17 @@ if __name__ == "__main__":
 
     # update-phase command
     update_phase_parser = subparsers.add_parser(
-        "update-phase", help="Update active_phase for a change"
+        "update-phase", help="Update active_phase and optionally status for a change"
     )
     update_phase_parser.add_argument(
         "--change-id", required=True, help="Change ID to update"
     )
     update_phase_parser.add_argument("--phase", required=True, help="New phase value")
+    update_phase_parser.add_argument(
+        "--status",
+        choices=["active", "completed", "error", "archived"],
+        help="New status value (active, completed, error, archived)",
+    )
 
     args = parser.parse_args()
 
@@ -826,13 +821,22 @@ if __name__ == "__main__":
     elif args.command == "update-phase":
         conn = ensure_registry()
         try:
-            cursor = execute_with_retry(
-                conn,
-                "UPDATE changes SET active_phase = ?, last_updated = CURRENT_TIMESTAMP WHERE change_id = ?",
-                (args.phase, args.change_id),
-            )
+            if args.status:
+                cursor = execute_with_retry(
+                    conn,
+                    "UPDATE changes SET active_phase = ?, status = ?, last_updated = CURRENT_TIMESTAMP WHERE change_id = ?",
+                    (args.phase, args.status, args.change_id),
+                )
+                label = f"phase='{args.phase}', status='{args.status}'"
+            else:
+                cursor = execute_with_retry(
+                    conn,
+                    "UPDATE changes SET active_phase = ?, last_updated = CURRENT_TIMESTAMP WHERE change_id = ?",
+                    (args.phase, args.change_id),
+                )
+                label = f"phase='{args.phase}'"
             if cursor.rowcount > 0:
-                print(f"Updated phase to '{args.phase}' for change: {args.change_id}")
+                print(f"Updated {label} for change: {args.change_id}")
             else:
                 print(f"Change not found: {args.change_id}", file=sys.stderr)
                 sys.exit(1)
