@@ -50,9 +50,7 @@ prevent work from proceeding.
 
 **Current tracking hooks:**
 - `registry/track_files.py` -- records files modified by Write/Edit
-- `registry/register_change.py` -- registers change sessions in registry
-- `lifecycle/phase_complete.py` -- sets `{phase}-complete` state in registry when pipeline commands finish (derives phase from command context)
-- `lifecycle/archive_change.py` -- moves change to archive
+- `registry/register_change.py` -- journals session metadata (session_uuid, native_log_dir, last_command) to registry. Never touches status or active_phase — those are orchestrator-managed via `judospec_registry.py update-phase`.
 
 ## Validator Hooks (feedback)
 
@@ -95,7 +93,6 @@ Utility hooks transform or inject data. They fail open to avoid
 blocking the agent but may modify tool input via `updatedInput`.
 
 **Current utility hooks:**
-- `context/inject_change_context.py` -- auto-injects @path refs into Task prompts
 - `mermaid/inject.py` -- injects --mermaid flag into CLI commands
 - `mermaid/strip.py` -- captures Mermaid output from CLI responses
 - `decisions/format_agent_decision.py` -- formats SubagentStop as XML

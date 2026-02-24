@@ -185,9 +185,9 @@ Task ID: <original T-id from tasks.md>
 
 ### Context Injection
 
-The `inject_change_context.py` PreToolUse hook automatically prepends `@path` references for change context files (proposal.md, tasks.md, research.md, etc.) to each Task prompt.
+Each command orchestrator is responsible for loading change context files (description.md, research.md, proposal.md, tasks.md, verification.md, spec.md, etc.) from `judospec/changes/<change-id>/` after resolving the change ID.
 
-**Do NOT manually add these references.** The hook handles context injection -- adding them manually creates duplicate context and wastes tokens.
+**Do NOT include context file references in agent dispatch prompts.** The orchestrator already includes relevant context. Adding them manually creates duplicate context and wastes tokens.
 
 ### Output Format Rule
 
