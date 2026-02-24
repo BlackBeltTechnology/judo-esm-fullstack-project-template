@@ -962,6 +962,24 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  - name: .claude/templates/proposal-scaffold.md
+    pathExpression: "'.claude/templates/proposal-scaffold.md'"
+    templateName: .claude/templates/proposal-scaffold.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/templates/design-scaffold.md
+    pathExpression: "'.claude/templates/design-scaffold.md'"
+    templateName: .claude/templates/design-scaffold.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/templates/tasks-scaffold.md
+    pathExpression: "'.claude/templates/tasks-scaffold.md'"
+    templateName: .claude/templates/tasks-scaffold.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   # JUDOSPEC - Help Command (only when enableAgentCli=true)
   - name: .claude/commands/judospec/help.md
     pathExpression: "'.claude/commands/judospec/help.md'"
@@ -1309,9 +1327,9 @@ templates:
     conditionExpression: "#shouldGenerateAgentCli()"
 
   # JUDOSPEC v3 - Commands (only when enableAgentCli=true)
-  - name: .claude/commands/judospec/resume.md
-    pathExpression: "'.claude/commands/judospec/resume.md'"
-    templateName: .claude/commands/judospec/resume.md.hbs
+  - name: .claude/commands/judospec/status.md
+    pathExpression: "'.claude/commands/judospec/status.md'"
+    templateName: .claude/commands/judospec/status.md.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
