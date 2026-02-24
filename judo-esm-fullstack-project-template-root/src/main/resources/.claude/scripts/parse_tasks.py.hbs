@@ -14,7 +14,7 @@ Features:
 - Error handling with JSON error responses
 
 Usage:
-    python parse_tasks.py --change <change_id>
+    python parse_tasks.py --change <change_id> [--pending-only]
 
 Output Format:
     {
@@ -208,18 +208,57 @@ def parse_task_entries(yaml_text: str) -> List[Dict[str, Any]]:
                 current[key] = parse_blocked_by(
                     stripped.split(":", 1)[1].strip()
                 )
-            elif key in ("subject", "agent", "description"):
+            elif key in ("subject", "agent", "description", "status"):
                 current[key] = val
 
     # Don't forget the last entry
     if current:
         tasks.append(current)
 
+    # Default missing status to "pending"
+    for task in tasks:
+        if "status" not in task:
+            task["status"] = "pending"
+
     # Derive activeForm for each task
     for task in tasks:
         task["activeForm"] = derive_active_form(task.get("subject", ""))
 
     return tasks
+
+
+def filter_pending_tasks(tasks: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    Separate tasks into completed, failed, and pending groups.
+
+    - "completed" tasks are done
+    - "failed" tasks are excluded (not retried in resume mode)
+    - "pending", "in_progress", or missing status -> treated as pending (need execution)
+
+    Note: "in_progress" tasks had their session interrupted before dual-write.
+    update_task_status.py only writes "completed" or "failed", so "in_progress"
+    in tasks.md means the task started but never finished. Re-execute it.
+    """
+    completed_ids = []
+    failed_ids = []
+    pending = []
+
+    for task in tasks:
+        status = task.get("status", "pending")
+        if status == "completed":
+            completed_ids.append(task["id"])
+        elif status == "failed":
+            failed_ids.append(task["id"])
+        else:  # pending, in_progress, or missing
+            pending.append(task)
+
+    return {
+        "pending_tasks": pending,
+        "completed_ids": completed_ids,
+        "failed_ids": failed_ids,
+        "completed_count": len(completed_ids),
+        "failed_count": len(failed_ids),
+    }
 
 
 def main() -> int:
@@ -237,6 +276,12 @@ def main() -> int:
         type=str,
         required=True,
         help="Change ID to parse tasks for",
+    )
+    parser.add_argument(
+        "--pending-only",
+        action="store_true",
+        default=False,
+        help="Filter to pending tasks only. Returns completed/failed metadata for resume mode.",
     )
 
     args = parser.parse_args()
@@ -274,11 +319,40 @@ def main() -> int:
     has_verify_model = any(t["id"] == "T-VERIFY-MODEL" for t in tasks)
 
     # Build and output result
-    result: Dict[str, Any] = {
-        "tasks": tasks,
-        "has_verify_model": has_verify_model,
-        "task_count": len(tasks),
-    }
+    if args.pending_only:
+        filter_result = filter_pending_tasks(tasks)
+
+        # Clean blockedBy: remove completed task IDs (they're satisfied dependencies)
+        completed_set = set(filter_result["completed_ids"])
+        for task in filter_result["pending_tasks"]:
+            task["blockedBy"] = [
+                dep for dep in task.get("blockedBy", [])
+                if dep not in completed_set
+            ]
+
+        # Also remove failed task IDs from blockedBy and cascade-mark those as blocked
+        failed_set = set(filter_result["failed_ids"])
+        for task in filter_result["pending_tasks"]:
+            if any(dep in failed_set for dep in task.get("blockedBy", [])):
+                task["_blocked_by_failure"] = True
+
+        result: Dict[str, Any] = {
+            "tasks": filter_result["pending_tasks"],
+            "has_verify_model": has_verify_model,
+            "task_count": len(tasks),          # total count (all tasks)
+            "pending_count": len(filter_result["pending_tasks"]),
+            "completed_count": filter_result["completed_count"],
+            "completed_ids": filter_result["completed_ids"],
+            "failed_count": filter_result["failed_count"],
+            "failed_ids": filter_result["failed_ids"],
+        }
+    else:
+        # Existing behavior -- unchanged
+        result: Dict[str, Any] = {
+            "tasks": tasks,
+            "has_verify_model": has_verify_model,
+            "task_count": len(tasks),
+        }
 
     print(json.dumps(result, indent=2))
     return 0
