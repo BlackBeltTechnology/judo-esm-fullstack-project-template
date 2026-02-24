@@ -1001,6 +1001,13 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  # JUDOSPEC - Discuss Command (only when enableAgentCli=true)
+  - name: .claude/commands/judospec/discuss.md
+    pathExpression: "'.claude/commands/judospec/discuss.md'"
+    templateName: .claude/commands/judospec/discuss.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   # JUDOSPEC - Apply Command (only when enableAgentCli=true)
   - name: .claude/commands/judospec/apply.md
     pathExpression: "'.claude/commands/judospec/apply.md'"
