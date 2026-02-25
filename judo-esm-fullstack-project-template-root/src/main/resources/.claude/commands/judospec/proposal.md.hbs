@@ -11,6 +11,11 @@ allowed-tools:
   - TaskUpdate
   - TaskList
 hooks:
+  PreToolUse:
+    - matcher: "Read|Write|Edit|Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/command_file_guard.py"
   Stop:
     - hooks:
         - type: command
@@ -33,24 +38,20 @@ When this skill is invoked, your **FIRST ACTION** must be to create the followin
 
 ```
 TaskCreate calls (execute sequentially):
-1. subject: "Parse command arguments"
-   description: "Extract optional change-id from user command. If not provided, resolve from registry or prompt user."
-   activeForm: "Parsing arguments"
-
-2. subject: "Resolve active change"
-   description: "Determine change ID: argument > registry query > prompt user. Validate change directory exists."
+1. subject: "Resolve change"
+   description: "Change ID is set below via $0. If empty, query registry. If registry empty, prompt user. Validate change directory exists."
    activeForm: "Resolving change"
 
-3. subject: "Validate research artifacts"
-   description: "Check that research.md exists in the change directory. If missing, inform user to run /judospec:research first."
-   activeForm: "Validating research"
+2. subject: "Validate research and detect mode"
+   description: "Check that research.md exists. Then check if proposal.md exists — if yes, enter revise mode; if no, enter create mode."
+   activeForm: "Validating and detecting mode"
 
-4. subject: "Spawn proposal writer"
-   description: "Spawn judo-proposal-writer via Task tool with output destination. Do NOT read files directly."
+3. subject: "Spawn proposal writer"
+   description: "Create mode: spawn judo-proposal-writer to create proposal.md + tasks.md. Revise mode: ask user what to change, spawn proposal-writer to insert GAP markers."
    activeForm: "Spawning proposal writer"
 
-5. subject: "Display completion summary"
-   description: "Output formatted summary showing proposal and tasks files created, and next steps."
+4. subject: "Display completion summary"
+   description: "Output formatted summary showing proposal files created/revised, and next steps."
    activeForm: "Displaying summary"
 ```
 
@@ -80,24 +81,33 @@ The `<PHASE>` placeholder in the shared protocol is `proposal` for this command.
 
 When this skill is invoked, follow these steps:
 
-### Step 1: Parse Arguments
+### Step 1: Resolve Change
 
-Extract the optional `change-id` from the user's command.
+**Change ID:** `$0`
 
-- If a change-id is provided after `/judospec:proposal`, that is the target change. Proceed to Step 2 with this ID.
-- If no change-id is provided, proceed to Step 2 to resolve from state.
+If the value above is empty, query the registry:
 
-### Step 2: Resolve Active Change
+```bash
+CHANGE_ID=$(python3 .claude/scripts/judospec_registry.py get-active)
+```
 
-@.claude/rules/arg-resolution.md
+If registry returns nothing, prompt the user with AskUserQuestion.
+
+Validate the change directory exists:
+
+```bash
+test -d judospec/changes/$CHANGE_ID/
+```
+
+If missing, inform the user and **STOP**.
 
 **Register active phase in registry:**
 
 ```bash
-python3 .claude/scripts/judospec_registry.py update-phase --change-id "<change-id>" --phase proposal
+python3 .claude/scripts/judospec_registry.py update-phase --change-id "$CHANGE_ID" --phase proposal
 ```
 
-### Step 3: Validate Research Artifacts
+### Step 2: Validate Research Artifacts
 
 ```bash
 PREREQ=$(python3 .claude/scripts/template_manager.py --command proposal --change-id "<change-id>")
@@ -107,9 +117,20 @@ Parse the JSON output:
 - If `"status": "pass"` — research exists, proceed to Step 4.
 - If `"status": "fail"` — display `first_missing.error_message` to the user and **STOP**.
 
-### Step 3b: Scaffold Proposal Output Files
+### Step 3b: Detect Revise Mode
 
-Before dispatching the proposal writer, scaffold the output files if they don't already exist:
+Check if a proposal already exists for this change **before scaffolding**:
+
+```bash
+test -f "judospec/changes/<change-id>/proposal.md" && echo "exists" || echo "missing"
+```
+
+- If **proposal.md exists** → this is a **revise** invocation. Skip Step 3c and proceed to **Step 4-revise**.
+- If **proposal.md is missing** → this is a **create** invocation. Proceed to **Step 3c** to scaffold, then **Step 4**.
+
+### Step 3c: Scaffold Proposal Output Files (Create Mode Only)
+
+Before dispatching the proposal writer, scaffold the output files:
 
 ```bash
 python3 .claude/scripts/template_manager.py --command proposal --change-id "<change-id>" --topic "<change-id>" --create
@@ -123,13 +144,74 @@ The script will:
 
 This ensures the proposal writer has scaffold files with FILL markers to work with.
 
-### Step 4: Spawn Proposal Writer
+### Step 4-revise: Revise Existing Proposal
 
-This is the core step.
+The user is re-running `/judospec:proposal` on a change that already has a proposal. Instead of overwriting, enter revision mode.
+
+**1. Ask user what to change:**
+
+Use AskUserQuestion:
+
+> A proposal already exists for '<change-id>'.
+>
+> What changes should be made? Describe the revisions you want (e.g., "add pagination to the list view", "change the Customer entity to use soft delete", "split the backend task into two separate tasks").
+
+Capture the user's free-text response as `REVISION_REQUEST`.
+
+**2. Dispatch judo-proposal-writer in revise mode:**
 
 **IMPORTANT: You are an orchestrator. Do NOT read or write files directly. Use the Task tool to delegate to `judo-proposal-writer`.**
 
-Before dispatching the proposal writer, Read the following context files from `judospec/changes/<change-id>/` (skip any that don't exist): description.md, research.md, research/model.md, research/backend.md, research/frontend.md, design.md. Include their content in the Task prompt so the subagent has full context.
+Run `python3 .claude/scripts/context_files.py --change-id <change-id> --agent judo-proposal-writer` and include the output `@` references in the Task prompt.
+
+**Task prompt to send:**
+
+```
+Output destination: judospec/changes/<change-id>/
+
+**MODE: Revision.** Read the existing proposal.md and tasks.md.
+
+User's requested changes:
+<REVISION_REQUEST>
+
+For each requested change:
+1. Locate the relevant section(s) in proposal.md
+2. Insert a <!-- GAP: ... --> marker at each location that needs a decision or change
+3. Frame each GAP as a concrete question that captures the user's intent
+
+Example: If user says "add pagination to list view", insert:
+<!-- GAP: What pagination strategy should be used for the list view? (infinite scroll / page numbers / load more button) -->
+
+Rules:
+- Do NOT resolve the gaps yourself — just mark them for later /judospec:discuss resolution
+- Do NOT delete or rewrite existing content — only INSERT gap markers
+- Rewrite proposal.md with the gap markers inserted at the right locations
+- Do NOT regenerate tasks.md yet — that happens after gaps are resolved
+
+Write your output to:
+- judospec/changes/<change-id>/proposal.md (with GAP markers inserted)
+```
+
+Do NOT include output format instructions -- the agent knows its XML contract via ## Output Schema.
+
+Wait for the proposal-writer to complete. Parse `<agent_result>`:
+  - If status is `complete`:
+    - Extract `<artifacts>` for the list of output files
+    - Extract `<reason>` for the summary of gaps inserted
+    - Proceed to **Step 5** with mode = "Revise"
+  - If status is `error` or `blocked`:
+    - Extract `<reason>` for error details
+    - Display error and suggest reviewing proposal content
+
+**After Step 4-revise completes, skip Step 4 and go directly to Step 5.**
+
+### Step 4: Spawn Proposal Writer (Create Mode)
+
+This is the core step. **Only reached when proposal.md does not exist (create mode).**
+
+**IMPORTANT: You are an orchestrator. Do NOT read or write files directly. Use the Task tool to delegate to `judo-proposal-writer`.**
+
+Run `python3 .claude/scripts/context_files.py --change-id <change-id> --agent judo-proposal-writer` and include the output `@` references in the Task prompt.
 
 **Task prompt to send:**
 
@@ -159,7 +241,9 @@ Wait for the proposal-writer to complete. Parse `<agent_result>` from the propos
 
 ### Step 5: Display Completion Summary
 
-Output a formatted summary:
+Output depends on the mode:
+
+**Create mode (new proposal):**
 
 ```
 ============================================================
@@ -181,8 +265,35 @@ Next Steps:
   1. Review: judospec/changes/<change-id>/proposal.md
   2. Decision: Approve the proposal?
      -> Yes: Run /judospec:apply <change-id> to execute the plan
+     -> Optional: Run /judospec:discuss <change-id> to refine the design before applying
      -> No:  Run /judospec:research '<missing topic>' to gather more context
      -> Edit: Manually adjust proposal.md or tasks.md before applying
+
+============================================================
+```
+
+**Revise mode (existing proposal updated with GAP markers):**
+
+```
+============================================================
+JudoSpec Proposal Revised
+============================================================
+
+Change ID: <change-id>
+Mode: Revise
+Destination: judospec/changes/<change-id>/
+
+Revision Summary:
+  <value from `<reason>` field — summary of gaps inserted>
+
+Files Modified:
+  <list from `<artifacts>` field>
+
+Next Steps:
+  1. Review: judospec/changes/<change-id>/proposal.md (look for <!-- GAP: ... --> markers)
+  2. Resolve gaps: /judospec:discuss <change-id>
+     The discuss command will walk through each GAP marker interactively,
+     then regenerate tasks.md with the updated decisions.
 
 ============================================================
 ```

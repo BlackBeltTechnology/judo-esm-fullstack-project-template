@@ -5,8 +5,9 @@ Usage:
     python3 resolve_tier.py sync          -- Update all agent .md files
     python3 resolve_tier.py show          -- Display current tier→model mapping
 
-Reads model_tiers and agent_tiers from .claude/settings.json, then rewrites
-the 'model:' frontmatter line in every agent file under .claude/agents/.
+Reads model_tiers from .claude/settings.json and uses the built-in AGENT_TIERS
+constant to rewrite the 'model:' frontmatter line in every agent file under
+.claude/agents/.
 
 Called by /judospec:config after updating tier settings.
 """
@@ -18,6 +19,26 @@ import sys
 from pathlib import Path
 
 DEFAULT_MODEL = "sonnet"
+
+# Fixed mapping: agent name → tier. Not user-configurable.
+# To change what model a tier resolves to, use /judospec:config tier <tier> <model>.
+AGENT_TIERS = {
+    "judo-verifier": "reasoning",
+    "judo-proposal-writer": "reasoning",
+    "judo-model-researcher": "reasoning",
+    "judo-backend-researcher": "reasoning",
+    "judo-frontend-researcher": "reasoning",
+    "judo-backend-developer": "implementation",
+    "judo-frontend-developer": "implementation",
+    "judo-model-designer": "implementation",
+    "judo-change-backpropagator": "implementation",
+    "judo-git-manager": "utility",
+    "judo-integration-testing": "utility",
+    "judo-e2e-testing": "utility",
+    "judo-research-summarizer": "utility",
+    "judo-archiver": "utility",
+    "judo-summarizer": "utility",
+}
 
 # Regex matching the model: line in YAML frontmatter
 MODEL_LINE_RE = re.compile(r"^(model:\s*)(\S+)\s*$", re.MULTILINE)
@@ -35,9 +56,8 @@ def load_settings(project_dir: str) -> dict:
 
 def resolve_model(agent_name: str, settings: dict) -> str:
     """Resolve a single agent name to its model alias via tier lookup."""
-    agent_tiers = settings.get("agent_tiers", {})
     model_tiers = settings.get("model_tiers", {})
-    tier_name = agent_tiers.get(agent_name, "implementation")
+    tier_name = AGENT_TIERS.get(agent_name, "implementation")
     return model_tiers.get(tier_name, DEFAULT_MODEL)
 
 
@@ -89,11 +109,10 @@ def show_mapping(project_dir: str) -> None:
     """Display the current tier→model mapping from settings.json."""
     settings = load_settings(project_dir)
     model_tiers = settings.get("model_tiers", {})
-    agent_tiers = settings.get("agent_tiers", {})
 
-    # Group agents by tier
+    # Group agents by tier using the fixed AGENT_TIERS constant
     tier_agents = {}
-    for agent, tier in sorted(agent_tiers.items()):
+    for agent, tier in sorted(AGENT_TIERS.items()):
         tier_agents.setdefault(tier, []).append(agent)
 
     print("Tier → Model Mapping:")

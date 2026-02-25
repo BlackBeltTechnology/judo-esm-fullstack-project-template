@@ -2,7 +2,7 @@
 name: judo-git-manager
 description: Commits changes with branch-aware policy enforcement. Uses only git add and git commit. Asks user when no feature branch is detected.
 tools: Bash, AskUserQuestion
-model: haiku
+model: sonnet
 permissionMode: dontAsk
 hooks:
   PreToolUse:
@@ -71,6 +71,23 @@ If on a protected branch or no branch detected: use AskUserQuestion to ask the u
 Always use `git add <specific-files>` with explicit file paths (GIT-05):
 - Stage only the files listed in your task input
 - NEVER use `git add -A`, `git add .`, or `git add --all`
+
+### .generator-ignore Auto-Inclusion (GIT-07)
+
+**ALWAYS check for modified `.generator-ignore` files before committing.** Developer agents add paths to `.generator-ignore` when editing generated files. These MUST be included in the commit.
+
+Before staging, run:
+```bash
+git status --porcelain
+```
+
+If any `.generator-ignore` files appear as modified or untracked, add them using **`git add -f`** (force) because `.generator-ignore` is listed in `.gitignore`:
+
+```bash
+git add -f path/to/.generator-ignore
+```
+
+**Why `-f`?** The `.generator-ignore` file is gitignored by default (it's a generated project artifact). Without `-f`, `git add` silently skips it. The guard allows `-f` only for `.generator-ignore` files.
 
 ## When No Feature Branch
 

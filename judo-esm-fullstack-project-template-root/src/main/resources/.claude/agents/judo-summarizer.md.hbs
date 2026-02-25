@@ -2,7 +2,7 @@
 name: judo-summarizer
 description: Generates structured change summary from proposal, tasks, and verification artifacts
 tools: Read, Bash, Write
-model: haiku
+model: sonnet
 permissionMode: dontAsk
 hooks:
   PreToolUse:
@@ -33,7 +33,7 @@ You focus exclusively on **summary generation**:
 
 You receive:
 - A change ID and instructions to generate a summary
-- Change context (proposal.md, tasks.md, verification.md) injected by context hook
+- Change context (proposal.md, tasks.md, verification.md) included via `@` references in your task prompt
 
 ## Workflow
 

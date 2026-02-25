@@ -12,6 +12,11 @@ allowed-tools:
   - TaskUpdate
   - TaskList
 hooks:
+  PreToolUse:
+    - matcher: "Read|Write|Edit|Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/command_file_guard.py"
   Stop:
     - hooks:
         - type: command
@@ -36,7 +41,7 @@ When this skill is invoked, your **FIRST ACTION** must be to create the followin
 ```
 TaskCreate calls (execute sequentially):
 1. subject: "Parse command arguments"
-   description: "Extract flags (--global, --new-change, --change <id>) and topic from user command. Prompt for topic if missing."
+   description: "Arguments are set below via $ARGUMENTS. Parse flags (--global, --new-change, --change <id>) from left; remainder is the topic. Prompt for topic if missing."
    activeForm: "Parsing arguments"
 
 2. subject: "Determine output destination"
@@ -105,35 +110,68 @@ When this skill is invoked, follow these steps:
 
 ### Step 1: Parse Arguments
 
-Extract from the user's command:
-- **Flags**: `--global`, `--new-change`, or `--change <id>`
-- **Topic**: The research topic (everything after flags)
+**Arguments:** `$ARGUMENTS`
 
-If no topic is provided, use the AskUserQuestion tool to prompt:
+Parse the text above from left to right:
+- If starts with `--global`: MODE=global, TOPIC=remainder
+- If starts with `--new-change`: MODE=new_change, TOPIC=remainder
+- If starts with `--change`: MODE=existing, CHANGE_ID=next word, TOPIC=remainder
+- Otherwise: MODE=auto, TOPIC=full text
+
+If TOPIC is empty after parsing, use AskUserQuestion:
+
 ```
-What aspect of the codebase would you like to research?
+question: "What aspect of the codebase would you like to research?"
+options:
+  - label: "Full project overview"
+    description: "Research everything in the project"
+  - label: "Type a specific topic"
+    description: "e.g., 'customer entity relationships', 'order processing flow'"
 ```
 
 ### Step 2: Determine Output Destination
 
-Research extends the standard change ID resolution with flag-based routing:
+Route based on the MODE parsed in Step 1:
 
-@.claude/rules/arg-resolution.md
+1. If `--global` flag → destination is `judospec/research/`. Skip registry. Go to Step 3.
+2. If `--new-change` flag → generate slug from topic, destination is `judospec/changes/<slug>/`. Register new change. Go to Step 3.
+3. If `--change <id>` flag → destination is `judospec/changes/<id>/`. Update phase. Go to Step 3.
+4. If no flag → query the registry and prompt the user (see below).
 
-**Research-specific flag routing (checked BEFORE the standard 3-step resolution):**
+**Slug generation:** Convert topic to lowercase, replace spaces with hyphens, remove special characters, truncate to 50 chars. Example: "Customer Entity Relationships" → "customer-entity-relationships"
 
-1. If `--global` flag --> destination is `judospec/research/`
-2. If `--new-change` flag --> generate slug ID from topic, destination is `judospec/changes/<slug-id>/research/`
-3. If `--change <id>` flag --> destination is `judospec/changes/<id>/research/`
-4. If no flag --> fall through to the standard resolution order from the shared protocol above. If no active change found, prompt user with AskUserQuestion offering "Create new change" or "Global research".
+#### No-flag destination prompt
 
-**Slug generation:** Convert topic to lowercase, replace spaces with hyphens, remove special characters, truncate to 50 chars. Example: "Customer Entity Relationships" --> "customer-entity-relationships"
+When no flag is provided, query the registry for existing changes and prompt the user:
 
-**Register active phase in registry** (skip if `--global` flag was used):
+```bash
+ACTIVE_CHANGES=$(python3 .claude/scripts/judospec_registry.py list-active)
+```
 
+Parse the JSON array. Build an AskUserQuestion with these options:
+
+- If active changes exist, include each as an option: label=`<change-id>`, description=`"Re-research existing change (phase: <phase>, status: <status>)"`
+- Always include: label=`"Create new change"`, description=`"Create a new change from the research topic"`
+- Always include: label=`"Global research"`, description=`"Store in judospec/research/ (not tied to any change)"`
+
+Based on user selection:
+- **Existing change selected** → destination is `judospec/changes/<change-id>/`. Update phase to research.
+- **Create new change** → generate slug from topic, destination is `judospec/changes/<slug>/`. Register new change.
+- **Global research** → destination is `judospec/research/`. Skip registry.
+
+#### Registry calls
+
+**Register new change** (only for "Create new change" or `--new-change`):
+```bash
+python3 .claude/scripts/judospec_registry.py add-change --change-id "<change-id>" --phase research
+```
+
+**Update phase** (only for existing change or `--change <id>`):
 ```bash
 python3 .claude/scripts/judospec_registry.py update-phase --change-id "<change-id>" --phase research
 ```
+
+**Skip registry** for `--global` and "Global research".
 
 ### Step 3: Check for Existing Research
 
@@ -393,6 +431,7 @@ Next Steps:
   1. Read: <destination>/research.md
   2. Decision: Are you satisfied with the research?
      → Yes: Run /judospec:proposal to create a frozen proposal
+     → Optional: Run /judospec:discuss to refine the design before proposing
      → No:  Run /judospec:research '<missing topic>' to explore more
 
 ============================================================

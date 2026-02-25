@@ -12,12 +12,16 @@ returns {} on read).
 Usage:
     python3 update_settings.py --read
     python3 update_settings.py --tier <tier-name> --model <model-name>
+    python3 update_settings.py --set <key> <value>
 
 Output (--read):
     JSON object with workflow settings to stdout:
     {"max_concurrent": 3, "auto_commit": true}
 
 Output (--tier/--model):
+    Confirmation message to stdout. Exit 0 on success, exit 1 on failure.
+
+Output (--set):
     Confirmation message to stdout. Exit 0 on success, exit 1 on failure.
 
 Generated from judo-esm-fullstack-project-template.
@@ -131,6 +135,67 @@ def write_setting(tier: str, model: str) -> int:
     return 0
 
 
+WORKFLOW_KEYS = {
+    "max_concurrent": {"type": int, "min": 1, "max": 10},
+    "auto_commit": {"type": bool},
+}
+
+
+def write_workflow_setting(key: str, value: str) -> int:
+    """
+    Update a workflow setting in settings.json.
+
+    Args:
+        key: The setting name (max_concurrent or auto_commit)
+        value: The value to set (integer or true/false)
+
+    Returns:
+        Exit code (0 for success, 1 for errors)
+    """
+    if key not in WORKFLOW_KEYS:
+        print(f"Error: Unknown setting '{key}'. Valid keys: {', '.join(WORKFLOW_KEYS)}", file=sys.stderr)
+        return 1
+
+    spec = WORKFLOW_KEYS[key]
+
+    # Parse value to correct type
+    if spec["type"] is bool:
+        if value.lower() in ("true", "1", "yes"):
+            parsed = True
+        elif value.lower() in ("false", "0", "no"):
+            parsed = False
+        else:
+            print(f"Error: '{key}' must be true or false.", file=sys.stderr)
+            return 1
+    elif spec["type"] is int:
+        try:
+            parsed = int(value)
+        except ValueError:
+            print(f"Error: '{key}' must be an integer.", file=sys.stderr)
+            return 1
+        if parsed < spec.get("min", 0) or parsed > spec.get("max", 999):
+            print(f"Error: '{key}' must be between {spec['min']} and {spec['max']}.", file=sys.stderr)
+            return 1
+    else:
+        parsed = value
+
+    settings = load_settings()
+
+    if "workflow" not in settings:
+        settings["workflow"] = {}
+
+    settings["workflow"][key] = parsed
+
+    try:
+        save_settings(settings)
+    except OSError as e:
+        print(f"Error: Failed to write settings.json: {e}", file=sys.stderr)
+        return 1
+
+    print(f"Updated workflow.{key} to {parsed}.")
+    return 0
+
+
 def main() -> int:
     """
     Main entry point for the settings manager.
@@ -153,6 +218,12 @@ def main() -> int:
         type=str,
         help="Tier name to update (requires --model)",
     )
+    group.add_argument(
+        "--set",
+        nargs=2,
+        metavar=("KEY", "VALUE"),
+        help="Set a workflow setting (e.g., --set max_concurrent 5)",
+    )
 
     parser.add_argument(
         "--model",
@@ -169,6 +240,8 @@ def main() -> int:
             print("Error: --model is required when using --tier", file=sys.stderr)
             return 1
         return write_setting(args.tier, args.model)
+    elif args.set:
+        return write_workflow_setting(args.set[0], args.set[1])
 
     # Should not reach here due to required=True
     parser.print_help()

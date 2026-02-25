@@ -5,7 +5,9 @@ Verifier Guard Hook
 PreToolUse hook for judo-verifier agent.
 - Blocks Read/Grep/Bash from accessing .model file content
 - Allows Glob and location-only commands for .model discovery
-- Validates Bash commands against whitelist + judo-cli.jar + mvn + ./judo.sh
+- Validates Bash commands against whitelist + judo-cli.jar + mvn + ./judo.sh + mkdir + touch
+- Enforces build-once protocol: ./judo.sh build must redirect to build.log via &>
+- Blocks -i flag (checksum override) unless user approval flag file exists
 - Allows Write only to paths ending with verification.md
 
 Generated from judo-esm-fullstack-project-template.
@@ -38,8 +40,8 @@ ALLOWED_BASH_PREFIXES = (
     # Standard read-only commands (same as researcher guards)
     "ls", "cat", "grep", "find", "head", "tail", "wc",
     "python3", "test", "echo", "stat", "file", "diff",
-    # Verifier additions: build/test status checking + CLI alias
-    "mvn", "judo_cli",
+    # Verifier additions: build/test status checking + CLI alias + log dir + approval flag
+    "mvn", "judo_cli", "mkdir", "touch",
 )
 
 # Script prefixes allowed (not simple commands, start with ./)
@@ -47,6 +49,54 @@ ALLOWED_SCRIPT_PREFIXES = ("./judo.sh",)
 
 # Domain-specific: verifier may invoke judo-cli.jar
 ALLOWED_CLI_JAR = "judo-cli.jar"
+
+
+# Approval flag file for -i builds (created by agent after user approves via AskUserQuestion)
+CHECKSUM_APPROVAL_FLAG = ".judo-checksum-override-approved"
+
+
+def validate_build_command(command: str) -> None:
+    """Enforce build-once protocol for ./judo.sh build commands.
+
+    Rules:
+    1. Build output MUST be redirected to a .log file via &>
+    2. The -i flag (ignore checksums, overwrites generated files) is BLOCKED
+       unless the user has approved via the flag file workflow
+    """
+    if "./judo.sh" not in command or "build" not in command:
+        return
+
+    # Build must redirect ALL output to a log file via &>
+    if "&>" not in command:
+        block_response(
+            "BLOCKED: ./judo.sh build must redirect ALL output to build.log via &>. "
+            "Use: ./judo.sh build &> judospec/changes/<change-id>/logs/build.log — "
+            "The build runs ONCE per change. Always capture the full output. "
+            "Never run ./judo.sh build without logging."
+        )
+
+    # Block -i flag unless user has approved via flag file
+    tokens = command.split()
+    if "-i" in tokens:
+        # Check for approval flag file in project root
+        project_dir = os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())
+        approval_flag = os.path.join(project_dir, CHECKSUM_APPROVAL_FLAG)
+        if os.path.exists(approval_flag):
+            # Approved — remove the flag file (single-use) and allow
+            try:
+                os.remove(approval_flag)
+            except OSError:
+                pass
+            return  # allow the command
+        block_response(
+            "BLOCKED: ./judo.sh build -i overwrites generated files by ignoring checksums. "
+            "This is destructive and requires explicit user approval. "
+            "Steps: (1) Use AskUserQuestion to show the user which files have checksum errors "
+            "and explain that -i will overwrite generated files with fresh versions. "
+            "(2) After user approves, create the flag file: "
+            f"touch {CHECKSUM_APPROVAL_FLAG} "
+            "(3) Then retry the build with -i."
+        )
 
 
 def validate_bash_command(command: str) -> None:
@@ -59,6 +109,9 @@ def validate_bash_command(command: str) -> None:
 
     # Block Bash commands that read .model file content
     check_bash_model_access(command)
+
+    # Enforce build-once protocol (must log, no -i without approval)
+    validate_build_command(command)
 
     # Split on pipe and check first command segment
     pipe_segments = command.split("|")

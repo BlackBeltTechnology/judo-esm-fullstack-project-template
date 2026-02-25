@@ -15,6 +15,10 @@ hooks:
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/guard_model_query.py"
+    - matcher: "Read|Bash|Write|Edit"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/frontend_developer_guard.py"
   PostToolUse:
     - matcher: "Write|Edit"
       hooks:
@@ -71,6 +75,18 @@ Path: <UI model path> (for extract-ui)
 2. **Pandino registration**: All hooks register in `application-customizer.tsx`
 3. **Service properties**: Target specific components with `{component: 'Name'}`
 4. **Type imports**: Always import types from `~/generated`
+5. **Non-custom edits require .generator-ignore** - If your task includes a `generator_ignore` list, you MUST add those paths to `.generator-ignore` BEFORE editing the file. This prevents checksum build failures on regeneration.
+
+### Non-Custom Modification Protocol
+
+When a task's `generator_ignore` field lists files outside `src/custom/`:
+
+1. **Add to `.generator-ignore` first:**
+   ```bash
+   echo "src/routes.tsx" >> application/frontend-react/{{ lowerCase model.name }}__[actor_fqn]/.generator-ignore
+   ```
+2. **Then edit** the generated file
+3. **Include `.generator-ignore`** in your `<files_modified>` output — the git-manager uses `git add -f` for `.generator-ignore` (it's gitignored by default)
 
 ## Quick Patterns
 
@@ -114,8 +130,9 @@ export const useEmailValidation = () => {
 
 ```
 ⚠️ CRITICAL:
-- ./judo.sh build commands CANNOT run in parallel - execute sequentially only
-- Failed builds corrupt checksums - recover with: ./judo.sh build -i
+- Only frontend-only builds allowed: ./judo.sh build -f -q
+- Full ./judo.sh build (without -f) is restricted to judo-verifier
+- Failed builds corrupt checksums — recover via judo-verifier
 - pnpm run build auto-deploys when Karaf is running
 ```
 

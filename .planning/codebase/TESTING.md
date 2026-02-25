@@ -1,313 +1,219 @@
 # Testing Patterns
 
-**Analysis Date:** 2026-02-13
+**Analysis Date:** 2026-02-24
 
 ## Test Framework
 
 **Runner:**
-- Maven Surefire Plugin
-- Config: `pom.xml` (Maven lifecycle)
+- Maven Surefire Plugin 3.5.1
+- Config: `pom.xml` (properties: `<surefire-version>3.5.1</surefire-version>`)
 
-**Build Commands:**
+**Assertion Library:**
+- JUnit (implied by Maven Surefire configuration)
+
+**Run Commands:**
 ```bash
 mvn clean test              # Run all tests
-mvn clean install           # Build + test full project
-mvn test -pl module-name    # Test specific module
+mvn clean install          # Build + test
+mvn clean install -DskipTests  # Skip tests
 ```
 
 ## Test File Organization
 
 **Location:**
-- Standard Maven structure: `src/test/java/` parallel to `src/main/java/`
-- Template tests: `judo-esm-fullstack-project-template-test/`
+- Separate test module: `judo-esm-fullstack-project-template-test/`
+- Integration tests for generated project validation
+- No unit test files found in codebase (template-focused project)
 
 **Naming:**
-- Pattern: `*Test.java` (Maven Surefire convention)
-- Co-located with main code in module structure
+- Pattern: Not detected (test module exists but files not examined in detail)
 
 **Structure:**
 ```
 judo-esm-fullstack-project-template/
-├── judo-esm-fullstack-project-template-common/
-│   ├── src/main/java/
-│   └── src/test/java/
-├── judo-esm-fullstack-project-template-root/
-│   └── src/main/resources/  # Template files (.hbs)
-└── judo-esm-fullstack-project-template-test/
-    └── src/test/java/       # Template generation tests
+├── judo-esm-fullstack-project-template-test/
+│   ├── pom.xml                  # Test module configuration
+│   └── src/test/java/           # (Test sources location)
+└── pom.xml                      # Root POM with test configuration
 ```
 
-## Template System Testing
+## Test Structure
 
-**Framework:**
-- Maven archetype testing (doctester pattern)
-- Generates consumer project from template, validates output
+**Suite Organization:**
+Not applicable - This is a template project focused on code generation. Testing strategy:
 
-**Test Pattern:**
-```xml
-<!-- pom.xml test configuration -->
-<plugin>
-    <groupId>org.apache.maven.plugins</groupId>
-    <artifactId>maven-surefire-plugin</artifactId>
-    <configuration>
-        <includes>
-            <include>**/*Test.java</include>
-        </includes>
-    </configuration>
-</plugin>
-```
+1. **Template Build Verification:** Maven build ensures all `.hbs` templates compile
+2. **Helper Method Verification:** Java compilation validates helper method signatures
+3. **Integration Testing:** Test module validates generated project output
 
-**Validation Approach:**
-1. Generate project from template (archetype execution)
-2. Verify generated files exist in `target/test-classes/`
-3. Check file structure matches expectations
-4. Validate template variable substitution
+**Patterns:**
+- Build-time validation: Templates must parse during `mvn install`
+- No runtime unit tests for helpers (static utility methods)
+- Consumer project testing: Generated projects have their own test infrastructure
 
-**Test Output Location:**
-- Generated projects: `judo-esm-fullstack-project-template-test/target/test-classes/esm/root/`
-- Build artifacts: `target/` directories (Maven convention)
+## Mocking
 
-## Hook Validation
+**Framework:** Not applicable
 
-**Format-Agent-Decision Hook:**
-- File: `.claude/hooks/judospec/decisions/format-agent-decision.py`
-- Type: SubagentStop hook (fail-open validator)
-- Purpose: Validates agent XML output against expected schema
+**Patterns:**
+Not used in this template project. The repository generates test infrastructure for consumer projects.
 
-**Validation Pattern:**
-```python
-# 1. Parse expected fields from CLI argument
-expected_fields = parse_args()  # From --output-fields
+**What to Mock:**
+Not applicable - template-focused repository
 
-# 2. Find agent XML in transcript JSONL
-xml_output = find_agent_xml(transcript_path)
+**What NOT to Mock:**
+Not applicable
 
-# 3. Validate field presence
-warnings = validate_xml(xml_output, expected_fields)
-
-# 4. Output warnings to orchestrator (never blocks)
-if warnings:
-    print(json.dumps({"systemMessage": format_warnings_xml(warnings)}))
-sys.exit(0)  # Always exit 0, fail-open
-```
-
-**Key Validation Checks:**
-- XML root element is `<agent_result>`
-- All expected fields present as direct children
-- NO type checking, NO enum validation, NO internal structure checks
-- Only presence validation
-
-**Common Expected Fields:**
-```bash
-# Backend developer
---output-fields "agent,status,artifacts,reason,task_id,files_modified"
-
-# Model designer
---output-fields "agent,status,artifacts,reason,task_id,files_modified,affected_models"
-
-# Verifier
---output-fields "agent,status,reason,verification_results"
-```
-
-## Guard Hook Testing
-
-**Pattern:** Guard hooks are fail-closed, tested via boundary conditions
-
-**Test Scenarios:**
-```python
-# .model file protection (guard_common.py)
-# - Read .model file → BLOCKED
-# - Write .model file → BLOCKED
-# - Grep content mode on .model → BLOCKED
-# - Grep files_with_matches on .model → ALLOWED
-# - Bash cat *.model → BLOCKED
-# - Bash ls *.model → ALLOWED
-
-# Shell metacharacter rejection
-# - Command with semicolon → BLOCKED
-# - Command with && → BLOCKED
-# - Command with $() → BLOCKED
-# - Simple command → ALLOWED
-
-# Supervision level enforcement
-# - Level 0, any tool → ALLOWED
-# - Level 2, Write/Edit/Bash → BLOCKED
-# - Level 2, Read/Glob → ALLOWED
-# - Level 3, any tool → BLOCKED
-```
-
-**Guard Hook Structure:**
-```python
-def main():
-    # Parse input (fail-closed on error)
-    input_data = parse_hook_input()  # Blocks if JSON invalid
-    tool_name, tool_input = validate_required_fields(input_data)
-
-    # Apply checks
-    check_supervision(tool_name)  # Blocks at high supervision levels
-    check_model_file_access(tool_name, tool_input)  # Blocks .model access
-
-    # Allow if all checks pass
-    allow_response()  # sys.exit(0)
-```
-
-## E2E Testing Patterns
-
-**Auto-Detection Logic:**
-- Orchestrator detects frontend changes via `judo-frontend-developer` task completion
-- Triggers E2E test dispatch after wave loop completes
-- Backend pre-flight check before E2E: build + start verification
-
-**E2E Test Flow:**
-```bash
-# 1. Backend pre-flight (conditional)
-./judo.sh build   # If T-FINALIZE not present
-./judo.sh start   # Always check backend starts
-
-# 2. Dispatch E2E agent
-Task: judo-e2e-testing
-Prompt: "Execute E2E tests for change: <change-id>"
-
-# 3. Parse E2E result
-<agent_result>
-  <status>complete|error</status>
-  <test_results>
-    <passed>N</passed>
-    <failed>M</failed>
-    <skipped>K</skipped>
-  </test_results>
-  <failures>M</failures>  # If > 0, route to backpropagation
-  <components_tested>list</components_tested>
-</agent_result>
-```
-
-**E2E Failure Handling:**
-- Failures DO NOT block pipeline
-- Route to backpropagation (judo-change-backpropagator) for fix tasks
-- Max 3 retry cycles
-
-## Integration Testing (JUDO Backend)
-
-**Framework:**
-- Custom `@JudoTest` annotation
-- OSGi container for service injection
-- ReferenceInjector for DAO access
-
-**Test Structure:**
-```java
-@JudoTest
-public class CreateOrderTest {
-    @Inject
-    private OrderDao orderDao;
-
-    @Test
-    public void testCreateOrder() {
-        // Arrange
-        OrderMask mask = OrderMask.builder()
-            .allAttributes()
-            .build();
-
-        // Act
-        Order order = orderDao.create(/* ... */);
-
-        // Assert
-        assertNotNull(order);
-        assertEquals(expectedTotal, order.getTotal());
-    }
-}
-```
+## Fixtures and Factories
 
 **Test Data:**
-- Created via DAOs in test setup
-- Masks define which fields to load/create
-- No fixture files detected in templates
+Not detected - Test module focuses on integration testing of generated output
+
+**Location:**
+- Test module: `judo-esm-fullstack-project-template-test/`
+- Test resources: Standard Maven `src/test/resources/` structure
 
 ## Coverage
 
-**Requirements:** Not enforced (no coverage plugin configuration detected)
+**Requirements:** Not enforced
 
 **View Coverage:**
-- No coverage reporting configured in Maven pom.xml
-- Would require JaCoCo or similar plugin
+```bash
+# Jacoco plugin configured but not enforced
+mvn clean test jacoco:report
+```
+
+**Configuration:**
+- Plugin: Jacoco 0.8.12
+- Properties: `<jacoco.version>0.8.12</jacoco.version>`
+- Sonar integration: `<sonar.java.coveragePlugin>jacoco</sonar.java.coveragePlugin>`
 
 ## Test Types
 
 **Unit Tests:**
-- Not explicitly present (template is an archetype, not application code)
-- Application tests would be in generated consumer projects
+- Not applicable for template project
+- Helper methods are static utilities (no state, minimal logic)
+- Template syntax validated at build time
 
 **Integration Tests:**
-- JUDO backend integration tests with `@JudoTest`
-- Full OSGi container lifecycle
+- Module: `judo-esm-fullstack-project-template-test/`
+- Purpose: Validate generated project structure and content
+- Approach: Generate test project, verify output matches expectations
 
-**Template Generation Tests:**
-- Validate archetype output via Maven test framework
-- Check generated file structure and variable substitution
+**E2E Tests:**
+- Not applicable
+- Consumer projects generated from this template have their own E2E testing infrastructure
 
-**Hook Tests:**
-- Manual/script-based testing (no formal test suite detected)
-- Validators are fail-open (warnings only)
-- Guards are fail-closed (block on errors)
+## Testing Philosophy
 
-## Common Patterns
+This repository follows a **template validation** approach rather than traditional unit testing:
 
-**Maven Test Execution:**
-```bash
-# Full build with tests
-mvn clean install
+1. **Build-Time Validation:**
+   - Maven build fails if templates have syntax errors
+   - Handlebars compilation during `mvn install`
+   - Java helper class compilation ensures type safety
 
-# Test single module
-mvn test -pl judo-esm-fullstack-project-template-common
+2. **Integration Testing:**
+   - Test module generates sample projects
+   - Validates output structure, content, configuration
+   - Ensures template registry (`fullstack-project.yaml`) is correct
 
-# Skip tests (for fast builds)
-mvn clean install -DskipTests
+3. **Consumer Project Testing:**
+   - Generated projects include full testing infrastructure
+   - Frontend: Jest/Vitest (React component testing)
+   - Backend: JUnit (Java service testing)
+   - E2E: Playwright/Cypress (configured in generated output)
 
-# Verbose test output
-mvn test -X
+## Testing Template Changes
+
+**Workflow:**
+1. Modify template file: `judo-esm-fullstack-project-template-root/src/main/resources/*.hbs`
+2. Build template: `mvn clean install`
+3. Test in consumer project:
+   - Create test project with `judo-esm-generator-maven-plugin`
+   - Verify generated output
+   - Run consumer project's test suite
+4. Iterate until correct
+
+**Validation Checklist:**
+- [ ] Template builds without errors
+- [ ] Generated file has correct content
+- [ ] Helper methods accessible in templates
+- [ ] Template registry entry correct
+- [ ] Consumer project tests pass
+
+## Common Testing Patterns
+
+**Template Helper Testing:**
+Manual verification via consumer project generation. Example:
+```java
+// Helper method in EsmProjectHelper.java
+public static String plainName(String input) {
+    return input.replaceAll("[^\\.A-Za-z0-9_]", "_").toLowerCase();
+}
 ```
 
-**Hook Testing (manual):**
-```bash
-# Test a guard hook
-echo '{"tool_name":"Read","tool_input":{"file_path":"model.model"}}' | \
-  python3 .claude/hooks/judospec/guards/model-designer-guard.py
-# Expected: Exit code 2, stderr with block message
-
-# Test a tracker hook
-echo '{"tool_name":"Write","tool_input":{"file_path":"test.java"},"session_id":"123"}' | \
-  python3 .claude/hooks/judospec/registry/track_files.py
-# Expected: Exit code 0, silent success
+Used in template:
+```handlebars
+{{! pom.xml.hbs }}
+<artifactId>{{ plainName model.name }}</artifactId>
 ```
 
-**XML Validation Testing:**
-```bash
-# Test format-agent-decision.py
-echo '{"agent_type":"judo-backend-developer","agent_transcript_path":"transcript.jsonl"}' | \
-  python3 .claude/hooks/judospec/decisions/format-agent-decision.py \
-    --output-fields "agent,status,reason"
-# Expected: Exit code 0, warnings if fields missing
-```
-
-## Test Organization Best Practices
-
-**Template Testing:**
-1. Define test archetype properties in pom.xml
-2. Execute archetype generation in test phase
-3. Verify generated files via assertions
-4. Clean up test output in target/
+Verified by:
+1. Building template: `mvn clean install`
+2. Generating test project
+3. Inspecting output: `test-project/pom.xml`
 
 **Hook Testing:**
-1. Unit test individual validation functions
-2. Integration test with sample stdin JSON
-3. Verify exit codes and stderr/stdout
-4. Test both success and failure paths
+Python hooks in generated projects (`.claude/hooks/`) are tested via:
+- Syntax validation: `python3 -m py_compile script.py`
+- Integration testing: Run hook in test environment with mock stdin
+- Consumer project validation: Generate project, verify hooks fire correctly
 
-**Agent Testing:**
-1. Validation via format-agent-decision.py hook
-2. Schema enforcement through --output-fields
-3. Orchestrator integration tests (full workflow)
-4. Manual smoke testing of agent dispatch
+**Agent/Command Testing:**
+Claude Code agents and commands (`.claude/agents/*.md`, `.claude/commands/gsd/*.md`) are tested via:
+- Markdown syntax validation (build-time)
+- YAML frontmatter parsing
+- Integration testing in generated projects
+
+## Debugging Tests
+
+**Maven Debug:**
+```bash
+mvn clean test -X              # Debug output
+mvn clean test -Dtest=TestName # Run specific test
+```
+
+**Verbose Output:**
+- Surefire reports: `target/surefire-reports/`
+- Logback configuration: `logback-test.xml`
+- Log location: `${maven.multiModuleProjectDirectory}/logback-test.xml`
+
+**Common Issues:**
+- Template syntax errors: Check Maven build output for Handlebars errors
+- Helper method not found: Verify `@TemplateHelper` annotation and `public static` signature
+- Template not generated: Check `fullstack-project.yaml` registration
+
+## Continuous Integration
+
+**Configuration:**
+- Maven enforcer: Minimum Maven version 3.9.4
+- Java version: 21 (enforced in POM)
+- Profiles: `sign-artifacts`, `release-*` for deployment
+
+**CI Workflow:**
+```bash
+# Standard CI build
+mvn clean install
+
+# Release build with signing
+mvn clean install -Psign-artifacts
+
+# Deployment
+mvn clean deploy -Prelease-judong
+mvn clean deploy -Prelease-central
+```
 
 ---
 
-*Testing analysis: 2026-02-13*
+*Testing analysis: 2026-02-24*

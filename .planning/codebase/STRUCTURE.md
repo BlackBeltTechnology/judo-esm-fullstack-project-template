@@ -1,302 +1,263 @@
 # Codebase Structure
 
-**Analysis Date:** 2026-02-13
+**Analysis Date:** 2026-02-24
 
 ## Directory Layout
 
 ```
 judo-esm-fullstack-project-template/
-├── .claude/                                  # Consumer project agent framework (GSD system)
-│   ├── agents/                               # GSD agent definitions (codebase-mapper, executor, planner, etc.)
-│   ├── commands/                             # User-invocable orchestrators
-│   │   ├── gsd/                              # Get Shit Done framework commands
-│   │   └── opsx/                             # Operations/maintenance commands
-│   ├── get-shit-done/                        # GSD framework infrastructure
-│   │   ├── bin/                              # Node.js utilities (gsd-tools.js)
-│   │   ├── references/                       # Reusable guidance docs
-│   │   ├── templates/                        # Document templates (summary, plan, state)
-│   │   └── workflows/                        # Step-by-step orchestration logic
-│   ├── hooks/                                # Session-level hooks (statusline, update checker)
-│   ├── skills/                               # Reusable tool bundles (docwriter, openspec skills)
-│   ├── settings.json                         # Agent configuration (model tiers, permissions)
-│   └── gsd-file-manifest.json                # GSD framework file inventory
-├── .planning/                                # Project state and roadmap
-│   ├── codebase/                             # Codebase analysis docs (STACK, ARCHITECTURE, etc.)
-│   ├── phases/                               # Phase directories with plans and summaries
-│   ├── milestones/                           # Milestone tracking
-│   ├── PROJECT.md                            # Project overview and goals
-│   ├── ROADMAP.md                            # Phase breakdown and progress
-│   └── STATE.md                              # Current position and decisions
-├── judo-esm-fullstack-project-template-root/ # Template source (generates consumer projects)
-│   └── src/main/resources/                   # Template files
-│       ├── .claude/                          # JUDOSPEC agent framework (templates)
-│       │   ├── agents/                       # 14 domain-specific agent templates (.md.hbs)
-│       │   ├── commands/judospec/            # JUDOSPEC command templates (apply, research, proposal, etc.)
-│       │   ├── docs/                         # Framework documentation templates
-│       │   ├── hooks/judospec/               # Hook templates organized by function
-│       │   │   ├── context/                  # Context injection hooks
-│       │   │   ├── decisions/                # Output validation hooks
-│       │   │   ├── guards/                   # Permission enforcement hooks
-│       │   │   ├── lifecycle/                # Phase lifecycle hooks
-│       │   │   ├── mermaid/                  # Mermaid diagram injection/stripping
-│       │   │   ├── registry/                 # File tracking hooks
-│       │   │   └── validators/               # Input validation hooks
-│       │   ├── rules/                        # XML output protocol definitions
-│       │   ├── scripts/                      # Python utilities (registry, tier resolution, task parsing)
-│       │   └── skills/                       # JUDO CLI integration skills
-│       ├── agent-docs/                       # Consumer project documentation (88 .hbs files)
-│       ├── judospec/                         # JUDOSPEC state templates
-│       ├── openspec/                         # OpenSpec integration templates
-│       ├── AGENTS.md.hbs                     # Meta-agent routing entry point
-│       ├── fullstack-project.yaml            # Template registry (defines all .hbs files to generate)
-│       └── *.hbs                             # Root-level project templates (pom.xml, judo.sh, etc.)
-├── judo-esm-fullstack-project-template-common/ # Helper classes for template rendering
-│   └── src/main/java/hu/blackbelt/judo/esm/fullstack/project/archetype/
-│       ├── EsmProjectHelper.java             # Template helper methods (@TemplateHelper)
-│       └── StoredVariableHelper.java         # Variable storage utilities
-├── judo-esm-fullstack-project-template-application/ # Application templates
-├── judo-esm-fullstack-project-template-test/   # Test infrastructure
-├── pom.xml                                   # Root Maven configuration
-├── AGENTS.md                                 # This repository's AI assistant guide
-└── README.adoc                               # User-facing documentation
+├── judo-esm-fullstack-project-template-common/    # Template helper classes
+│   └── src/main/java/...archetype/
+│       ├── EsmProjectHelper.java                  # Name transformation utilities
+│       └── StoredVariableHelper.java              # Variable storage for templates
+├── judo-esm-fullstack-project-template-root/      # Template files (167+ .hbs files)
+│   └── src/main/resources/
+│       ├── fullstack-project.yaml                 # Template registry (1336 entries)
+│       ├── *.hbs                                  # Root templates (pom.xml, README, judo.sh)
+│       ├── .claude/                               # Claude Code integration templates
+│       │   ├── agents/                            # 15 agent templates
+│       │   ├── commands/                          # 9 command templates
+│       │   ├── hooks/judospec/                    # Python hook templates
+│       │   │   ├── guards/                        # PreToolUse guards
+│       │   │   ├── validators/                    # PostToolUse validators
+│       │   │   ├── registry/                      # State tracking hooks
+│       │   │   ├── mermaid/                       # Diagram generation
+│       │   │   ├── decisions/                     # Agent decision formatting
+│       │   │   ├── context/                       # Context injection
+│       │   │   └── lifecycle/                     # Workflow lifecycle hooks
+│       │   ├── scripts/                           # 10 Python utility scripts
+│       │   ├── skills/                            # 3 skill sets (CLI, documenter)
+│       │   ├── templates/                         # Markdown templates for workflows
+│       │   ├── docs/                              # Hook conventions documentation
+│       │   └── rules/                             # Agent behavior rules
+│       ├── agent-docs/                            # AI assistant documentation (88+ files)
+│       │   ├── backend/                           # Backend development guides
+│       │   ├── frontend/                          # Frontend development guides
+│       │   ├── model/                             # ESM metamodel reference
+│       │   ├── integration-testing/               # Integration test patterns
+│       │   └── e2e-testing/                       # E2E test patterns
+│       ├── openspec/                              # OpenSpec proposal system templates
+│       ├── generator-overrides/                   # User customization hooks
+│       ├── mvn/                                   # Maven wrapper config
+│       └── scripts/                               # Utility scripts for generated projects
+├── judo-esm-fullstack-project-template-application/ # Application-layer templates
+├── judo-esm-fullstack-project-template-test/      # Test infrastructure
+├── pom.xml                                        # Parent POM with dependency management
+├── AGENTS.md                                      # AI assistant guide (this repo)
+├── CLAUDE.md                                      # Claude Code pointer
+├── README.adoc                                    # User documentation
+├── CONTRIBUTING.adoc                              # Contribution guidelines
+└── .claude/                                       # GSD workflow (THIS repo)
+    ├── commands/gsd/                              # GSD commands (for template dev)
+    ├── get-shit-done/                             # GSD framework
+    └── skills/docwriter/                          # Documentation skills
 ```
 
 ## Directory Purposes
 
-**.claude/ (Consumer Project Framework):**
-- Purpose: GSD and OpenSpec framework for this development project
-- Contains: Commands, agents, workflows, hooks for managing this template repository
-- Key files:
-  - `.claude/settings.json` - Configuration for model tiers, permissions
-  - `.claude/agents/gsd-codebase-mapper.md` - Analyzes codebases
-  - `.claude/commands/gsd/execute-phase.md` - Wave-based plan execution
-  - `.claude/get-shit-done/workflows/execute-phase.md` - Orchestration logic
+**judo-esm-fullstack-project-template-common/**
+- Purpose: Template helper implementation (Java)
+- Contains: `@TemplateHelper` annotated classes with `public static` methods
+- Key files: `EsmProjectHelper.java`, `StoredVariableHelper.java`
+- Build first: Required by root module
 
-**.planning/ (Project State):**
-- Purpose: Track development progress, decisions, and roadmap for this repository
-- Contains: State files, phase plans, milestones, research
-- Key files:
-  - `.planning/STATE.md` - Current phase, decisions, metrics
-  - `.planning/ROADMAP.md` - Phase breakdown and task lists
-  - `.planning/phases/XX-phase-name/XX-YY-PLAN.md` - Individual plan definitions
+**judo-esm-fullstack-project-template-root/src/main/resources/**
+- Purpose: All Handlebars templates and template registry
+- Contains: `.hbs` files for every generated file, `fullstack-project.yaml` registry
+- Key files: `fullstack-project.yaml` (1336 lines), 167 `.hbs` template files
+- Output: Packaged into JAR, consumed by judo-esm-generator-maven-plugin
 
-**judo-esm-fullstack-project-template-root/src/main/resources/ (Template Source):**
-- Purpose: Master templates that generate consumer JUDO projects
-- Contains: 65+ .hbs Handlebars templates for agent framework distribution
+**judo-esm-fullstack-project-template-root/src/main/resources/.claude/**
+- Purpose: Claude Code agent system templates (generated into consumer projects)
+- Contains: Agent definitions, commands, Python hooks, scripts, skills, workflow templates
 - Key files:
-  - `fullstack-project.yaml` - Template registry (maps .hbs → output paths)
-  - `AGENTS.md.hbs` - Meta-agent with routing logic (generated into consumer projects)
-  - `.claude/agents/*.md.hbs` - 14 JUDOSPEC agent templates
-  - `.claude/commands/judospec/apply.md.hbs` - Main orchestrator (1150+ lines)
-  - `.claude/hooks/judospec/guards/*.py.hbs` - Guard hooks per agent type
-  - `.claude/scripts/judospec_registry.py.hbs` - SQLite state management
+  - `settings.json.hbs` - Hook configuration and agent tiers
+  - `agents/judo-model-designer.md.hbs` - ESM model mutation agent
+  - `scripts/judospec_registry.py.hbs` - SQLite session state registry
+  - `scripts/template_manager.py.hbs` - File lifecycle management
+  - `hooks/judospec/guards/*.py.hbs` - PreToolUse security guards
+- Conditional: Most files gated by `conditionExpression: "#shouldGenerateAgentCli()"`
 
-**judo-esm-fullstack-project-template-common/ (Helper Implementation):**
-- Purpose: Java helper methods for Handlebars template rendering
-- Contains: Public static methods annotated with @TemplateHelper
+**judo-esm-fullstack-project-template-root/src/main/resources/agent-docs/**
+- Purpose: Comprehensive AI assistant documentation for generated projects
+- Contains: 88+ Markdown templates covering backend, frontend, model, testing
 - Key files:
-  - `src/main/java/.../EsmProjectHelper.java` - String transformations (plainName, pathName, etc.)
-  - `src/main/java/.../StoredVariableHelper.java` - Variable storage for templates
+  - `model/esm_metamodel/*.md.hbs` - ESM metamodel reference docs
+  - `frontend/esm-to-ui-mappings/*.md.hbs` - ESM to React UI mappings
+  - `backend/*.md.hbs` - Java backend patterns
+- Generated into: `agent-docs/` in consumer projects
 
-**judo-esm-fullstack-project-template-test/ (Testing):**
-- Purpose: Maven test infrastructure for template validation
-- Contains: Test resources and generated project snapshots
+**judo-esm-fullstack-project-template-test/**
+- Purpose: Test execution for template generation
+- Contains: Maven test infrastructure, test output in `target/test-classes/esm/root/`
+- Key files: Test POM, test resources
+- Run: `mvn clean test`
+
+**.claude/ (THIS repository)**
+- Purpose: GSD workflow for template development (NOT generated into consumer projects)
+- Contains: GSD commands, agents, workflows for managing this template repository
+- Key files: Commands in `commands/gsd/`, agents in `agents/`, workflows in `get-shit-done/workflows/`
+- Distinction: Separate from `.claude/` templates that get generated
 
 ## Key File Locations
 
 **Entry Points:**
-- `.claude/commands/gsd/execute-phase.md` - Execute phase plans with wave-based parallelization
-- `.claude/commands/gsd/map-codebase.md` - Analyze codebase and write structured docs
-- `judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/apply.md.hbs` - Apply JUDOSPEC changes (orchestrator template)
-- `judo-esm-fullstack-project-template-root/src/main/resources/AGENTS.md.hbs` - Consumer project entry point (meta-agent)
+- `pom.xml`: Root build configuration (multi-module reactor)
+- `judo-esm-fullstack-project-template-root/src/main/resources/fullstack-project.yaml`: Template registry
+- `judo-esm-fullstack-project-template-common/src/main/java/hu/blackbelt/judo/esm/fullstack/project/archetype/EsmProjectHelper.java`: Helper class entry
 
 **Configuration:**
-- `.claude/settings.json` - Model tiers, permissions, hooks (this project)
-- `judo-esm-fullstack-project-template-root/src/main/resources/fullstack-project.yaml` - Template registry (defines 200+ template mappings)
-- `pom.xml` - Maven build configuration
-- `.planning/config.json` - GSD framework configuration
+- `pom.xml`: Maven properties (Java 21, JUDO platform versions)
+- `fullstack-project.yaml`: Template definitions (path expressions, conditions, permissions)
+- `.claude/settings.json.hbs` (template): Generated project Claude Code configuration
 
-**Core Agent Definitions:**
-- `.claude/agents/gsd-codebase-mapper.md` - Explores and documents codebase
-- `.claude/agents/gsd-executor.md` - Executes individual plans
-- `.claude/agents/gsd-planner.md` - Creates implementation plans
-- `judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/judo-backend-developer.md.hbs` - Backend implementation agent (template)
-- `judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/judo-model-designer.md.hbs` - ESM model design agent (template)
-- `judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/judo-verifier.md.hbs` - Acceptance criteria verification (template)
-
-**Hook Infrastructure:**
-- `.claude/hooks/gsd-statusline.js` - Session status display
-- `.claude/hooks/gsd-check-update.js` - Framework update checker
-- `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/guards/git-manager-guard.py.hbs` - Git permission enforcement
-- `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/mermaid/inject.py.hbs` - Invisible --mermaid flag injection
-- `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/registry/track_files.py.hbs` - File modification tracking
-- `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/decisions/format-agent-decision.py.hbs` - XML output validation
-
-**Utilities:**
-- `.claude/get-shit-done/bin/gsd-tools.js` - Node.js utilities for GSD commands
-- `judo-esm-fullstack-project-template-root/src/main/resources/.claude/scripts/judospec_registry.py.hbs` - SQLite registry with self-healing (550+ lines)
-- `judo-esm-fullstack-project-template-root/src/main/resources/.claude/scripts/resolve_tier.py.hbs` - Model tier resolution and sync
-- `judo-esm-fullstack-project-template-root/src/main/resources/.claude/scripts/parse_tasks.py.hbs` - YAML task parser for apply command
+**Core Logic:**
+- `EsmProjectHelper.java`: Name transformation logic (`plainName`, `pathName`, `filePathName`, `packageName`)
+- `StoredVariableHelper.java`: Template variable storage and retrieval
+- `.hbs` templates: File content generation logic
 
 **Testing:**
-- `judo-esm-fullstack-project-template-test/src/test/` - Test infrastructure
+- `judo-esm-fullstack-project-template-test/`: Test module
+- `target/surefire-reports/`: Test execution reports
+- `target/test-classes/esm/root/`: Generated test output
 
 ## Naming Conventions
 
 **Files:**
-- Commands: `kebab-case.md` (e.g., `execute-phase.md`, `map-codebase.md`)
-- Agents: `kebab-case.md` (e.g., `gsd-executor.md`, `judo-backend-developer.md.hbs`)
-- Hooks: `snake_case.py` or `kebab-case.js` (e.g., `track_files.py.hbs`, `gsd-statusline.js`)
-- Templates: `*.hbs` extension for Handlebars templates
-- State files: `UPPERCASE.md` (e.g., `STATE.md`, `ROADMAP.md`, `ARCHITECTURE.md`)
-- Plans: `NN-NN-PLAN.md` (e.g., `10-03-PLAN.md`)
-- Summaries: `NN-NN-SUMMARY.md` (e.g., `10-03-SUMMARY.md`)
+- Templates: `*.hbs` extension (Handlebars templates)
+- Helpers: `*Helper.java` (template utility classes)
+- Registry: `fullstack-project.yaml` (YAML template manifest)
+- Generated agent hooks: `*_guard.py.hbs`, `*_validator.py.hbs`, `*_processor.py.hbs`
 
 **Directories:**
-- Framework directories: `kebab-case` (e.g., `get-shit-done`, `judo-esm-fullstack-project-template-root`)
-- Maven modules: `judo-esm-fullstack-project-template-*` prefix
-- Hidden directories: `.claude`, `.planning`, `.obsidian`
+- Maven modules: `judo-esm-fullstack-project-template-{module}`
+- Template categories: `agent-docs/`, `.claude/`, `openspec/`, `generator-overrides/`
+- Hook categories: `guards/`, `validators/`, `registry/`, `mermaid/`, `decisions/`, `lifecycle/`
 
-**Agents:**
-- GSD agents: `gsd-<role>` (e.g., `gsd-executor`, `gsd-planner`)
-- JUDOSPEC agents: `judo-<domain>-<role>` (e.g., `judo-backend-developer`, `judo-model-designer`)
+**Template Entries:**
+- Pattern: Dot-separated path (e.g., `agent-docs/model/README.md`)
+- Agent templates: `judo-{role}.md.hbs` (e.g., `judo-model-designer.md.hbs`)
+- Hook scripts: `{purpose}_{type}.py.hbs` (e.g., `model_designer_guard.py.hbs`)
 
-**Commands:**
-- GSD commands: `gsd:<action>` (e.g., `/gsd:execute-phase`, `/gsd:map-codebase`)
-- JUDOSPEC commands: `judospec:<action>` (e.g., `/judospec:apply`, `/judospec:research`)
+**Helper Methods:**
+- Pattern: camelCase (e.g., `plainName`, `pathName`, `filePathName`)
+- Accessibility: Must be `public static` to work in templates
+- Usage in templates: `{{ helperName arg }}` (Handlebars syntax)
 
 ## Where to Add New Code
 
-**New GSD Command:**
-- Primary code: `.claude/commands/gsd/<command-name>.md`
-- Workflow logic: `.claude/get-shit-done/workflows/<workflow-name>.md` (if complex)
-- Tests: Not applicable (commands are markdown definitions)
+**New Template Helper Method:**
+- Primary code: `judo-esm-fullstack-project-template-common/src/main/java/hu/blackbelt/judo/esm/fullstack/project/archetype/EsmProjectHelper.java`
+- Pattern: Add `public static ReturnType methodName(ArgType arg)` with `@TemplateHelper` on class
+- Build: `cd judo-esm-fullstack-project-template-common && mvn clean install`
+- Test: Use in `.hbs` template as `{{ methodName value }}`
 
-**New GSD Agent:**
-- Implementation: `.claude/agents/gsd-<agent-name>.md`
-- Register in orchestrator: Reference agent in command via `Task(subagent_type="gsd-<agent-name>")`
+**New Handlebars Template:**
+- Implementation: `judo-esm-fullstack-project-template-root/src/main/resources/{category}/{name}.hbs`
+- Registry: Add entry to `fullstack-project.yaml`:
+  ```yaml
+  - name: path/to/output.ext
+    pathExpression: "'path/to/output.ext'"
+    templateName: category/name.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"  # if conditional
+  ```
+- Build: `cd judo-esm-fullstack-project-template-root && mvn clean install`
 
-**New JUDOSPEC Agent Template:**
-- Implementation: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/judo-<domain>-<role>.md.hbs`
-- Register in template registry: Add entry to `fullstack-project.yaml` with path `.claude/agents/judo-<domain>-<role>.md`
-- Guard hook (if needed): `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/guards/<agent-name>-guard.py.hbs`
-- Tests: Build template and test in consumer project
+**New Claude Code Agent (for generated projects):**
+- Implementation: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/judo-{role}.md.hbs`
+- Registry: Add to `fullstack-project.yaml` with `conditionExpression: "#shouldGenerateAgentCli()"`
+- Guards: Create `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/guards/{role}_guard.py.hbs`
+- Settings: Add tier to `.claude/settings.json.hbs` `agent_tiers` section
 
-**New Hook Template:**
-- PreToolUse hook: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/<category>/<hook-name>.py.hbs`
-- PostToolUse hook: Same location pattern
-- SubagentStop hook: `.claude/hooks/judospec/decisions/<validator-name>.py.hbs`
-- Register in agent: Add to agent frontmatter `hooks:` section with matcher and command
+**New Hook Script (for generated projects):**
+- Guard (PreToolUse): `.claude/hooks/judospec/guards/{purpose}_guard.py.hbs`
+- Validator (PostToolUse): `.claude/hooks/judospec/validators/{purpose}_validator.py.hbs`
+- Tracker (PostToolUse): `.claude/hooks/judospec/registry/{purpose}.py.hbs`
+- Registry: Add to `fullstack-project.yaml`, reference in agent's `hooks:` frontmatter
 
-**New Template Helper:**
-- Implementation: `judo-esm-fullstack-project-template-common/src/main/java/.../EsmProjectHelper.java`
-- Add `public static` method with `@TemplateHelper` annotation
-- Build common module: `cd judo-esm-fullstack-project-template-common && mvn clean install`
-- Build root module to package: `cd .. && mvn clean install`
+**New Python Script (for generated projects):**
+- Implementation: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/scripts/{script_name}.py.hbs`
+- Registry: Add to `fullstack-project.yaml` with `conditionExpression: "#shouldGenerateAgentCli()"`
+- Usage: Called from agent prompts via `python3 .claude/scripts/{script_name}.py`
+
+**New Agent Documentation:**
+- Implementation: `judo-esm-fullstack-project-template-root/src/main/resources/agent-docs/{category}/{topic}.md.hbs`
+- Registry: Add to `fullstack-project.yaml`
+- Index: Reference in `agent-docs/{category}/README.md.hbs` if applicable
 
 **Utilities:**
-- GSD utilities: `.claude/get-shit-done/bin/<utility-name>.js`
-- JUDOSPEC script templates: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/scripts/<script-name>.py.hbs`
-- Shared Python modules: Same location (e.g., `judospec_registry.py.hbs`, `guard_common.py.hbs`)
-
-**New Workflow:**
-- Implementation: `.claude/get-shit-done/workflows/<workflow-name>.md`
-- Reference in command: Add `@./.claude/get-shit-done/workflows/<workflow-name>.md` to command execution_context
-
-**New Phase/Plan:**
-- Phase directory: `.planning/phases/NN-phase-name/`
-- Plan file: `.planning/phases/NN-phase-name/NN-MM-PLAN.md`
-- Summary file: `.planning/phases/NN-phase-name/NN-MM-SUMMARY.md` (generated by executor)
-- Register in roadmap: Update `.planning/ROADMAP.md` phase list
+- Shared helpers: `judo-esm-fullstack-project-template-common/src/main/java/.../EsmProjectHelper.java`
+- Template partials: None currently used (consider for repeated Handlebars snippets)
 
 ## Special Directories
 
-**.claude/:**
-- Purpose: Claude Code agent framework configuration and definitions
-- Generated: No (manually curated for this project)
-- Committed: Yes (version controlled)
+**target/**
+- Purpose: Maven build output
+- Generated: Yes (by Maven)
+- Committed: No (in `.gitignore`)
+- Contents: Compiled classes, packaged JARs, test outputs
 
-**.planning/:**
-- Purpose: Project state, roadmap, phase plans, codebase documentation
-- Generated: Partially (STATE.md updated by commands, codebase/ written by mapper agents)
-- Committed: Yes (tracks project progress)
+**judo-esm-fullstack-project-template-test/target/test-classes/esm/root/**
+- Purpose: Example generated project from tests
+- Generated: Yes (during `mvn test`)
+- Committed: No
+- Contents: Full generated project structure (backend, frontend, agents, hooks)
 
-**judo-esm-fullstack-project-template-root/target/:**
-- Purpose: Maven build output (compiled templates)
-- Generated: Yes (Maven build)
-- Committed: No (excluded by .gitignore)
+**judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/guards/__pycache__/**
+- Purpose: Python bytecode cache
+- Generated: Yes (by Python)
+- Committed: No (in `.gitignore`)
+- Contents: Compiled `.pyc` files
 
-**judo-esm-fullstack-project-template-common/target/:**
-- Purpose: Compiled Java helper classes
-- Generated: Yes (Maven build)
-- Committed: No (excluded by .gitignore)
+**.settings/, .mvn/**
+- Purpose: IDE and Maven wrapper configuration
+- Generated: Mixed (IDE generates, wrapper is checked in)
+- Committed: Wrapper yes, IDE settings no
+- Contents: Eclipse settings, Maven JVM config
 
-**.obsidian/:**
-- Purpose: Obsidian editor configuration (note-taking)
-- Generated: No (Obsidian creates)
-- Committed: Yes (partial - plugins tracked)
+**generator-overrides/**
+- Purpose: Mechanism for users to override generated files in consumer projects
+- Generated: No (template only)
+- Committed: Yes (template structure)
+- Contents: `.gitignore` placeholder
 
-**~/.claude/judospec/state/ (User Home):**
-- Purpose: SQLite registry database for session state (not in project directory)
-- Generated: Yes (created by judospec_registry.py on first use)
-- Committed: No (outside project, user-specific state)
+**.claude/ (in THIS repository)**
+- Purpose: GSD workflow for template development
+- Generated: No (manually created for this repo)
+- Committed: Yes
+- Contents: GSD commands, agents, workflows (NOT part of generated output)
 
-**judo-esm-fullstack-project-template-test/target/test-classes/:**
-- Purpose: Generated test project snapshots
-- Generated: Yes (Maven test phase)
-- Committed: No (test artifacts)
+## Template Conditional Patterns
 
-## Template Distribution Flow
+**Agent CLI Gating:**
+- Condition: `conditionExpression: "#shouldGenerateAgentCli()"`
+- Applied to: `.claude/` agents, commands, hooks, scripts, skills, rules
+- Count: 50+ template entries gated by this condition
+- Purpose: Only generate JUDOSPEC workflow files when `enableAgentCli=true` parameter
 
-**Development (This Repository):**
-1. Edit `.hbs` files in `judo-esm-fullstack-project-template-root/src/main/resources/`
-2. Register new templates in `fullstack-project.yaml` with path, templateName, conditionExpression
-3. Build: `mvn clean install` (packages templates into JAR)
-4. Artifact: `judo-esm-fullstack-project-template-root-<version>.jar` contains all templates
+**Actor-Based Generation:**
+- Pattern: `actorTypeBased: true` (currently not used in this template)
+- Purpose: Generate separate files per ESM actor type
+- Alternative: All templates use `actorTypeBased: false` (single output per template)
 
-**Consumer Project Generation:**
-1. Consumer project declares dependency on `judo-esm-fullstack-project-template-root` in pom.xml
-2. Consumer invokes `judo-esm-generator-maven-plugin:generate`
-3. Plugin reads `fullstack-project.yaml` from template JAR
-4. Plugin processes each .hbs template with model variables
-5. Plugin writes generated files to consumer project (e.g., `.claude/agents/judo-backend-developer.md`)
-6. Result: Consumer project has complete JUDOSPEC agent framework
+**Copy vs. Process:**
+- Copy: `copy: true` (e.g., `.gitignore`, `sdkmanrc`)
+- Process: Default (`.hbs` files processed through Handlebars)
+- Purpose: Static files copied verbatim, templates processed for dynamic content
 
-**Template Registry Structure (fullstack-project.yaml):**
-```yaml
-- name: .claude/agents/judo-backend-developer.md
-  pathExpression: "'.claude/agents/judo-backend-developer.md'"
-  templateName: .claude/agents/judo-backend-developer.md.hbs
-  actorTypeBased: false
-  conditionExpression: "#shouldGenerateAgentCli()"
-```
+## File Permission Handling
 
-## Hook Registration Pattern
+**Executable Scripts:**
+- Pattern: `permission: rwxrwx---` in YAML
+- Applied to: `judo.sh.hbs` (line 33 in fullstack-project.yaml)
+- Purpose: Generator sets file executable bit on output
 
-**Agent Frontmatter Example:**
-```yaml
-hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/inject.py"
-  PostToolUse:
-    - matcher: "Write|Edit"
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/track_files.py"
-  SubagentStop:
-    - hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py" --output-fields "agent,status,artifacts,reason"
-```
-
-**Matcher Behavior:**
-- Matcher uses regex: `"Bash|Write"` fires for both tools
-- Single tool name: `"Write"` only fires for Write tool (not Bash)
-- No matcher in SubagentStop: fires unconditionally when agent completes
+**Default Permissions:**
+- Pattern: No `permission` key in YAML
+- Applied to: All other templates
+- Result: Standard file permissions (rw-r--r--)
 
 ---
 
-*Structure analysis: 2026-02-13*
+*Structure analysis: 2026-02-24*

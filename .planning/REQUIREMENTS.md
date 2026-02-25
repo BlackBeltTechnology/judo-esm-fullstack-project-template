@@ -122,11 +122,11 @@ Requirements for v1.1 release. Each maps to roadmap phases.
 
 ### Pipeline Correction Commands (added Phase 22)
 
-- [ ] **CORR-01**: All proposal output files (proposal.md, design.md, tasks.md) added to template_manager.py MANIFEST with scaffold templates using `<!-- FILL: -->` markers
-- [ ] **CORR-02**: Proposal writer enforces "never assume" behavior via inline `<!-- GAP: -->` markers for unresolved decisions; templating-rule.md documents GAP protocol
-- [ ] **CORR-03**: `/judospec:discuss` command with pre-proposal mode (scaffold and fill design.md) and post-proposal mode (fill GAP markers, regenerate tasks.md)
-- [ ] **CORR-04**: Apply command Step 4b has third "Describe an issue" option that dispatches backpropagator for mid-execution correction
-- [ ] **CORR-05**: Backpropagator agent supports Mode 2 (insert fix tasks + rewrite affected pending tasks) preserving all completed task entries
+- [x] **CORR-01**: All proposal output files (proposal.md, design.md, tasks.md) added to template_manager.py MANIFEST with scaffold templates using `<!-- FILL: -->` markers
+- [x] **CORR-02**: Proposal writer enforces "never assume" behavior via inline `<!-- GAP: -->` markers for unresolved decisions; templating-rule.md documents GAP protocol
+- [x] **CORR-03**: `/judospec:discuss` command with pre-proposal mode (scaffold and fill design.md) and post-proposal mode (fill GAP markers, regenerate tasks.md)
+- [x] **CORR-04**: Apply command Step 4b has third "Describe an issue" option that dispatches backpropagator for mid-execution correction
+- [x] **CORR-05**: Backpropagator agent supports Mode 2 (insert fix tasks + rewrite affected pending tasks) preserving all completed task entries
 - [x] **CORR-06**: AGENTS.md.hbs routing updated for discuss command; registry NEXT_STEP_MAP extended; proposal command scaffolds output files
 
 ## v2 Requirements
@@ -226,11 +226,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | LIFE-03 | Phase 20 | Pending |
 | LIFE-04 | Phase 20 | Pending |
 | LIFE-05 | Phase 20 | Complete |
-| CORR-01 | Phase 22 | Pending |
-| CORR-02 | Phase 22 | Pending |
-| CORR-03 | Phase 22 | Pending |
-| CORR-04 | Phase 22 | Pending |
-| CORR-05 | Phase 22 | Pending |
+| CORR-01 | Phase 22 | Complete |
+| CORR-02 | Phase 22 | Complete |
+| CORR-03 | Phase 22 | Complete |
+| CORR-04 | Phase 22 | Complete |
+| CORR-05 | Phase 22 | Complete |
 | CORR-06 | Phase 22 | Complete |
 
 **Coverage:**

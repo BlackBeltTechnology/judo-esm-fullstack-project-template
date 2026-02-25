@@ -28,6 +28,9 @@ AGENT_NAME = "judo-model-designer"
 # judo-cli.jar is the only sanctioned way to query/modify model content
 ALLOWED_CLI_JAR = "judo-cli.jar"
 
+# Build commands that must never run in model-designer
+BUILD_COMMANDS = ("mvn", "judo.sh", "./judo.sh")
+
 
 def validate_bash_command(command: str) -> None:
     """Validate Bash commands for model-designer.
@@ -46,6 +49,15 @@ def validate_bash_command(command: str) -> None:
 
     # Reject shell metacharacters that bypass first-word validation
     reject_shell_metacharacters(stripped, "judo-model-designer")
+
+    # Block build commands explicitly
+    first_token = stripped.split()[0].rsplit("/", 1)[-1] if stripped.split() else ""
+    if first_token in BUILD_COMMANDS or "judo.sh" in stripped:
+        block_response(
+            "Build commands are not allowed for judo-model-designer. "
+            "Use judo_cli validate for model validation. "
+            "Building is the responsibility of judo-verifier."
+        )
 
     # All other Bash commands are allowed for model-designer
     allow_response()

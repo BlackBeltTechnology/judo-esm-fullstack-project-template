@@ -23,59 +23,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 # Registry configuration
-REGISTRY_DIR = Path.home() / ".claude" / "judospec" / "state"
+REGISTRY_DIR = Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())) / "judospec"
 REGISTRY_DB_PATH = REGISTRY_DIR / "registry.db"
-
-# Settings configuration
-SETTINGS_PATH = (
-    Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()))
-    / ".claude"
-    / "settings.json"
-)
-
-DEFAULT_SETTINGS = {
-    "workflow": {
-        "max_concurrent": 3,
-        "auto_commit": True,
-    },
-}
-
-
-def _deep_merge(defaults: Dict[str, Any], overrides: Dict[str, Any]) -> Dict[str, Any]:
-    """
-    Deep-merge overrides into defaults. Returns a new dict.
-
-    For nested dicts, merges recursively. For all other types,
-    the override value wins.
-    """
-    result = defaults.copy()
-    for key, value in overrides.items():
-        if key in result and isinstance(result[key], dict) and isinstance(value, dict):
-            result[key] = _deep_merge(result[key], value)
-        else:
-            result[key] = value
-    return result
-
-
-def load_settings() -> Dict[str, Any]:
-    """
-    Load settings from .claude/settings.json, merged over defaults.
-
-    Returns a dict with all settings. Missing keys use defaults.
-    If the file is missing or malformed, returns defaults with a warning.
-    """
-    try:
-        if SETTINGS_PATH.exists():
-            with open(SETTINGS_PATH, "r") as f:
-                user_settings = json.load(f)
-            return _deep_merge(DEFAULT_SETTINGS, user_settings)
-    except json.JSONDecodeError:
-        print(f"Warning: Malformed settings.json at {SETTINGS_PATH}, using defaults", file=sys.stderr)
-    except IOError as e:
-        print(f"Warning: Could not read settings.json: {e}, using defaults", file=sys.stderr)
-
-    return _deep_merge(DEFAULT_SETTINGS, {})
-
 
 # Exponential backoff configuration (in milliseconds)
 RETRY_DELAYS_MS = [50, 100, 200, 400, 800]
@@ -590,10 +539,10 @@ def colored(text: str, color: str) -> str:
 NEXT_STEP_MAP = {
     ("idle", "active"): "Start with: /judospec:research {cid}",
     ("research", "active"): "Research in progress...",
-    ("research", "completed"): "Next: /judospec:proposal {cid}",
+    ("research", "completed"): "Next: /judospec:proposal {cid}  (optional: /judospec:discuss {cid})",
     ("research", "error"): "Research failed. Re-run: /judospec:research {cid}",
     ("proposal", "active"): "Proposal in progress...",
-    ("proposal", "completed"): "Next: /judospec:apply {cid}",
+    ("proposal", "completed"): "Next: /judospec:apply {cid}  (optional: /judospec:discuss {cid} | /judospec:proposal {cid} to revise)",
     ("proposal", "error"): "Proposal failed. Check research, then: /judospec:proposal {cid}",
     ("discuss", "active"): "Design discussion in progress...",
     ("discuss", "completed"): "Next: /judospec:proposal {cid}",
@@ -751,6 +700,19 @@ if __name__ == "__main__":
     delete_parser = subparsers.add_parser("delete", help="Delete a change entry by ID")
     delete_parser.add_argument("change_id", help="Change ID to delete")
 
+    # add-change command
+    add_change_parser = subparsers.add_parser(
+        "add-change", help="Register a new change in the registry"
+    )
+    add_change_parser.add_argument(
+        "--change-id", required=True, help="Change ID to register"
+    )
+    add_change_parser.add_argument(
+        "--phase",
+        default="idle",
+        help="Initial phase (default: idle)",
+    )
+
     # update-phase command
     update_phase_parser = subparsers.add_parser(
         "update-phase", help="Update active_phase and optionally status for a change"
@@ -820,6 +782,18 @@ if __name__ == "__main__":
         else:
             print(f"Change not found: {args.change_id}", file=sys.stderr)
             sys.exit(1)
+
+    elif args.command == "add-change":
+        existing = get_change(args.change_id)
+        if existing:
+            print(f"Change already exists: {args.change_id} (phase={existing['active_phase']}, status={existing['status']})")
+        else:
+            upsert_change(
+                change_id=args.change_id,
+                active_phase=args.phase,
+                status="active",
+            )
+            print(f"Added change: {args.change_id} (phase={args.phase})")
 
     elif args.command == "update-phase":
         conn = ensure_registry()

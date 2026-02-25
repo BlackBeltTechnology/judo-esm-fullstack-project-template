@@ -215,6 +215,19 @@ CHANGE_ID=$(python3 .claude/scripts/judospec_registry.py get-active)
 
 ---
 
+## Project Change History
+
+For a quick overview of what has changed in the project, check these locations:
+
+| Location | Contents |
+|----------|----------|
+| `judospec/summaries/` | Per-change summary files generated after each apply — includes scope, affected domains, key decisions, and artifacts produced |
+| `judospec/CHANGELOG` | Chronological log of all completed changes — one-line entries with change ID, title, date, and status |
+
+These are the fastest way to understand recent project evolution without reading individual change artifacts.
+
+---
+
 ## Subagent Delegation
 
 JUDO projects include specialized AI subagents for different domains. **Always delegate work to the appropriate subagent** rather than implementing directly.
@@ -280,6 +293,13 @@ Do: Delegate to judo-backend-developer subagent
 ```
 Do not: Modify generated React components directly
 Do: Delegate to judo-frontend-developer subagent
+```
+
+**When you need to build the project:**
+```
+Do not: Run ./judo.sh build directly
+Do: Delegate to judo-verifier (has full build access and judo-deployment-docs skill)
+Exception: judo-frontend-developer may run ./judo.sh build -f for frontend-only builds
 ```
 
 ---

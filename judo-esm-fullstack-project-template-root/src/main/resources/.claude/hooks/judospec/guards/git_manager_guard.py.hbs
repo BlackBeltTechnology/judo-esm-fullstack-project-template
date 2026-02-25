@@ -55,6 +55,10 @@ def validate_bash_command(command: str) -> None:
     # Reject shell metacharacters
     reject_shell_metacharacters(stripped, AGENT_NAME)
 
+    # Allow read-only git inspection commands (GIT-07: needed for .generator-ignore discovery)
+    if stripped.startswith("git status") or stripped.startswith("git diff"):
+        allow_response()
+
     # Allow git add with specific files (GIT-05)
     if stripped.startswith("git add "):
         # Block broad adds (GIT-05: never git add -A)
@@ -63,6 +67,16 @@ def validate_bash_command(command: str) -> None:
                 "git add -A, git add ., and git add --all are not allowed. "
                 "Use 'git add <specific-files>' instead."
             )
+        # Allow -f (force) only for .generator-ignore files (GIT-07)
+        if " -f " in stripped or stripped.startswith("git add -f"):
+            # All file args after -f must be .generator-ignore
+            parts = stripped.split()
+            file_args = [p for p in parts[2:] if not p.startswith("-")]
+            if not file_args or not all(p.endswith(".generator-ignore") for p in file_args):
+                block_response(
+                    "git add -f is only allowed for .generator-ignore files. "
+                    "Use 'git add -f path/to/.generator-ignore'."
+                )
         allow_response()
 
     # Allow git commit with branch check (GIT-01, GIT-03)

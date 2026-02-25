@@ -1,5 +1,5 @@
 ---
-description: Check JUDOSPEC change status and get resume instructions
+description: Check status of active JUDOSPEC changes
 argument-hint: "[change-id]"
 user-invocable: true
 allowed-tools:
@@ -9,15 +9,20 @@ allowed-tools:
   - TaskUpdate
   - TaskList
 hooks:
+  PreToolUse:
+    - matcher: "Read|Write|Edit|Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/command_file_guard.py"
   Stop:
     - hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/register_change.py"
 ---
 
-# JUDOSPEC Resume Command
+# JUDOSPEC Status Command
 
-Check status of active JUDOSPEC changes and get resume instructions. This command displays a status dashboard, shows task completion state from tasks.md, and prints the `/judospec:apply --resume` command.
+Check status of active JUDOSPEC changes with task completion state. View a dashboard of all active JUDOSPEC changes. Read-only — no state changes.
 
 @.claude/rules/xml-rule.md
 @.claude/rules/task-protocol.md
@@ -32,17 +37,17 @@ TaskCreate calls (execute sequentially):
    description: "Run judospec_registry.py status to display ANSI dashboard of all active changes. If no active changes, inform user and stop."
    activeForm: "Showing dashboard"
 
-2. subject: "Select change to resume"
-   description: "If change-id argument provided, use it. Otherwise present selection menu from judospec_registry.py list-active. Filter to changes in apply phase. If user selects 'just checking', stop."
+2. subject: "Select change to inspect"
+   description: "If $0 is non-empty, use it as change-id. Otherwise present selection menu from judospec_registry.py list-active. Filter to changes in apply phase. If user selects 'just checking', stop."
    activeForm: "Selecting change"
 
 3. subject: "Fetch task state"
    description: "Run parse_tasks.py --change <id> --pending-only to get durable task state from tasks.md. Display pending/completed/failed breakdown."
    activeForm: "Fetching task state"
 
-4. subject: "Display resume instructions"
-   description: "Show formatted task state breakdown and print the /judospec:apply <id> --resume command. If all tasks complete, suggest /judospec:archive instead."
-   activeForm: "Displaying instructions"
+4. subject: "Display change details"
+   description: "Show formatted task state breakdown with pending/completed/failed counts. If all tasks complete, suggest /judospec:archive. Otherwise suggest /judospec:apply <id> (apply will detect state automatically)."
+   activeForm: "Displaying details"
 ```
 
 ---
@@ -51,7 +56,7 @@ TaskCreate calls (execute sequentially):
 
 **Syntax:**
 ```
-/judospec:resume [change-id]
+/judospec:status [change-id]
 ```
 
 **Arguments:**
@@ -61,9 +66,9 @@ TaskCreate calls (execute sequentially):
 
 **Examples:**
 ```
-/judospec:resume
-/judospec:resume add-customer-feature
-/judospec:resume refactor-payment-flow
+/judospec:status
+/judospec:status add-customer-feature
+/judospec:status refactor-payment-flow
 ```
 
 ---
@@ -96,12 +101,12 @@ Use the **AskUserQuestion** tool:
 ```json
 {
   "questions": [{
-    "question": "Would you like to check a specific change for resume?",
-    "header": "Resume or Just Checking",
+    "question": "Would you like to inspect a specific change?",
+    "header": "Inspect or Just Checking",
     "options": [
       {
-        "label": "Yes - check a specific change",
-        "description": "View task completion state and get the resume command"
+        "label": "Yes - inspect a specific change",
+        "description": "View task completion state and next steps"
       },
       {
         "label": "No - just checking",
@@ -118,13 +123,15 @@ Use the **AskUserQuestion** tool:
 - Do NOT query the registry again, do NOT run any scripts
 - This is a purely read-only exit path
 
-**If the user selects "Yes - check a specific change":**
+**If the user selects "Yes - inspect a specific change":**
 
-**If a change-id argument was provided** (e.g., `/judospec:resume add-customer-feature`):
+**Change ID:** `$0`
+
+**If the value above is non-empty** (e.g., `/judospec:status add-customer-feature`):
 - Skip the selection menu
-- Use the provided change-id and proceed directly to Step 3
+- Use it as the change-id and proceed directly to Step 3
 
-**If no change-id argument was provided:**
+**If the value above is empty:**
 
 Query the registry for active changes:
 
@@ -137,7 +144,7 @@ Filter to changes in the `apply` phase. Present the user with a selection menu v
 ```json
 {
   "questions": [{
-    "question": "Which change would you like to check?",
+    "question": "Which change would you like to inspect?",
     "header": "Changes in Apply Phase",
     "options": [
       {
@@ -173,7 +180,7 @@ Parse the JSON output. The output includes:
 - Display: "Change `<change_id>` has no tasks.md. It may not have reached the apply phase yet."
 - Stop workflow gracefully.
 
-### Step 4: Display Resume Instructions
+### Step 4: Display Change Details
 
 Based on the parsed task state, display the appropriate message:
 
@@ -195,7 +202,7 @@ Next step: /judospec:archive <change_id>
 
 ```
 ============================================================
-JUDOSPEC Resume
+JUDOSPEC Status
 ============================================================
 
 Change: <change_id>
@@ -210,9 +217,7 @@ Failed: <failed_count>
 Pending: <pending_count>
   <for each pending task: "  T3: <subject> (blocked by: T2)">
 
-To continue execution, run:
-
-  /judospec:apply <change_id> --resume
+To continue: /judospec:apply <change_id>
 
 ============================================================
 ```
@@ -221,7 +226,7 @@ To continue execution, run:
 
 ## Related Commands
 
-- `/judospec:apply` - Apply an approved proposal (use `--resume` flag to continue interrupted sessions)
+- `/judospec:apply` - Apply an approved proposal (auto-detects partial state and offers to continue or start fresh)
 - `/judospec:archive` - Archive a completed change (sets status='archived')
 - `/judospec:research` - Start research for a change
 - `/judospec:proposal` - Create a proposal for a change

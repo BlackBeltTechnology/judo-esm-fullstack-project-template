@@ -115,14 +115,9 @@ templates:
     actorTypeBased: false
 
   # Frontend ESM to UI mappings documentation
-  - name: agent-docs/frontend/esm-to-ui-mappings/index.md
-    pathExpression: "'agent-docs/frontend/esm-to-ui-mappings/index.md'"
-    templateName: agent-docs/frontend/esm-to-ui-mappings/index.md.hbs
-    actorTypeBased: false
-
-  - name: agent-docs/frontend/esm-to-ui-mappings/overview.md
-    pathExpression: "'agent-docs/frontend/esm-to-ui-mappings/overview.md'"
-    templateName: agent-docs/frontend/esm-to-ui-mappings/overview.md.hbs
+  - name: agent-docs/frontend/esm-to-ui-mappings/README.md
+    pathExpression: "'agent-docs/frontend/esm-to-ui-mappings/README.md'"
+    templateName: agent-docs/frontend/esm-to-ui-mappings/README.md.hbs
     actorTypeBased: false
 
   - name: agent-docs/frontend/esm-to-ui-mappings/widgets.md
@@ -245,6 +240,12 @@ templates:
   - name: .claude/skills/judo-backend-docs/SKILL.md
     pathExpression: "'.claude/skills/judo-backend-docs/SKILL.md'"
     templateName: agent-docs/backend/README.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/skills/judo-deployment-docs/SKILL.md
+    pathExpression: "'.claude/skills/judo-deployment-docs/SKILL.md'"
+    templateName: agent-docs/deployment/README.md.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
@@ -383,6 +384,43 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  # Deployment skill sibling files
+  - name: .claude/skills/judo-deployment-docs/application-config.md
+    pathExpression: "'.claude/skills/judo-deployment-docs/application-config.md'"
+    templateName: agent-docs/deployment/application-config.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/skills/judo-deployment-docs/build-process.md
+    pathExpression: "'.claude/skills/judo-deployment-docs/build-process.md'"
+    templateName: agent-docs/deployment/build-process.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/skills/judo-deployment-docs/local-development.md
+    pathExpression: "'.claude/skills/judo-deployment-docs/local-development.md'"
+    templateName: agent-docs/deployment/local-development.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/skills/judo-deployment-docs/production.md
+    pathExpression: "'.claude/skills/judo-deployment-docs/production.md'"
+    templateName: agent-docs/deployment/production.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/skills/judo-deployment-docs/schema-evolution.md
+    pathExpression: "'.claude/skills/judo-deployment-docs/schema-evolution.md'"
+    templateName: agent-docs/deployment/schema-evolution.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/skills/judo-deployment-docs/tooling-guide.md
+    pathExpression: "'.claude/skills/judo-deployment-docs/tooling-guide.md'"
+    templateName: agent-docs/deployment/tooling-guide.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   # Frontend skill sibling files
   - name: .claude/skills/judo-frontend-docs/advanced-patterns.md
     pathExpression: "'.claude/skills/judo-frontend-docs/advanced-patterns.md'"
@@ -458,15 +496,9 @@ templates:
     conditionExpression: "#shouldGenerateAgentCli()"
 
   # Frontend esm-to-ui-mappings skill sibling files
-  - name: .claude/skills/judo-frontend-docs/esm-to-ui-mappings/index.md
-    pathExpression: "'.claude/skills/judo-frontend-docs/esm-to-ui-mappings/index.md'"
-    templateName: agent-docs/frontend/esm-to-ui-mappings/index.md.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
-  - name: .claude/skills/judo-frontend-docs/esm-to-ui-mappings/overview.md
-    pathExpression: "'.claude/skills/judo-frontend-docs/esm-to-ui-mappings/overview.md'"
-    templateName: agent-docs/frontend/esm-to-ui-mappings/overview.md.hbs
+  - name: .claude/skills/judo-frontend-docs/esm-to-ui-mappings/SKILL.md
+    pathExpression: "'.claude/skills/judo-frontend-docs/esm-to-ui-mappings/SKILL.md'"
+    templateName: agent-docs/frontend/esm-to-ui-mappings/README.md.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
@@ -539,9 +571,9 @@ templates:
     conditionExpression: "#shouldGenerateAgentCli()"
 
   # Model esm_metamodel skill sibling files
-  - name: .claude/skills/judo-model-docs/esm_metamodel/index.md
-    pathExpression: "'.claude/skills/judo-model-docs/esm_metamodel/index.md'"
-    templateName: agent-docs/model/esm_metamodel/index.md.hbs
+  - name: .claude/skills/judo-model-docs/esm_metamodel/SKILL.md
+    pathExpression: "'.claude/skills/judo-model-docs/esm_metamodel/SKILL.md'"
+    templateName: agent-docs/model/esm_metamodel/README.md.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
@@ -686,6 +718,42 @@ templates:
     pathExpression: "'agent-docs/domain/generate-domain-docs.sh'"
     templateName: agent-docs/domain/generate-domain-docs.sh.hbs
     permission: rwxrwx---
+    actorTypeBased: false
+
+  # Agent-docs deployment documentation
+  - name: agent-docs/deployment/README.md
+    pathExpression: "'agent-docs/deployment/README.md'"
+    templateName: agent-docs/deployment/README.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/deployment/application-config.md
+    pathExpression: "'agent-docs/deployment/application-config.md'"
+    templateName: agent-docs/deployment/application-config.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/deployment/build-process.md
+    pathExpression: "'agent-docs/deployment/build-process.md'"
+    templateName: agent-docs/deployment/build-process.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/deployment/local-development.md
+    pathExpression: "'agent-docs/deployment/local-development.md'"
+    templateName: agent-docs/deployment/local-development.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/deployment/production.md
+    pathExpression: "'agent-docs/deployment/production.md'"
+    templateName: agent-docs/deployment/production.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/deployment/schema-evolution.md
+    pathExpression: "'agent-docs/deployment/schema-evolution.md'"
+    templateName: agent-docs/deployment/schema-evolution.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/deployment/tooling-guide.md
+    pathExpression: "'agent-docs/deployment/tooling-guide.md'"
+    templateName: agent-docs/deployment/tooling-guide.md.hbs
     actorTypeBased: false
 
   # Agent-docs e2e-testing documentation
@@ -842,9 +910,9 @@ templates:
     templateName: agent-docs/model/xmi-id-traceability.md.hbs
     actorTypeBased: false
 
-  - name: agent-docs/model/esm_metamodel/index.md
-    pathExpression: "'agent-docs/model/esm_metamodel/index.md'"
-    templateName: agent-docs/model/esm_metamodel/index.md.hbs
+  - name: agent-docs/model/esm_metamodel/README.md
+    pathExpression: "'agent-docs/model/esm_metamodel/README.md'"
+    templateName: agent-docs/model/esm_metamodel/README.md.hbs
     actorTypeBased: false
 
   - name: agent-docs/model/esm_metamodel/accesspoint.md
@@ -892,12 +960,6 @@ templates:
   - name: .claude/rules/task-protocol.md
     pathExpression: "'.claude/rules/task-protocol.md'"
     templateName: .claude/rules/task-protocol.md.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateAgentCli()"
-
-  - name: .claude/rules/arg-resolution.md
-    pathExpression: "'.claude/rules/arg-resolution.md'"
-    templateName: .claude/rules/arg-resolution.md.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
@@ -1093,6 +1155,14 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  # JUDOSPEC - Command-Level File Guard (only when enableAgentCli=true)
+  - name: .claude/hooks/judospec/guards/command_file_guard.py
+    pathExpression: "'.claude/hooks/judospec/guards/command_file_guard.py'"
+    templateName: .claude/hooks/judospec/guards/command_file_guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   # JUDOSPEC - Per-Agent Guard Hooks (only when enableAgentCli=true)
   - name: .claude/hooks/judospec/guards/model_researcher_guard.py
     pathExpression: "'.claude/hooks/judospec/guards/model_researcher_guard.py'"
@@ -1176,6 +1246,35 @@ templates:
   - name: .claude/hooks/judospec/guards/guard_model_query.py
     pathExpression: "'.claude/hooks/judospec/guards/guard_model_query.py'"
     templateName: .claude/hooks/judospec/guards/guard_model_query.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Per-Agent Domain Guard Hooks (build + write restrictions)
+  - name: .claude/hooks/judospec/guards/backend_developer_guard.py
+    pathExpression: "'.claude/hooks/judospec/guards/backend_developer_guard.py'"
+    templateName: .claude/hooks/judospec/guards/backend_developer_guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/guards/frontend_developer_guard.py
+    pathExpression: "'.claude/hooks/judospec/guards/frontend_developer_guard.py'"
+    templateName: .claude/hooks/judospec/guards/frontend_developer_guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/guards/e2e_testing_guard.py
+    pathExpression: "'.claude/hooks/judospec/guards/e2e_testing_guard.py'"
+    templateName: .claude/hooks/judospec/guards/e2e_testing_guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/guards/integration_testing_guard.py
+    pathExpression: "'.claude/hooks/judospec/guards/integration_testing_guard.py'"
+    templateName: .claude/hooks/judospec/guards/integration_testing_guard.py.hbs
     permission: rwxrwx---
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
@@ -1286,6 +1385,13 @@ templates:
   - name: .claude/scripts/template_manager.py
     pathExpression: "'.claude/scripts/template_manager.py'"
     templateName: .claude/scripts/template_manager.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/scripts/context_files.py
+    pathExpression: "'.claude/scripts/context_files.py'"
+    templateName: .claude/scripts/context_files.py.hbs
     permission: rwxrwx---
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"

@@ -2,9 +2,11 @@
 name: judo-e2e-testing
 description: Expert in Playwright E2E testing for JUDO-generated React frontends. Specialized in test patterns, helper utilities, table/form interactions, filtering, operations, and relation testing. Invoke for writing E2E tests, debugging test failures, or test architecture guidance.
 tools: Read, Write, Edit, Grep, Glob, Bash, AskUserQuestion
-model: haiku
+model: sonnet
 permissionMode: dontAsk
-skills: judo-e2e-testing-docs
+skills:
+  - judo-e2e-testing-docs
+  - judo-deployment-docs
 hooks:
   PreToolUse:
     - matcher: "Read|Grep|Write|Edit|Bash"
@@ -15,6 +17,10 @@ hooks:
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/guard_model_query.py"
+    - matcher: "Read|Bash|Write|Edit"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/e2e_testing_guard.py"
   PostToolUse:
     - matcher: "Write|Edit"
       hooks:
@@ -190,23 +196,28 @@ npx playwright test tests/MyTest.spec.ts
 npx playwright test --debug
 ```
 
-## Critical Build Constraints
+## Build & Start Protocol
 
-```
-⚠️ CRITICAL:
-- ./judo.sh build commands CANNOT run in parallel - execute sequentially only
-- Failed builds corrupt checksums - recover with: ./judo.sh build -i
-- Backend MUST be running for E2E tests: ./judo.sh start
-```
+Before running E2E tests, ensure the backend is built and running. See `judo-deployment-docs` skill for full build details (mvnd requirements, timeouts, troubleshooting).
+
+1. **Build the project:**
+   ```bash
+   ./judo.sh build 2>&1 | tail -20
+   ```
+2. **Start the backend:**
+   ```bash
+   ./judo.sh start 2>&1 | tail -5
+   ```
+3. If build or start fails, report as `<status>error</status>` with the failure reason — do not attempt to run tests against a broken build.
 
 ## Prerequisites
 
-1. Backend must be running: `./judo.sh start`
-2. E2E generation enabled in `generator-parameter.properties`:
+1. E2E generation enabled in `generator-parameter.properties`:
    ```properties
    generateE2eModule=true
    ```
-3. Project built: `./judo.sh build`
+2. Build the project: `./judo.sh build` (see Build & Start Protocol above)
+3. Backend must be running: `./judo.sh start`
 
 ## Workflow
 
@@ -290,14 +301,14 @@ When you complete your task, output an `<agent_result>` XML block.
 </agent_result>
 ```
 
-**Error -- backend not running:**
+**Error -- build or start failed:**
 
 ```xml
 <agent_result>
   <agent>judo-e2e-testing</agent>
   <status>error</status>
   <artifacts/>
-  <reason>Backend must be running for E2E tests: ./judo.sh start failed</reason>
+  <reason>Build failed: checksum mismatch in admin actor bundle</reason>
 </agent_result>
 ```
 

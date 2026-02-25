@@ -1,395 +1,208 @@
 # External Integrations
 
-**Analysis Date:** 2026-02-13
+**Analysis Date:** 2026-02-24
 
 ## APIs & External Services
 
-**Claude Code Agent SDK:**
-- Platform: Anthropic Claude Code (claude.ai/code)
-- Integration: Agent definitions (`.claude/agents/*.md`), commands (`.claude/commands/**/*.md`)
-- Hook system: PreToolUse, PostToolUse, SubagentStop, SessionStart hooks
-- Agent frontmatter: YAML frontmatter with `matcher:` (regex), `tools:`, `hooks:`, `model:`, `skills:` fields
-- Settings: `.claude/settings.json` (permissions, output style, status line command)
+**Build & Artifact Management:**
+- Maven Central / Sonatype OSSRH - Public artifact deployment
+  - Distribution: `https://oss.sonatype.org/content/repositories/snapshots`
+  - Staging: `https://oss.sonatype.org/service/local/staging/deploy/maven2/`
+  - Plugin: `org.sonatype.plugins:nexus-staging-maven-plugin:1.6.8`
+  - Auth: Maven settings.xml (`ossrh` server ID)
 
-**GSD (Get Shit Done) Workflow:**
-- Type: Internal workflow system (bundled in `.claude/get-shit-done/`)
-- Version: 1.18.0
-- Components: Node.js CLI tools, orchestrator agents, planning/execution lifecycle
-- File manifest: `.claude/gsd-file-manifest.json` tracks GSD infrastructure files
-- Integration: Commands invoke `gsd-tools.js` for state management, phase operations, commits
+- JUDO NG Nexus - Internal snapshot repository
+  - Distribution: `https://nexus.judo.technology/repository/maven-judong-snapshots/`
+  - Auth: Maven settings.xml (`judong-nexus-distribution` server ID)
 
-**JUDO Generator Commons:**
-- Type: Code generation framework
-- Version: 1.0.0.20251205_002803_8f2ad582_develop
-- Purpose: Template helper framework, provides `@TemplateHelper` annotation and base classes
-- Artifact: `hu.blackbelt.judo.generator:judo-generator-commons`
+**Code Quality & Monitoring:**
+- SonarQube - Code quality analysis
+  - Plugin: `org.sonarsource.scanner.maven:sonar-maven-plugin:3.9.1.2184`
+  - Configuration: Via Maven properties (`sonar.java.coveragePlugin`, `sonar.language`)
 
-**JUDO Meta ESM:**
-- Type: JUDO metamodel library
-- Version: 1.2.0.20260202_144251_87ad4b26_develop
-- Purpose: Entity Service Model (ESM) metamodel classes used by template helpers
-- Artifact: `hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model`
-
-**JUDO Tatami:**
-- Type: JUDO runtime platform
-- Version: 1.1.0.20260203_104819_8c879552_develop
-- Purpose: Runtime infrastructure for generated applications
-- Artifact: `hu.blackbelt.judo:judo-tatami` (referenced in generated project dependencies)
+**Web Search (Optional):**
+- Brave Search API - Web search for GSD workflows
+  - Integration: `gsd-tools.cjs websearch` command
+  - Auth: API key (if configured)
+  - Usage: Research phase information gathering
 
 ## Data Storage
 
 **Databases:**
-- Template itself: None (template generator)
-- Generated projects: PostgreSQL (default), HSQLDB (dev mode)
-  - Connection: Configured in generated `judo.properties`, `docker-compose.yml`
-  - Client: Generated with JUDO SDK
+- Not applicable - This is a template source project, not a runtime application
+  - Generated projects use PostgreSQL/HSQLDB (configured in generated templates)
 
 **File Storage:**
-- Template source: Git repository
-- Generated templates: Maven target directories (`target/classes/`)
-- Consumer projects: Generated to filesystem via Maven archetype or direct generation
+- Local filesystem only
+  - Template resources: `judo-esm-fullstack-project-template-root/src/main/resources/`
+  - Generated outputs: Maven `target/` directories (build artifacts)
+  - Claude Code state: `.planning/`, `.claude/` directories
 
 **Caching:**
-- Maven local repository: `~/.m2/repository/`
-- Template artifacts cached after `mvn install`
-- No runtime caching in template generator
+- Maven local repository (`~/.m2/repository/`) - Dependency caching
+- Maven build cache (implicit via incremental compilation)
 
 ## Authentication & Identity
 
 **Auth Provider:**
-- Template itself: None (no runtime authentication)
-- Generated projects: JUDO Actor-based authentication system
-  - Implementation: Generated interceptors (`LogAuthenticationInterceptor.java.default.hbs`)
-  - Actor types: Defined in ESM model, generate separate frontend/backend modules per actor
+- Custom (project-specific)
+  - Implementation: Maven repository authentication via `settings.xml`
+  - Code signing: PGP keys for artifact signing (profile: `sign-artifacts`)
+  - GitHub Actions: Repository secrets for CI/CD pipelines
 
-**Claude Code Permissions:**
-- Location: `.claude/settings.json` → `permissions.allow[]`
-- Allowed commands:
-  - `Bash(openspec list:*)` - JUDOSPEC CLI operations
-  - `Bash(openspec init:*)`, `Bash(openspec show:*)`, `Bash(openspec archive:*)`
-  - `Bash(java -jar:*)` - JUDO CLI jar execution
-  - `Bash(mvn clean install:*)` - Maven builds
-  - `Bash(git ls-tree:*)` - Git file listing
-  - `Bash(./judo.sh:*)` - JUDO project scripts
-  - `WebSearch` - Claude web search
-  - `mcp__gemini-cli__ask-gemini` - Gemini MCP integration
-  - `mcp__acp__Bash`, `mcp__acp__Edit` - Agent Communication Protocol tools
-
-**Supervision Levels (Guard Hooks):**
-- Level 0: Auto (no gating)
-- Level 2: Gate mutating tools (`Write`, `Edit`, `Bash`)
-- Level 3: Gate ALL tool calls (debug mode)
-- Configured in: `.claude/settings.json` → `workflow.supervision_level`
+**Claude Code:**
+- No external authentication
+  - Local tool execution only (Bash, Python, Node.js)
+  - Permissions defined in `.claude/settings.json`
 
 ## Monitoring & Observability
 
 **Error Tracking:**
-- Template build: Maven Surefire test reports (`target/surefire-reports/`)
-- Hook execution: Stderr from Python hooks shown in Claude Code UI
-- GSD workflow: Decision tracking in `SUMMARY.md`, blocker tracking in `STATE.md`
+- None (build-time project)
 
 **Logs:**
-- Maven build: Console output, `build.log` (not committed)
-- Logback test config: `logback-test.xml` (root level)
-- Generated projects: Logback configuration in generated application templates
+- Build logs: Maven output (stdout/stderr)
+- Test logs: Logback configuration (`logback-test.xml`)
+- Claude Code hooks: Script stdout/stderr (ephemeral)
 
-**Code Quality:**
-- JaCoCo code coverage: 0.8.12
-- SonarQube plugin: 3.9.1.2184 (optional)
-- Coverage reports: `target/site/jacoco/`
+**Code Coverage:**
+- JaCoCo reports generated to `target/site/jacoco/`
+- SonarQube integration for centralized coverage tracking
 
 ## CI/CD & Deployment
 
 **Hosting:**
-- Source repository: GitHub (`BlackBeltTechnology/judo-esm-fullstack-project-template`)
-- Artifact repositories:
-  - JUDO NG Nexus: `https://nexus.judo.technology/repository/maven-judong-snapshots/`
-  - Maven Central: `https://oss.sonatype.org/` (releases)
-  - Local dummy: `file:///tmp/...` (testing)
+- GitHub - Source code repository
+  - Repository: `BlackBeltTechnology/judo-esm-fullstack-project-template`
+  - Issues: GitHub Issues
 
 **CI Pipeline:**
-- GitHub Actions workflow location: `.github/workflows/` (detected from `.github/` directory presence)
-- Maven profiles:
-  - `release-judong` - Deploy to JUDO Nexus
-  - `release-central` - Deploy to Maven Central with Nexus Staging plugin
-  - `release-dummy` - Local file deployment for testing
-  - `sign-artifacts` - GPG signing with sign-maven-plugin 1.1.0
+- Not detected in repository
+  - Likely uses GitHub Actions (workflow files not visible in current structure)
+  - Profiles suggest automated builds: `release-central`, `release-judong`, `sign-artifacts`
 
-**Deployment Artifacts:**
-- Maven bundle: OSGi bundle with maven-bundle-plugin
-- Template JAR: Contains `.hbs` files and `fullstack-project.yaml` registry
-- Helper classes JAR: Java helper classes with `@TemplateHelper` annotations
+**Artifact Deployment:**
+- Maven Deploy Plugin 2.8.2
+- Nexus Staging Plugin 1.6.8 (for OSSRH releases)
+- Automated deployment via Maven profiles
 
 ## Environment Configuration
 
-**Template Generation:**
-- `generator-parameter.properties` - Consumer project configuration (name, package, version, features)
-- `enableAgentCli` - Boolean flag controlling JUDOSPEC workflow generation
-- `model` - ESM model reference for template rendering
-
-**Consumer Project Environment:**
-- `.env` files - Not generated (user-provided)
-- `judo.properties.hbs` - Generated JUDO configuration template
-- `judo-karaf.env.hbs` - Generated Karaf environment template
-- `compose-dev.properties`, `compose-full.properties` - Docker Compose environment templates
+**Required env vars:**
+- Maven settings.xml credentials:
+  - `ossrh` server ID (username, password)
+  - `judong-nexus-distribution` server ID (username, password)
+- PGP signing (profile `sign-artifacts`):
+  - Keystore location and credentials (via plugin configuration)
 
 **Secrets location:**
-- Template source: None (no secrets)
-- Generated projects: `.env` files (added to `.gitignore`)
-- Maven credentials: `~/.m2/settings.xml`
+- Maven `settings.xml` - Repository credentials
+- PGP private keys - For artifact signing
+- GitHub repository secrets - For CI/CD workflows
+
+**Optional env vars:**
+- `BRAVE_API_KEY` - For web search in GSD workflows
+- Sonar credentials - For code quality analysis
 
 ## Webhooks & Callbacks
 
 **Incoming:**
-- None (template generator has no runtime webhooks)
+- None (build-time project)
 
 **Outgoing:**
-- None
+- None (build-time project)
 
-## Claude Code Hook System
+## Claude Code Tool Integrations
 
-**Hook Categories:**
+**Native Tools:**
+- `Bash` - Shell command execution (permitted with restrictions)
+  - Allowed: `openspec`, `java -jar`, `mvn clean install`, `git ls-tree`, `./judo.sh`
+  - Integration: `.claude/settings.json` permissions whitelist
+- `Read` - File reading (implicit, always available)
+- `Write` - File writing (implicit, always available)
+- `Grep` - Content search (implicit, always available)
+- `Glob` - File pattern matching (implicit, always available)
 
-**1. Guards (PreToolUse - Fail-Closed):**
-- `model-designer-guard.py.hbs` - Protects `.model` files from direct manipulation
-- `model-researcher-guard.py.hbs` - Enforces CLI-only model queries
-- `backend-researcher-guard.py.hbs` - Backend-specific protections
-- `frontend-researcher-guard.py.hbs` - Frontend-specific protections
-- `proposal-writer-guard.py.hbs` - Proposal phase gating
-- `verifier-guard.py.hbs` - Verification phase gating
-- `backpropagator-guard.py.hbs` - Backpropagation phase gating
-- `git-manager-guard.py.hbs` - Git operation safety checks
+**External MCP Servers:**
+- `mcp__gemini-cli__ask-gemini` - Gemini AI integration (permitted)
+- `mcp__acp__Bash` - Alternative command processor (permitted)
+- `mcp__acp__Edit` - Alternative edit tool (permitted)
 
-**2. Validators (PostToolUse - Fail-Closed):**
-- `researcher-validator.py.hbs` - Validates researcher output format
-- `summarizer-validator.py.hbs` - Validates research summary structure
-- `proposal-writer-validator.py.hbs` - Validates proposal.md format
-- `verifier-validator.py.hbs` - Validates verification report format
-- `backpropagator-validator.py.hbs` - Validates backpropagation results
+**Custom Hooks:**
+- PreToolUse hooks: Guard validation before tool execution
+  - Location: `.claude/hooks/judospec/guards/`
+  - Purpose: Validate agent permissions, file access, model mutations
+- PostToolUse hooks: Post-processing and state updates
+  - `gsd-context-monitor.js` - Context usage tracking
+  - Location: `.claude/hooks/judospec/validators/`
+  - Purpose: Validate agent output formats, update state files
+- SessionStart hooks: Initialization
+  - `gsd-check-update.js` - Check for GSD framework updates
+- Stop hooks: Cleanup
+  - Registry tracking: Update session metadata
 
-**3. Context Injection (PreToolUse on Task):**
-- `inject-change-context.py.hbs` - Auto-injects change context files into subagent prompts
-  - Reads `judospec/state.md` for active change ID
-  - Falls back to scanning `judospec/changes/*/meta.json` for most recent change
-  - Injects: `description.md`, `research.md`, `proposal.md`, `tasks.md`, spec files
-  - Prevents double-injection with marker
+**Custom Scripts:**
+- `.claude/scripts/judospec_registry.py` - Change registry management
+- `.claude/scripts/template_manager.py` - Template rendering for artifacts
+- `.claude/scripts/get_tasks.py` - Task extraction from TASKS.md
+- `.claude/scripts/parse_tasks.py` - Task parsing utilities
+- `.claude/scripts/update_task_status.py` - Task status management
+- `.claude/scripts/update_settings.py` - Settings file manipulation
+- `.claude/scripts/update_quick_state.py` - Quick state updates
+- `.claude/scripts/generate_summary.py` - Summary generation
+- `.claude/scripts/manage_changelog.py` - Changelog management
+- `.claude/scripts/resolve_tier.py` - Tier resolution for research
 
-**4. Lifecycle Hooks:**
-- `archive-change.py.hbs` - Archives completed changes (PostToolUse)
-- `phase-complete.py.hbs` - Marks phases complete, updates state (PostToolUse)
+**GSD Tools:**
+- `.claude/get-shit-done/bin/gsd-tools.cjs` - Centralized CLI for:
+  - State management (`state load`, `state update`, `state get`)
+  - Model resolution (`resolve-model`)
+  - Phase operations (`phase add`, `phase insert`, `phase remove`, `phase complete`)
+  - Roadmap analysis (`roadmap analyze`, `roadmap update-plan-progress`)
+  - Requirements tracking (`requirements mark-complete`)
+  - Milestone management (`milestone complete`)
+  - Git operations (`commit`)
+  - Verification (`verify-summary`, `verify-path-exists`)
+  - Web search (`websearch`)
 
-**5. Mermaid Diagram Hooks:**
-- `inject.py.hbs` (PreToolUse on Bash) - Injects Mermaid diagram into model CLI responses
-- `strip.py.hbs` (PostToolUse on Bash) - Strips internal markers from responses
-- `whole-model.py.hbs` (SubagentStop) - Generates full model diagram on agent completion
+**Status Line:**
+- `.claude/hooks/gsd-statusline.js` - Custom statusline showing:
+  - Current model
+  - Active task/phase
+  - Working directory
+  - Context usage (scaled to 80% limit)
+  - Bridge file for context monitoring: `/tmp/claude-ctx-{session_id}.json`
 
-**6. Decision Formatters:**
-- `format-agent-decision.py.hbs` (SubagentStop) - Formats agent decisions with structured fields
-  - Fields: `agent`, `status`, `artifacts`, `reason`, `task_id`, `files_modified`, `affected_models`
+## Build Tool Integration
 
-**7. Registry Hooks:**
-- `register_change.py.hbs` - Registers new changes in registry
-- `track_files.py.hbs` - Tracks file modifications across change lifecycle
+**Maven Ecosystem:**
+- Maven Central - Dependency resolution
+- JUDO NG Nexus - Snapshot dependencies
+- Maven wrapper - Bundled Maven version (`.mvn/wrapper/`)
 
-**Hook Matcher Patterns:**
-- Agent frontmatter uses regex: `matcher: "Read|Write"` fires for both Read and Write tools
-- Just `Write` misses Bash calls entirely
-- Common patterns: `"Read|Write|Edit|Grep|Bash"`, `"Bash"`, `"Task"`
+**Documentation Generation:**
+- AsciiDoctor (profile `generate-github-asciidoc-diagrams`)
+  - Plugin: `org.asciidoctor:asciidoctor-maven-plugin:2.2.2`
+  - Diagram support: PlantUML, Ditaa
+  - Purpose: Generate diagrams from `.adoc` files in `.github/`
 
-**Hook Execution Flow:**
-1. Claude Code detects tool call matching `matcher:` regex
-2. Executes hook command with JSON input on stdin
-3. Hook processes input, exits 0 (allow) or 1 (block)
-4. PreToolUse hooks can return `updatedInput` JSON to modify tool parameters
-5. PostToolUse hooks receive tool output for validation
-6. SubagentStop hooks format final agent output
-
-## Agent Infrastructure
-
-**Agent Types:**
-
-**Development Agents (Always Generated):**
-- `judo-backend-developer.md.hbs` - Backend code development
-- `judo-frontend-developer.md.hbs` - Frontend code development
-- `judo-deployment.md.hbs` - Deployment and configuration
-- `judo-e2e-testing.md.hbs` - End-to-end testing
-- `judo-integration-testing.md.hbs` - Integration testing
-
-**JUDOSPEC Workflow Agents (Conditional - `enableAgentCli=true`):**
-- Research phase:
-  - `judo-model-researcher.md.hbs` - Model/metamodel research
-  - `judo-backend-researcher.md.hbs` - Backend implementation research
-  - `judo-frontend-researcher.md.hbs` - Frontend implementation research
-  - `judo-research-summarizer.md.hbs` - Aggregate research findings
-- Pipeline phase:
-  - `judo-proposal-writer.md.hbs` - Write change proposals
-  - `judo-verifier.md.hbs` - Verify implementation correctness
-  - `judo-change-backpropagator.md.hbs` - Backpropagate changes to specs
-  - `judo-git-manager.md.hbs` - Git operations and branch management
-- Model design:
-  - `judo-model-designer.md.hbs` - Execute model CLI commands
-
-**GSD Agents (Template Source Only):**
-- `gsd-codebase-mapper.md` - Codebase exploration and documentation
-- `gsd-executor.md` - Plan execution with atomic commits
-- `gsd-debugger.md` - Debugging and error resolution
-- `gsd-plan-checker.md` - Plan verification
-- `gsd-integration-checker.md` - Integration verification
-- `gsd-phase-researcher.md` - Phase research
-- `gsd-project-researcher.md` - Project-wide research
-- `gsd-planner.md` - Phase plan creation
-- `gsd-research-synthesizer.md` - Research synthesis
-- `gsd-verifier.md` - Verification
-- `gsd-roadmapper.md` - Roadmap management
-
-**Agent Frontmatter Structure:**
-```yaml
----
-name: agent-name
-description: Agent purpose
-tools: Read, Write, Edit, Bash, Grep, Glob, Task
-model: sonnet|haiku|opus
-permissionMode: default|experimental
-skills: skill-name
-hooks:
-  PreToolUse:
-    - matcher: "Read|Write|Edit"
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/path/to/hook.py"
-  PostToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/path/to/hook.py"
-  SubagentStop:
-    - hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/decisions/format-agent-decision.py"
----
-```
-
-**Agent Spawning:**
-- Commands use `Task` tool to spawn agents
-- Orchestrator agents spawn specialized agents for parallel execution
-- Context passed via prompt, auto-injected via `inject-change-context.py` hook
-
-**Model Tier Resolution:**
-- Script: `.claude/scripts/resolve_tier.py.hbs`
-- Profiles: `.planning/profiles.json` (consumer project)
-- Tiers: `research`, `planning`, `execution`, `verification`, `debug`
-- Models: `sonnet`, `haiku`, `opus` mapped to tiers
-
-## Skills System
-
-**Skill Types:**
-
-**CLI Skills (Conditional - `enableAgentCli=true`):**
-- `judo-model-cli` - Full model CLI (queries + mutations)
-- `judo-model-cli-readonly` - Read-only model CLI (queries only)
-- Components: `querying.md`, `mutations.md`, `tracing.md`, `transform.md`
-
-**Documentation Skills (Conditional - `enableAgentCli=true`):**
-- `judo-backend-docs` - Backend implementation docs
-- `judo-deployment-docs` - Deployment guides
-- `judo-domain-docs` - Domain model documentation
-- `judo-e2e-testing-docs` - E2E testing patterns
-- `judo-frontend-docs` - Frontend development guides
-- `judo-integration-testing-docs` - Integration testing patterns
-- `judo-model-docs` - Model development and metamodel reference
-
-**Utility Skills (Conditional - `enableAgentCli=true`):**
-- `judo-agent-documenter` - Agent documentation generation
-
-**Skill Structure:**
-```
-.claude/skills/<skill-name>/
-├── SKILL.md           # Main skill definition
-├── querying.md        # Component (optional)
-├── mutations.md       # Component (optional)
-└── ...
-```
-
-**Skill Usage:**
-- Agent frontmatter: `skills: skill-name` (single) or `skills: [skill-1, skill-2]` (multiple)
-- Skills provide reusable knowledge snippets injected into agent context
-- Skills can reference other files with `@./path/to/file.md` pattern
-
-## Template-to-Consumer Integration
-
-**Generation Flow:**
-1. Consumer runs: `mvn archetype:generate -DarchetypeGroupId=hu.blackbelt.judo.template -DarchetypeArtifactId=judo-esm-fullstack-project-template`
-2. Maven unpacks template JAR from `.m2/repository/`
-3. Handlebars engine renders `.hbs` files with parameters from `generator-parameter.properties`
-4. SpEL evaluates `conditionExpression` to determine which templates to generate
-5. Output written to consumer project directory structure
-
-**Template Variables:**
-- `{{ model.name }}` - Model name from ESM
-- `{{ projectGroupId }}` - Maven groupId
-- `{{ projectArtifactId }}` - Maven artifactId
-- `{{ projectVersion }}` - Version string
-- `{{ enableAgentCli }}` - Boolean for JUDOSPEC workflow generation
-- Helper functions: `{{plainName x}}`, `{{pathName x}}`, `{{filePathName x}}`
-
-**Consumer Project Structure:**
-```
-consumer-project/
-├── pom.xml                         # Generated from pom.xml.hbs
-├── README.adoc                     # Generated from README.adoc.hbs
-├── AGENTS.md                       # Generated from AGENTS.md.hbs
-├── CLAUDE.md                       # Generated from CLAUDE.md.hbs
-├── .claude/                        # Conditionally generated
-│   ├── settings.json               # Claude configuration
-│   ├── agents/*.md                 # Agent definitions
-│   ├── commands/**/*.md            # Command definitions
-│   ├── skills/**/SKILL.md          # Skill definitions
-│   ├── hooks/**/*.py               # Python hooks
-│   └── scripts/*.py                # Utility scripts
-├── agent-docs/                     # Always generated
-│   ├── model/                      # Model documentation templates
-│   ├── backend/                    # Backend documentation templates
-│   ├── frontend/                   # Frontend documentation templates
-│   ├── deployment/                 # Deployment documentation templates
-│   └── e2e-testing/                # E2E testing documentation templates
-├── application/                    # Generated application code
-│   ├── pom.xml
-│   ├── sdk/                        # Generated SDK
-│   ├── docker/                     # Docker configurations
-│   ├── e2e/                        # E2E test modules per actor
-│   └── interceptors/               # Custom interceptors
-└── openspec/                       # Conditionally generated (enableAgentCli=true)
-    ├── AGENTS.md                   # OpenSpec workflow guide
-    ├── project.md                  # Project context
-    └── state.md                    # Workflow state tracking
-```
-
-**Feature Flags:**
-- `enableAgentCli` - Primary feature flag controlling JUDOSPEC/OpenSpec workflow generation
-- Condition function: `#shouldGenerateAgentCli()` in SpEL
-- Affects: 200+ templates (agents, hooks, commands, scripts, skills)
+**License Management:**
+- License Maven Plugin 2.0.0 (profile `update-source-code-license`)
+  - License: Eclipse Public License 2.0 (EPL-2.0)
+  - Auto-update file headers with license text
 
 ## Version Control Integration
 
-**Git Operations:**
-- GSD workflow: `gsd-tools.js commit` commits `.planning/` docs
-- Git manager agent: Handles branch operations, PR creation via `gh` CLI
-- Hook tracking: `track_files.py` monitors file changes across change lifecycle
+**Git:**
+- GitHub repository integration
+- Git commands via Bash tool (permitted: `git ls-tree`)
+- GSD automated commits with co-authoring:
+  - Co-Author: `Claude Opus 4.6 <noreply@anthropic.com>`
 
-**Ignored Patterns (`.gitignore`):**
-- Maven: `**/target/`, `**/.flattened-pom.xml`
-- IDEs: `**/.idea/`, `**/*.iml`, `**/.settings/`
-- Build artifacts: `**/gen/`, `.output`, `build.log`
-- Runtime: `**/.runtime`, `**/data/localmodel`, `**/stamp.dat`
-- OpenSpec: `openspec/changes/archive/`
-- Planning: `.planning/`
-- Credentials: `**/.credentials`
-
-**Repository Structure:**
-- Monorepo with 4 Maven modules
-- Branch strategy: Feature branches, develop branch (main), release tags
-- Issue tracking: GitHub Issues
+**Version Strategy:**
+- CI-friendly versions: `${revision}` property (1.0.0-SNAPSHOT)
+- Flatten Maven Plugin ensures proper POM resolution in CI
 
 ---
 
-*Integration audit: 2026-02-13*
+*Integration audit: 2026-02-24*

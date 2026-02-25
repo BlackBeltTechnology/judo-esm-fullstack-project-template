@@ -2,7 +2,7 @@
 name: judo-integration-testing
 description: Expert in writing integration tests for JUDO applications. Specialized in @JudoTest, ReferenceInjector, test data management, and testing patterns. Invoke for creating tests, debugging test failures, or test architecture guidance.
 tools: Read, Write, Edit, Grep, Glob, Bash, AskUserQuestion
-model: haiku
+model: sonnet
 permissionMode: dontAsk
 skills: judo-integration-testing-docs, judo-model-cli-readonly
 hooks:
@@ -15,6 +15,10 @@ hooks:
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/guard_model_query.py"
+    - matcher: "Read|Bash|Write|Edit"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/integration_testing_guard.py"
     - matcher: "Bash"
       hooks:
         - type: command
@@ -96,9 +100,9 @@ public class CampaignCRUDTest {
 
 ```
 ⚠️ CRITICAL:
-- ./judo.sh build commands CANNOT run in parallel - execute sequentially only
-- Failed builds corrupt checksums - recover with: ./judo.sh build -i
-- Tests require full build first: ./judo.sh build
+- Do NOT run ./judo.sh build — full project builds are restricted to judo-verifier
+- Tests require full build first — ensure judo-verifier has built the project
+- Use mvn test or mvn test -Dtest=... for running individual test classes
 ```
 
 ## File Location
@@ -136,10 +140,33 @@ application/app/src/test/java/.../
 
 ## Running Tests
 
+**All test runs MUST redirect output to `integration-build.log` via `&>`.** The guard enforces this. Never run `mvn test` without logging.
+
 ```bash
-mvn test -Dtest=CampaignCRUDTest           # Single class
-mvn test -Dtest=CampaignCRUDTest#testCreate_Success  # Single method
-mvn test                                    # All tests
+# Create log directory first
+mkdir -p judospec/changes/<change-id>/logs
+
+# Single class
+mvn test -Dtest=CampaignCRUDTest &> judospec/changes/<change-id>/logs/integration-build.log
+
+# Single method
+mvn test -Dtest=CampaignCRUDTest#testCreate_Success &> judospec/changes/<change-id>/logs/integration-build.log
+
+# All tests
+mvn test &> judospec/changes/<change-id>/logs/integration-build.log
+```
+
+After running, grep the log for results — **never read the full log into context**:
+
+```bash
+# Check test summary
+grep -n "Tests run:" judospec/changes/<change-id>/logs/integration-build.log | tail -5
+
+# Check for failures
+grep -n "Tests run:.*Failures:\s*[1-9]\|Tests run:.*Errors:\s*[1-9]" judospec/changes/<change-id>/logs/integration-build.log
+
+# Check BUILD status
+grep -A 3 "BUILD" judospec/changes/<change-id>/logs/integration-build.log | tail -5
 ```
 
 ## Output Schema

@@ -14,6 +14,11 @@ allowed-tools:
   - TaskList
   - TaskGet
 hooks:
+  PreToolUse:
+    - matcher: "Read|Write|Edit|Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/command_file_guard.py"
   Stop:
     - hooks:
         - type: command
@@ -38,7 +43,7 @@ When this skill is invoked, your **FIRST ACTION** must be to create the followin
 ```
 TaskCreate calls (execute sequentially):
 1. subject: "Parse command arguments and flags"
-   description: "Extract optional change-id from user command. Detect --skip-verify flag (bypasses verification). No other flags."
+   description: "Arguments are set below via $ARGUMENTS. If it contains --skip-verify, set SKIP_VERIFY=true. The non-flag word (if any) is the change-id."
    activeForm: "Parsing arguments"
 
 2. subject: "Resolve active change"
@@ -62,7 +67,7 @@ TaskCreate calls (execute sequentially):
    activeForm: "Executing waves"
 
 7. subject: "Auto-detect and run E2E tests"
-   description: "Conditional: auto-detect E2E need from frontend changes. Run backend pre-flight, dispatch judo-e2e-testing if pre-flight passes. Handle E2E failures via backpropagation."
+   description: "Conditional: auto-detect E2E need from frontend changes. Dispatch judo-e2e-testing (agent owns preflight). Handle E2E failures via backpropagation. Re-evaluated during backpropagation iterations."
    activeForm: "Running E2E tests"
 
 8. subject: "Run end-pipeline verification"
@@ -70,7 +75,7 @@ TaskCreate calls (execute sequentially):
    activeForm: "Running verification"
 
 9. subject: "Handle backpropagation"
-   description: "Conditional: only if verification finds gaps. Spawn judo-change-backpropagator to create fix tasks, re-execute affected waves, gap comparison detects circular behavior."
+   description: "Conditional: only if verification or E2E finds gaps. Spawn judo-change-backpropagator to create fix tasks, re-execute affected waves (including E2E re-evaluation), gap comparison detects circular behavior."
    activeForm: "Handling backpropagation"
 
 10. subject: "Generate change summary"
@@ -125,7 +130,6 @@ When a hook blocks a Task dispatch (you receive an error message), check for XML
    - If `<status>blocked</status>`: This is a terminal condition.
      Present the deny reason along with a completed work summary:
      - Tasks completed vs total
-     - Files modified (from your running count)
      - Current wave number
      - Context-appropriate next steps (from the `<reason>` text)
      Then **STOP execution** -- do not attempt further dispatches.
@@ -136,15 +140,21 @@ When a hook blocks a Task dispatch (you receive an error message), check for XML
 
 ### Step 1: Parse Arguments
 
-Extract the optional `change-id` and flags from the user's command.
+**Arguments:** `$ARGUMENTS`
 
-- If a change-id is provided after `/judospec:apply`, that is the target change. Store it.
-- Detect `--skip-verify` flag: if present, skip Steps 8 and 9 entirely.
-- If no change-id is provided, proceed to Step 2 to resolve from state.
+- If the text above contains `--skip-verify`: set SKIP_VERIFY=true.
+- The change-id is the non-flag word (if any).
+- If no change-id found, proceed to Step 2 to resolve from registry.
 
 ### Step 2: Resolve Active Change
 
-@.claude/rules/arg-resolution.md
+If no change-id was found in Step 1, query the registry:
+
+```bash
+CHANGE_ID=$(python3 .claude/scripts/judospec_registry.py get-active)
+```
+
+If registry returns nothing, prompt the user with AskUserQuestion.
 
 After resolving the change ID, validate prerequisites:
 
@@ -408,32 +418,24 @@ LOOP:
 
        <task description/instructions from tasks.md>"
 
-      **Change context loading:** After resolving the change ID, Read the following context files from `judospec/changes/<change-id>/` (skip any that don't exist):
-      - `description.md`
-      - `research.md`, `research/model.md`, `research/backend.md`, `research/frontend.md`
-      - `design.md`
-      - `proposal.md`
-      - `tasks.md`
-      - `verification.md`
-      - `spec.md`
-
-      Include relevant content from these files when dispatching agents via Task tool.
+      **Change context injection:** Before each agent dispatch, run:
+      ```bash
+      python3 .claude/scripts/context_files.py --change-id <change-id> --agent <agent-name>
+      ```
+      Include the output lines (e.g. `@judospec/changes/<id>/proposal.md`) in the Task prompt.
       Do NOT include output format instructions -- agents know their own XML contract via ## Output Schema.
 
    d. Parse `<agent_result>` from the agent response:
       - Extract `<status>`: must be `complete`, `error`, or `blocked`
       - Extract `<task_id>`: validate it matches the dispatched task's T-id
-      - Extract `<files_modified>`: note file count and names for wave progress
-      - If agent is judo-frontend-developer: also extract `<components_affected>` for coverage tracking
-      - If agent is judo-model-designer: also extract `<affected_models>` for model tracking
+      - Extract `<reason>`: human-readable summary for display
 
       Display key-field summary:
-      > <agent-name> completed <task-id>, modified N files: <file1>, <file2>
+      > <agent-name> completed <task-id>: <reason>
 
    e. On SUCCESS (status == "complete"):
       - TaskUpdate(taskId: <id>, status: "completed")
-      - Add files from `<files_modified>` to cumulative file tracker
-      - Dual-write to tasks.md (APPLY-06): update the task entry with status via script:
+      - Dual-write to tasks.md: update the task entry with status via script:
         ```bash
         python3 .claude/scripts/update_task_status.py --change-id <change-id> --task-id <task-id> --status completed
         ```
@@ -494,17 +496,14 @@ LOOP:
    ============================================================
 
    Completed this wave:
-     <task-id>: <agent> -- <reason> (<file-count> files)
-     <task-id>: <agent> -- <reason> (<file-count> files)
+     <task-id>: <agent> -- <reason>
+     <task-id>: <agent> -- <reason>
 
-   Files modified this wave: <count>
-   Total files modified: <running-total>
    Model verify: fix cycle <N>        (only if T-VERIFY-MODEL was reset)
    ============================================================
    ```
 
    Track wave count incrementally (Wave 1 = first batch of unblocked tasks, Wave N+1 = next batch after Wave N completes).
-   Track cumulative file count by noting file counts from each agent's `<files_modified>` as they complete.
    If model verification fix cycles occurred (T-VERIFY-MODEL was reset), display the fix cycle count in the progress output.
 
 8. GOTO LOOP
@@ -520,6 +519,8 @@ LOOP:
 
 After the wave loop completes (Step 5 exits), check if E2E testing is needed. This step runs ONLY for auto-detected E2E -- if tasks.md already contains explicit `agent: judo-e2e-testing` tasks, they were handled in the wave loop and this step is skipped.
 
+This step can also be re-invoked during backpropagation (Step 7, sub-step 7b). The logic is identical regardless of when it runs.
+
 **1. Check for explicit E2E tasks:**
 
 If any task from tasks.md had `agent: judo-e2e-testing`, E2E was already dispatched in the wave loop. Skip this step.
@@ -527,8 +528,7 @@ If any task from tasks.md had `agent: judo-e2e-testing`, E2E was already dispatc
 **2. Detect frontend changes:**
 
 Scan completed task results for evidence of frontend work:
-- Any task with `agent: judo-frontend-developer` that completed successfully, OR
-- Any task whose `<files_modified>` contained paths matching `application/frontend-react/`
+- Any task with `agent: judo-frontend-developer` that completed successfully
 
 If no frontend changes detected: skip E2E. Display:
 > No frontend changes detected -- E2E tests not needed.
@@ -544,34 +544,9 @@ TaskCreate:
   activeForm: "Running E2E tests"
 ```
 
-**4. Backend pre-flight check:**
+**4. Dispatch E2E agent:**
 
-Before dispatching the E2E agent, verify the backend builds and starts:
-
-- If T-VERIFY-MODEL was present and completed successfully: build already passed, skip build step. Only verify backend is running:
-  ```bash
-  ./judo.sh start 2>&1 | tail -5
-  echo "START_EXIT=$?"
-  ```
-- If T-VERIFY-MODEL was not present (no model changes): run full build + start:
-  ```bash
-  ./judo.sh build 2>&1 | tail -5
-  echo "BUILD_EXIT=$?"
-  ```
-  Then start:
-  ```bash
-  ./judo.sh start 2>&1 | tail -5
-  echo "START_EXIT=$?"
-  ```
-
-If build or start fails:
-- Mark E2E task as failed with reason: "Backend pre-flight failed: <build or start failure details>"
-- Display: "E2E skipped: backend pre-flight failed"
-- Do NOT proceed to E2E dispatch. Continue to Step 6 (end-pipeline verification).
-
-**5. Dispatch E2E agent:**
-
-If pre-flight passes, dispatch `judo-e2e-testing` via Task:
+Dispatch `judo-e2e-testing` via Task. The agent owns its own preflight (build/start) — do not run build or start here.
 
 ```
 Execute E2E tests for change: <change-id>
@@ -580,24 +555,22 @@ Agent: judo-e2e-testing
 Task: Auto-detected E2E validation for frontend changes
 ```
 
+Run `python3 .claude/scripts/context_files.py --change-id <change-id> --agent judo-e2e-testing` and include the output `@` references in the Task prompt.
 Do NOT include output format instructions -- the agent knows its contract via ## Output Schema.
 
-**6. Parse E2E result:**
+**5. Parse E2E result:**
 
 Parse `<agent_result>` from the E2E agent:
 - Extract `<status>`: `complete`, `error`, or `blocked`
+- Extract `<reason>`: human-readable summary
 - If status is `complete`:
-  - Extract `<test_results>` for pass/fail/skip counts
-  - Extract `<failures>` count
-  - Extract `<components_tested>` for coverage summary
-  - If failures == 0: E2E passed. Mark task completed.
-    Display: "E2E tests passed. <components_tested> components validated."
-  - If failures > 0: E2E found issues.
-    Mark task as completed (the agent finished, even though tests failed).
-    Display: "E2E found <failures> failure(s). Routing to backpropagation."
-    Proceed to Step 7 (backpropagation) with the E2E verification context.
+  - Check for `<gaps>` element (same pattern as verifier):
+    - If `<gaps>` ABSENT: E2E passed. Mark task completed.
+      Display: "E2E tests passed: <reason>"
+    - If `<gaps>` PRESENT: E2E found issues. Mark task completed (agent finished).
+      Display: "E2E found issues: <reason>. Routing to backpropagation."
+      Set `e2e_had_gaps = true`. Proceed to Step 6, then Step 7 (backpropagation).
 - If status is `error` or `blocked`:
-  - Extract `<reason>`
   - Mark task as failed
   - Display: "E2E agent error: <reason>"
   - Continue to Step 6 (do not block the pipeline)
@@ -616,19 +589,9 @@ Proceed to Step 8.
 
 ---
 
-**Conditional build check:**
-
-If `has_verify_model` is true AND no backend-developer or frontend-developer tasks ran (only model changes):
-- Skip the build in end-pipeline verification -- T-VERIFY-MODEL already built successfully.
-- The verifier should focus on acceptance criteria only (no build step needed).
-
-If backend-developer or frontend-developer tasks ran:
-- End-pipeline verification includes a full build.
-- Build output always goes to: `judospec/changes/<change-id>/logs/build.log`
-
 **Spawn judo-verifier via Task:**
 
-After passing the supervision level checks above, spawn the verifier agent:
+After passing the supervision level checks above, spawn the verifier agent. The verifier owns the build protocol — do not add build instructions to the prompt.
 
 ```
 Verify implementation for change: <change-id>
@@ -638,22 +601,12 @@ Agent: judo-verifier
 Output destination: judospec/changes/<change-id>/verification.md
 
 Read acceptance criteria from proposal.md and verify each criterion.
-Use CLI queries for model checks and build/test commands for code checks.
-```
-
-If backend/frontend tasks ran, add to the prompt:
-```
-Run a full build: ./judo.sh build > judospec/changes/<change-id>/logs/build.log 2>&1
-```
-
-If only model changes (has_verify_model and no backend/frontend tasks):
-```
-Skip build -- T-VERIFY-MODEL already built successfully.
+Use CLI queries for model checks, grep build.log for build checks.
 ```
 
 Replace `<change-id>` with the actual resolved change ID from Step 2.
 
-Include the change context files (description.md, research.md, proposal.md, tasks.md, etc.) from `judospec/changes/<change-id>/` in the Task prompt.
+Run `python3 .claude/scripts/context_files.py --change-id <change-id> --agent judo-verifier` and include the output `@` references in the Task prompt.
 Do NOT include output format instructions -- the agent knows its XML contract via ## Output Schema.
 
 **Parse `<agent_result>` from the verifier:**
@@ -678,16 +631,17 @@ Do NOT include output format instructions -- the agent knows its XML contract vi
 
 ### Step 7: Handle Backpropagation (Conditional)
 
-This step runs ONLY if Step 6 found verification gaps (`<gaps>` present). If verification passed or was skipped, skip this step and proceed to Step 8.
+This step runs if Step 6 found verification gaps (`<gaps>` present) OR if Step 5b set `e2e_had_gaps = true`. If both verification passed and E2E passed (or was skipped), skip this step and proceed to Step 8.
 
 **Gap comparison loop (replaces counter-based retry limit):**
 
 ```
 previous_gap_text = ""
 
-while verification_status == fail:
+while verification_status == fail OR e2e_had_gaps:
 
-  1. Extract <gaps> text from the verifier result in verification.md.
+  1. Extract <gaps> text from the verifier result in verification.md
+     (include E2E gap text if e2e_had_gaps is true).
      Normalize: sort gap items alphabetically by text content, strip
      leading/trailing whitespace from each gap.
 
@@ -716,7 +670,7 @@ while verification_status == fail:
       Output destination: judospec/changes/<change-id>/"
 
      Replace `<gap_count>` with the actual number of gaps extracted from the verifier's `<gaps>` element in Step 6.
-     The context injection hook automatically provides additional change context files.
+     Run `python3 .claude/scripts/context_files.py --change-id <change-id> --agent judo-change-backpropagator` and include the output `@` references in the Task prompt.
      Do NOT include output format instructions -- the agent knows its XML contract via ## Output Schema.
 
   5. Parse `<agent_result>` from the backpropagator:
@@ -749,11 +703,18 @@ while verification_status == fail:
      - If fix tasks include model changes (agent: judo-model-designer),
        serial enforcement rule applies (at most 1 model-designer per wave)
 
+  7b. Re-run E2E auto-detection (Step 5b logic):
+      After fix tasks complete, re-evaluate E2E testing using Step 5b logic.
+      This ensures frontend fix tasks trigger E2E re-validation.
+      - If E2E was already run this iteration and passed: skip
+      - If E2E finds new gaps: record them for the verification step below
+      - If E2E errors/blocks: log and continue (non-blocking)
+
   8. Re-run verification (Step 6 logic):
      - Spawn judo-verifier again with the same prompt format as Step 6
      - Parse `<agent_result>`:
-       - If `<gaps>` is ABSENT -> Break loop (success!)
-       - If `<gaps>` is PRESENT -> Continue to next iteration (back to step 1 of this loop)
+       - If `<gaps>` is ABSENT AND E2E passed (or was skipped) in sub-step 7b -> Break loop (success!)
+       - If `<gaps>` is PRESENT OR E2E had gaps -> Continue to next iteration (back to step 1 of this loop)
 ```
 
 **After loop exits:**
@@ -862,7 +823,7 @@ Task Summary:
 
 Waves: <wave-count> wave(s)
 Model Verify: <passed/failed (attempt N/max)/skipped>
-E2E Tests: <passed (N components) / failed (N failures) / skipped (no frontend changes) / skipped (pre-flight failed) / not applicable>
+E2E Tests: <passed / failed / skipped (no frontend changes) / not applicable>
 Verification: <passed/failed/skipped/N gaps remaining>
 Backpropagation: <N retries used / not needed>
 Git Commit: <committed hash on branch (N files) / skipped (auto_commit=false) / failed>
@@ -871,7 +832,7 @@ Output Files:
   + judospec/changes/<change-id>/proposal.md
   + judospec/changes/<change-id>/tasks.md
   + judospec/changes/<change-id>/verification.md (if verification ran)
-  + judospec/changes/<change-id>/logs/build.log (if T-VERIFY-MODEL or end-pipeline build ran)
+  + judospec/changes/<change-id>/logs/build.log (from end-pipeline verification build)
   + judospec/summaries/<change-id>.md (if summary was generated)
 
 Next Steps:

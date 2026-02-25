@@ -38,14 +38,13 @@ import argparse
 import json
 import os
 import re
+import shutil
 import sys
-from datetime import datetime, date
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 
-TIMESTAMP_FMT = "%Y-%m-%dT%H:%M:%S"
-SECTION_SEPARATOR = "\n\n---\n\n"
+SECTION_SEPARATOR = b"\n\n---\n\n"
 TEMPLATES_DIR = Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())) / ".claude" / "templates"
 
 
@@ -163,13 +162,6 @@ MANIFEST: Dict[str, Dict[str, Any]] = {
                 "error_message": "Change directory `judospec/changes/{change_id}/` does not exist. Please check the change ID or run `/judospec:research` first.",
                 "fallback_path": "judospec/archived-changes/{change_id}",
             },
-            {
-                "path": "judospec/summaries/{change_id}.md",
-                "type": "file",
-                "artifact": "summary",
-                "producer": "/judospec:apply",
-                "error_message": "Summary not found: `judospec/summaries/{change_id}.md`. Run `/judospec:apply {change_id}` first to generate it.",
-            },
         ],
         "outputs": [],
     },
@@ -218,19 +210,28 @@ def slugify(text: str, max_length: int = 50) -> str:
     return slug or 'research'
 
 
-def load_template(template_name: str) -> str:
-    """Read a template from .claude/templates/ directory."""
+def resolve_template(template_name: str) -> Path:
+    """Resolve a template path from .claude/templates/ directory."""
     path = TEMPLATES_DIR / template_name
     if not path.is_file():
         raise FileNotFoundError(f"Template not found: {path}")
-    return path.read_text(encoding="utf-8")
+    return path
 
 
-def fill_placeholders(content: str, **kwargs: Any) -> str:
-    """Replace {key} placeholders in template content."""
-    for key, value in kwargs.items():
-        content = content.replace(f"{{{key}}}", str(value))
-    return content
+def copy_template(src: Path, dst: Path) -> None:
+    """Copy a template file to destination. No content transformation."""
+    shutil.copy2(src, dst)
+
+
+def append_template(src: Path, dst: Path) -> None:
+    """Append a template's content to an existing file with separator.
+
+    Streams bytes without loading full content into memory.
+    """
+    with open(dst, "ab") as fout:
+        fout.write(SECTION_SEPARATOR)
+        with open(src, "rb") as fin:
+            shutil.copyfileobj(fin, fout)
 
 
 def check_exists(path_str: str, check_type: str, fallback_path: Optional[str] = None) -> bool:
@@ -341,15 +342,12 @@ def scaffold(
     destination: Optional[str],
     domains: Optional[List[str]],
     mode: str,
-    topic: Optional[str],
     slug: Optional[str],
-    title: Optional[str],
-    description: Optional[str],
-    add_timestamp: bool,
 ) -> Dict[str, Any]:
     """
     Create files from templates, return JSON with created file list.
 
+    Templates are static markdown — copied verbatim, no placeholder replacement.
     Supports --mode replace (overwrite) and --mode append (preserve existing content).
     """
     manifest_entry = MANIFEST.get(command)
@@ -360,18 +358,10 @@ def scaffold(
     if not outputs:
         output_error("no_outputs", f"Command '{command}' has no scaffold outputs defined.")
 
-    # Build placeholder values
-    timestamp = datetime.now().strftime(TIMESTAMP_FMT)
-    iso_date = date.today().isoformat()
-    placeholders = {
-        "topic": topic or "",
-        "timestamp": timestamp,
-        "change_id": change_id or "",
-        "slug": slug or "",
-        "title": title or "",
-        "description": description or (title or ""),
-        "iso_date": iso_date,
+    # Path format values (only used for output path resolution, not content)
+    path_vars = {
         "destination": destination or "",
+        "slug": slug or "",
     }
 
     created_files: List[str] = []
@@ -383,26 +373,21 @@ def scaffold(
             continue
 
         # Resolve output path
-        output_path = output["output"].format(**placeholders)
+        output_path = output["output"].format(**path_vars)
         path = Path(output_path)
 
         # Ensure parent directory exists
         path.parent.mkdir(parents=True, exist_ok=True)
 
-        # Load template content
-        template_content = load_template(output["template"])
-        content = fill_placeholders(template_content, **placeholders)
-
         if mode == "append" and path.exists() and output.get("append_template"):
-            # Append mode: read existing, add separator + append template content
-            append_template_content = load_template(output["append_template"])
-            append_content = fill_placeholders(append_template_content, **placeholders)
-            existing = path.read_text(encoding="utf-8")
-            path.write_text(existing.rstrip() + SECTION_SEPARATOR + append_content, encoding="utf-8")
+            # Append mode: stream template bytes after separator
+            src = resolve_template(output["append_template"])
+            append_template(src, path)
             appended_files.append(str(path))
         else:
-            # Replace mode (or file doesn't exist yet in append mode)
-            path.write_text(content, encoding="utf-8")
+            # Copy mode: pure file copy, no content transformation
+            src = resolve_template(output["template"])
+            copy_template(src, path)
             created_files.append(str(path))
 
     # Mini-apply: register in JUDOSPEC registry
@@ -528,7 +513,7 @@ def main() -> int:
     args = parser.parse_args()
     command = args.command
 
-    # Resolve destination for research commands
+    # Resolve destination from change-id
     destination = args.destination
     change_id = args.change_id
 
@@ -545,6 +530,8 @@ def main() -> int:
             destination = destination or f"judospec/changes/{change_id}"
         elif not destination:
             output_error("missing_destination", "Research command requires --change-id, --global, --new-change, or --destination")
+    elif not destination and change_id:
+        destination = f"judospec/changes/{change_id}"
 
     # Parse domains
     domains = None
@@ -574,11 +561,7 @@ def main() -> int:
                 destination=destination,
                 domains=domains,
                 mode=args.mode,
-                topic=args.topic,
                 slug=args.slug,
-                title=args.title,
-                description=args.description,
-                add_timestamp=args.timestamp,
             )
             print(json.dumps(result, indent=2))
             return 0

@@ -232,7 +232,7 @@ def filter_pending_tasks(tasks: List[Dict[str, Any]]) -> Dict[str, Any]:
     Separate tasks into completed, failed, and pending groups.
 
     - "completed" tasks are done
-    - "failed" tasks are excluded (not retried in resume mode)
+    - "failed" tasks are excluded (not retried when continuing)
     - "pending", "in_progress", or missing status -> treated as pending (need execution)
 
     Note: "in_progress" tasks had their session interrupted before dual-write.
@@ -281,7 +281,7 @@ def main() -> int:
         "--pending-only",
         action="store_true",
         default=False,
-        help="Filter to pending tasks only. Returns completed/failed metadata for resume mode.",
+        help="Filter to pending tasks only. Returns completed/failed metadata for continue mode / status check.",
     )
 
     args = parser.parse_args()

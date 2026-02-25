@@ -185,9 +185,9 @@ Task ID: <original T-id from tasks.md>
 
 ### Context Injection
 
-Each command orchestrator is responsible for loading change context files (description.md, research.md, proposal.md, tasks.md, verification.md, spec.md, etc.) from `judospec/changes/<change-id>/` after resolving the change ID.
+Each command orchestrator runs `python3 .claude/scripts/context_files.py --change-id <id> --agent <name>` before dispatching an agent. The script returns `@` references for existing context files tailored to that agent's needs. Include the output lines in the Task prompt.
 
-**Do NOT include context file references in agent dispatch prompts.** The orchestrator already includes relevant context. Adding them manually creates duplicate context and wastes tokens.
+**Do NOT hardcode context file references in agent dispatch prompts.** Use the `context_files.py` script — it knows which files each agent needs and only returns paths for files that exist.
 
 ### Output Format Rule
 

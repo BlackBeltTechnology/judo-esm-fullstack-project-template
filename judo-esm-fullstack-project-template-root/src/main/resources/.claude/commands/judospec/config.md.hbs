@@ -1,74 +1,171 @@
 ---
-description: Configure JUDOSPEC model tiers and settings
-argument-hint: "[show | tier <tier-name> <model>]"
+description: View and modify JUDOSPEC settings
 user-invocable: true
 allowed-tools:
   - Bash
+hooks:
+  PreToolUse:
+    - matcher: "Read|Write|Edit|Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/command_file_guard.py"
 ---
 
 # JUDOSPEC Config
 
-View and modify model tier configuration for agent dispatch. When a tier's model is changed, all agent frontmatter files are automatically updated.
+Interactive configuration for model tiers and workflow settings.
 
 ## Usage
 
 ```
-/judospec:config show                         -- Display current tier configuration
-/judospec:config tier reasoning opus           -- Set reasoning tier to opus
-/judospec:config tier implementation sonnet    -- Set implementation tier to sonnet
-/judospec:config tier utility haiku            -- Set utility tier to haiku
+/judospec:config
 ```
+
+No arguments — the command displays current settings and lets the user pick what to change.
 
 ## Orchestrator Instructions
 
 When this skill is invoked, follow these steps:
 
-### Step 1: Parse Arguments
+### Step 1: Load Current Settings
 
-Extract the subcommand from `$ARGUMENTS`:
-
-- `show` (or no arguments) -> display current configuration
-- `tier <tier-name> <model>` -> update a tier's model
-
-**Validation:**
-- Validate `tier-name` is one of: `reasoning`, `implementation`, `utility`
-- Validate `model` is one of: `opus`, `sonnet`, `haiku`
-
-If validation fails, display:
-> Invalid argument. Usage: `/judospec:config show` or `/judospec:config tier <reasoning|implementation|utility> <opus|sonnet|haiku>`
-
-### Step 2: Execute
-
-**If `show` (or no arguments):**
-
-Display current configuration by running:
+Run both scripts to get the current state:
 
 ```bash
 python3 .claude/scripts/resolve_tier.py show
 ```
 
-Format the output as a markdown table for the user.
+```bash
+python3 .claude/scripts/update_settings.py --read
+```
 
-**If `tier <tier-name> <model>`:**
+### Step 2: Display Dashboard
 
-#### Step 2a: Update settings.json
+Format and display the current configuration as a markdown summary. Example:
 
-Update the specified tier's model in `.claude/settings.json`:
+```
+**Model Tiers**
+| Tier           | Model  |
+|----------------|--------|
+| reasoning      | opus   |
+| implementation | sonnet |
+| utility        | sonnet |
+
+**Workflow**
+| Setting        | Value |
+|----------------|-------|
+| max_concurrent | 3     |
+| auto_commit    | true  |
+```
+
+### Step 3: Ask What to Change
+
+Use **AskUserQuestion** to let the user pick which setting to modify:
+
+```json
+{
+  "questions": [{
+    "question": "Which setting would you like to change?",
+    "header": "Setting",
+    "options": [
+      {"label": "reasoning tier", "description": "Currently: <current_model>. Which model for reasoning agents (verifier, proposal-writer, researchers)?"},
+      {"label": "implementation tier", "description": "Currently: <current_model>. Which model for implementation agents (developers, model-designer, backpropagator)?"},
+      {"label": "utility tier", "description": "Currently: <current_model>. Which model for utility agents (git-manager, testing, summarizer)?"},
+      {"label": "max_concurrent", "description": "Currently: <current_value>. Max parallel agents per dispatch wave (1-10)."},
+      {"label": "auto_commit", "description": "Currently: <current_value>. Auto-commit via git-manager after apply/archive."}
+    ],
+    "multiSelect": false
+  }]
+}
+```
+
+Replace `<current_model>` and `<current_value>` with the actual values from Step 1.
+
+If the user selects "Done" or indicates no changes, stop here.
+
+### Step 4: Ask for New Value
+
+Based on the user's selection:
+
+**If a tier setting (reasoning/implementation/utility):**
+
+Use **AskUserQuestion**:
+
+```json
+{
+  "questions": [{
+    "question": "Which model for the <tier-name> tier?",
+    "header": "Model",
+    "options": [
+      {"label": "opus", "description": "Most capable, highest cost"},
+      {"label": "sonnet", "description": "Balanced capability and cost"},
+      {"label": "haiku", "description": "Fastest, lowest cost"}
+    ],
+    "multiSelect": false
+  }]
+}
+```
+
+**If max_concurrent:**
+
+Use **AskUserQuestion**:
+
+```json
+{
+  "questions": [{
+    "question": "Max parallel agents per dispatch wave?",
+    "header": "Concurrency",
+    "options": [
+      {"label": "1", "description": "Serial execution (safest)"},
+      {"label": "3", "description": "Default concurrency"},
+      {"label": "5", "description": "Higher parallelism"},
+      {"label": "10", "description": "Maximum parallelism"}
+    ],
+    "multiSelect": false
+  }]
+}
+```
+
+**If auto_commit:**
+
+Use **AskUserQuestion**:
+
+```json
+{
+  "questions": [{
+    "question": "Auto-commit changes after apply/archive?",
+    "header": "Auto-commit",
+    "options": [
+      {"label": "true", "description": "Git-manager commits automatically after each pipeline run"},
+      {"label": "false", "description": "Skip commit, user commits manually"}
+    ],
+    "multiSelect": false
+  }]
+}
+```
+
+### Step 5: Apply the Change
+
+**If a tier was changed:**
 
 ```bash
 python3 .claude/scripts/update_settings.py --tier <tier-name> --model <model>
 ```
 
-Replace `<tier-name>` and `<model>` with the actual values from the user's command.
-
-#### Step 2b: Sync agent frontmatter
-
-Immediately propagate the change to all agent `model:` frontmatter fields:
+Then sync agent frontmatter:
 
 ```bash
 python3 .claude/scripts/resolve_tier.py sync
 ```
 
-This rewrites the `model:` line in every `.claude/agents/*.md` file to match the tier configuration in `settings.json`. Changes take effect immediately for all subsequent subagent dispatches.
+Display the sync output showing which agents were updated.
 
-Display confirmation: "Updated **<tier-name>** tier to **<model>** and synced all agent frontmatter."
+**If a workflow setting was changed:**
+
+```bash
+python3 .claude/scripts/update_settings.py --set <key> <value>
+```
+
+### Step 6: Loop
+
+After applying, go back to **Step 1** (reload and display updated dashboard) and ask if the user wants to change another setting. Stop when the user is done.
