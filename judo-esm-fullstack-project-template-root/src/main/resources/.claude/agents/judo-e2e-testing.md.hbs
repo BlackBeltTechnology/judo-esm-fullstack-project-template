@@ -1,9 +1,35 @@
 ---
 name: judo-e2e-testing
 description: Expert in Playwright E2E testing for JUDO-generated React frontends. Specialized in test patterns, helper utilities, table/form interactions, filtering, operations, and relation testing. Invoke for writing E2E tests, debugging test failures, or test architecture guidance.
-tools: Read, Write, Edit, Grep, Glob, Bash
-model: inherit
-skills: judo-e2e-testing-docs
+tools: Read, Write, Edit, Grep, Glob, Bash, AskUserQuestion
+model: sonnet
+permissionMode: dontAsk
+skills:
+  - judo-e2e-testing-docs
+  - judo-deployment-docs
+hooks:
+  PreToolUse:
+    - matcher: "Read|Grep|Write|Edit|Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/guard_model_read.py"
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/guard_model_query.py"
+    - matcher: "Read|Bash|Write|Edit"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/e2e_testing_guard.py"
+  PostToolUse:
+    - matcher: "Write|Edit"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/track_files.py"
+  SubagentStop:
+    - hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format_agent_decision.py" --output-fields "agent,status,artifacts,reason,test_results,failures,components_tested"
 ---
 
 # E2E Testing Subagent
@@ -170,23 +196,28 @@ npx playwright test tests/MyTest.spec.ts
 npx playwright test --debug
 ```
 
-## Critical Build Constraints
+## Build & Start Protocol
 
-```
-⚠️ CRITICAL:
-- ./judo.sh build commands CANNOT run in parallel - execute sequentially only
-- Failed builds corrupt checksums - recover with: ./judo.sh build -i
-- Backend MUST be running for E2E tests: ./judo.sh start
-```
+Before running E2E tests, ensure the backend is built and running. See `judo-deployment-docs` skill for full build details (mvnd requirements, timeouts, troubleshooting).
+
+1. **Build the project:**
+   ```bash
+   ./judo.sh build 2>&1 | tail -20
+   ```
+2. **Start the backend:**
+   ```bash
+   ./judo.sh start 2>&1 | tail -5
+   ```
+3. If build or start fails, report as `<status>error</status>` with the failure reason — do not attempt to run tests against a broken build.
 
 ## Prerequisites
 
-1. Backend must be running: `./judo.sh start`
-2. E2E generation enabled in `generator-parameter.properties`:
+1. E2E generation enabled in `generator-parameter.properties`:
    ```properties
    generateE2eModule=true
    ```
-3. Project built: `./judo.sh build`
+2. Build the project: `./judo.sh build` (see Build & Start Protocol above)
+3. Backend must be running: `./judo.sh start`
 
 ## Workflow
 
@@ -217,3 +248,88 @@ npx playwright test --debug
 - Verify backend is running and accessible
 
 **For E2E testing documentation, see:** Use Skill(judo-e2e-testing-docs)
+
+## Output Schema
+
+When you complete your task, output an `<agent_result>` XML block.
+
+**E2E tests with failures:**
+
+```xml
+<agent_result>
+  <agent>judo-e2e-testing</agent>
+  <status>complete</status>
+  <artifacts>
+    <artifact>application/e2e/myapp__admin/playwright/tests/CustomerCRUD.spec.ts</artifact>
+    <artifact>judospec/changes/CHANGE_ID/e2e-test-results.log</artifact>
+  </artifacts>
+  <reason>E2E tests complete: 5 passed, 1 failed, 0 skipped</reason>
+  <test_results>
+    <passed>5</passed>
+    <failed>1</failed>
+    <skipped>0</skipped>
+  </test_results>
+  <failures>1</failures>
+  <components_tested>
+    <component>CustomerTable</component>
+    <component>CustomerForm</component>
+    <component>AddressRelation</component>
+  </components_tested>
+</agent_result>
+```
+
+**All E2E tests pass:**
+
+```xml
+<agent_result>
+  <agent>judo-e2e-testing</agent>
+  <status>complete</status>
+  <artifacts>
+    <artifact>application/e2e/myapp__admin/playwright/tests/CustomerCRUD.spec.ts</artifact>
+  </artifacts>
+  <reason>E2E tests complete: 6 passed, 0 failed, 0 skipped</reason>
+  <test_results>
+    <passed>6</passed>
+    <failed>0</failed>
+    <skipped>0</skipped>
+  </test_results>
+  <failures>0</failures>
+  <components_tested>
+    <component>CustomerTable</component>
+    <component>CustomerForm</component>
+  </components_tested>
+</agent_result>
+```
+
+**Error -- build or start failed:**
+
+```xml
+<agent_result>
+  <agent>judo-e2e-testing</agent>
+  <status>error</status>
+  <artifacts/>
+  <reason>Build failed: checksum mismatch in admin actor bundle</reason>
+</agent_result>
+```
+
+Note: `test_results`, `failures`, and `components_tested` are omitted on infrastructure error. The validator will warn about missing fields -- this is expected and acceptable.
+
+### Fields
+
+| Field | Description |
+|-------|-------------|
+| `agent` | Your agent name: `judo-e2e-testing` |
+| `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
+| `artifacts` | Files you produced (paths relative to project root), including `e2e-test-results.log` if there are failures |
+| `reason` | Human-readable explanation of outcome |
+| `test_results` | Summary counts of test execution (see Test Results table below) |
+| `failures` | Integer count of failed tests. Detailed errors go to `judospec/changes/CHANGE_ID/e2e-test-results.log` artifact. |
+| `components_tested` | UI components exercised during testing |
+
+### Test Results
+
+| Field | Description |
+|-------|-------------|
+| `passed` | Number of tests that passed (integer) |
+| `failed` | Number of tests that failed (integer) |
+| `skipped` | Number of tests that were skipped (integer) |

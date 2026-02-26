@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""
+PostToolUse validator hook for the change-backpropagator agent.
+Validates output format of proposal.md (append-only) and tasks.md (fix tasks)
+after Write tool execution.
+
+Dispatches on file path suffix:
+  - proposal.md: checks structural invariants (original sections + Gap Fixes)
+  - tasks.md: checks for fix task entries with fix_for traceability
+
+Exit codes:
+  0 - Allow (validation passed, file not applicable, or parse error)
+  2 - Feedback (validation failed, error message on stderr fed to Claude)
+"""
+
+import json
+import sys
+import re
+
+
+def parse_hook_input():
+    """Parse PostToolUse JSON input from stdin.
+
+    Returns (file_path, content) tuple.
+    On parse error, returns ("", "") -- fail open for validators.
+    """
+    try:
+        data = json.load(sys.stdin)
+        tool_input = data.get("tool_input", {})
+        return tool_input.get("file_path", ""), tool_input.get("content", "")
+    except (json.JSONDecodeError, AttributeError):
+        return "", ""
+
+
+def validate_backpropagator_proposal(content):
+    """Validate proposal.md preserves original sections and has Gap Fixes.
+
+    The backpropagator operates in append-only mode: it must preserve the
+    original Approach and Acceptance Criteria sections while appending
+    a Gap Fixes section.
+
+    Returns list of error strings.
+    """
+    errors = []
+
+    # Must have original sections preserved
+    if "## Approach" not in content:
+        errors.append(
+            "Original '## Approach' section missing (append-only violation)"
+        )
+    if "## Acceptance Criteria" not in content:
+        errors.append(
+            "Original '## Acceptance Criteria' section missing "
+            "(append-only violation)"
+        )
+
+    # Must have gap fixes section appended
+    if "## Gap Fixes" not in content:
+        errors.append(
+            "Missing '## Gap Fixes' section "
+            "(backpropagator must append gap fixes)"
+        )
+
+    return errors
+
+
+def validate_backpropagator_tasks(content):
+    """Validate tasks.md has fix tasks with fix_for traceability.
+
+    Extracts YAML from markdown code fences before checking structure.
+    Each fix task (subject containing 'Fix:') must have a fix_for field
+    linking back to the specific gap fix in proposal.md.
+
+    Returns list of error strings.
+    """
+    errors = []
+
+    # Extract YAML from code fence if present
+    yaml_match = re.search(r'```ya?ml\n(.*?)```', content, re.DOTALL)
+    yaml_text = yaml_match.group(1) if yaml_match else content
+
+    # Must have at least one fix task
+    fix_tasks = re.findall(r'subject:\s*"Fix:', yaml_text)
+    if not fix_tasks:
+        errors.append(
+            "No fix tasks found (expected 'subject: \"Fix: ...\"' entries)"
+        )
+
+    # Each fix task should have fix_for traceability
+    task_blocks = re.split(r'(?=- id:)', yaml_text)
+    for block in task_blocks:
+        if "Fix:" in block and "fix_for:" not in block:
+            id_match = re.search(r'- id:\s*"?([^"\s]+)"?', block)
+            if id_match:
+                errors.append(
+                    f"Fix task {id_match.group(1)}: "
+                    f"missing 'fix_for' traceability field"
+                )
+
+    return errors
+
+
+def main():
+    file_path, content = parse_hook_input()
+
+    if not file_path:
+        sys.exit(0)
+
+    if not content:
+        sys.exit(0)
+
+    if file_path.endswith("proposal.md"):
+        errors = validate_backpropagator_proposal(content)
+    elif file_path.endswith("tasks.md"):
+        errors = validate_backpropagator_tasks(content)
+    else:
+        sys.exit(0)
+
+    if errors:
+        msg = f"Output format validation failed for {file_path}:\n"
+        for error in errors:
+            msg += f"  - {error}\n"
+        msg += "\nFix these issues and re-write the file."
+        print(msg, file=sys.stderr)
+        sys.exit(2)
+
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

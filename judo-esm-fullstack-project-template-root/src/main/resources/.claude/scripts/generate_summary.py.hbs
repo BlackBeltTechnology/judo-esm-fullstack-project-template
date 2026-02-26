@@ -1,0 +1,387 @@
+#!/usr/bin/env python3
+"""
+JUDOSPEC Summary Generator - Extracts structured summary from change artifacts.
+
+Reads proposal.md, tasks.md, and verification.md from a change directory
+and produces a structured markdown summary at judospec/summaries/<change-id>.md.
+
+Summary includes: what changed, why, tasks completed (table), files modified,
+verification results, and affected models.
+
+Usage:
+    python3 generate_summary.py --change-id <change-id>
+
+Output:
+    Writes judospec/summaries/<change-id>.md
+    Stdout: "Summary generated: judospec/summaries/<change-id>.md"
+    Exit 0 on success, exit 1 with stderr message on failure.
+
+Generated from judo-esm-fullstack-project-template.
+
+Project: {{model.name}}
+"""
+
+import argparse
+import os
+import re
+import sys
+from datetime import date
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+
+def extract_yaml_from_markdown(content: str) -> str:
+    """Extract YAML content from a markdown code fence.
+
+    Looks for ```yaml or ```yml code fences. If none found,
+    returns the entire content as YAML text.
+    """
+    yaml_match = re.search(r"```ya?ml\n(.*?)```", content, re.DOTALL)
+    if yaml_match:
+        return yaml_match.group(1)
+    return content
+
+
+def parse_task_entries(yaml_text: str) -> List[Dict[str, str]]:
+    """Parse task entries from YAML text using a line-based parser.
+
+    Recognizes entries starting with '- id:' and parses subsequent
+    fields: subject, agent, description, status, blockedBy.
+    """
+    tasks: List[Dict[str, str]] = []
+    current: Dict[str, str] = {}
+
+    for line in yaml_text.splitlines():
+        stripped = line.strip()
+
+        if stripped.startswith("- id:"):
+            if current:
+                tasks.append(current)
+            task_id = stripped.split(":", 1)[1].strip().strip("\"'")
+            current = {
+                "id": task_id,
+                "subject": "",
+                "agent": "",
+                "description": "",
+                "status": "",
+            }
+        elif ":" in stripped and current:
+            key = stripped.split(":", 1)[0].strip()
+            val = stripped.split(":", 1)[1].strip().strip("\"'")
+            if key in ("subject", "agent", "description", "status"):
+                current[key] = val
+
+    if current:
+        tasks.append(current)
+
+    return tasks
+
+
+def extract_section(content: str, heading: str) -> str:
+    """Extract the text under a markdown heading until the next heading of same or higher level.
+
+    Args:
+        content: Full markdown content
+        heading: The heading text to find (without ## prefix)
+
+    Returns:
+        The section content, or empty string if heading not found.
+    """
+    # Match the heading at any level (##, ###, etc.)
+    pattern = re.compile(
+        r"^(#{1,6})\s+" + re.escape(heading) + r"\s*$",
+        re.MULTILINE | re.IGNORECASE,
+    )
+    match = pattern.search(content)
+    if not match:
+        return ""
+
+    heading_level = len(match.group(1))
+    start = match.end()
+
+    # Find the next heading of same or higher level
+    next_heading = re.compile(
+        r"^#{1," + str(heading_level) + r"}\s+",
+        re.MULTILINE,
+    )
+    next_match = next_heading.search(content, start)
+    if next_match:
+        section = content[start:next_match.start()]
+    else:
+        section = content[start:]
+
+    return section.strip()
+
+
+def parse_proposal(proposal_path: Path) -> Dict[str, str]:
+    """Parse proposal.md and extract approach and motivation sections.
+
+    Returns dict with 'approach' and 'motivation' keys.
+    """
+    result: Dict[str, str] = {"approach": "", "motivation": ""}
+
+    if not proposal_path.exists():
+        return result
+
+    try:
+        content = proposal_path.read_text(encoding="utf-8")
+    except OSError:
+        return result
+
+    # Try multiple heading names for approach
+    for heading in ("Approach", "Implementation Approach", "Design", "Solution"):
+        approach = extract_section(content, heading)
+        if approach:
+            result["approach"] = approach
+            break
+
+    # Try multiple heading names for motivation/context
+    for heading in ("Motivation", "Context", "Why", "Background", "Problem"):
+        motivation = extract_section(content, heading)
+        if motivation:
+            result["motivation"] = motivation
+            break
+
+    # Fallback: if no structured sections found, use the content after the first heading
+    if not result["approach"] and not result["motivation"]:
+        # Skip frontmatter
+        stripped = re.sub(r"^---.*?---\s*", "", content, flags=re.DOTALL)
+        # Skip the title
+        stripped = re.sub(r"^#[^#].*?\n", "", stripped, count=1)
+        result["approach"] = stripped.strip()[:500] if stripped.strip() else ""
+
+    return result
+
+
+def parse_tasks(tasks_path: Path) -> List[Dict[str, str]]:
+    """Parse tasks.md and extract task entries.
+
+    Returns list of task dicts with id, subject, agent, status fields.
+    """
+    if not tasks_path.exists():
+        return []
+
+    try:
+        content = tasks_path.read_text(encoding="utf-8")
+    except OSError:
+        return []
+
+    yaml_text = extract_yaml_from_markdown(content)
+    return parse_task_entries(yaml_text)
+
+
+def parse_verification(verification_path: Path) -> Dict[str, str]:
+    """Parse verification.md and extract pass/fail status and summary.
+
+    Returns dict with 'status' and 'summary' keys.
+    """
+    result: Dict[str, str] = {"status": "", "summary": ""}
+
+    if not verification_path.exists():
+        return result
+
+    try:
+        content = verification_path.read_text(encoding="utf-8")
+    except OSError:
+        return result
+
+    # Check for pass/fail in content
+    content_lower = content.lower()
+    if "pass" in content_lower and "fail" not in content_lower:
+        result["status"] = "passed"
+    elif "fail" in content_lower:
+        result["status"] = "failed"
+    else:
+        result["status"] = "unknown"
+
+    # Extract a summary section or gap summary
+    for heading in ("Summary", "Results", "Gaps", "Verification Results"):
+        summary = extract_section(content, heading)
+        if summary:
+            result["summary"] = summary
+            break
+
+    # Fallback: use first few lines after any heading
+    if not result["summary"]:
+        lines = [
+            line for line in content.splitlines()
+            if line.strip() and not line.startswith("#") and not line.startswith("---")
+        ]
+        result["summary"] = "\n".join(lines[:5]) if lines else ""
+
+    return result
+
+
+def aggregate_files_modified(tasks: List[Dict[str, str]]) -> str:
+    """Extract files modified information from task descriptions.
+
+    Looks for file paths in task descriptions (patterns like path/to/file.ext).
+    """
+    files: List[str] = []
+    path_pattern = re.compile(r"[\w./\-]+\.\w{1,10}")
+
+    for task in tasks:
+        desc = task.get("description", "")
+        matches = path_pattern.findall(desc)
+        for m in matches:
+            if m not in files and "/" in m:
+                files.append(m)
+
+    if not files:
+        return "_Files modified are tracked in individual task results._"
+
+    return "\n".join(f"- `{f}`" for f in files)
+
+
+def get_affected_models(tasks: List[Dict[str, str]]) -> Optional[str]:
+    """Check if any tasks involve model-designer work.
+
+    Returns markdown section content or None if no model tasks.
+    """
+    model_tasks = [t for t in tasks if "model-designer" in t.get("agent", "")]
+    if not model_tasks:
+        return None
+
+    lines = []
+    for task in model_tasks:
+        lines.append(f"- {task.get('subject', task.get('id', 'Unknown'))}")
+
+    return "\n".join(lines)
+
+
+def determine_status(tasks: List[Dict[str, str]], verification: Dict[str, str]) -> str:
+    """Determine overall change status from tasks and verification."""
+    if verification.get("status") == "passed":
+        return "verified"
+    if verification.get("status") == "failed":
+        return "verified (with gaps)"
+
+    # Check task statuses
+    statuses = [t.get("status", "").lower() for t in tasks]
+    if all(s in ("done", "complete", "completed") for s in statuses if s):
+        return "applied"
+
+    return "applied"
+
+
+def generate_summary(change_id: str) -> int:
+    """Generate a structured summary for a change.
+
+    Args:
+        change_id: The change identifier
+
+    Returns:
+        Exit code (0 for success, 1 for failure)
+    """
+    change_dir = Path("judospec/changes") / change_id
+
+    if not change_dir.exists():
+        print(
+            f"Error: Change directory not found: judospec/changes/{change_id}",
+            file=sys.stderr,
+        )
+        return 1
+
+    # Parse artifacts
+    proposal = parse_proposal(change_dir / "proposal.md")
+    tasks = parse_tasks(change_dir / "tasks.md")
+    verification = parse_verification(change_dir / "verification.md")
+
+    # Determine status
+    status = determine_status(tasks, verification)
+
+    # Build tasks table
+    task_rows = []
+    for task in tasks:
+        task_id = task.get("id", "")
+        subject = task.get("subject", "")
+        agent = task.get("agent", "")
+        task_status = task.get("status", "pending")
+        task_rows.append(f"| {task_id} | {subject} | {agent} | {task_status} |")
+
+    tasks_table = "| Task | Subject | Agent | Status |\n|------|---------|-------|--------|\n"
+    if task_rows:
+        tasks_table += "\n".join(task_rows)
+    else:
+        tasks_table += "| - | No tasks found | - | - |"
+
+    # Build files modified section
+    files_modified = aggregate_files_modified(tasks)
+
+    # Build verification section
+    verification_section = ""
+    if verification["status"]:
+        verification_section = f"**Result:** {verification['status']}\n\n"
+        if verification["summary"]:
+            verification_section += verification["summary"]
+    else:
+        verification_section = "_No verification results available._"
+
+    # Build affected models section
+    affected_models = get_affected_models(tasks)
+    models_section = ""
+    if affected_models:
+        models_section = f"\n## Affected Models\n\n{affected_models}\n"
+
+    # Compose summary
+    today = date.today().isoformat()
+    summary = f"""# Change Summary: {change_id}
+
+**Date:** {today}
+**Status:** {status}
+
+## What Changed
+
+{proposal['approach'] if proposal['approach'] else '_No approach section found in proposal._'}
+
+## Why
+
+{proposal['motivation'] if proposal['motivation'] else '_No motivation section found in proposal._'}
+
+## Tasks Completed
+
+{tasks_table}
+
+## Files Modified
+
+{files_modified}
+
+## Verification
+
+{verification_section}
+{models_section}"""
+
+    # Ensure output directory exists
+    summaries_dir = Path("judospec/summaries")
+    summaries_dir.mkdir(parents=True, exist_ok=True)
+
+    # Write summary
+    output_path = summaries_dir / f"{change_id}.md"
+    try:
+        output_path.write_text(summary, encoding="utf-8")
+    except OSError as e:
+        print(f"Error: Failed to write summary: {e}", file=sys.stderr)
+        return 1
+
+    print(f"Summary generated: judospec/summaries/{change_id}.md")
+    return 0
+
+
+def main() -> int:
+    """Main entry point for the summary generator script."""
+    parser = argparse.ArgumentParser(
+        description="Generate structured summary from JUDOSPEC change artifacts"
+    )
+    parser.add_argument(
+        "--change-id",
+        type=str,
+        required=True,
+        help="Change ID to generate summary for",
+    )
+
+    args = parser.parse_args()
+    return generate_summary(args.change_id)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
