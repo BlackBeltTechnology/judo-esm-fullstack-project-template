@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""
+PostToolUse validator hook for the research-summarizer agent.
+Validates output format of research.md (aggregated summary) after Write tool execution.
+
+Only matches the aggregated research.md file, NOT domain-specific files
+like research/model.md, research/backend.md, or research/frontend.md.
+
+Exit codes:
+  0 - Allow (validation passed, file not applicable, or parse error)
+  2 - Feedback (validation failed, error message on stderr fed to Claude)
+"""
+
+import json
+import sys
+import re
+
+
+def parse_hook_input():
+    """Parse PostToolUse JSON input from stdin.
+
+    Returns (file_path, content) tuple.
+    On parse error, returns ("", "") -- fail open for validators.
+    """
+    try:
+        data = json.load(sys.stdin)
+        tool_input = data.get("tool_input", {})
+        return tool_input.get("file_path", ""), tool_input.get("content", "")
+    except (json.JSONDecodeError, AttributeError):
+        return "", ""
+
+
+REQUIRED_SECTIONS = [
+    "# Research:",
+    "## Summary",
+    "## Affected Domains",
+    "## Domain Research",
+]
+
+
+def validate_sections(content, required_sections):
+    """Check that all required sections exist in content.
+
+    Returns list of error strings for missing sections.
+    """
+    errors = []
+    for section in required_sections:
+        if section not in content:
+            errors.append(f"Missing required section: {section}")
+    return errors
+
+
+def main():
+    file_path, content = parse_hook_input()
+
+    if not file_path:
+        sys.exit(0)
+
+    # Match aggregated research.md but NOT domain research files
+    if not file_path.endswith("research.md"):
+        sys.exit(0)
+
+    # Reject domain-specific research files handled by researcher_validator
+    if file_path.endswith(("research/model.md", "research/backend.md", "research/frontend.md")):
+        sys.exit(0)
+
+    if not content:
+        sys.exit(0)
+
+    errors = validate_sections(content, REQUIRED_SECTIONS)
+
+    if errors:
+        msg = f"Output format validation failed for {file_path}:\n"
+        for error in errors:
+            msg += f"  - {error}\n"
+        msg += "\nFix these issues and re-write the file."
+        print(msg, file=sys.stderr)
+        sys.exit(2)
+
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

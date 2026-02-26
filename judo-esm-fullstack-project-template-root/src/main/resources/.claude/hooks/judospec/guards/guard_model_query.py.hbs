@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""
+Model Query Guard - judo-cli -m path allowlist.
+
+PreToolUse hook that ensures judo-cli/judo.sh queries only target the base
+model file (model/{{model.name}}.model), never derived models (-psm, -esm,
+-rdbms, -liquibase, etc.).
+
+Derived models are queried via GraphQL namespaces on the base model:
+  { psm { ... } }, { esm { ... } }, { asm { ... } },
+  { rdbms { ... } }, { ui { ... } }
+
+Matcher (configured in agent frontmatter): Bash
+
+Generated from judo-esm-fullstack-project-template.
+
+HOOK CONVENTION: GUARD (fail-closed)
+On any error (parse failure, missing fields, unexpected input), this hook
+blocks the tool call. See .claude/docs/hook-conventions.md for details.
+"""
+
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from guard_common import (
+    allow_response,
+    block_response,
+    parse_hook_input,
+    validate_required_fields,
+)
+
+# The only allowed model file for -m queries
+ALLOWED_MODEL = "model/{{model.name}}.model"
+
+# Derived model suffixes that must NOT be queried directly
+DERIVED_SUFFIXES = (
+    "-psm.model",
+    "-esm.model",
+    "-rdbms.model",
+    "-liquibase.model",
+    "-asm.model",
+    "-ui.model",
+)
+
+BLOCK_MESSAGE = (
+    "Blocked: only the base model file is queryable. "
+    "Use `model/{{model.name}}.model`. "
+    "Derived models (psm, esm, rdbms, etc.) are queried via GraphQL namespaces "
+    "({ psm { ... } }, { esm { ... } }, { asm { ... } }, { rdbms { ... } }, "
+    "{ ui { ... } }) on the base model."
+)
+
+
+def check_model_path(command: str) -> None:
+    """
+    Validate the -m argument in a judo-cli or judo.sh command.
+
+    If the command contains a -m flag, extract the model path argument
+    and verify it matches the allowed base model pattern.
+
+    Args:
+        command: The full Bash command string
+    """
+    # Extract -m argument: matches -m followed by whitespace and a non-whitespace path
+    match = re.search(r'-m\s+(\S+)', command)
+    if not match:
+        # No -m flag found -- not a model query, allow
+        return
+
+    model_path = match.group(1)
+
+    # Check if the path uses a derived model suffix
+    for suffix in DERIVED_SUFFIXES:
+        if model_path.endswith(suffix):
+            block_response(BLOCK_MESSAGE)
+
+    # Check if the path matches the allowed base model
+    # Allow both exact match and path variations (e.g., ./model/Name.model)
+    # Strip leading ./ if present for comparison
+    normalized = model_path.lstrip("./")
+    allowed_normalized = ALLOWED_MODEL.lstrip("./")
+
+    if normalized.endswith(".model") and normalized != allowed_normalized:
+        # It's a .model file but not the allowed one
+        block_response(BLOCK_MESSAGE)
+
+
+def main():
+    input_data = parse_hook_input()
+    tool_name, tool_input = validate_required_fields(input_data)
+
+    # This guard only applies to Bash commands
+    if tool_name != "Bash":
+        allow_response()
+
+    command = tool_input.get("command", "")
+    if not command:
+        allow_response()
+
+    # Only check commands that invoke judo-cli or judo.sh
+    if "judo-cli" not in command and "judo.sh" not in command:
+        allow_response()
+
+    # Validate the -m model path argument
+    check_model_path(command)
+
+    # No block triggered -- allow the command
+    allow_response()
+
+
+if __name__ == "__main__":
+    main()

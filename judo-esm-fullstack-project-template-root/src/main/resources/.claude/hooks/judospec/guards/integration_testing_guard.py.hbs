@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""
+Integration Testing Guard Hook
+
+PreToolUse hook for judo-integration-testing agent.
+- Blocks full project builds (./judo.sh build, ./judo.sh reckless, root-level mvn install)
+- Enforces mvn test output must be redirected to integration-build-<task-id>.log via &>
+- Allows mvn test, mvn clean install -pl ..., ./judo.sh status
+- Restricts Write/Edit to integration test paths (application/app/src/test/java/)
+- Blocks Read/Grep/Bash from accessing .model file content (via guard_model_read.py)
+
+Generated from judo-esm-fullstack-project-template.
+
+HOOK CONVENTION: GUARD (fail-closed)
+On any error (parse failure, missing fields, unexpected input), this hook
+blocks the tool call. See .claude/docs/hook-conventions.md for details.
+"""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from guard_common import (
+    block_response, allow_response, parse_hook_input, validate_required_fields,
+    check_model_file_access, reject_shell_metacharacters, check_bash_model_access,
+)
+
+AGENT_NAME = "judo-integration-testing"
+
+# --- Write/Edit path restrictions ---
+ALLOWED_WRITE_PATTERNS = (
+    "application/app/src/test/java/",        # integration test classes
+    "judospec/",                             # integration-test-results.log, template_manager outputs
+)
+
+WRITE_GUIDANCE = (
+    "Integration testing agent can only write to: "
+    "application/app/src/test/java/ (test classes) and judospec/ (test results)."
+)
+
+# --- Bash restrictions ---
+JUDO_SH_BUILD_SUBCOMMANDS = ("build", "reckless")
+
+BUILD_GUIDANCE = (
+    "Full project builds are restricted to judo-verifier. "
+    "Use mvn test for running tests."
+)
+
+
+def is_judo_sh_build(command):
+    """Check if command is ./judo.sh build or ./judo.sh reckless."""
+    parts = command.split()
+    for i, part in enumerate(parts):
+        if part.endswith("judo.sh") or part == "judo.sh":
+            if i + 1 < len(parts) and parts[i + 1].lstrip("-") in JUDO_SH_BUILD_SUBCOMMANDS:
+                return True
+            return False
+    return False
+
+
+def is_root_mvn_build(command):
+    """Check if command is a root-level mvn install (no -pl flag)."""
+    parts = command.split()
+    if not parts or parts[0].rsplit("/", 1)[-1] != "mvn":
+        return False
+    if "-pl" in parts:
+        return False
+    return "install" in parts
+
+
+def is_mvn_test(command):
+    """Check if command runs mvn test."""
+    parts = command.split()
+    if not parts:
+        return False
+    first_word = parts[0].rsplit("/", 1)[-1]
+    return first_word == "mvn" and "test" in parts
+
+
+def validate_mvn_test_logging(command):
+    """Enforce that mvn test output is redirected to integration-build-<task-id>.log via &>."""
+    if not is_mvn_test(command):
+        return
+
+    if "&>" not in command:
+        block_response(
+            "BLOCKED: mvn test must redirect ALL output to integration-build-<task-id>.log via &>. "
+            "Use: mvn test &> judospec/changes/<change-id>/logs/integration-build-<task-id>.log — "
+            "Test results must always be captured. Never run mvn test without logging."
+        )
+
+
+def validate_bash_command(command):
+    """Validate Bash commands for integration-testing."""
+    if not command:
+        return
+
+    # Reject shell metacharacters
+    reject_shell_metacharacters(command, AGENT_NAME)
+
+    # Block .model file content access
+    check_bash_model_access(command)
+
+    # Block full project builds
+    if is_judo_sh_build(command):
+        block_response(f"./judo.sh build is not allowed for {AGENT_NAME}. {BUILD_GUIDANCE}")
+
+    if is_root_mvn_build(command):
+        block_response(
+            f"Root-level mvn install (without -pl) is not allowed for {AGENT_NAME}. {BUILD_GUIDANCE}"
+        )
+
+    # Enforce test output logging
+    validate_mvn_test_logging(command)
+
+    # All other Bash allowed (mvn test, mvn -pl, ./judo.sh status, java -jar judo-cli.jar)
+    allow_response()
+
+
+def check_write_path(tool_name, tool_input):
+    """Restrict Write/Edit to integration test paths."""
+    if tool_name not in ("Write", "Edit"):
+        return
+
+    file_path = tool_input.get("file_path", "")
+
+    for pattern in ALLOWED_WRITE_PATTERNS:
+        if pattern in file_path:
+            allow_response()
+
+    block_response(f"Write blocked: {AGENT_NAME} cannot write to '{file_path}'. {WRITE_GUIDANCE}")
+
+
+def main():
+    input_data = parse_hook_input()
+    tool_name, tool_input = validate_required_fields(input_data)
+
+    # Glob is always safe
+    if tool_name == "Glob":
+        allow_response()
+
+    # Protect .model files
+    check_model_file_access(tool_name, tool_input)
+
+    # Read/Grep: allow after .model check
+    if tool_name in ("Read", "Grep"):
+        allow_response()
+
+    # Bash: build restrictions
+    if tool_name == "Bash":
+        validate_bash_command(tool_input.get("command", "").strip())
+
+    # Write/Edit: path restrictions
+    check_write_path(tool_name, tool_input)
+
+    # Unknown tool - allow
+    allow_response()
+
+
+if __name__ == "__main__":
+    main()

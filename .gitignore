@@ -63,3 +63,5 @@ wercker.env
 .gemini
 .opencode
 .agent
+openspec/changes/archive/
+.obsidian

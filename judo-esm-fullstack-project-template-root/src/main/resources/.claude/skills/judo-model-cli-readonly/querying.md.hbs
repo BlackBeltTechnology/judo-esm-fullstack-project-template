@@ -88,9 +88,149 @@ judo_cli graphql '{
 
 | Type | Operators |
 |------|-----------|
-| String | `eq`, `contains`, `startsWith`, `endsWith`, `regex` |
-| Boolean | `eq`, `ne` |
+| String | `eq`, `contains`, `startsWith`, `endsWith`, `regex`, `icontains`, `istartsWith`, `iendsWith`, `iregex` |
+| Boolean | `eq` |
 | Integer | `eq`, `lt`, `lte`, `gt`, `gte` |
+
+> **WARNING**: `like`, `in`, `ne`, `isNull` do NOT exist. Use `contains` instead of `like`.
+
+## ESM Navigation Recipes
+
+### Find What an Actor Can Access
+
+ActorTypes have `accesses` and `principal`, but NOT `operations`:
+
+```bash
+judo_cli graphql '{
+  esm {
+    actortypes(where: {name: {eq: "MyActor"}}, limit: 1) {
+      items {
+        fqn name
+        principal { fqn name }
+        accesses(limit: 20) {
+          items { fqn name target { fqn name } }
+          totalCount
+        }
+      }
+    }
+  }
+}'
+```
+
+### Find Operations on a Transfer Object (with Input/Output Types)
+
+Operations belong to TransferObjectTypes, NOT ActorTypes. Use `input.target` for parameter types:
+
+```bash
+judo_cli graphql '{
+  esm {
+    transferobjecttypes(where: {name: {eq: "MyDashboard"}}, limit: 1) {
+      items {
+        fqn name
+        operations(limit: 20) {
+          items {
+            fqn name
+            input { fqn name target { fqn name } }
+            output { fqn name target { fqn name } }
+            faults(limit: 5) { items { fqn name } totalCount }
+          }
+          totalCount
+        }
+      }
+    }
+  }
+}'
+```
+
+> **Key points**: `faults` is plural (collection), NOT `fault`. Parameters have `target`, NOT `type`.
+
+### Explore an Entity's Full Structure
+
+```bash
+judo_cli graphql '{
+  esm {
+    entitytypes(where: {name: {eq: "User"}}, limit: 1) {
+      items {
+        fqn name abstract createable updateable deleteable
+        attributes(limit: 20) {
+          items { fqn name required }
+          totalCount
+        }
+        relations(limit: 20) {
+          items { fqn name _type lower upper relationKind memberType }
+          totalCount
+        }
+      }
+    }
+  }
+}'
+```
+
+> **Note**: `relations` returns `relationKind`, `memberType` (on RelationFeature interface). But NOT `target` — use top-level `onewayrelationmembers`/`twowayrelationmembers` for that.
+
+### Find a Transfer Object's UI Representations
+
+```bash
+judo_cli graphql '{
+  esm {
+    transferobjecttypes(where: {name: {eq: "MyTO"}}, limit: 1) {
+      items {
+        fqn name
+        form { fqn name }
+        view { fqn name }
+        table { fqn name }
+        mapping { fqn }
+      }
+    }
+  }
+}'
+```
+
+> **Key point**: `form`, `view`, `table` are singular — NOT `forms`, `views`, `tables`.
+
+### Find All Operations Matching a Pattern
+
+```bash
+judo_cli graphql '{
+  esm {
+    operations(where: {name: {contains: "invite"}}, limit: 20) {
+      items { fqn name input { name target { fqn name } } }
+      totalCount
+    }
+  }
+}'
+```
+
+## Getting Full Attribute Details (memberType, dataType)
+
+The `attributes` nested collection returns `ESM_DataFeature` (interface, limited fields). For `memberType`, `dataType`, etc., use the **top-level `datamembers` query**:
+
+```bash
+# Full attribute details with memberType and dataType
+judo_cli graphql '{
+  esm {
+    datamembers(where: {fqn: {contains: "entities::Person."}}, limit: 20) {
+      items { fqn name memberType dataType { fqn name } required }
+      totalCount
+    }
+  }
+}'
+```
+
+## Getting Full Relation Details (target)
+
+For `target`, use **top-level `onewayrelationmembers` or `twowayrelationmembers`**:
+
+```bash
+judo_cli graphql '{
+  esm {
+    onewayrelationmembers(where: {fqn: {contains: "entities::Person."}}, limit: 20) {
+      items { fqn name target { fqn name } memberType relationKind lower upper }
+      totalCount
+    }
+  }
+}'
+```
 
 ## Cross-Model Queries
 
@@ -179,6 +319,13 @@ judo_cli discard --derived --force
 ### Unknown Field
 
 ```bash
-# Export schema to see available fields
-judo_cli graphql --schema | grep -A 20 "type ESM_EntityType"
+# Introspect the type from the error message to discover available fields
+judo_cli graphql '{ __type(name: "ESM_DataFeature") { fields { name type { name kind } } } }'
+
+# Common mistake: attributes returns ESM_DataFeature (limited fields)
+# Use top-level datamembers for memberType, dataType
+judo_cli graphql '{ esm { datamembers(where: {fqn: {contains: "Person."}}, limit: 20) { items { name memberType dataType { name } } totalCount } } }'
+
+# Discover all top-level ESM collections
+judo_cli graphql '{ __type(name: "ESMQuery") { fields { name } } }'
 ```
