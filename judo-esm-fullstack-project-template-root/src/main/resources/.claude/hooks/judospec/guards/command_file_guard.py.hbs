@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""
+Command-Level File Guard Hook
+
+PreToolUse hook for all JUDOSPEC commands (orchestrators).
+- Blocks Read tool (commands must not read files directly; delegate to subagents)
+- Blocks Write tool (commands must not write files directly; delegate to subagents)
+- Blocks Edit tool (commands must not edit files directly; delegate to subagents)
+- Blocks Bash calls containing judo.sh (builds must go through judo-verifier agent)
+- Allows all other tools (Task, Glob, Grep, AskUserQuestion, etc.)
+
+Generated from judo-esm-fullstack-project-template.
+
+HOOK CONVENTION: GUARD (fail-closed)
+On any error (parse failure, missing fields, unexpected input), this hook
+blocks the tool call. See .claude/docs/hook-conventions.md for details.
+"""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from guard_common import (
+    block_response, allow_response, parse_hook_input, validate_required_fields,
+)
+
+BLOCKED_TOOLS = frozenset({"Read", "Write", "Edit"})
+
+FILE_GUIDANCE = (
+    "JUDOSPEC commands are orchestrators and must not access files directly. "
+    "Delegate file operations to subagents via the Task tool, or use Bash "
+    "to run Python scripts (e.g., python3 .claude/scripts/...)."
+)
+
+JUDO_SH_GUIDANCE = (
+    "JUDOSPEC commands must not call judo.sh directly. "
+    "Delegate builds to judo-verifier via the Task tool."
+)
+
+
+def has_judo_sh(command):
+    """Check if a Bash command references judo.sh in any form."""
+    parts = command.split()
+    for part in parts:
+        if part.endswith("judo.sh") or part == "judo.sh":
+            return True
+    return False
+
+
+def main():
+    input_data = parse_hook_input()
+    tool_name, tool_input = validate_required_fields(input_data)
+
+    if tool_name in BLOCKED_TOOLS:
+        block_response(
+            f"{tool_name} is not permitted for JUDOSPEC commands. {FILE_GUIDANCE}"
+        )
+
+    if tool_name == "Bash":
+        command = tool_input.get("command", "").strip()
+        if has_judo_sh(command):
+            block_response(JUDO_SH_GUIDANCE)
+
+    allow_response()
+
+
+if __name__ == "__main__":
+    main()

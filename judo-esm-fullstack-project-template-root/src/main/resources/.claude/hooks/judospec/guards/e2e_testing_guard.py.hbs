@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""
+E2E Testing Guard Hook
+
+PreToolUse hook for judo-e2e-testing agent.
+- Allows ./judo.sh build/start/stop, npx playwright, pnpm, mvn test
+- Enforces ./judo.sh build output must be redirected to e2e-build-<task-id>.log via &>
+- Restricts Write/Edit to E2E test paths (application/e2e/.../playwright/tests/)
+- Blocks Read/Grep/Bash from accessing .model file content (via guard_model_read.py)
+
+Generated from judo-esm-fullstack-project-template.
+
+HOOK CONVENTION: GUARD (fail-closed)
+On any error (parse failure, missing fields, unexpected input), this hook
+blocks the tool call. See .claude/docs/hook-conventions.md for details.
+"""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from guard_common import (
+    block_response, allow_response, parse_hook_input, validate_required_fields,
+    check_model_file_access, reject_shell_metacharacters, check_bash_model_access,
+)
+
+AGENT_NAME = "judo-e2e-testing"
+
+# --- Write/Edit path restrictions ---
+ALLOWED_WRITE_PATTERNS = (
+    "application/e2e/",                      # E2E test specs and helpers
+    "judospec/",                             # e2e-test-results.log, template_manager outputs
+)
+
+WRITE_GUIDANCE = (
+    "E2E testing agent can only write to: "
+    "application/e2e/ (test specs) and judospec/ (test results)."
+)
+
+
+def validate_build_logging(command):
+    """Enforce that ./judo.sh build output is redirected to e2e-build-<task-id>.log via &>."""
+    if "./judo.sh" not in command or "build" not in command:
+        return
+
+    if "&>" not in command:
+        block_response(
+            "BLOCKED: ./judo.sh build must redirect ALL output to e2e-build-<task-id>.log via &>. "
+            "Use: ./judo.sh build &> judospec/changes/<change-id>/logs/e2e-build-<task-id>.log — "
+            "Build output must always be captured. Never run ./judo.sh build without logging."
+        )
+
+
+def validate_bash_command(command):
+    """Validate Bash commands for e2e-testing."""
+    if not command:
+        return
+
+    # Reject shell metacharacters
+    reject_shell_metacharacters(command, AGENT_NAME)
+
+    # Block .model file content access
+    check_bash_model_access(command)
+
+    # Enforce build output logging
+    validate_build_logging(command)
+
+    # All other Bash allowed (./judo.sh start/stop, npx playwright, pnpm, mvn test, etc.)
+    allow_response()
+
+
+def check_write_path(tool_name, tool_input):
+    """Restrict Write/Edit to E2E test paths."""
+    if tool_name not in ("Write", "Edit"):
+        return
+
+    file_path = tool_input.get("file_path", "")
+
+    for pattern in ALLOWED_WRITE_PATTERNS:
+        if pattern in file_path:
+            allow_response()
+
+    block_response(f"Write blocked: {AGENT_NAME} cannot write to '{file_path}'. {WRITE_GUIDANCE}")
+
+
+def main():
+    input_data = parse_hook_input()
+    tool_name, tool_input = validate_required_fields(input_data)
+
+    # Glob is always safe
+    if tool_name == "Glob":
+        allow_response()
+
+    # Protect .model files
+    check_model_file_access(tool_name, tool_input)
+
+    # Read/Grep: allow after .model check
+    if tool_name in ("Read", "Grep"):
+        allow_response()
+
+    # Bash: metacharacter + model access checks
+    if tool_name == "Bash":
+        validate_bash_command(tool_input.get("command", "").strip())
+
+    # Write/Edit: path restrictions
+    check_write_path(tool_name, tool_input)
+
+    # Unknown tool - allow
+    allow_response()
+
+
+if __name__ == "__main__":
+    main()
