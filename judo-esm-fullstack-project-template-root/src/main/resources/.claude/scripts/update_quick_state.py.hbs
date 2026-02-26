@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""
+JUDOSPEC Quick State Updater - Appends to quick-state.md and optionally archives registry.
+
+Manages the judospec/quick-state.md file by appending completion rows and
+optionally updating the JUDOSPEC registry to mark the change as archived.
+
+Usage:
+    python3 update_quick_state.py --slug <slug> --description "<desc>" --status <complete/failed> [--archive]
+
+Examples:
+    python3 update_quick_state.py --slug add-displayname --description "Add displayName" --status complete
+    python3 update_quick_state.py --slug fix-search --description "Fix search" --status complete --archive
+
+Generated from judo-esm-fullstack-project-template.
+
+Project: {{model.name}}
+"""
+
+import argparse
+import os
+import re
+import sys
+from datetime import date
+from pathlib import Path
+
+# Import judospec_registry for archive operations
+sys.path.insert(
+    0,
+    os.path.join(
+        os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()), ".claude", "scripts"
+    ),
+)
+from judospec_registry import ensure_registry, execute_with_retry
+
+
+QUICK_STATE_HEADER = """# Quick Changes
+
+| # | Slug | Description | Date | Status | Directory |
+|---|------|-------------|------|--------|-----------|
+"""
+
+
+def get_next_row_number(content: str) -> int:
+    """
+    Parse existing quick-state.md content and return the next row number.
+
+    Counts data rows (lines starting with | followed by a digit) and returns
+    the next sequential number.
+
+    Args:
+        content: The full quick-state.md file content
+
+    Returns:
+        The next row number (1 if no existing rows)
+    """
+    row_count = 0
+    for line in content.strip().split("\n"):
+        # Match data rows: | <number> | ...
+        if re.match(r"^\|\s*\d+\s*\|", line):
+            row_count += 1
+    return row_count + 1
+
+
+def main() -> int:
+    """
+    Main entry point for the quick state updater.
+
+    Returns:
+        Exit code (0 for success, 1 for errors)
+    """
+    parser = argparse.ArgumentParser(
+        description="Update judospec/quick-state.md with a quick change result"
+    )
+    parser.add_argument(
+        "--slug",
+        type=str,
+        required=True,
+        help="Kebab-case identifier for the quick change",
+    )
+    parser.add_argument(
+        "--description",
+        type=str,
+        required=True,
+        help="Short description of the change",
+    )
+    parser.add_argument(
+        "--status",
+        type=str,
+        required=True,
+        choices=["complete", "failed"],
+        help="Final status of the quick change",
+    )
+    parser.add_argument(
+        "--archive",
+        action="store_true",
+        help="Also update the registry to mark the change as archived",
+    )
+
+    args = parser.parse_args()
+
+    slug = args.slug
+    description = args.description
+    status = args.status
+    iso_date = date.today().isoformat()
+
+    quick_state_path = Path("judospec/quick-state.md")
+
+    try:
+        # Read or create quick-state.md
+        if quick_state_path.exists():
+            content = quick_state_path.read_text(encoding="utf-8")
+        else:
+            quick_state_path.parent.mkdir(parents=True, exist_ok=True)
+            content = QUICK_STATE_HEADER
+
+        # Determine next row number
+        next_num = get_next_row_number(content)
+
+        # Append new row
+        new_row = f"| {next_num} | {slug} | {description} | {iso_date} | {status} | [{slug}](./quick/{slug}/) |\n"
+        content = content.rstrip("\n") + "\n" + new_row
+
+        # Write updated file
+        quick_state_path.write_text(content, encoding="utf-8")
+        print(f"Updated quick-state.md: {slug} -> {status}")
+
+        # Archive in registry if requested
+        if args.archive:
+            conn = ensure_registry()
+            try:
+                execute_with_retry(
+                    conn,
+                    """
+                    UPDATE changes
+                    SET active_phase = 'mini-apply-complete',
+                        status = 'archived',
+                        last_updated = CURRENT_TIMESTAMP
+                    WHERE change_id = ? AND status = 'active'
+                    """,
+                    (slug,),
+                )
+                conn.close()
+                print(f"Registry archived: {slug}")
+            except Exception as e:
+                conn.close()
+                print(f"Warning: Registry archive failed: {e}", file=sys.stderr)
+
+        return 0
+
+    except OSError as e:
+        print(f"Error: Failed to update quick state: {e}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
