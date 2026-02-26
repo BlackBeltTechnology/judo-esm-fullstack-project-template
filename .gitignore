@@ -62,6 +62,8 @@ wercker.env
 openspec/changes/archive/
 .obsidian
 .claude
+.claude/commands/opsx
+.claude/skills/openspec-*.md
 .gemini
 .opencode
 .agent
