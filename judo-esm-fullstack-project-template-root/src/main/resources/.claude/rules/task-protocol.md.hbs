@@ -1,0 +1,64 @@
+# Task Management Protocol
+
+This rule defines the standard orchestrator task tracking protocol used by all JUDOSPEC commands.
+
+## Orchestrator Role
+
+> **CRITICAL: You are an ORCHESTRATOR. You must use task management tools to track workflow progress.**
+
+You coordinate subagent execution and track progress. You do NOT read domain files or write implementation artifacts directly -- you delegate to agents via the Task tool and track their results.
+
+## Initialization Requirement
+
+**Before executing ANY step**, you MUST call `TaskCreate` to map out the entire workflow. This is NOT optional.
+
+When your command is invoked, your **FIRST ACTION** must be to create tasks for every step in the workflow. Each command defines its own TaskCreate list -- create all of them before starting work.
+
+## State Management Rules
+
+1. **Starting a task**: Call `TaskUpdate` with `status: "in_progress"` BEFORE beginning work on that task.
+2. **Completing a task**: Call `TaskUpdate` with `status: "completed"` ONLY after verifying the task output is correct.
+3. **Blocked tasks**: If a task cannot proceed, mark it as `in_progress` and note the blocker. Create a new task if needed.
+4. **Context refresh**: Call `TaskList` periodically to refresh your view of the global plan.
+
+## Settings-Driven Limits
+
+**Concurrency:** Spawn at most `max_concurrent` agents (default: 3) from `.claude/settings.json` when dispatching agents in parallel. Read settings via:
+
+```bash
+SETTINGS=$(python3 .claude/scripts/update_settings.py --read)
+```
+
+The script outputs a flat JSON object with workflow settings (e.g., `{"max_concurrent": 3, "auto_commit": true}`). If the settings file is missing, it returns `{}`.
+
+## Completion Requirement
+
+**DO NOT STOP** until ALL tasks are marked as `completed`.
+
+After each task completion:
+1. Call `TaskList` to see remaining work
+2. Find the next `pending` task
+3. Continue execution
+
+The workflow is only complete when `TaskList` shows all tasks with `status: "completed"`.
+
+## Registry Phase Transitions
+
+Each command owns its phase state in the registry. Call `judospec_registry.py update-phase` at these moments:
+
+1. **On start** (after resolving the change ID, before dispatching agents):
+   ```bash
+   python3 .claude/scripts/judospec_registry.py update-phase --change-id <CHANGE_ID> --phase <PHASE> --status active
+   ```
+
+2. **On successful completion** (after displaying the completion summary):
+   ```bash
+   python3 .claude/scripts/judospec_registry.py update-phase --change-id <CHANGE_ID> --phase <PHASE> --status completed
+   ```
+
+3. **On error** (if a critical failure prevents completion):
+   ```bash
+   python3 .claude/scripts/judospec_registry.py update-phase --change-id <CHANGE_ID> --phase <PHASE> --status error
+   ```
+
+Replace `<PHASE>` with the command's own phase name (e.g., `research`, `proposal`, `apply`).

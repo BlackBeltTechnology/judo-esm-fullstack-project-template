@@ -1,0 +1,232 @@
+---
+description: Check status of active JUDOSPEC changes
+argument-hint: "[change-id]"
+user-invocable: true
+allowed-tools:
+  - Bash
+  - AskUserQuestion
+  - TaskCreate
+  - TaskUpdate
+  - TaskList
+hooks:
+  PreToolUse:
+    - matcher: "Read|Write|Edit|Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/command_file_guard.py"
+  Stop:
+    - hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/register_change.py"
+---
+
+# JUDOSPEC Status Command
+
+Check status of active JUDOSPEC changes with task completion state. View a dashboard of all active JUDOSPEC changes. Read-only — no state changes.
+
+@.claude/rules/xml-rule.md
+@.claude/rules/task-protocol.md
+
+### Command-Specific Task Initialization
+
+Create the following tasks before starting work:
+
+```
+TaskCreate calls (execute sequentially):
+1. subject: "Show status dashboard"
+   description: "Run judospec_registry.py status to display ANSI dashboard of all active changes. If no active changes, inform user and stop."
+   activeForm: "Showing dashboard"
+
+2. subject: "Select change to inspect"
+   description: "If $0 is non-empty, use it as change-id. Otherwise present selection menu from judospec_registry.py list-active. Filter to changes in apply phase. If user selects 'just checking', stop."
+   activeForm: "Selecting change"
+
+3. subject: "Fetch task state"
+   description: "Run parse_tasks.py --change <id> --pending-only to get durable task state from tasks.md. Display pending/completed/failed breakdown."
+   activeForm: "Fetching task state"
+
+4. subject: "Display change details"
+   description: "Show formatted task state breakdown with pending/completed/failed counts. If all tasks complete, suggest /judospec:archive. Otherwise suggest /judospec:apply <id> (apply will detect state automatically)."
+   activeForm: "Displaying details"
+```
+
+---
+
+## Usage
+
+**Syntax:**
+```
+/judospec:status [change-id]
+```
+
+**Arguments:**
+| Argument | Description |
+|----------|-------------|
+| `change-id` | (Optional) The ID of the change to check. If omitted, displays selection menu. |
+
+**Examples:**
+```
+/judospec:status
+/judospec:status add-customer-feature
+/judospec:status refactor-payment-flow
+```
+
+---
+
+## Orchestrator Instructions
+
+When this skill is invoked, follow these steps:
+
+### Step 1: Show Status Dashboard
+
+Run the dashboard script to display current status of all active changes:
+
+```bash
+python3 .claude/scripts/judospec_registry.py status
+```
+
+Display the output directly to the user. The dashboard shows per-change status with phase, task progress, files touched, and next-step hints.
+
+**If the dashboard shows no active changes:**
+- Inform the user: "No active changes found."
+- Suggest: "Use `/judospec:research` or `/judospec:proposal` to start a new change."
+- Stop workflow gracefully.
+
+### Step 2: Select Change
+
+After displaying the dashboard, ask the user whether they want to check a specific change or were just checking status.
+
+Use the **AskUserQuestion** tool:
+
+```json
+{
+  "questions": [{
+    "question": "Would you like to inspect a specific change?",
+    "header": "Inspect or Just Checking",
+    "options": [
+      {
+        "label": "Yes - inspect a specific change",
+        "description": "View task completion state and next steps"
+      },
+      {
+        "label": "No - just checking",
+        "description": "Exit after viewing the dashboard (no side effects)"
+      }
+    ],
+    "multiSelect": false
+  }]
+}
+```
+
+**If the user selects "No - just checking":**
+- Stop the command immediately
+- Do NOT query the registry again, do NOT run any scripts
+- This is a purely read-only exit path
+
+**If the user selects "Yes - inspect a specific change":**
+
+**Change ID:** `$0`
+
+**If the value above is non-empty** (e.g., `/judospec:status add-customer-feature`):
+- Skip the selection menu
+- Use it as the change-id and proceed directly to Step 3
+
+**If the value above is empty:**
+
+Query the registry for active changes:
+
+```bash
+ACTIVE_CHANGES=$(python3 .claude/scripts/judospec_registry.py list-active)
+```
+
+Filter to changes in the `apply` phase. Present the user with a selection menu via **AskUserQuestion**:
+
+```json
+{
+  "questions": [{
+    "question": "Which change would you like to inspect?",
+    "header": "Changes in Apply Phase",
+    "options": [
+      {
+        "label": "add-customer-feature",
+        "description": "Phase: apply | Files: 5 | Last updated: 2026-02-05 10:30"
+      }
+    ],
+    "multiSelect": false
+  }]
+}
+```
+
+Store the selected `change_id` for subsequent steps.
+
+### Step 3: Fetch Task State
+
+Run the task parser to get durable task state from tasks.md:
+
+```bash
+TASK_STATE=$(python3 .claude/scripts/parse_tasks.py --change "<change_id>" --pending-only)
+```
+
+Parse the JSON output. The output includes:
+- `tasks`: array of pending tasks
+- `task_count`: total number of tasks
+- `pending_count`: number of pending tasks
+- `completed_count`: number of completed tasks
+- `completed_ids`: list of completed task IDs
+- `failed_count`: number of failed tasks
+- `failed_ids`: list of failed task IDs
+
+**If the script returns an error** (tasks.md not found):
+- Display: "Change `<change_id>` has no tasks.md. It may not have reached the apply phase yet."
+- Stop workflow gracefully.
+
+### Step 4: Display Change Details
+
+Based on the parsed task state, display the appropriate message:
+
+**If `pending_count == 0` (all tasks complete):**
+
+```
+============================================================
+JUDOSPEC: All tasks complete
+============================================================
+
+Change: <change_id>
+All <task_count> tasks completed.
+
+Next step: /judospec:archive <change_id>
+============================================================
+```
+
+**If pending tasks remain:**
+
+```
+============================================================
+JUDOSPEC Status
+============================================================
+
+Change: <change_id>
+Phase:  apply
+
+Completed: <completed_count>/<task_count>
+  <for each completed_id: "  T1: completed">
+
+Failed: <failed_count>
+  <for each failed_id: "  T5: failed">
+
+Pending: <pending_count>
+  <for each pending task: "  T3: <subject> (blocked by: T2)">
+
+To continue: /judospec:apply <change_id>
+
+============================================================
+```
+
+---
+
+## Related Commands
+
+- `/judospec:apply` - Apply an approved proposal (auto-detects partial state and offers to continue or start fresh)
+- `/judospec:archive` - Archive a completed change (sets status='archived')
+- `/judospec:research` - Start research for a change
+- `/judospec:proposal` - Create a proposal for a change
