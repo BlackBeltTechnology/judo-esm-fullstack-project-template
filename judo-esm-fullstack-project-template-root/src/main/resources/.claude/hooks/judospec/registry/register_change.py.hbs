@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""
+JUDOSPEC Register Change Hook - Session Journaling
+
+Stop hook that journals session metadata to the JUDOSPEC registry.
+Records native_log_dir and last_command for change tracking.
+
+State management (status, active_phase) is the orchestrator's responsibility.
+This hook ONLY updates session-tracking fields, never status or phase.
+
+Exit Codes:
+  0 - Success (journaling complete or skipped if not in a change context)
+
+Project: {{model.name}}
+"""
+
+import json
+import os
+import sys
+from pathlib import Path
+from typing import Optional
+
+# Add scripts directory to path for judospec_registry import
+scripts_dir = (
+    Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())) / ".claude" / "scripts"
+)
+sys.path.insert(0, str(scripts_dir))
+
+try:
+    from judospec_registry import ensure_registry, execute_with_retry
+except ImportError as e:
+    print(f"Warning: Could not import judospec_registry: {e}", file=sys.stderr)
+    sys.exit(0)
+
+
+def read_hook_input() -> dict:
+    """Read Stop hook input from stdin."""
+    try:
+        return json.load(sys.stdin)
+    except json.JSONDecodeError as e:
+        print(f"Warning: Failed to parse hook input: {e}", file=sys.stderr)
+        return {}
+
+
+def extract_change_id(cwd: str) -> Optional[str]:
+    """
+    Extract change_id from context.
+
+    Checks: JUDOSPEC_CHANGE_ID env var, registry active change, cwd path.
+    """
+    env_change_id = os.environ.get("JUDOSPEC_CHANGE_ID")
+    if env_change_id:
+        return env_change_id
+
+    try:
+        from judospec_registry import get_active_changes
+
+        changes = get_active_changes()
+        if changes:
+            return changes[0]["change_id"]
+    except (ImportError, Exception):
+        pass
+
+    cwd_path = Path(cwd)
+    for part_idx, part in enumerate(cwd_path.parts):
+        if (
+            part == "changes"
+            and part_idx > 0
+            and cwd_path.parts[part_idx - 1] == "judospec"
+        ):
+            if part_idx + 1 < len(cwd_path.parts):
+                return cwd_path.parts[part_idx + 1]
+
+    return None
+
+
+def main():
+    """
+    Session journaling entry point.
+
+    Updates ONLY session-tracking fields (native_log_dir, last_command).
+    Never touches status or active_phase — those are orchestrator-managed.
+    """
+    hook_input = read_hook_input()
+    if not hook_input:
+        sys.exit(0)
+
+    transcript_path = hook_input.get("transcript_path", "")
+    cwd = hook_input.get("cwd", os.getcwd())
+    agent_type = hook_input.get("agent_type", "")
+    stop_hook_active = hook_input.get("stop_hook_active", False)
+
+    if stop_hook_active:
+        sys.exit(0)
+
+    change_id = extract_change_id(cwd)
+    if not change_id:
+        sys.exit(0)
+
+    # Derive native_log_dir from transcript path
+    native_log_dir = None
+    if transcript_path:
+        native_log_dir = str(Path(transcript_path).parent)
+
+    # Journal session metadata only — UPDATE, not INSERT OR REPLACE
+    try:
+        conn = ensure_registry()
+        try:
+            cursor = execute_with_retry(
+                conn,
+                """
+                UPDATE changes
+                SET native_log_dir = ?,
+                    last_command = ?,
+                    last_updated = CURRENT_TIMESTAMP
+                WHERE change_id = ?
+                """,
+                (native_log_dir, agent_type, change_id),
+            )
+            if cursor.rowcount > 0:
+                print(f"Updated tracking for: {change_id}", file=sys.stderr)
+            else:
+                print(
+                    f"Change not in registry (no row to journal): {change_id}",
+                    file=sys.stderr,
+                )
+        finally:
+            conn.close()
+    except Exception as e:
+        print(f"Warning: Session journaling failed: {e}", file=sys.stderr)
+
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()
