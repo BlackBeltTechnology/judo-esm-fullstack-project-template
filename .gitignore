@@ -60,4 +60,4 @@ wercker.env
 /build.log
 **/.flattened-pom.xml
 openspec/changes/archive/
-.planning/
+.obsidian
