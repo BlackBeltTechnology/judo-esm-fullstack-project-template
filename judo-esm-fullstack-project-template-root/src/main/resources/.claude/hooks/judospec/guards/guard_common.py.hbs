@@ -203,6 +203,46 @@ def check_bash_model_access(command: str) -> None:
                     )
 
 
+def is_in_generator_ignore(file_path: str) -> bool:
+    """Check if a file path is listed in a .generator-ignore file.
+
+    The .generator-ignore file lives in a module directory (e.g.,
+    application/frontend-react/<module>/.generator-ignore) and contains
+    paths relative to that module root (e.g., "src/routes.tsx").
+
+    This function finds the nearest .generator-ignore by walking up from
+    the target file, then checks if the file's relative path is listed.
+
+    Returns True if the file is protected by .generator-ignore.
+    """
+    if not file_path:
+        return False
+
+    # Walk up from the file to find the nearest .generator-ignore
+    search_dir = os.path.dirname(os.path.abspath(file_path))
+    while search_dir and search_dir != os.path.dirname(search_dir):
+        ignore_file = os.path.join(search_dir, ".generator-ignore")
+        if os.path.isfile(ignore_file):
+            # Compute relative path from the module root to the target file
+            rel_path = os.path.relpath(os.path.abspath(file_path), search_dir)
+            try:
+                with open(ignore_file, "r") as f:
+                    for line in f:
+                        entry = line.strip()
+                        if not entry or entry.startswith("#"):
+                            continue
+                        # Exact match or the entry is a prefix directory
+                        if rel_path == entry or rel_path.startswith(entry.rstrip("/") + "/"):
+                            return True
+            except OSError:
+                pass
+            # Only check the nearest .generator-ignore
+            return False
+        search_dir = os.path.dirname(search_dir)
+
+    return False
+
+
 def parse_hook_input() -> dict:
     """Parse JSON input from stdin. Fail closed on parse errors."""
     import json

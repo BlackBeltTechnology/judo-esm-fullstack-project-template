@@ -140,33 +140,33 @@ application/app/src/test/java/.../
 
 ## Running Tests
 
-**All test runs MUST redirect output to `integration-build.log` via `&>`.** The guard enforces this. Never run `mvn test` without logging.
+**All test runs MUST redirect output to `integration-build-<task-id>.log` via `&>`.** The guard enforces this. Never run `mvn test` without logging.
 
 ```bash
 # Create log directory first
 mkdir -p judospec/changes/<change-id>/logs
 
 # Single class
-mvn test -Dtest=CampaignCRUDTest &> judospec/changes/<change-id>/logs/integration-build.log
+mvn test -Dtest=CampaignCRUDTest &> judospec/changes/<change-id>/logs/integration-build-<task-id>.log
 
 # Single method
-mvn test -Dtest=CampaignCRUDTest#testCreate_Success &> judospec/changes/<change-id>/logs/integration-build.log
+mvn test -Dtest=CampaignCRUDTest#testCreate_Success &> judospec/changes/<change-id>/logs/integration-build-<task-id>.log
 
 # All tests
-mvn test &> judospec/changes/<change-id>/logs/integration-build.log
+mvn test &> judospec/changes/<change-id>/logs/integration-build-<task-id>.log
 ```
 
 After running, grep the log for results — **never read the full log into context**:
 
 ```bash
 # Check test summary
-grep -n "Tests run:" judospec/changes/<change-id>/logs/integration-build.log | tail -5
+grep -n "Tests run:" judospec/changes/<change-id>/logs/integration-build-<task-id>.log | tail -5
 
 # Check for failures
-grep -n "Tests run:.*Failures:\s*[1-9]\|Tests run:.*Errors:\s*[1-9]" judospec/changes/<change-id>/logs/integration-build.log
+grep -n "Tests run:.*Failures:\s*[1-9]\|Tests run:.*Errors:\s*[1-9]" judospec/changes/<change-id>/logs/integration-build-<task-id>.log
 
 # Check BUILD status
-grep -A 3 "BUILD" judospec/changes/<change-id>/logs/integration-build.log | tail -5
+grep -A 3 "BUILD" judospec/changes/<change-id>/logs/integration-build-<task-id>.log | tail -5
 ```
 
 ## Output Schema

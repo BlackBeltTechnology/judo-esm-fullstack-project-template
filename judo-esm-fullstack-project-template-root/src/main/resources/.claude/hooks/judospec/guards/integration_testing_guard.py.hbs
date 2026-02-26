@@ -4,7 +4,7 @@ Integration Testing Guard Hook
 
 PreToolUse hook for judo-integration-testing agent.
 - Blocks full project builds (./judo.sh build, ./judo.sh reckless, root-level mvn install)
-- Enforces mvn test output must be redirected to integration-build.log via &>
+- Enforces mvn test output must be redirected to integration-build-<task-id>.log via &>
 - Allows mvn test, mvn clean install -pl ..., ./judo.sh status
 - Restricts Write/Edit to integration test paths (application/app/src/test/java/)
 - Blocks Read/Grep/Bash from accessing .model file content (via guard_model_read.py)
@@ -78,14 +78,14 @@ def is_mvn_test(command):
 
 
 def validate_mvn_test_logging(command):
-    """Enforce that mvn test output is redirected to integration-build.log via &>."""
+    """Enforce that mvn test output is redirected to integration-build-<task-id>.log via &>."""
     if not is_mvn_test(command):
         return
 
     if "&>" not in command:
         block_response(
-            "BLOCKED: mvn test must redirect ALL output to integration-build.log via &>. "
-            "Use: mvn test &> judospec/changes/<change-id>/logs/integration-build.log — "
+            "BLOCKED: mvn test must redirect ALL output to integration-build-<task-id>.log via &>. "
+            "Use: mvn test &> judospec/changes/<change-id>/logs/integration-build-<task-id>.log — "
             "Test results must always be captured. Never run mvn test without logging."
         )
 

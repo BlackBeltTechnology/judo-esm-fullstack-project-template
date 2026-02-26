@@ -4,6 +4,7 @@ E2E Testing Guard Hook
 
 PreToolUse hook for judo-e2e-testing agent.
 - Allows ./judo.sh build/start/stop, npx playwright, pnpm, mvn test
+- Enforces ./judo.sh build output must be redirected to e2e-build-<task-id>.log via &>
 - Restricts Write/Edit to E2E test paths (application/e2e/.../playwright/tests/)
 - Blocks Read/Grep/Bash from accessing .model file content (via guard_model_read.py)
 
@@ -37,6 +38,19 @@ WRITE_GUIDANCE = (
 )
 
 
+def validate_build_logging(command):
+    """Enforce that ./judo.sh build output is redirected to e2e-build-<task-id>.log via &>."""
+    if "./judo.sh" not in command or "build" not in command:
+        return
+
+    if "&>" not in command:
+        block_response(
+            "BLOCKED: ./judo.sh build must redirect ALL output to e2e-build-<task-id>.log via &>. "
+            "Use: ./judo.sh build &> judospec/changes/<change-id>/logs/e2e-build-<task-id>.log — "
+            "Build output must always be captured. Never run ./judo.sh build without logging."
+        )
+
+
 def validate_bash_command(command):
     """Validate Bash commands for e2e-testing."""
     if not command:
@@ -48,7 +62,10 @@ def validate_bash_command(command):
     # Block .model file content access
     check_bash_model_access(command)
 
-    # All other Bash allowed (./judo.sh build/start/stop, npx playwright, pnpm, mvn test, etc.)
+    # Enforce build output logging
+    validate_build_logging(command)
+
+    # All other Bash allowed (./judo.sh start/stop, npx playwright, pnpm, mvn test, etc.)
     allow_response()
 
 

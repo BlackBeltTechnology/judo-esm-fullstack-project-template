@@ -552,6 +552,7 @@ Dispatch `judo-e2e-testing` via Task. The agent owns its own preflight (build/st
 Execute E2E tests for change: <change-id>
 
 Agent: judo-e2e-testing
+Task ID: T-E2E-AUTO
 Task: Auto-detected E2E validation for frontend changes
 ```
 
@@ -597,11 +598,12 @@ After passing the supervision level checks above, spawn the verifier agent. The 
 Verify implementation for change: <change-id>
 
 Agent: judo-verifier
+Task ID: T-VERIFY-END
 
 Output destination: judospec/changes/<change-id>/verification.md
 
 Read acceptance criteria scenarios from proposal.md and verify each requirement's WHEN/THEN scenarios.
-Use CLI queries for model checks, grep build.log for build checks.
+Use CLI queries for model checks, grep build-T-VERIFY-END.log for build checks.
 ```
 
 Replace `<change-id>` with the actual resolved change ID from Step 2.
@@ -832,7 +834,7 @@ Output Files:
   + judospec/changes/<change-id>/proposal.md
   + judospec/changes/<change-id>/tasks.md
   + judospec/changes/<change-id>/verification.md (if verification ran)
-  + judospec/changes/<change-id>/logs/build.log (from end-pipeline verification build)
+  + judospec/changes/<change-id>/logs/build-T-VERIFY-END.log (from end-pipeline verification build)
   + judospec/summaries/<change-id>.md (if summary was generated)
 
 Next Steps:

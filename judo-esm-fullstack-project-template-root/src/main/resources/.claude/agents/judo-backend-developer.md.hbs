@@ -204,7 +204,7 @@ When you complete your task, output an `<agent_result>` XML block.
   <agent>judo-backend-developer</agent>
   <status>complete</status>
   <artifacts>
-    <artifact>judospec/changes/CHANGE_ID/logs/build.log</artifact>
+    <artifact>judospec/changes/CHANGE_ID/logs/build-<task-id>.log</artifact>
   </artifacts>
   <reason>Implemented CreateCustomerOperation with validation interceptor</reason>
   <task_id>3</task_id>
@@ -250,7 +250,7 @@ Note: `files_modified` is omitted for debug/query tasks since no source files we
 |-------|-------------|
 | `agent` | Your agent name: `judo-backend-developer` |
 | `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
-| `artifacts` | Files you produced (paths relative to project root), including build.log if applicable |
+| `artifacts` | Files you produced (paths relative to project root), including build-<task-id>.log if applicable |
 | `reason` | Human-readable explanation of outcome |
 | `task_id` | Numeric task ID from your task prompt (e.g., `3`) |
 | `files_modified` | Source file paths modified by your implementation (relative to project root). Omit for debug/query tasks. |

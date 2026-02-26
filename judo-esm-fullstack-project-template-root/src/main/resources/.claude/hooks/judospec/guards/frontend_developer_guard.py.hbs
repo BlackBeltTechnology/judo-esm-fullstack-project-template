@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from guard_common import (
     block_response, allow_response, parse_hook_input, validate_required_fields,
     check_model_file_access, reject_shell_metacharacters, check_bash_model_access,
+    is_in_generator_ignore,
 )
 
 AGENT_NAME = "judo-frontend-developer"
@@ -40,8 +41,10 @@ ALLOWED_WRITE_SUFFIXES = (
 
 WRITE_GUIDANCE = (
     "Frontend developer can only write to: "
-    "src/custom/, src/theme/, public/i18n/, judospec/, or .generator-ignore files. "
-    "Generated files in src/generated/ must never be edited directly."
+    "src/custom/, src/theme/, public/i18n/, judospec/, .generator-ignore files, "
+    "or files listed in .generator-ignore. "
+    "Generated files in src/generated/ must never be edited directly "
+    "unless added to .generator-ignore first."
 )
 
 # --- Bash restrictions ---
@@ -109,7 +112,7 @@ def validate_bash_command(command):
 
 
 def check_write_path(tool_name, tool_input):
-    """Restrict Write/Edit to frontend domain paths."""
+    """Restrict Write/Edit to frontend domain paths or .generator-ignore entries."""
     if tool_name not in ("Write", "Edit"):
         return
 
@@ -124,6 +127,11 @@ def check_write_path(tool_name, tool_input):
     for suffix in ALLOWED_WRITE_SUFFIXES:
         if file_path.endswith(suffix):
             allow_response()
+
+    # Allow writes to files listed in .generator-ignore
+    # (agent must add to .generator-ignore BEFORE editing the file)
+    if is_in_generator_ignore(file_path):
+        allow_response()
 
     block_response(f"Write blocked: {AGENT_NAME} cannot write to '{file_path}'. {WRITE_GUIDANCE}")
 

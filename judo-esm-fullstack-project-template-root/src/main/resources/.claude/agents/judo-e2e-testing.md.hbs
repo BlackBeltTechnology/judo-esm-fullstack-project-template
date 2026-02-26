@@ -202,7 +202,13 @@ Before running E2E tests, ensure the backend is built and running. See `judo-dep
 
 1. **Build the project:**
    ```bash
-   ./judo.sh build 2>&1 | tail -20
+   mkdir -p judospec/changes/<change-id>/logs
+   ./judo.sh build &> judospec/changes/<change-id>/logs/e2e-build-<task-id>.log
+   ```
+   After building, grep the log for errors — **never read the full log into context**:
+   ```bash
+   grep -n "^\[ERROR\]" judospec/changes/<change-id>/logs/e2e-build-<task-id>.log | head -20
+   grep -A 5 "BUILD FAILURE" judospec/changes/<change-id>/logs/e2e-build-<task-id>.log
    ```
 2. **Start the backend:**
    ```bash
@@ -261,7 +267,7 @@ When you complete your task, output an `<agent_result>` XML block.
   <status>complete</status>
   <artifacts>
     <artifact>application/e2e/myapp__admin/playwright/tests/CustomerCRUD.spec.ts</artifact>
-    <artifact>judospec/changes/CHANGE_ID/e2e-test-results.log</artifact>
+    <artifact>judospec/changes/CHANGE_ID/logs/e2e-test-results-<task-id>.log</artifact>
   </artifacts>
   <reason>E2E tests complete: 5 passed, 1 failed, 0 skipped</reason>
   <test_results>
@@ -320,10 +326,10 @@ Note: `test_results`, `failures`, and `components_tested` are omitted on infrast
 |-------|-------------|
 | `agent` | Your agent name: `judo-e2e-testing` |
 | `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
-| `artifacts` | Files you produced (paths relative to project root), including `e2e-test-results.log` if there are failures |
+| `artifacts` | Files you produced (paths relative to project root), including `logs/e2e-test-results-<task-id>.log` if there are failures |
 | `reason` | Human-readable explanation of outcome |
 | `test_results` | Summary counts of test execution (see Test Results table below) |
-| `failures` | Integer count of failed tests. Detailed errors go to `judospec/changes/CHANGE_ID/e2e-test-results.log` artifact. |
+| `failures` | Integer count of failed tests. Detailed errors go to `judospec/changes/CHANGE_ID/logs/e2e-test-results-<task-id>.log` artifact. |
 | `components_tested` | UI components exercised during testing |
 
 ### Test Results
