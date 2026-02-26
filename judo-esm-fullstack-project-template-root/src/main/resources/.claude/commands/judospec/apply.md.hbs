@@ -71,7 +71,7 @@ TaskCreate calls (execute sequentially):
    activeForm: "Running E2E tests"
 
 8. subject: "Run end-pipeline verification"
-   description: "Conditional: respects --skip-verify flag. Spawn judo-verifier to check acceptance criteria from proposal.md. Conditional build only if backend/frontend tasks ran."
+   description: "Conditional: respects --skip-verify flag. Spawn judo-verifier to check acceptance criteria (WHEN/THEN scenarios) from proposal.md. Conditional build only if backend/frontend tasks ran."
    activeForm: "Running verification"
 
 9. subject: "Handle backpropagation"
@@ -600,7 +600,7 @@ Agent: judo-verifier
 
 Output destination: judospec/changes/<change-id>/verification.md
 
-Read acceptance criteria from proposal.md and verify each criterion.
+Read acceptance criteria scenarios from proposal.md and verify each requirement's WHEN/THEN scenarios.
 Use CLI queries for model checks, grep build.log for build checks.
 ```
 

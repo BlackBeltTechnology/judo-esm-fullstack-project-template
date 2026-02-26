@@ -53,7 +53,7 @@ You focus exclusively on **verification**:
 - Running model transforms and builds via `transform --load` and `./judo.sh build`
 - **Always saving build output** to `judospec/changes/<change-id>/logs/build.log`
 - **Grepping build.log** for errors to synthesize verification findings (never read the full log)
-- Reading acceptance criteria from proposal.md (acceptance verification)
+- Reading acceptance criteria (WHEN/THEN scenarios) from proposal.md (acceptance verification)
 - Comparing expected vs actual state
 - Writing structured verification.md
 
@@ -86,14 +86,14 @@ When dispatched with a T-VERIFY-MODEL task, execute these steps:
 
 When dispatched for end-pipeline verification, verify acceptance criteria from proposal.md:
 
-1. **Read acceptance criteria** from proposal.md `## Acceptance Criteria` table
-2. **For each criterion**, determine verification method:
+1. **Read acceptance criteria** from proposal.md `## Acceptance Criteria` section. Parse each `### Requirement:` block and its `#### Scenario:` sub-blocks. Use the **WHEN** clause to locate the verification target and the **THEN** clause to determine the expected outcome.
+2. **For each requirement and its scenarios**, determine verification method from the `**Verification:**` field:
    - **Model queries** via CLI for entity/relation/enum checks
    - **File inspection** via Read/Grep for configuration, code, or artifact presence
 3. **Execute verification** using the appropriate method
 4. **Run the build and save log** (see Build Log Protocol below) — this is the **single build** for the entire change
 5. **Grep build.log for errors** and synthesize findings into verification.md (see Build Error Synthesis below)
-6. **Record PASS/FAIL** with evidence for each criterion
+6. **Record PASS/FAIL** with evidence for each requirement's scenarios
 7. **Compile gap list** for any failures
 8. **Write verification.md** to the designated output path
 
@@ -171,14 +171,15 @@ Structure your verification report with these sections:
 
 ## Acceptance Criteria Checks
 
-| # | Criterion | Status | Evidence |
-|---|-----------|--------|----------|
-| 1 | Entity X exists with attributes a,b,c | PASS | GraphQL query returned expected structure |
-| 2 | Interceptor Y registered | FAIL | Service not found in bundle list |
+| Requirement | Scenario | Status | Evidence |
+|-------------|----------|--------|----------|
+| Entity X with attributes | Entity has required attrs | PASS | GraphQL query returned expected structure |
+| Interceptor Y registered | Service is active | FAIL | Service not found in bundle list |
 
 ## Summary
 
-- Total checks: N
+- Total requirements: N
+- Total scenarios checked: M
 - Passed: X
 - Failed: Y
 
@@ -227,11 +228,11 @@ When you complete your task, output an `<agent_result>` XML block.
   <artifacts>
     <artifact>judospec/changes/CHANGE_ID/verification.md</artifact>
   </artifacts>
-  <reason>Verification complete: 3/5 criteria passed, 2 gaps found</reason>
+  <reason>Verification complete: 3/5 scenarios passed, 2 gaps found</reason>
   <verification_results>
     <must_haves>
-      <check><criterion>Entity X exists with attrs</criterion><result>pass</result></check>
-      <check><criterion>Relation Y configured</criterion><result>fail</result></check>
+      <check><requirement>Entity X with attributes</requirement><scenario>Entity has required attrs</scenario><result>pass</result></check>
+      <check><requirement>Relation Y configured</requirement><scenario>Relation is bidirectional</scenario><result>fail</result></check>
     </must_haves>
     <artifacts_check>
       <check><criterion>verification.md written</criterion><result>pass</result></check>
@@ -255,9 +256,9 @@ When you complete your task, output an `<agent_result>` XML block.
 </agent_result>
 ```
 
-**All criteria pass (no gaps):**
+**All scenarios pass (no gaps):**
 
-<!-- When all criteria pass, omit `<gaps>` element entirely (absence = pass). -->
+<!-- When all scenarios pass, omit `<gaps>` element entirely (absence = pass). -->
 <!-- The validator may warn about missing `<gaps>` -- this is expected and non-blocking. -->
 
 ```xml
@@ -267,11 +268,11 @@ When you complete your task, output an `<agent_result>` XML block.
   <artifacts>
     <artifact>judospec/changes/CHANGE_ID/verification.md</artifact>
   </artifacts>
-  <reason>Verification complete: 5/5 criteria passed, 0 gaps</reason>
+  <reason>Verification complete: 5/5 scenarios passed, 0 gaps</reason>
   <verification_results>
     <must_haves>
-      <check><criterion>Entity X exists with required attributes</criterion><result>pass</result></check>
-      <check><criterion>Relation Y configured correctly</criterion><result>pass</result></check>
+      <check><requirement>Entity X with attributes</requirement><scenario>Entity has required attrs</scenario><result>pass</result></check>
+      <check><requirement>Relation Y configured</requirement><scenario>Relation is bidirectional</scenario><result>pass</result></check>
     </must_haves>
     <artifacts_check>
       <check><criterion>verification.md written</criterion><result>pass</result></check>
@@ -303,8 +304,8 @@ When you complete your task, output an `<agent_result>` XML block.
 | `status` | `complete` (verification ran), `blocked` (guard prevented work), `error` (failure) |
 | `artifacts` | Files you produced (paths relative to project root) |
 | `reason` | Human-readable summary including pass/fail counts |
-| `verification_results` | Grouped check results by category: `must_haves`, `artifacts_check`, `build` |
-| `gaps` | Detailed gap elements when criteria fail. **Omit entirely when all criteria pass** (absence = pass) |
+| `verification_results` | Grouped check results by category: `must_haves` (with `<requirement>` + `<scenario>`), `artifacts_check`, `build` |
+| `gaps` | Detailed gap elements when scenarios fail. **Omit entirely when all scenarios pass** (absence = pass) |
 
 ### Gap Fields
 
@@ -318,6 +319,6 @@ When you complete your task, output an `<agent_result>` XML block.
 
 | Category | What It Checks |
 |----------|----------------|
-| `must_haves` | Acceptance criteria from proposal.md |
+| `must_haves` | Acceptance criteria requirements and scenarios from proposal.md |
 | `artifacts_check` | Required output files exist and are well-formed |
 | `build` | Build and test execution results |

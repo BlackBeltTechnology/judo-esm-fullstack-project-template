@@ -41,7 +41,7 @@ def validate_verification(content):
 
     Checks:
       - Required sections exist
-      - Acceptance criteria table is present (has Criterion and Status columns)
+      - Acceptance criteria table is present (has Requirement, Scenario, and Status columns)
       - Gap List section exists when FAIL criteria are present
 
     Returns list of error strings.
@@ -54,10 +54,10 @@ def validate_verification(content):
             errors.append(f"Missing required section: {section}")
 
     # Check for acceptance criteria table
-    if not re.search(r'^\|.*Criterion.*Status', content, re.MULTILINE):
+    if not re.search(r'^\|.*Requirement.*Scenario.*Status', content, re.MULTILINE):
         errors.append(
             "Missing acceptance criteria table "
-            "(expected '| # | Criterion | Status | Evidence |')"
+            "(expected '| Requirement | Scenario | Status | Evidence |')"
         )
 
     # Check for Gap List when failures exist

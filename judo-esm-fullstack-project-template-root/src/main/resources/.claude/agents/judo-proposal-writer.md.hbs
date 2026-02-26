@@ -207,11 +207,38 @@ operations:
 
 ## Acceptance Criteria
 
-| # | Criterion | Domain | Verification Method |
-|---|-----------|--------|---------------------|
-| 1 | [What must be true when done] | model/backend/frontend | CLI query / build check / code review |
-| 2 | ... | ... | ... |
+### Requirement: <short-name>
+<Description of what SHALL/MUST be true. Use SHALL for mandatory, SHOULD for recommended.>
+
+**Domain:** model | backend | frontend
+**Verification:** CLI query | build check | code review | file inspection
+
+#### Scenario: <scenario-name>
+- **WHEN** <precondition or trigger>
+- **THEN** <expected outcome or observable result>
+
+#### Scenario: <another-scenario-name>
+- **WHEN** <different precondition>
+- **THEN** <expected outcome>
+
+### Requirement: <another-short-name>
+<Description of another requirement.>
+
+**Domain:** model | backend | frontend
+**Verification:** CLI query | build check | code review | file inspection
+
+#### Scenario: <scenario-name>
+- **WHEN** <precondition or trigger>
+- **THEN** <expected outcome or observable result>
 ```
+
+**Acceptance Criteria format rules:**
+- Each requirement uses `### Requirement: <name>` with a description using SHALL/MUST normative language
+- `**Domain:**` and `**Verification:**` are inline metadata (replace old table columns)
+- Each requirement MUST have at least one `#### Scenario:` with WHEN/THEN
+- WHEN describes the precondition or trigger; THEN describes the expected observable outcome
+- GAP markers (`<!-- GAP: question -->`) can appear inside requirement blocks
+- Multiple scenarios per requirement are encouraged for distinct verification paths
 
 ## Tasks Format
 
