@@ -60,14 +60,16 @@ $ARGUMENTS
 
 ## Pipeline Overview
 
-JUDOSPEC is a spec-driven development pipeline that flows through 5 stages:
+JUDOSPEC is a spec-driven development pipeline with 4 core stages and an optional design refinement step:
 
 ```
   research ──> proposal ──> apply ──> archive
-                              |
-                              └──> status
-                                   (check progress)
+      \           |
+       └─ discuss ┘
+      (optional design refinement)
 ```
+
+`/judospec:status` — read-only query tool for checking progress at any point (not a pipeline stage).
 
 **Detailed flow:**
 
@@ -75,27 +77,34 @@ JUDOSPEC is a spec-driven development pipeline that flows through 5 stages:
 1. /judospec:research <topic>
    Spawns: model-researcher, backend-researcher, frontend-researcher
    Produces: research.md + domain files
-   Next: /judospec:proposal
+   Next: /judospec:discuss (optional) or /judospec:proposal
 
-2. /judospec:proposal [change-id]
+2. /judospec:discuss [change-id]  (optional)
+   Two modes:
+     Pre-proposal: decompose research into design categories, fill gaps → design.md
+     Post-proposal: resolve GAP markers interactively → updated proposal.md + tasks.md
+   Produces: design.md (pre-proposal) or resolved GAPs (post-proposal)
+   Next: /judospec:proposal (pre) or /judospec:apply (post)
+
+3. /judospec:proposal [change-id]
    Spawns: proposal-writer
    Produces: proposal.md + tasks.md
-   Next: /judospec:apply
+   Next: /judospec:discuss (to fill GAP markers) or /judospec:apply
 
-3. /judospec:apply [change-id]
+4. /judospec:apply [change-id]
    Dispatches: domain agents wave-by-wave
    Runs: model finalize, verification, backpropagation
    Produces: code changes + verification.md + git commit
    Next: /judospec:archive
 
-4. /judospec:status [change-id]
-   Shows: dashboard of active changes with task state
-   Next: /judospec:apply to continue, or /judospec:archive when done
-
 5. /judospec:archive <change-id>
    Spawns: judo-archiver (research merge + CHANGELOG.md entry)
    Produces: CHANGELOG.md entry, updated global research, optional git commit
    Validates: summary must exist (from apply)
+
+Utility commands (not pipeline stages):
+  /judospec:status [change-id] — read-only dashboard of active changes with task state
+  /judospec:config — view/modify model tiers and workflow settings
 ```
 
 ---
@@ -131,6 +140,31 @@ JUDOSPEC is a spec-driven development pipeline that flows through 5 stages:
 - `judospec/changes/<id>/research/frontend.md` (if frontend content exists)
 
 **Next step:** `/judospec:proposal [change-id]` to create an execution plan, or optionally `/judospec:discuss [change-id]` to refine the design first.
+
+---
+
+### /judospec:discuss [change-id]
+
+**Purpose:** Interactive design Q&A for refining change design.
+
+**When to use:**
+- After research, want to clarify design decisions before proposing
+- After proposal has `<!-- GAP: ... -->` markers needing resolution
+- Want deeper design exploration before committing to implementation
+
+**What it does:** Automatically detects mode based on whether `proposal.md` exists:
+- **Pre-proposal mode:** Decomposes research into design decision categories, iteratively presents gap questions via interactive Q&A, writes accumulated decisions to `design.md`.
+- **Post-proposal mode:** Scans `proposal.md` for GAP markers, resolves them through interactive Q&A, finalizes `proposal.md` and regenerates `tasks.md`.
+
+Each mode works through categories of design decisions (e.g., "Customer entity design", "API endpoint strategy") with an expand-deeper loop that discovers second-order decisions based on your answers.
+
+**Prerequisites:** `research.md` must exist for the change. If not, run `/judospec:research` first.
+
+**Output:**
+- Pre-proposal: `judospec/changes/<id>/design.md` (accumulated design decisions)
+- Post-proposal: Updated `judospec/changes/<id>/proposal.md` (GAPs resolved) + regenerated `tasks.md`
+
+**Next step:** `/judospec:proposal [change-id]` (after pre-proposal mode) or `/judospec:apply [change-id]` (after post-proposal mode).
 
 ---
 
@@ -185,9 +219,9 @@ JUDOSPEC is a spec-driven development pipeline that flows through 5 stages:
 
 ---
 
-### /judospec:status [change-id]
+### /judospec:status [change-id] (utility — not a pipeline stage)
 
-**Purpose:** Check status of active JUDOSPEC changes.
+**Purpose:** Read-only query tool for checking progress of active JUDOSPEC changes.
 
 **When to use:**
 - Returning to work after context window expired
@@ -235,6 +269,9 @@ JUDOSPEC is a spec-driven development pipeline that flows through 5 stages:
 | Understand the codebase | `/judospec:research --global <topic>` | Global research, not tied to a change |
 | Explore how X works | `/judospec:research --global <topic>` | Use `--global` for exploratory research |
 | I have research, now what? | `/judospec:proposal [change-id]` | Create an execution plan from research |
+| Discuss design decisions | `/judospec:discuss [change-id]` | After research or after proposal (fills GAP markers) |
+| Refine design before proposing | `/judospec:discuss [change-id]` | Interactive Q&A produces design.md |
+| Proposal has GAP markers | `/judospec:discuss [change-id]` | Resolve gaps interactively, then apply |
 | Plan before coding | `/judospec:proposal [change-id]` | Proposal creates design + task list |
 | Implement my proposal | `/judospec:apply [change-id]` | Execute the approved plan |
 | Skip verification | `/judospec:apply --skip-verify [change-id]` | Bypass verification + backpropagation |
@@ -246,8 +283,26 @@ JUDOSPEC is a spec-driven development pipeline that flows through 5 stages:
 | Modify a model entity | `/judospec:research <entity-topic>` | Start pipeline: research the entity first |
 | Fix a bug in my change | `/judospec:apply [change-id]` | Re-apply with updated tasks |
 | Generate model docs/diagrams | `/judo-model-documentation [type]` | Legacy command, still available |
+| Quick fix / small change | Describe naturally | AGENTS.md routes to mini-apply (see below) |
 | What commands are available? | `/judospec:help` | You're looking at it |
 | Full feature workflow (legacy) | `/judo-implement-feature <desc>` | Legacy pre-judospec command |
+
+---
+
+## Mini-Apply (Quick Fix Path)
+
+For small changes (1-2 tasks, single domain), AGENTS.md automatically routes to mini-apply instead of the full pipeline. There is no separate `/judospec:mini-apply` command — just describe your change naturally and the routing logic in AGENTS.md determines the path.
+
+**How it works:**
+1. Scaffolds a quick change directory (`judospec/quick/<slug>/`)
+2. Fills a lightweight proposal (max 2 tasks)
+3. Dispatches domain agents sequentially
+4. Runs verification with max 1 backpropagation retry
+5. Archives the quick change via `update_quick_state.py`
+
+**Constraints:** No model finalize, no E2E testing, no git commit delegation, max 2 tasks, max 1 retry.
+
+**Trigger phrases:** "quick fix", "just fix", "simple change" — or any request assessed as SMALL scope by AGENTS.md routing.
 
 ---
 
@@ -273,6 +328,8 @@ Before answering the user's question, check the current pipeline state to provid
 |---------------|---------------|---------|
 | No active changes | Start a new change with research | `/judospec:research <topic>` |
 | Research exists, no proposal | Create a proposal from research | `/judospec:proposal [change-id]` |
+| Research exists, design needs clarification | Clarify design interactively | `/judospec:discuss [change-id]` |
+| Proposal exists with GAP markers | Resolve design gaps before apply | `/judospec:discuss [change-id]` |
 | Proposal + tasks exist | Execute the plan | `/judospec:apply [change-id]` |
 | Apply in progress (interrupted) | Continue the session | `/judospec:apply [change-id]` |
 | Verification passed | Archive with changelog and research merge | `/judospec:archive <change-id>` |
