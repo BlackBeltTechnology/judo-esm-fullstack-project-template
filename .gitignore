@@ -61,3 +61,7 @@ wercker.env
 **/.flattened-pom.xml
 openspec/changes/archive/
 .obsidian
+.claude
+.gemini
+.opencode
+.agent
