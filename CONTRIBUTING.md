@@ -345,7 +345,7 @@ gitGraph
   branch release/1.0
   checkout release/1.0
   commit id: "bump version"
-  checkout main
+  checkout master
   merge release/1.0 id: "v1.0.0" tag: "v1.0.0"
   checkout develop
   merge release/1.0 id: "back-merge release"
@@ -355,11 +355,11 @@ gitGraph
   commit id: "JNG-200: fix typo"
   checkout develop
   merge bugfix/JNG-200_fix-typo id: "merge bugfix"
-  checkout main
+  checkout master
   branch hotfix/JNG-300_critical
   checkout hotfix/JNG-300_critical
   commit id: "JNG-300: critical fix"
-  checkout main
+  checkout master
   merge hotfix/JNG-300_critical id: "v1.0.1" tag: "v1.0.1"
   checkout develop
   merge hotfix/JNG-300_critical id: "back-merge hotfix"
