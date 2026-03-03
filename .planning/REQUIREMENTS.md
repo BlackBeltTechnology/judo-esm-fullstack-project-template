@@ -15,10 +15,10 @@ Requirements for v1.2 Minor-Fixes release. Each maps to roadmap phases.
 
 ### Discuss Auto-Research
 
-- [ ] **DISC-01**: After category selection in discuss, user is offered "auto-research gaps" as an alternative to answering more questions
-- [ ] **DISC-02**: Discuss can spawn domain researcher agents (model, backend, frontend) to fill knowledge gaps for selected categories, parsing their `<agent_result>` XML responses to extract findings
-- [ ] **DISC-03**: When user skips a category that has unresolved gaps, discuss auto-dispatches researchers for those skipped categories without prompting
-- [ ] **DISC-04**: Overall question count is reduced — discuss batches related questions and converges faster toward design output
+- [ ] **DISC-01**: After initial category decomposition, discuss presents high-priority questions first (architecture, entity design, data flow) with "You decide" delegation option, then batches remaining low-priority questions for bulk delegation via multiSelect
+- [ ] **DISC-02**: Proposal-writer self-answers all delegated questions (both individual "You decide" and bulk-delegated low-priority) using existing research artifacts -- discuss does NOT spawn researcher agents
+- [ ] **DISC-03**: Unselected categories and bulk-delegated low-priority questions are ALL auto-filled by proposal-writer in a single finalization dispatch, with `**Source:** Claude's discretion` marking
+- [ ] **DISC-04**: Question batching reduces interaction count: multi-question AskUserQuestion (up to 4 per call), flat priority sort without category selection step, and single finalization dispatch (2 total dispatches vs current N+1)
 
 ### Research Incrementality
 
@@ -100,4 +100,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-03-02*
-*Last updated: 2026-03-02 -- RSCH requirements refined with delta tracking via registry.db*
+*Last updated: 2026-03-03 -- DISC requirements rewritten for priority-based question flow (no researcher spawning)*
