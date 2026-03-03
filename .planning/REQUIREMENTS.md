@@ -10,7 +10,7 @@ Requirements for v1.2 Minor-Fixes release. Each maps to roadmap phases.
 ### Build Delegation
 
 - [x] **BUILD-01**: Apply orchestrator explicitly instructs developer agents that they cannot build — only judo-verifier runs `./judo.sh build`
-- [ ] **BUILD-02**: Developer agent documentation (backend, frontend, integration-testing) removes or clarifies any language that implies agents can or should build
+- [x] **BUILD-02**: Developer agent documentation (backend, frontend, integration-testing) removes or clarifies any language that implies agents can or should build
 - [x] **BUILD-03**: Verifier guard (`verifier_guard.py`) is confirmed to exempt judo-verifier from `./judo.sh` blocking, and this exemption is documented in the apply command
 
 ### Discuss Auto-Research
@@ -74,7 +74,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | BUILD-01 | Phase 23 | Complete |
-| BUILD-02 | Phase 23 | Pending |
+| BUILD-02 | Phase 23 | Complete |
 | BUILD-03 | Phase 23 | Complete |
 | CLI-01 | Phase 24 | Pending |
 | CLI-02 | Phase 24 | Pending |
