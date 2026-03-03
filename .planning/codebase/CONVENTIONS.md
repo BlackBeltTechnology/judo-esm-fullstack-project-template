@@ -1,219 +1,210 @@
 # Coding Conventions
 
-**Analysis Date:** 2026-02-24
+**Analysis Date:** 2026-02-26
 
 ## Naming Patterns
 
 **Files:**
-- Handlebars templates: `kebab-case.hbs` - e.g., `pom.xml.hbs`, `judo-model-designer.md.hbs`
-- Python scripts: `snake_case.py` - e.g., `judospec_registry.py`, `whole_model.py`
-- Java classes: `PascalCase.java` - e.g., `EsmProjectHelper.java`, `StoredVariableHelper.java`
-- Claude agents/commands: `kebab-case.md` - e.g., `gsd-executor.md`, `execute-phase.md`
-- Template fragments: `*.fragment.hbs` - e.g., `pom.xml.extra-modules.fragment.hbs`
+- Java classes: `PascalCase.java` (e.g., `EsmProjectHelper.java`, `StoredVariableHelper.java`)
+- Handlebars templates: `kebab-case.hbs` or `PascalCase.hbs` (e.g., `pom.xml.hbs`, `AGENTS.md.hbs`)
+- Python scripts: `snake_case.py` (e.g., `validate-claude-entries.py`, `pretooluse-validator.py`)
+- Markdown documentation: `UPPERCASE.md` for root docs (e.g., `AGENTS.md`, `CLAUDE.md`), `kebab-case.md` for skills (e.g., `propose.md`, `apply.md`)
+- Template fragments: `base-name.fragment-purpose.fragment.hbs` (e.g., `pom.xml.extra-plugins.fragment.hbs`)
 
-**Functions:**
-- Java: `camelCase` - e.g., `plainName()`, `pathName()`, `fqClass()`
-- Python: `snake_case` - e.g., `ensure_registry()`, `get_change_by_session()`, `execute_with_retry()`
-- Handlebars helpers: `camelCase` - e.g., `{{plainName}}`, `{{pathName}}`, `{{filePathName}}`
+**Functions/Methods:**
+- Java: `camelCase` (e.g., `plainName()`, `pathName()`, `shouldGenerateE2EModule()`)
+- Python: `snake_case` (e.g., `read_hook_input()`, `validate_bash_command()`, `parse_hook_input()`)
 
 **Variables:**
-- Java: `camelCase` - e.g., `fqName`, `nameTokens`, `retStr`
-- Python: `snake_case` - e.g., `change_id`, `session_uuid`, `last_error`
-- Constants (Python): `UPPER_SNAKE_CASE` - e.g., `REGISTRY_DIR`, `MERMAID_MARKER`, `MAX_RETRIES`
-- Environment variables: `UPPER_SNAKE_CASE` - e.g., `CLAUDE_PROJECT_DIR`, `JUDOSPEC_CHANGE_ID`
+- Java constants: `UPPER_SNAKE_CASE` (e.g., `GENERATE_MODEL_MODULE`, `BASE_URL`)
+- Java instance/local: `camelCase` (e.g., `currentSkill`, `targetPath`)
+- Python: `snake_case` (e.g., `file_path`, `hook_text`, `current_entry`)
 
-**Types:**
-- Python type hints: Standard library types, `Optional[Type]`, `Dict[str, Any]`, `List[Dict]`
+**Classes:**
+- Java: `PascalCase` (e.g., `EsmProjectHelper`, `StoredVariableHelper`, `StaticMethodValueResolver`)
+
+**Packages:**
+- Java: Dot-separated lowercase (e.g., `hu.blackbelt.judo.esm.fullstack.project.archetype`)
 
 ## Code Style
 
 **Formatting:**
-- No JavaScript/TypeScript linter configured (no `.prettierrc`, `.eslintrc`)
-- Python: Follows PEP 8 conventions (4-space indentation, snake_case)
-- Java: Standard Java conventions (4-space indentation, camelCase)
+- Tool: Maven enforced (via `maven.compiler.source` and `maven.compiler.target` properties)
+- Java version: 21
+- Encoding: UTF-8 (enforced via `project.build.sourceEncoding`)
+- Line endings: Unix LF (enforced via `.gitignore` for `.orig` files)
 
 **Linting:**
-- No automated linting configured for this template repository
-- Generated projects may have their own linting rules
-
-## File Organization
-
-**Handlebars Templates:**
-- Location: `judo-esm-fullstack-project-template-root/src/main/resources/`
-- Subdirectories by function: `agent-docs/`, `openspec/`, `.claude/`
-- Template registration: `fullstack-project.yaml` with `pathExpression`, `templateName`, `conditionExpression`
-- Template variables: `{{ model.name }}`, `{{ variable.name }}`, `{{#if condition}}`
-- Helpers called with: `{{ helperName arg }}` or `{{# helperName arg }}`
-
-**Python Scripts:**
-- Shebang: `#!/usr/bin/env python3` (required for hooks/scripts)
-- Docstring at top: Triple-quoted docstring with purpose, hook type, behavior, project name
-- Imports: Standard library first, then third-party, then local (path injection)
-- sys.path manipulation: `sys.path.insert(0, os.path.join(os.environ.get("CLAUDE_PROJECT_DIR", ...), ".claude", "scripts"))`
-
-**Java Helper Classes:**
-- Annotation: `@TemplateHelper` on class for Handlebars registration
-- Methods: `public static` for template accessibility
-- Lombok: `@Log` for logging, implicit via delombok in build
-- Package: `hu.blackbelt.judo.esm.fullstack.project.archetype`
-
-**Claude Agents/Commands:**
-- YAML frontmatter with fields: `name`, `description`, `tools`, `model`, `permissionMode`, `skills`, `hooks`
-- Markdown content with XML-like tags: `<role>`, `<process>`, `<step>`, `<critical_rules>`
-- Hooks in frontmatter: Regex `matcher` (e.g., `"Bash|Write"`, `"Read|Grep|Bash"`)
+- No explicit linter config (`.eslintrc`, `.prettierrc`) detected
+- Code quality: Jacoco for coverage (`jacoco.version=0.8.12`), SonarQube integration (`sonar-maven-plugin-version=3.9.1.2184`)
+- Javadoc: Errors disabled (`<doclint>none</doclint>`)
 
 ## Import Organization
 
-**Python:**
-1. Standard library: `import json`, `import os`, `import sys`, `import subprocess`
-2. Standard library (from): `from datetime import datetime`, `from pathlib import Path`, `from typing import Any, Dict, List, Optional`
-3. Third-party: (none in analyzed files)
-4. Local: `from judospec_registry import ...` (after sys.path injection)
-
 **Java:**
-1. Standard library: `import java.io.File`, `import java.util.Arrays`, `import java.util.List`
-2. Third-party: `import com.github.jknack.handlebars.internal.lang3.StringUtils`
-3. Internal: `import hu.blackbelt.judo.generator.commons.StaticMethodValueResolver`
-4. Lombok: `import lombok.extern.java.Log`
+- Static imports: Use `static` keyword, group at top (e.g., `import static java.util.Arrays.stream`)
+- Standard library: `java.*` imports first
+- Third-party: Framework imports (e.g., `com.github.jknack.handlebars`, `hu.blackbelt.judo.*`)
+- Local: Project imports last (e.g., `hu.blackbelt.judo.esm.fullstack.project.archetype.*`)
+
+**Python:**
+- Standard library first: `json`, `sys`, `os`, `re`
+- Third-party: (none observed in this codebase)
+- Local: Relative imports (none observed)
 
 **Path Aliases:**
-- Template access via environment variable: `$CLAUDE_PROJECT_DIR` (quoted in hooks)
-- Python: `Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()))`
+- None detected (no `tsconfig.json` or Python path aliases)
 
 ## Error Handling
 
-**Patterns:**
-- Python hooks: Try/except with `sys.exit(0)` (hooks must NEVER exit non-zero in outer wrapper)
-- Python functions: Try/except with informative `print(f"...", file=sys.stderr)` and re-raise or return None
-- Exponential backoff for database locks: `RETRY_DELAYS_MS = [50, 100, 200, 400, 800]`
-- Java: Try/catch with empty blocks for expected exceptions (e.g., `except Exception e{}` for string operations)
+**Java:**
+- Exception catching: Use try-catch with empty catch or minimal handling (e.g., `try { retStr = str.substring(0, 1).toUpperCase() + str.substring(1); } catch (Exception e) {}`)
+- Return nulls: Methods return `null` for invalid input (e.g., `if (str == null) { return null; }`)
+- Validation: Guard clauses at method start (e.g., check for null, empty strings)
 
-**Hook Exit Codes:**
-- Exit 0: Success (always, even on errors - wrapped in main() to ensure)
-- Exit 2: Blocking error (only for decision hooks, not used in analyzed Stop hooks)
-- Python hook convention: `sys.exit(0)  # Hooks must always exit 0 (TRACKING convention)`
-
-**Database Retry Logic:**
-```python
-for attempt, delay_ms in enumerate(RETRY_DELAYS_MS):
-    try:
-        # Operation
-        return result
-    except sqlite3.OperationalError as e:
-        if "database is locked" in str(e):
-            print(f"Warning: Database locked, retry {attempt + 1}/{MAX_RETRIES} after {delay_ms}ms", file=sys.stderr)
-            time.sleep(delay_ms / 1000.0)
-        else:
-            raise
-```
+**Python:**
+- Exit codes: 0 for success, 2 for blocking error, other for non-blocking
+- stderr for errors: Error messages printed to `sys.stderr`
+- JSON parsing: Wrap in try-except, exit gracefully on failure
 
 ## Logging
 
 **Framework:**
-- Python: `print(..., file=sys.stderr)` for warnings/errors
-- Java: `@Log` annotation (Lombok) - `log.info()`, `log.warning()`
+- Java: `lombok.extern.java.Log` annotation (e.g., `@Log` on `EsmProjectHelper`)
+- Configuration: `logback-test.xml` for test logging
 
 **Patterns:**
-- Informative messages: Include context (file path, operation, error message)
-- stderr for diagnostics: `print(f"Registry lookup failed: {e}", file=sys.stderr)`
-- No logging for successful operations (quiet by default)
+- Use `log` instance from Lombok (e.g., `log.info()`, `log.debug()`)
+- Logback config property: `logback-test-config` points to `${maven.multiModuleProjectDirectory}/logback-test.xml`
 
 ## Comments
 
 **When to Comment:**
-- Python docstrings: Required for all modules, classes, functions (triple-quoted)
-- Inline comments: Explain WHY, not WHAT (e.g., "# Column already exists, this is expected")
-- Hook headers: Standardized format with Hook Type, Binding, Behavior, Project name
-- Java: Minimal inline comments, rely on method names
+- License headers: All Java files include Eclipse Public License 2.0 header (lines 3-21 in source files)
+- Method documentation: Use Javadoc for public helper methods (e.g., `/** Generates a documentation link... */`)
+- Complex logic: Inline comments for non-obvious transformations (e.g., `// The skill context parameter determines the output mode:`)
+- Deprecation: Mark deprecated methods with `@Deprecated` annotation (e.g., `@Deprecated public static String fqClass(String fqName)`)
 
-**Docstring Format (Python):**
-```python
-"""
-Short description (one line).
+**JSDoc/TSDoc:**
+- Not applicable (no TypeScript in template source)
 
-Longer explanation of behavior, context, or purpose.
-
-Hook Type: [Stop|PreToolUse|etc.]
-Binding: [skill name or frontmatter location]
-
-Args:
-    param_name: Description
-
-Returns:
-    Type: Description
-
-Raises:
-    ErrorType: When this error occurs
-"""
-```
-
-**Claude Agent Conventions:**
-- Critical sections: `<critical_rules>` XML tag
-- Step-by-step processes: `<step name="...">` tags
-- Code examples: Use markdown code blocks with language hints
+**TODO Comments:**
+- Format: Not standardized (no TODO comments found in core Java/Python code)
+- Pattern observed in documentation: `TODO:` prefix with description
 
 ## Function Design
 
 **Size:**
-- Python: Single-responsibility functions, typically 20-50 lines
-- Helper functions: Prefixed with `_` for internal use (e.g., `_deep_merge()`, `_create_schema()`)
-- Main entry points: Named `main()` with error-wrapped `_run()` pattern
+- Prefer small, focused functions (most methods in `EsmProjectHelper.java` are 5-20 lines)
+- Longer methods allowed for complex logic (e.g., `docLink()` at 20 lines, validation functions at 50+ lines)
 
 **Parameters:**
-- Python type hints: Always use for function signatures
-- Optional parameters: Use `Optional[Type]` for nullable values
-- Default values: Prefer `= None` with type `Optional[Type]` over complex defaults
+- Use type-safe parameters (Java)
+- Accept `null` as valid input, handle gracefully with guards
+- Multiple parameters okay (e.g., `docLink(String targetPath, String linkText, String currentSkill)`)
 
 **Return Values:**
-- Python: Use tuples for multiple values (e.g., `tuple[bool, str, str]` for `(success, content, error)`)
-- Explicit None returns: Document when function returns None vs raising exception
+- Return `null` for invalid/missing data
+- Return primitive wrappers (`Boolean`, `String`) not primitives
+- Use `Optional` sparingly (not observed in this codebase)
+- Python: Return tuples for multiple values (e.g., `tuple[str, str | None]`)
 
 ## Module Design
 
 **Exports:**
-- Python: Define module-level functions, rely on import statements (no `__all__`)
-- Java: Public static methods in helper classes with `@TemplateHelper`
+- Java: Use `public static` methods in helper classes (e.g., all methods in `EsmProjectHelper` are `public static`)
+- Require `@TemplateHelper` annotation for Handlebars exposure
+- Extend `StaticMethodValueResolver` base class
 
-**Barrel Files:**
-- Not used (no index.py or equivalent)
+**Packaging:**
+- Maven bundle type: `<packaging>bundle</packaging>`
+- Modular structure: Separate `-common`, `-root`, `-application`, `-test` modules
 
-**Configuration:**
-- Constants at module top: `REGISTRY_DIR`, `REGISTRY_DB_PATH`, `DEFAULT_SETTINGS`
-- Environment variable usage: `os.environ.get("VAR", default_value)`
-- Settings loading: Deep merge pattern for defaults + overrides
+## Handlebars Template Conventions
 
-## Template-Specific Patterns
+**Variables:**
+- Access context: `{{ variableName }}`
+- Helper methods: `{{ #helperName argument }}`
+- Conditional: `{{ #if condition }}...{{ /if }}`
 
-**Handlebars Conventions:**
-- Template variables: `{{ model.name }}` (dot notation for object properties)
-- Conditionals: `{{#if condition}}...{{/if}}`
-- Helpers: `{{ helperName arg }}` - space-separated arguments
-- Comments: `{{!-- Comment --}}` for template-only comments
+**File Registration:**
+- All templates must be registered in `fullstack-project.yaml`
+- Include `conditionExpression` for conditional generation (e.g., `#shouldGenerateAgentCli()`)
+- Specify `templateName`, `pathExpression`, and optional `actorTypeBased`
 
-**Template Registration (fullstack-project.yaml):**
-```yaml
-- name: template-name
-  pathExpression: "'path/to/output'"
-  templateName: path/to/template.hbs
-  conditionExpression: "#shouldGenerateAgentCli()"
-  actorTypeBased: false
+## Python Script Conventions (Hooks/Validators)
+
+**Shebang:**
+- Always include: `#!/usr/bin/env python3`
+
+**Required Imports:**
+- `sys`: For exit codes and stderr
+- `json`: For parsing stdin input
+
+**Input/Output:**
+- Read from stdin: `json.load(sys.stdin)`
+- Write errors to stderr: `print(msg, file=sys.stderr)`
+- Exit codes: 0 (allow), 2 (block), other (non-blocking error)
+
+**Hook Structure:**
+```python
+def parse_hook_input():
+    """Parse JSON input from stdin."""
+    try:
+        data = json.load(sys.stdin)
+        return data.get("tool_input", {}).get("file_path")
+    except (json.JSONDecodeError, AttributeError):
+        return None
+
+def main():
+    file_path = parse_hook_input()
+    if file_path is None:
+        sys.exit(0)  # Allow on parse error
+
+    # Validation logic
+    errors = validate_something(file_path)
+    if errors:
+        print(format_errors(errors), file=sys.stderr)
+        sys.exit(2)
+    sys.exit(0)
+
+if __name__ == "__main__":
+    main()
 ```
 
-**Hook Frontmatter in Agents:**
-```yaml
-hooks:
-  PreToolUse:
-    - matcher: "Bash|Write"
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/path/to/hook.py"
-```
+## OpenSpec Conventions
 
-**Helper Method Registration:**
-- Java class: Annotate with `@TemplateHelper`
-- Method signature: `public static ReturnType methodName(ArgType arg)`
-- Handlebars usage: `{{ methodName arg }}`
+**Change Names:**
+- Use kebab-case (e.g., `add-user-auth`, `fix-validation-bug`)
+
+**Artifact Structure:**
+- `proposal.md`: What and why
+- `design.md`: How to implement
+- `tasks.md`: Implementation steps
+- `specs/*.md`: Capability-specific delta specs
+
+**Command Pattern:**
+- Commands live in `.claude/commands/opsx/`
+- Format: `command-name.md` with YAML frontmatter
+- Include `name`, `description`, `category`, `tags`
+
+## Git Conventions
+
+**Branch Names:**
+- Feature branches: `feature/JNG-XXXX_Description` (JIRA ticket required)
+- All commits must reference JIRA ticket in message (e.g., `JNG-6373 Removed todo list`)
+
+**Commit Messages:**
+- Format: `JNG-XXX Description` (imperative mood)
+- Examples: `JNG-6373 Added openspec and gsd spec docs`, `JNG-6373 Updated help with discuss and mini-apply suggestions`
+
+**Files to Ignore:**
+- Target directories: `**/target/`
+- IDE files: `**/.idea/`, `**/*.iml`
+- Build artifacts: `**/.flattened-pom.xml`
+- Local configs: `**/lombok.config` (except `!**/config/lombok.config`)
+- GSD workflow: `.claude/agents/gsd-*`, `.claude/commands/gsd/`, `.claude/get-shit-done/`
 
 ---
 
-*Convention analysis: 2026-02-24*
+*Convention analysis: 2026-02-26*

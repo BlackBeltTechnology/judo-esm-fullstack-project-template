@@ -56,10 +56,15 @@ Structured, safe agent orchestration — sandboxed commands coordinate domain-sp
 - ✓ Apply `--resume` flag — durable task state, pending-only execution, resume simplified to status viewer — v1.1
 - ✓ Pipeline correction — `/judospec:discuss` for design Q&A, backpropagation-on-resume, proposal scaffolding — v1.1
 - ~✓ Runtime model override — TIER-03 modified: build-time frontmatter + resolve_tier.py (Task tool `model` parameter broken in Claude Code) — v1.1
+- ✓ Build delegation — only judo-verifier builds; all developer guards block `./judo.sh build`; apply orchestrator dispatches verifier before E2E — v1.2
+- ✓ CLI autodetect — model-designer detects missing CLI jar with user guidance; config command 2-call flow with multiSelect — v1.2
+- ✓ Web researcher agent — judo-web-researcher with WebFetch/WebSearch, fail-closed guard, prefix-based validator, integrated into research pipeline with auto-detect-confirm-dispatch pattern — v1.2
+- ✓ Research incrementality — append-only mode with delta script (files_touched + git changes), targeted domain selection via multiSelect, ## Files Analyzed in all researchers — v1.2
+- ✓ Discuss auto-research — priority-based question flow (high/low), single finalization dispatch with proposal-writer self-answers, Source attribution, override gate — v1.2
 
 ### Active
 
-*(Empty — define requirements in next milestone via `/gsd:new-milestone`)*
+No active requirements. v1.2 milestone complete.
 
 ### Out of Scope
 
@@ -81,7 +86,7 @@ Tech stack: Handlebars templates (.hbs), Python hooks/scripts, YAML configuratio
 All implementation under `judo-esm-fullstack-project-template-root/src/main/resources/.claude/`.
 
 **Agent inventory (v1.1):**
-- 17 pipeline agents: 3 researchers, summarizer, model-designer, backend-developer, frontend-developer, integration-testing, e2e-testing, proposal-writer, verifier, backpropagator, git-manager, summarizer (archive), archiver
+- 18 pipeline agents: 3 domain researchers + 1 web researcher, summarizer, model-designer, backend-developer, frontend-developer, integration-testing, e2e-testing, proposal-writer, verifier, backpropagator, git-manager, summarizer (archive), archiver
 - 8 orchestrator commands: research, proposal, apply, resume, archive, config, discuss, help
 - 17+ guard hooks (fail-closed), generic XML validator (fail-open), context injection, file tracking
 - Consolidated registry.db backend (no meta.json, no state.md)
@@ -123,6 +128,16 @@ All implementation under `judo-esm-fullstack-project-template-root/src/main/reso
 | Shared rule files for orchestrator patterns | task-protocol.md and xml-rule.md dispatch section reduce duplication | ✓ Good — new commands get boilerplate via @ references |
 | Template lifecycle via template_manager.py | Single script with MANIFEST for validate/scaffold; FILL markers for LLM | ✓ Good — consistent file creation across 7+ callers |
 | /judospec:discuss for design Q&A | Pre-proposal and post-proposal modes for interactive clarification | ✓ Good — fills GAP markers, prevents proposal assumptions |
+| Build-only-verifier policy | All developer agents blocked from builds by guards; verifier builds before E2E | ✓ Good — consistent enforcement, no agent confusion about build responsibility |
+| Prefix-based validator matching | Web research files have dynamic slugs; prefix check before endswith loop | ✓ Good — handles dynamic filenames without hardcoded patterns |
+| Auto-detect-confirm-dispatch for web research | Scan topic text, AskUserQuestion multiSelect, spawn per-topic in parallel | ✓ Good — user controls which external topics get researched |
+| Glob-based web file probe | Skip web MANIFEST entries (have {slug}), glob web-*.md instead | ✓ Good — avoids slug enumeration at probe time |
+| Prefix-based delta classification | research_delta.py maps paths by prefix (model/, application/, frontend/src/) | ✓ Good — deterministic domain routing, no ambiguity |
+| Files Analyzed section in researchers | Append-safe section heading (## for replace, ### for append) enables delta tracking | ✓ Good — future deltas compare against explicit file lists |
+| Unified domain+web multiSelect | Single AskUserQuestion merges domain researchers and web topics | ✓ Good — one interaction for all research dispatch decisions |
+| Priority-based question flow in discuss | High-priority first (architecture, entity, data-flow), low-priority batch delegation | ✓ Good — users answer what matters, delegate cosmetic choices |
+| Single finalization dispatch | Replaces per-category iteration; 2 dispatches vs N+1 | ✓ Good — fewer LLM calls, all decisions in one context |
+| Override gate for Claude's decisions | multiSelect review after finalization; re-dispatch on override | ✓ Good — user retains control without answering everything upfront |
 
 ---
-*Last updated: 2026-02-26 after v1.1 milestone*
+*Last updated: 2026-03-03 after Phase 27 — v1.2 milestone complete*

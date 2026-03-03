@@ -25,10 +25,10 @@ hooks:
 
 # JUDOSPEC Discuss Skill
 
-Iteratively gather design decisions for a JUDOSPEC change through category-based gap analysis. The orchestrator drives all user interaction; the proposal-writer returns structured gap questions in XML.
+Iteratively gather design decisions for a JUDOSPEC change through priority-based gap analysis. The orchestrator drives all user interaction; the proposal-writer returns structured gap questions in XML with priority tags.
 
 Two modes:
-- **Pre-proposal**: Decompose research into categories, iteratively discover and fill design gaps, write design.md
+- **Pre-proposal**: Decompose research into categories, present high-priority questions first, delegate low-priority to Claude, write design.md
 - **Post-proposal**: Decompose GAP markers into categories, iteratively resolve them, finalize proposal.md and regenerate tasks.md
 
 @.claude/rules/xml-rule.md
@@ -52,20 +52,28 @@ TaskCreate calls (execute sequentially):
    description: "Check if proposal.md exists for the change. Pre-proposal mode if no proposal.md. Post-proposal mode if proposal.md exists. If no research.md, STOP and inform user to run /judospec:research first."
    activeForm: "Detecting mode"
 
-3. subject: "Decompose categories"
-   description: "Dispatch proposal-writer in category gap analysis mode (no category filter) to decompose the change into discussion categories. Present categories to user for selection."
-   activeForm: "Decomposing categories"
+3. subject: "Decompose and classify questions"
+   description: "Dispatch proposal-writer for category gap analysis. Parse <gap_questions> XML, separate questions into high-priority and low-priority lists using <priority> tags."
+   activeForm: "Decomposing questions"
 
-4. subject: "Iterate category discussions"
-   description: "For each selected category: present gap questions to user via AskUserQuestion, record answers, offer Expand deeper / Next / Done gate. On expand, re-dispatch proposal-writer with category filter and accumulated answers. Loop until converged or user says Done."
-   activeForm: "Discussing categories"
+4. subject: "Present high-priority questions"
+   description: "Present all high-priority questions grouped by category (up to 4 per AskUserQuestion call). Each question includes 'You decide' delegation option. Offer 'Expand deeper' after all high-priority answered."
+   activeForm: "Discussing high-priority decisions"
 
-5. subject: "Display completion summary"
-   description: "Show category-level completion, files modified, and next steps."
+5. subject: "Handle low-priority batch delegation"
+   description: "Show batch summary of remaining low-priority questions. User picks which to answer manually via multiSelect; rest auto-marked Claude's discretion."
+   activeForm: "Processing low-priority decisions"
+
+6. subject: "Finalize design via single dispatch"
+   description: "Send single finalization dispatch to proposal-writer with all decisions (user-answered + delegated). Proposal-writer self-answers delegated questions and writes design.md."
+   activeForm: "Finalizing design"
+
+7. subject: "Display completion summary with override gate"
+   description: "Show Claude's auto-filled decisions. Offer override gate via multiSelect. If overrides, re-dispatch finalization."
    activeForm: "Displaying summary"
 ```
 
-**Concurrency note:** This workflow spawns 1 proposal-writer per dispatch (initial decomposition + per-category expansions). Each is sequential; no parallel spawning needed.
+**Concurrency note:** This workflow spawns 1 proposal-writer per dispatch (initial decomposition + finalization). Each is sequential; no parallel spawning needed. Total dispatches: 2 (decomposition + finalization) plus optional expansion dispatches.
 
 The `<PHASE>` placeholder in the shared protocol is `discuss` for this command.
 
@@ -133,7 +141,7 @@ Parse the JSON output:
 - If `"status": "pass"` (proposal.md exists) -- **Post-proposal mode** (proceed to Step 3, post-proposal variant)
 - If `"status": "fail"` (no proposal.md, but research.md was already validated in Step 1) -- **Pre-proposal mode** (proceed to Step 3, pre-proposal variant)
 
-### Step 3: Decompose Categories
+### Step 3: Decompose and Classify Questions
 
 **3.1. Scaffold design.md (pre-proposal mode only):**
 
@@ -183,7 +191,7 @@ Write accumulated decisions to design.md.
 <CONTEXT @ references from step 3.2>
 ```
 
-**3.4. Parse `<agent_result>`:**
+**3.4. Parse `<agent_result>` with priority extraction:**
 
 Extract `<status>` from the result:
 - If `error` or `blocked`: extract `<reason>`, display error, suggest re-running `/judospec:research`. **STOP.**
@@ -191,143 +199,191 @@ Extract `<status>` from the result:
 
 **If `<gap_questions>` is empty (`<gap_questions/>`):** No gaps found. Display "No design gaps identified -- research is comprehensive." and proceed directly to Step 5.
 
-**If `<gap_questions>` has content:** Parse the categories:
-- Extract each `<category name="...">` element
-- For each category, extract its `<question>` children
-- Build `category_list`: list of `{name, questions}` objects
-
-**3.5. Present categories to user:**
-
-Use AskUserQuestion (multiSelect: true):
-- header: "Categories"
-- question: "I've identified {N} design decision categories for '{change-id}'. Which would you like to discuss?"
-- options: For each category, create an option with:
-  - label: `{category.name}`
-  - description: `"{question_count} questions to resolve"`
-
-Store user selections as `selected_categories`.
-Store all parsed questions keyed by category name as `all_questions`.
-
-### Step 4: Iterate Category Discussions
-
-This step implements the core iterative loop. Maintain an `accumulated_answers` structure (keyed by category name, each containing a list of `{question_id, question_text, answer}` entries).
-
-**Outer loop -- for each selected category:**
+**If `<gap_questions>` has content:** Parse the categories with priority extraction:
 
 ```
-FOR EACH category IN selected_categories:
-    depth = 0
-    category_questions = all_questions[category.name]
+Parse the categories:
+- Extract each <category name="..."> element
+- For each category, extract its <question> children
+- For each question, extract its <priority> tag (high or low; default to high if missing)
 
-    INNER LOOP:
-        depth += 1
+Build two lists:
+- high_priority_questions: all questions where <priority> = high, preserving their category name
+- low_priority_questions: all questions where <priority> = low, preserving their category name
 
-        # --- Present questions to user ---
-        FOR EACH question IN category_questions:
-            Use AskUserQuestion:
-                header: category.name (truncated to 12 characters)
+Build all_questions: combined list keyed by category name (for expand deeper re-dispatch)
+```
+
+### Step 4: Priority-Based Question Flow
+
+Maintain an `accumulated_answers` structure: list of {question_id, question_text, answer, source, category_name, priority} entries.
+
+**4.1. Present high-priority questions:**
+
+Group high_priority_questions by category_name. For each category group, present questions in batches of up to 4 per AskUserQuestion call:
+
+```
+FOR EACH category_group IN high_priority_questions grouped by category_name:
+    FOR EACH batch OF up to 4 questions IN category_group:
+        Use AskUserQuestion (multi-question mode):
+            header: category_group.name (truncated to 12 characters)
+
+            For EACH question in the batch:
                 question: question.text + "\n\n_Context: " + question.context + "_"
                 options:
                     - One option per <option> from the question's <options> element
                     - Add: {label: "You decide", description: "Leave to Claude's discretion"}
                 multiSelect: false
 
-            Record the user's answer in accumulated_answers[category.name]:
-                {question_id, question_text, answer, depth}
-
-        # --- End-of-batch continuation gate ---
-        Use AskUserQuestion:
-            header: category.name (truncated to 12 characters)
-            question: "All {N} questions for '{category.name}' answered (depth {depth}). What next?"
-            options:
-                - {label: "Expand deeper", description: "Re-analyze for finer-grained questions based on your answers"}
-                - {label: "Next category", description: "Move to {next_category_name or 'completion summary'}"}
-                - {label: "Done with all", description: "Finish discussion for all categories"}
-
-        IF user chose "Next category":
-            Record category as completed
-            BREAK inner loop (advance to next category in outer loop)
-
-        IF user chose "Done with all":
-            Record category as completed
-            BREAK both loops (jump to post-loop gate below)
-
-        IF user chose "Expand deeper":
-            # --- Re-dispatch proposal-writer with category filter ---
-
-            Serialize accumulated_answers[category.name] as markdown:
-
-            ```
-            ### Accumulated Answers for "{category.name}"
-
-            - **Q{id}: {question_text}**
-              Answer: {answer}
-
-            - **Q{id}: {question_text}**
-              Answer: {answer}
-            ```
-
-            Get fresh context files:
-            ```bash
-            CONTEXT=$(python3 .claude/scripts/context_files.py --change-id <change-id> --agent judo-proposal-writer)
-            ```
-
-            Dispatch via Task tool:
-
-            ```
-            Output destination: judospec/changes/<change-id>/
-
-            **MODE: Category gap analysis.**
-            **Category filter: {category.name}**
-
-            Accumulated answers for this category (treat as settled decisions -- do NOT re-ask):
-            {serialized answers block}
-
-            Go deeper on '{category.name}'. Find second-order decisions, edge cases, and boundary
-            conditions that depend on the answers above. Look for decisions that only become
-            visible now that the high-level choices are made.
-
-            Do NOT re-ask any question whose answer is already provided above.
-            Do NOT call AskUserQuestion. Return new questions in <gap_questions> XML.
-            Write accumulated decisions to design.md under the "### Category: {category.name}" heading.
-
-            <CONTEXT @ references>
-            ```
-
-            Parse <agent_result>:
-            - If error/blocked: display error, BREAK inner loop (move to next category)
-            - If complete: extract <gap_questions>
-
-            IF <gap_questions> is empty (converged):
-                Display: "No further gaps found for '{category.name}' -- fully specified at depth {depth}."
-                Record category as completed
-                BREAK inner loop
-            ELSE:
-                Parse new questions from <gap_questions>
-                Set category_questions = new questions
-                CONTINUE inner loop (present new batch)
+            For each answer:
+                IF answer = "You decide":
+                    Record in accumulated_answers: {question_id, question_text, answer: null, source: "delegated", category_name, priority: "high"}
+                ELSE:
+                    Record in accumulated_answers: {question_id, question_text, answer: selected_option, source: "user", category_name, priority: "high"}
 ```
 
-**Post-loop gate -- explore remaining categories:**
+**4.2. Expand deeper gate:**
 
-After all selected categories have been discussed (or user chose "Done with all"):
+After ALL high-priority questions are answered:
 
-Check if there are unselected categories from the original decomposition.
+```
+Use AskUserQuestion:
+    header: "Depth"
+    question: "All {N} high-priority questions answered. Would you like to go deeper?"
+    options:
+        - {label: "Expand deeper", description: "Re-analyze for second-order questions based on your answers"}
+        - {label: "Continue", description: "Proceed to low-priority questions"}
+    multiSelect: false
 
-IF remaining unselected categories exist:
+IF user chose "Expand deeper":
+    Serialize ALL accumulated_answers as markdown:
+
+    ```
+    ### Accumulated Answers
+
+    - **Q{id} ({category_name}): {question_text}**
+      Answer: {answer or "Claude's discretion"}
+    ```
+
+    Get fresh context files:
+    ```bash
+    CONTEXT=$(python3 .claude/scripts/context_files.py --change-id <change-id> --agent judo-proposal-writer)
+    ```
+
+    Dispatch via Task tool:
+
+    ```
+    Output destination: judospec/changes/<change-id>/
+
+    **MODE: Category gap analysis.**
+
+    Accumulated answers (treat as settled decisions -- do NOT re-ask):
+    {serialized answers block}
+
+    Go deeper across ALL categories. Find second-order decisions, edge cases, and boundary
+    conditions that depend on the answers above. Look for decisions that only become
+    visible now that the high-level choices are made.
+
+    Do NOT re-ask any question whose answer is already provided above.
+    Do NOT call AskUserQuestion. Return new questions in <gap_questions> XML.
+    Write accumulated decisions to design.md.
+
+    <CONTEXT @ references>
+    ```
+
+    Parse <agent_result>:
+    - If error/blocked: display error, continue to 4.3
+    - If complete: extract <gap_questions>
+
+    IF <gap_questions> is empty (converged):
+        Display: "No further gaps found -- fully specified."
+    ELSE:
+        Parse new questions with priority extraction (same as Step 3.4)
+        Add new high-priority questions to high_priority_questions
+        Add new low-priority questions to low_priority_questions
+        Present new high-priority questions using same 4.1 batching logic
+        (Do NOT re-offer expand deeper after expansion -- one expansion round only)
+```
+
+**4.3. Low-priority batch delegation:**
+
+```
+IF low_priority_questions is empty:
+    Skip to Step 4.4
+
+Display: "There are {N} low-priority questions remaining (UI details, naming, cosmetic choices)."
+
+Use AskUserQuestion (multiSelect: true):
+    header: "Low-priority"
+    question: "Which low-priority questions would you like to answer yourself? Unselected questions will be answered by Claude using research context."
+    options:
+        For each question in low_priority_questions:
+            - {label: question.text (truncated to 80 chars), description: "Category: " + question.category_name}
+
+Store user selections as `manual_low_priority`.
+Mark all unselected as delegated: record in accumulated_answers with source: "delegated".
+
+FOR EACH question IN manual_low_priority:
     Use AskUserQuestion:
-        header: "More?"
-        question: "Discussed: {completed_category_names}. Remaining undiscussed: {remaining_category_names}. Would you like to explore more?"
+        header: question.category_name (truncated to 12 characters)
+        question: question.text + "\n\n_Context: " + question.context + "_"
         options:
-            - {label: "Explore remaining", description: "Discuss the remaining {N} categories"}
-            - {label: "Ready for next step", description: "Finish discussion and show summary"}
+            - One option per <option> from the question's <options> element
+            - Add: {label: "You decide", description: "Leave to Claude's discretion"}
+        multiSelect: false
 
-    IF "Explore remaining":
-        Add remaining categories to selected_categories
-        Re-enter the outer loop for the newly added categories
+    Record answer in accumulated_answers with source: "user" (or "delegated" if "You decide")
+```
 
-IF no remaining categories OR user chose "Ready for next step":
-    Proceed to Step 4b (post-proposal finalization) or Step 5 (summary)
+**4.4. Finalization dispatch:**
+
+This replaces the current per-category writing approach with a single dispatch.
+
+Serialize ALL accumulated_answers grouped by category, with source annotations:
+
+```
+### Settled Decisions (User-Answered)
+
+FOR EACH entry IN accumulated_answers WHERE source = "user":
+- **Q{id} ({category_name}): {question_text}**
+  Answer: {answer}
+
+### Delegated Decisions (Claude to Self-Answer)
+
+FOR EACH entry IN accumulated_answers WHERE source = "delegated":
+- **Q{id} ({category_name}): {question_text}**
+  Original options: {options list}
+  Instruction: Choose the best option based on research findings. Mark with **Source:** Claude's discretion.
+```
+
+Get fresh context files:
+```bash
+CONTEXT=$(python3 .claude/scripts/context_files.py --change-id <change-id> --agent judo-proposal-writer)
+```
+
+Dispatch via Task tool:
+
+```
+Output destination: judospec/changes/<change-id>/
+
+**MODE: Finalization with self-answers.**
+
+Write design.md with ALL design decisions organized under category headings. Use the Decision Template format for each decision.
+
+{serialized settled + delegated answers block}
+
+Instructions:
+- For settled decisions: record the user's answer, set **Source:** User
+- For delegated decisions: choose the best option from research context, write rationale, set **Source:** Claude's discretion
+- Write ALL decisions under their respective ### Category: headings
+- Every question must have a corresponding #### Decision: entry in design.md
+
+<CONTEXT @ references>
+```
+
+Parse `<agent_result>`:
+- If `error` or `blocked`: display error, suggest re-running
+- If `complete`: extract `<artifacts>` and proceed to Step 5
 
 ### Step 4b: Post-Proposal Finalization (post-proposal mode only)
 
@@ -367,9 +423,18 @@ Parse `<agent_result>`:
 - If `error` or `blocked`: display error and suggest reviewing proposal content
 - If `complete`: extract `<artifacts>` for the summary
 
-### Step 5: Display Completion Summary
+### Step 5: Display Completion Summary with Override Gate
 
-Output a formatted summary:
+**5.1. Read design.md to extract Claude's decisions:**
+
+```bash
+# Read the finalized design.md
+```
+
+Use Read to load design.md. Parse all decisions marked with `**Source:** Claude's discretion`.
+Build a `claude_decisions` list: {category_name, decision_topic, chosen_option} for each.
+
+**5.2. Display summary:**
 
 ```
 ============================================================
@@ -380,16 +445,48 @@ Change ID: <change-id>
 Mode: <Pre-proposal | Post-proposal>
 Destination: judospec/changes/<change-id>/
 
-Categories Discussed:
-  [x] <category-name> (depth <N>, <M> questions answered)
-  [x] <category-name> (depth <N>, <M> questions answered)
-  [ ] <category-name> (skipped)
+Questions Answered:
+  High-priority: {count} ({user_count} by user, {delegated_count} delegated)
+  Low-priority: {count} ({user_count} by user, {delegated_count} delegated)
+  Total: {total_count} decisions
 
-Total Decisions: <count across all categories>
+Claude's Decisions:
+  {For each in claude_decisions:}
+  - {category_name} > {decision_topic}: {chosen_option}
 
 Files Modified:
   <list from agent artifacts across all dispatches>
+```
 
+**5.3. Override gate:**
+
+```
+IF claude_decisions is not empty:
+    Use AskUserQuestion (multiSelect: true):
+        header: "Review"
+        question: "Override any of Claude's decisions? Select to change, or leave empty to accept all."
+        options:
+            For each decision in claude_decisions:
+                - {label: "{decision_topic}: {chosen_option}", description: "Category: {category_name}"}
+
+    IF user selected overrides:
+        FOR EACH selected_override:
+            Find the original question from accumulated_answers
+            Use AskUserQuestion:
+                header: "Override"
+                question: original_question.text + "\n\nClaude chose: {chosen_option}\n\n_Context: " + original_question.context + "_"
+                options: original_question.options (without "You decide")
+                multiSelect: false
+
+            Update accumulated_answers with new user answer, source: "user"
+
+        Re-run Step 4.4 finalization dispatch with updated accumulated_answers
+        Re-read design.md and update summary
+```
+
+**5.4. Next steps:**
+
+```
 Next Steps:
   <If Pre-proposal>
   1. Review: judospec/changes/<change-id>/design.md
@@ -405,6 +502,6 @@ Next Steps:
 ```
 
 Build the summary from:
-- `accumulated_answers` structure (category names, question counts, depth per category)
-- `<artifacts>` from all `<agent_result>` responses collected during the workflow
-- The category completion state tracked during Step 4
+- `accumulated_answers` structure (counts by priority and source)
+- `claude_decisions` extracted from design.md
+- `<artifacts>` from all `<agent_result>` responses

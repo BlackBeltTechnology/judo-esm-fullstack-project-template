@@ -3,8 +3,8 @@
 E2E Testing Guard Hook
 
 PreToolUse hook for judo-e2e-testing agent.
-- Allows ./judo.sh build/start/stop, npx playwright, pnpm, mvn test
-- Enforces ./judo.sh build output must be redirected to e2e-build-<task-id>.log via &>
+- Blocks ./judo.sh build/reckless and root-level mvn install (same as backend/integration-testing)
+- Allows ./judo.sh start/stop, npx playwright, pnpm, mvn test
 - Restricts Write/Edit to E2E test paths (application/e2e/.../playwright/tests/)
 - Blocks Read/Grep/Bash from accessing .model file content (via guard_model_read.py)
 
@@ -37,18 +37,34 @@ WRITE_GUIDANCE = (
     "application/e2e/ (test specs) and judospec/ (test results)."
 )
 
+# --- Bash restrictions ---
+JUDO_SH_BUILD_SUBCOMMANDS = ("build", "reckless")
 
-def validate_build_logging(command):
-    """Enforce that ./judo.sh build output is redirected to e2e-build-<task-id>.log via &>."""
-    if "./judo.sh" not in command or "build" not in command:
-        return
+BUILD_GUIDANCE = (
+    "Full project builds are restricted to judo-verifier. "
+    "The verifier builds before E2E tests -- use ./judo.sh start to run the backend."
+)
 
-    if "&>" not in command:
-        block_response(
-            "BLOCKED: ./judo.sh build must redirect ALL output to e2e-build-<task-id>.log via &>. "
-            "Use: ./judo.sh build &> judospec/changes/<change-id>/logs/e2e-build-<task-id>.log — "
-            "Build output must always be captured. Never run ./judo.sh build without logging."
-        )
+
+def is_judo_sh_build(command):
+    """Check if command is ./judo.sh build or ./judo.sh reckless."""
+    parts = command.split()
+    for i, part in enumerate(parts):
+        if part.endswith("judo.sh") or part == "judo.sh":
+            if i + 1 < len(parts) and parts[i + 1].lstrip("-") in JUDO_SH_BUILD_SUBCOMMANDS:
+                return True
+            return False
+    return False
+
+
+def is_root_mvn_build(command):
+    """Check if command is a root-level mvn install (no -pl flag)."""
+    parts = command.split()
+    if not parts or parts[0].rsplit("/", 1)[-1] != "mvn":
+        return False
+    if "-pl" in parts:
+        return False
+    return "install" in parts
 
 
 def validate_bash_command(command):
@@ -62,8 +78,13 @@ def validate_bash_command(command):
     # Block .model file content access
     check_bash_model_access(command)
 
-    # Enforce build output logging
-    validate_build_logging(command)
+    # Block full project builds
+    if is_judo_sh_build(command):
+        block_response(f"./judo.sh build is not allowed for {AGENT_NAME}. {BUILD_GUIDANCE}")
+    if is_root_mvn_build(command):
+        block_response(
+            f"Root-level mvn install (without -pl) is not allowed for {AGENT_NAME}. {BUILD_GUIDANCE}"
+        )
 
     # All other Bash allowed (./judo.sh start/stop, npx playwright, pnpm, mvn test, etc.)
     allow_response()
