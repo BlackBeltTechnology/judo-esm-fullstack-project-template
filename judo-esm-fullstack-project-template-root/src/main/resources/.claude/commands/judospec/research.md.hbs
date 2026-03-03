@@ -52,6 +52,14 @@ TaskCreate calls (execute sequentially):
    description: "Check if research files exist at destination. If so, prompt user for append/merge/replace strategy."
    activeForm: "Checking existing research"
 
+3b. subject: "Domain selection and delta computation"
+    description: "For non-global append mode only: compute delta via research_delta.py, build unified domain+web selection prompt with delta hints, parse selections. Skip for global/replace/merge modes."
+    activeForm: "Computing delta and selecting domains"
+
+3c. subject: "No-delta check"
+    description: "If all selected domains unchanged and no web topics: offer Force/Merge/Cancel. Skip if any domain has changes or web topics selected."
+    activeForm: "Checking for changes"
+
 4. subject: "Run setup script"
    description: "Execute judospec-research script based on mode: replace (overwrite), append (add section), or skip for merge."
    activeForm: "Running setup script"
@@ -201,6 +209,107 @@ Parse the JSON output:
 
 Store the user's choice as `research_mode` (one of: `append`, `merge`, `replace`).
 
+### Step 3.5: Domain Selection (Non-Global Append Only)
+
+**Condition:** Only run this step when `research_mode == "append"` AND MODE is NOT `global`. For replace, merge, or global mode: skip Step 3.5 entirely and proceed to Step 4.
+
+1. **Detect project content early** (same Glob patterns as Step 5):
+
+| Domain | Glob Pattern |
+|--------|-------------|
+| Model | `model/*.model` |
+| Backend | `application/**/interceptors/*.java`, `application/**/services/*.java`, `application/**/hooks/*.java` |
+| Frontend | `frontend/src/components/**/*.tsx`, `frontend/src/hooks/**/*.ts` |
+
+Use the Glob tool to check each pattern. Store the list of domains with content as `detected_domains`.
+
+2. **Compute delta:**
+
+```bash
+DELTA_JSON=$(python3 .claude/scripts/research_delta.py \
+  --change-id "<change-id>" \
+  --destination "<destination>" \
+  --domains "$(echo detected_domains | tr ' ' ',')")
+```
+
+Parse the JSON result. Store as `delta_info` keyed by domain. Each domain has: `status` ("changed"/"unchanged"/"new"), `delta_files`, `previously_analyzed`, `last_research_date`, `analyzed_count`.
+
+3. **Scan for web topics** (same logic as Step 5b):
+   - Scan TOPIC for external library/API references
+   - Store detected topics as `web_topic_candidates`
+
+4. **Build a SINGLE AskUserQuestion** (multiSelect: true):
+
+For each detected domain, create an option with delta context:
+- If `delta_info[domain].status == "new"`: label = `"<Domain> (new -- not yet researched)"`
+- If `delta_info[domain].status == "changed"` AND domain is `model`: label = `"Model (model file changed)"`
+- If `delta_info[domain].status == "changed"` AND domain is NOT `model`: label = `"<Domain> (<N> new/changed files)"` where N = len(delta_files)
+- If `delta_info[domain].status == "unchanged"`: label = `"<Domain> (unchanged)"`
+- description: `"Last researched: <last_research_date>, <analyzed_count> files analyzed"` (from delta_info). For status "new": `"Not yet researched"`
+
+For each detected web topic candidate, add: label = `"Web: <topic-name>"`, description = `"Research external: <topic>"`
+
+Always add: label = `"Add another web topic"`, description = `"Type a custom external topic to research"`
+Always add: label = `"Skip all"`, description = `"Cancel domain selection"`
+
+```
+question: "Which domains should be researched? (Delta info shown for context)"
+multiSelect: true
+options:
+  - label: "<Domain option with delta hint>"
+    description: "<date and count context>"
+  ...
+  - label: "Web: <topic>"
+    description: "Research external: <topic>"
+  ...
+  - label: "Add another web topic"
+    description: "Type a custom external topic to research"
+  - label: "Skip all"
+    description: "Cancel domain selection"
+```
+
+5. **Parse user selection:**
+   - Store selected domain researchers as `selected_domains`
+   - Store selected web topics as `web_topics` (with slug generation as in Step 5b)
+   - If "Add another web topic" selected: prompt for custom topic text via a follow-up AskUserQuestion, then slugify and add to `web_topics`
+   - If "Skip all" selected: proceed with empty selection (skip to Step 9 completion)
+   - Set `step_3_5_ran = true` so Step 5b knows to skip
+
+### Step 3.6: No-Delta Check
+
+**Condition:** Only runs after Step 3.5. Check if ALL items in `selected_domains` have `delta_info[domain].status == "unchanged"` AND `web_topics` is empty.
+
+If not all unchanged or web_topics is non-empty: skip Step 3.6, proceed to Step 4.
+
+If ALL selected domains are unchanged and no web topics:
+
+1. Display context summary:
+
+```
+> Research is up to date for selected domains:
+> Model: <analyzed_count> files analyzed (<last_research_date>)
+> Backend: <analyzed_count> files analyzed (<last_research_date>)
+> ...
+```
+
+2. Use AskUserQuestion with three options:
+
+```
+question: "All selected domains are up to date. No new or changed files detected."
+options:
+  - label: "Force re-analyze"
+    description: "Researchers analyze all source files from scratch (most thorough)"
+  - label: "Switch to merge mode"
+    description: "Researchers read existing research and integrate new findings"
+  - label: "Cancel"
+    description: "Exit research command"
+```
+
+3. Based on choice:
+   - **Force re-analyze**: Keep `research_mode = "append"`. Set `force_full = true` so Step 7 knows to skip delta file injection and pass full source file lists to researchers instead.
+   - **Switch to merge mode**: Set `research_mode = "merge"`. Skip Step 4 (no scaffold needed for merge). Proceed directly to Step 7 dispatch. Keep `selected_domains` unchanged.
+   - **Cancel**: Output "Research cancelled." and exit cleanly. Do not proceed to any further steps.
+
 ### Step 4: Run Setup Script
 
 **Conditional execution based on `research_mode`:**
@@ -264,6 +373,8 @@ Use the Glob tool to check each pattern. Track which domains have content.
 
 ### Step 5b: Detect External Topics for Web Research
 
+**Condition:** If `step_3_5_ran == true` (non-global append mode), skip this step entirely -- web topics were already handled in the unified domain selection prompt in Step 3.5. Only run Step 5b for global, replace, or merge modes.
+
 Scan the research TOPIC text for references to non-JUDO-specific external solutions:
 - Library names (e.g., "React Query", "Keycloak", "PostgreSQL extensions")
 - Framework references (e.g., "Spring Security", "NextAuth")
@@ -321,7 +432,9 @@ If NO domains have content (model, backend, or frontend):
 
 ### Step 7: Spawn Domain Researchers
 
-For each domain WITH content, spawn the corresponding researcher using the Task tool.
+**Domain scoping:** When `selected_domains` is set (from Step 3.5, non-global append mode), ONLY dispatch researchers for domains in `selected_domains`. When `selected_domains` is NOT set (global/replace/merge mode), dispatch all detected domains from Step 5 (existing behavior).
+
+For each domain in scope, spawn the corresponding researcher using the Task tool.
 
 **IMPORTANT: You are an orchestrator. Do NOT read or write files directly. Use `@` file references to pass context to subagents.**
 
@@ -329,9 +442,9 @@ For each domain WITH content, spawn the corresponding researcher using the Task 
 
 ```
 Task tool invocations (parallel):
-- judo-model-researcher (if model content detected)
-- judo-backend-researcher (if backend content detected)
-- judo-frontend-researcher (if frontend content detected)
+- judo-model-researcher (if model in scope)
+- judo-backend-researcher (if backend in scope)
+- judo-frontend-researcher (if frontend in scope)
 ```
 
 **Prompt for model-researcher:**
@@ -353,6 +466,28 @@ Write your findings to the output file using the standard research format.
 | **append** | `The file already contains a new timestamped section template (## Research Run: <timestamp>). Fill in that section with your findings. Do NOT overwrite the rest of the file -- only populate the LAST section (after the last --- separator).` |
 | **merge** | `The file contains existing research. Read the entire file first, then EDIT the existing sections in place to integrate your new findings. Preserve all previous content and add new information alongside it.` |
 
+**Delta-aware instructions (append mode with delta data):**
+
+When `delta_info` exists for a domain and `force_full` is not set:
+
+| Delta status | Additional instruction to add to researcher prompt |
+|-------------|------------------------------------------------------|
+| `"changed"` | `Delta files to analyze (focus on these new/changed files):\n- <file1>\n- <file2>\n...\n\nInclude a ## Files Analyzed section listing all source files you examined.` |
+| `"new"` | `This is a fresh analysis. Examine all source files for this domain.\n\nInclude a ## Files Analyzed section listing all source files you examined.` |
+| `"unchanged"` | `No new changes detected for this domain, but you were explicitly selected for re-analysis.\n\nInclude a ## Files Analyzed section listing all source files you examined.` |
+
+When `force_full` is true (Force re-analyze selected in Step 3.6):
+```
+This is a forced full re-analysis. Examine all source files for this domain.
+
+Include a ## Files Analyzed section listing all source files you examined.
+```
+
+For replace and merge modes (no delta), add to all prompts:
+```
+Include a ## Files Analyzed section listing all source files you examined.
+```
+
 **Prompt for backend-researcher** (includes model context via `@` reference):
 ```
 Research topic: <topic>
@@ -364,6 +499,7 @@ Reference for entity context: @<destination>/research/model.md
 Investigate the backend layer related to: <topic>
 
 <mode-specific instruction from table above>
+<delta-aware instruction if applicable>
 ```
 
 **Prompt for frontend-researcher** (includes model context via `@` reference):
@@ -377,6 +513,7 @@ Reference for entity context: @<destination>/research/model.md
 Investigate the frontend layer related to: <topic>
 
 <mode-specific instruction from table above>
+<delta-aware instruction if applicable>
 ```
 
 Wait for all spawned researchers to complete. Parse each `<agent_result>` XML:
@@ -426,6 +563,8 @@ Research official documentation, API references, and authoritative sources for: 
 
 Focus on official library docs and API references -- not blogs, Stack Overflow, or general articles.
 If a page is inaccessible or paywalled, skip it and note the URL as inaccessible in your output.
+
+Include a ## Files Analyzed section listing all URLs you fetched or searched.
 
 <mode-specific instruction from existing mode table>
 ```
