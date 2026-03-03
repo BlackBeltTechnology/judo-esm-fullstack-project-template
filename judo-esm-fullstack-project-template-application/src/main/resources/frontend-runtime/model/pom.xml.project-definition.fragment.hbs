@@ -1,0 +1,10 @@
+<!-- To redefine project definition create 'frontend-runtime/model/pom.xml.project-definition.fragment.override.hbs' file -->
+<parent>
+    <groupId>{{ groupId }}</groupId>
+    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-frontend-runtime</artifactId>
+    <version>${revision}</version>
+</parent>
+<artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-frontend-runtime-model</artifactId>
+<name>{{ model.name}} - frontend runtime model</name>
+<description>{{ model.name}} - frontend runtime model</description>
+<!-- End of 'frontend-runtime/model/pom.xml.project-definition.fragment.override.hbs' -->
