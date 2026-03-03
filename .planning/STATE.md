@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Minor-Fixes
 status: unknown
-last_updated: "2026-03-03T11:57:26.859Z"
+last_updated: "2026-03-03T14:12:13Z"
 progress:
-  total_phases: 4
+  total_phases: 5
   completed_phases: 4
-  total_plans: 9
-  completed_plans: 8
+  total_plans: 10
+  completed_plans: 9
 ---
 
 # Project State
@@ -23,15 +23,15 @@ See: .planning/PROJECT.md (updated 2026-03-03)
 ## Current Position
 
 Phase: 27 of 27 (Discuss Auto-Research)
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-03-03 -- Phase 26 complete, transitioning to Phase 27
+Plan: 27-01 complete, 27-02 next
+Status: Executing
+Last activity: 2026-03-03 -- Plan 27-01 complete (proposal-writer priority + self-answer, design scaffold Source, DISC requirements rewrite)
 
 Progress:
 - v1.0: 5 phases, 14 plans (shipped 2026-02-11)
 - v1.1: 17 phases, 65 plans, 116 tasks (shipped 2026-02-26)
-- v1.2: Phase 23 complete (2/2 plans, 4 tasks), Phase 24 complete (2/2 plans, 3 tasks), Phase 25 complete (2/2 plans, 4 tasks), Phase 26 complete (2/2 plans, 3 tasks)
-- Total: 26 phases, 89 plans completed
+- v1.2: Phase 23 complete (2/2 plans, 4 tasks), Phase 24 complete (2/2 plans, 3 tasks), Phase 25 complete (2/2 plans, 4 tasks), Phase 26 complete (2/2 plans, 3 tasks), Phase 27 in progress (1/2 plans, 2 tasks)
+- Total: 26 phases, 90 plans completed
 
 ## Performance Metrics
 
@@ -80,6 +80,12 @@ Full decision log preserved in `.planning/milestones/v1.1-ROADMAP.md`.
 - Step 3.6 no-delta: Force sets force_full=true (full source file lists), Switch changes research_mode to merge, Cancel exits
 - Step 5b conditionally skips when Step 3.5 already handled web topics (step_3_5_ran flag)
 
+**v1.2 Phase 27:**
+- Priority element added as sibling of <text>, <options>, <context>, <domain> in existing <question> schema -- minimal XML change
+- Self-Answer Mode section placed after Convergence, before Custom Implementation Boundary in proposal-writer
+- Source field is last in Decision Template (after Domain) -- least disruptive to existing structure
+- DISC-01 through DISC-04 rewritten for priority-based question flow (no researcher spawning from discuss)
+
 ### Pending Todos
 
 1. **Enforce custom operation file placement in backend developer agent docs** (area: tooling)
@@ -92,5 +98,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-03-03
-Stopped at: Phase 27 context gathered
-Resume file: .planning/phases/27-discuss-auto-research/27-CONTEXT.md
+Stopped at: Completed 27-01-PLAN.md
+Resume file: .planning/phases/27-discuss-auto-research/27-01-SUMMARY.md
