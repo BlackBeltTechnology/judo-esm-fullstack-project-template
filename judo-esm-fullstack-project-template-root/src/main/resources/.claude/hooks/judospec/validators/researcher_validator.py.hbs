@@ -62,6 +62,9 @@ VALIDATORS = {
 }
 
 
+OPTIONAL_SECTIONS = ["## Files Analyzed"]
+
+
 def validate_sections(content, required_sections):
     """Check that all required sections exist in content.
 
@@ -72,6 +75,21 @@ def validate_sections(content, required_sections):
         if section not in content:
             errors.append(f"Missing required section: {section}")
     return errors
+
+
+def check_optional_sections(content, optional_sections):
+    """Check optional sections and return warnings for missing ones.
+
+    These do NOT cause validation failure -- warn-only (exit 0 + stderr).
+    """
+    warnings = []
+    for section in optional_sections:
+        if section not in content:
+            warnings.append(
+                f"Note: Recommended section missing: {section}"
+                " -- consider adding a list of files/URLs examined"
+            )
+    return warnings
 
 
 def main():
@@ -107,6 +125,12 @@ def main():
         msg += "\nFix these issues and re-write the file."
         print(msg, file=sys.stderr)
         sys.exit(2)
+
+    # Warn-only check for optional sections (does NOT block, exit 0)
+    warnings = check_optional_sections(content, OPTIONAL_SECTIONS)
+    if warnings:
+        for warning in warnings:
+            print(warning, file=sys.stderr)
 
     sys.exit(0)
 
