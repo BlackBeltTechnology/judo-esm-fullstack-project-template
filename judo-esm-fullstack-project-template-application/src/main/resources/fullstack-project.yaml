@@ -522,6 +522,129 @@ templates:
     conditionExpression: "#shouldGenerateFrontendModule()"
 
   ###############################################
+  # frontend - runtime
+  ###############################################
+
+  - name: frontend-runtime/gitignore
+    pathExpression: "'frontend-runtime/.gitignore'"
+    templateName: frontend-runtime/gitignore
+    actorTypeBased: false
+    copy: true
+    conditionExpression: "#shouldGenerateFrontendModule()"
+
+  - name: frontend-runtime/pom.xml
+    pathExpression: "'frontend-runtime/pom.xml'"
+    templateName: frontend-runtime/pom.xml.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateFrontendModule()"
+
+  - name: frontend-runtime/actor/pom.xml
+    pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/pom.xml'"
+    templateName: frontend-runtime/actor/pom.xml.hbs
+    actorTypeBased: true
+    conditionExpression: "#shouldGenerateFrontendModule()"
+
+  - name: frontend-runtime/actor/index.html
+    pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/index.html'"
+    templateName: frontend-runtime/actor/index.html.hbs
+    actorTypeBased: true
+    conditionExpression: "#shouldGenerateFrontendModule()"
+
+  - name: frontend-runtime/actor/package.json
+    pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/package.json'"
+    templateName: frontend-runtime/actor/package.json.hbs
+    actorTypeBased: true
+    conditionExpression: "#shouldGenerateFrontendModule()"
+
+  - name: frontend-runtime/actor/public/favicon.svg
+    pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/public/favicon.svg'"
+    templateName: frontend-runtime/actor/public/favicon.svg
+    actorTypeBased: true
+    copy: true
+    conditionExpression: "#shouldGenerateFrontendModule()"
+
+  - name: frontend-runtime/actor/tsconfig.json
+    pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/tsconfig.json'"
+    templateName: frontend-runtime/actor/tsconfig.json
+    actorTypeBased: true
+    copy: true
+    conditionExpression: "#shouldGenerateFrontendModule()"
+
+  - name: frontend-runtime/actor/vite.config.ts
+    pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/vite.config.ts'"
+    templateName: frontend-runtime/actor/vite.config.ts
+    actorTypeBased: true
+    copy: true
+    conditionExpression: "#shouldGenerateFrontendModule()"
+
+  - name: frontend-runtime/actor/vitest.config.ts
+    pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/vitest.config.ts'"
+    templateName: frontend-runtime/actor/vitest.config.ts
+    actorTypeBased: true
+    copy: true
+    conditionExpression: "#shouldGenerateFrontendModule()"
+
+  - name: frontend-runtime/actor/LICENSE
+    pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/LICENSE'"
+    templateName: frontend-runtime/actor/LICENSE
+    actorTypeBased: true
+    copy: true
+    conditionExpression: "#shouldGenerateFrontendModule()"
+
+  - name: frontend-runtime/actor/README.md
+    pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/README.md'"
+    templateName: frontend-runtime/actor/README.md
+    actorTypeBased: true
+    copy: true
+    conditionExpression: "#shouldGenerateFrontendModule()"
+
+  - name: frontend-runtime/actor/src/config.ts
+    pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/src/config.ts'"
+    templateName: frontend-runtime/actor/src/config.ts.hbs
+    actorTypeBased: true
+    conditionExpression: "#shouldGenerateFrontendModule()"
+
+  - name: frontend-runtime/actor/src/App.tsx
+    pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/src/App.tsx'"
+    templateName: frontend-runtime/actor/src/App.tsx.hbs
+    actorTypeBased: true
+    conditionExpression: "#shouldGenerateFrontendModule()"
+
+  - name: frontend-runtime/actor/src/main.tsx
+    pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/src/main.tsx'"
+    templateName: frontend-runtime/actor/src/main.tsx
+    actorTypeBased: true
+    copy: true
+    conditionExpression: "#shouldGenerateFrontendModule()"
+
+  - name: frontend-runtime/actor/src/vite-env.d.ts
+    pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/src/vite-env.d.ts'"
+    templateName: frontend-runtime/actor/src/vite-env.d.ts
+    actorTypeBased: true
+    copy: true
+    conditionExpression: "#shouldGenerateFrontendModule()"
+
+  - name: frontend-runtime/actor/src/customizations/index.ts
+    pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/src/customizations/index.ts'"
+    templateName: frontend-runtime/actor/src/customizations/index.ts
+    actorTypeBased: true
+    copy: true
+    conditionExpression: "#shouldGenerateFrontendModule()"
+
+  - name: frontend-runtime/model/pom.xml
+    pathExpression: "'frontend-runtime/model/pom.xml'"
+    templateName: frontend-runtime/model/pom.xml.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateFrontendModule()"
+
+  - name: frontend-runtime/model/gitignore
+    pathExpression: "'frontend-runtime/model/.gitignore'"
+    templateName: frontend-runtime/model/gitignore
+    actorTypeBased: false
+    copy: true
+    conditionExpression: "#shouldGenerateFrontendModule()"
+
+  ###############################################
   # launcher
   ###############################################
 
