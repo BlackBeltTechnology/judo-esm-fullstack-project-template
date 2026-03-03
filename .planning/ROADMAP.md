@@ -4,6 +4,7 @@
 
 - ✅ **v1.0 JUDOSPEC Execution Pipeline** -- Phases 1-5 (shipped 2026-02-11)
 - ✅ **v1.1 Structured Agent Intelligence** -- Phases 6-22 (shipped 2026-02-26)
+- 🚧 **v1.2 Minor-Fixes** -- Phases 23-27 (in progress)
 
 ## Phases
 
@@ -45,7 +46,96 @@ See: `.planning/milestones/v1.1-ROADMAP.md` for full details.
 
 </details>
 
+### 🚧 v1.2 Minor-Fixes (In Progress)
+
+**Milestone Goal:** Harden the pipeline with build delegation, incremental research, discuss auto-research, CLI autodetection, web research capability, and config UX improvements.
+
+- [ ] **Phase 23: Build Delegation** - Only judo-verifier runs builds; developer agents are explicitly blocked
+- [ ] **Phase 24: CLI Autodetect & Config Streamlining** - Model-designer detects missing CLI jar; config command uses structured multi-select
+- [ ] **Phase 25: Web Researcher** - New agent for non-JUDO domain research with WebFetch/WebSearch tools
+- [ ] **Phase 26: Research Incrementality** - Append-only research mode with targeted domain selection and delta-only analysis
+- [ ] **Phase 27: Discuss Auto-Research** - Discuss spawns researchers for knowledge gaps and auto-researches skipped categories
+
+## Phase Details
+
+### Phase 23: Build Delegation
+**Goal**: Build execution is exclusively owned by judo-verifier -- developer agents never run builds, and the apply orchestrator enforces this boundary
+**Depends on**: Nothing (independent fix)
+**Requirements**: BUILD-01, BUILD-02, BUILD-03
+**Success Criteria** (what must be TRUE):
+  1. Apply orchestrator instructions explicitly tell developer agents they cannot run `./judo.sh build` -- only judo-verifier does
+  2. Developer agent documentation (backend, frontend, integration-testing) contains no language implying agents can or should build
+  3. Verifier guard exempts judo-verifier from `./judo.sh` blocking, and the apply command documents this exemption
+**Plans:** 2 plans
+
+Plans:
+- [ ] 23-01-PLAN.md -- E2E guard build block + agent template restructure
+- [ ] 23-02-PLAN.md -- Apply orchestrator Build Delegation section + Step 5b update
+
+### Phase 24: CLI Autodetect & Config Streamlining
+**Goal**: Model-designer gracefully handles missing CLI jar with user guidance, and config command completes setting changes in at most 2 interactions
+**Depends on**: Nothing (independent fixes)
+**Requirements**: CLI-01, CLI-02, CONF-01, CONF-02
+**Success Criteria** (what must be TRUE):
+  1. When `judo_cli.jar` is missing at `application/model/target/judo-cli.jar`, model-designer detects this before attempting CLI commands and presents clear instructions to the user
+  2. Config command uses at most 2 AskUserQuestion calls per session: one multi-select for which settings to change, one for setting all selected values
+  3. Config settings are presented as concrete selectable options (not free-text input) in AskUserQuestion prompts
+**Plans**: TBD
+
+Plans:
+- [ ] 24-01: TBD
+- [ ] 24-02: TBD
+
+### Phase 25: Web Researcher
+**Goal**: A new web researcher agent can fetch external documentation and search results for non-JUDO domains, integrated into the research pipeline
+**Depends on**: Nothing (new agent, independent of existing pipeline changes)
+**Requirements**: WEB-01, WEB-02, WEB-03
+**Success Criteria** (what must be TRUE):
+  1. `judo-web-researcher` agent exists with WebFetch and WebSearch as primary tools, `## Output Schema` with `--output-fields`, and `<agent_result>` XML response matching existing researcher pattern
+  2. Research command dispatches web researcher for non-JUDO domains (external libraries, patterns, API docs) and parses its XML response inline
+  3. Web researcher has guard hooks blocking file writes except to research output path, and a PostToolUse validator hook
+**Plans**: TBD
+
+Plans:
+- [ ] 25-01: TBD
+- [ ] 25-02: TBD
+
+### Phase 26: Research Incrementality
+**Goal**: Research append mode uses existing `files_touched` tracking from registry.db plus researcher output analysis to build delta lists -- researchers only analyze new/changed files, and inform the user when everything is already covered
+**Depends on**: Phase 25 (research command modifications should account for web researcher in roster)
+**Requirements**: RSCH-01, RSCH-02, RSCH-03, RSCH-04, RSCH-05
+**Success Criteria** (what must be TRUE):
+  1. When user selects append mode, research command queries `files_touched` from registry.db and compares against source files listed in previous research output to identify the delta (new + changed files)
+  2. Non-global research presents available domains via AskUserQuestion (multiSelect: true) so the user picks which domains to investigate
+  3. In append mode, researchers receive only the delta file list and analyze those -- if no delta exists, research command informs user all files are already covered and asks for guidance
+  4. Global mode auto-detects domains as before; targeted mode restricts to user-selected domains only
+  5. Researchers include a `## Files Analyzed` section in their output listing source file paths examined, enabling future delta comparison
+**Plans**: TBD
+
+Plans:
+- [ ] 26-01: TBD
+- [ ] 26-02: TBD
+
+### Phase 27: Discuss Auto-Research
+**Goal**: Discuss command intelligently fills knowledge gaps by spawning researchers -- both on user request and automatically for skipped categories -- while reducing total question count
+**Depends on**: Phase 23 (build delegation clarifies agent roles), Phase 25 (web researcher available in roster)
+**Requirements**: DISC-01, DISC-02, DISC-03, DISC-04
+**Success Criteria** (what must be TRUE):
+  1. After category selection, user is offered "auto-research gaps" as an alternative to answering further questions
+  2. Discuss spawns domain researcher agents (model, backend, frontend) for selected categories, parses their `<agent_result>` XML, and extracts findings into the design context
+  3. When user skips a category with unresolved gaps, discuss auto-dispatches researchers for those skipped categories without additional prompting
+  4. Discuss batches related questions and converges faster toward design output -- overall question count is visibly reduced compared to current behavior
+**Plans**: TBD
+
+Plans:
+- [ ] 27-01: TBD
+- [ ] 27-02: TBD
+
 ## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 23 -> 24 -> 25 -> 26 -> 27
+(Phases 23 and 24 are independent and could execute in either order.)
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -71,3 +161,8 @@ See: `.planning/milestones/v1.1-ROADMAP.md` for full details.
 | 20. File Lifecycle | v1.1 | 3/3 | Complete | 2026-02-23 |
 | 21. Apply --resume | v1.1 | 5/5 | Complete | 2026-02-24 |
 | 22. Pipeline Correction | v1.1 | 5/5 | Complete | 2026-02-24 |
+| 23. Build Delegation | v1.2 | 0/2 | Not started | - |
+| 24. CLI Autodetect & Config | v1.2 | 0/? | Not started | - |
+| 25. Web Researcher | v1.2 | 0/? | Not started | - |
+| 26. Research Incrementality | v1.2 | 0/? | Not started | - |
+| 27. Discuss Auto-Research | v1.2 | 0/? | Not started | - |
