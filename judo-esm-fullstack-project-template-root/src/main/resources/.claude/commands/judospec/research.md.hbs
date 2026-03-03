@@ -4,7 +4,7 @@ argument-hint: "[--global | --new-change | --change <id>] <topic>"
 disable-model-invocation: true
 user-invocable: true
 allowed-tools:
-  - Task(judo-model-researcher, judo-backend-researcher, judo-frontend-researcher, judo-research-summarizer)
+  - Task(judo-model-researcher, judo-backend-researcher, judo-frontend-researcher, judo-web-researcher, judo-research-summarizer)
   - Bash
   - Glob
   - AskUserQuestion
@@ -60,9 +60,17 @@ TaskCreate calls (execute sequentially):
    description: "Use Glob to detect model, backend, and frontend content. Track which domains have content."
    activeForm: "Detecting project content"
 
+5b. subject: "Detect external topics for web research"
+    description: "Scan topic for external library/API references. If found, confirm with user via AskUserQuestion. Generate slugs for confirmed topics."
+    activeForm: "Detecting external topics"
+
 6. subject: "Spawn domain researchers"
    description: "Spawn domain researchers in parallel using Task tool with @ file references. Do NOT read files directly."
    activeForm: "Spawning researchers"
+
+6b. subject: "Spawn web researchers"
+    description: "For each confirmed external topic, spawn judo-web-researcher in parallel. Parse agent_result XML. Track completed/skipped/failed."
+    activeForm: "Spawning web researchers"
 
 7. subject: "Spawn research summarizer"
    description: "After researchers complete, spawn judo-research-summarizer with @ references to domain files. Do NOT aggregate directly."
@@ -254,6 +262,54 @@ Check what content exists in the project:
 
 Use the Glob tool to check each pattern. Track which domains have content.
 
+### Step 5b: Detect External Topics for Web Research
+
+Scan the research TOPIC text for references to non-JUDO-specific external solutions:
+- Library names (e.g., "React Query", "Keycloak", "PostgreSQL extensions")
+- Framework references (e.g., "Spring Security", "NextAuth")
+- External API documentation needs (e.g., "Stripe API", "OAuth 2.0")
+- Design pattern references for external implementations
+
+**If external topics detected:**
+
+Build a topic list and confirm with the user via AskUserQuestion:
+
+```
+question: "I detected the following external topics that could benefit from web research. Please confirm, add, or remove topics:"
+options:
+  - label: "<detected-topic-1>"
+    description: "Research official documentation for <topic-1>"
+  - label: "<detected-topic-2>"
+    description: "Research official documentation for <topic-2>"
+  - label: "Add another topic"
+    description: "Type a custom external topic to research"
+  - label: "Skip web research"
+    description: "Proceed without web research"
+multiSelect: true
+```
+
+Parse the user's selection:
+- Store confirmed topics as `web_topics` list
+- If "Skip web research" selected or no topics confirmed: set `web_topics = []`
+- If "Add another topic" selected: prompt for the custom topic text via a follow-up AskUserQuestion
+
+For each confirmed topic, generate a slug using the same slugify approach used elsewhere:
+```bash
+SLUG=$(python3 -c "
+import re
+topic = '<topic-text>'
+slug = topic.lower()
+slug = re.sub(r'[\s_]+', '-', slug)
+slug = re.sub(r'[^a-z0-9-]', '', slug)
+slug = re.sub(r'-+', '-', slug)
+slug = slug.strip('-')
+if len(slug) > 50: slug = slug[:50].rsplit('-', 1)[0]
+print(slug or 'web-research')
+")
+```
+
+**If no external topics detected:** silently skip -- set `web_topics = []` and proceed to Step 6.
+
 ### Step 6: Handle Empty Project
 
 If NO domains have content (model, backend, or frontend):
@@ -353,6 +409,59 @@ Display domain completion status:
 - If ALL researchers fail → report failure with all error details
 - Do NOT proceed to summarizer
 
+### Step 7b: Spawn Web Researchers
+
+If `web_topics` is empty, skip this step.
+
+For each topic in `web_topics`, spawn a `judo-web-researcher` via the Task tool -- all in parallel (alongside the domain researchers from Step 7 if timing permits, or immediately after):
+
+**Prompt for each web researcher:**
+```
+Research topic: <topic-name>
+Context: <1-2 sentence summary from the overall research topic>
+Output destination: <destination>/research/web/web-<topic-slug>.md
+Write mode: <research_mode>
+
+Research official documentation, API references, and authoritative sources for: <topic-name>
+
+Focus on official library docs and API references -- not blogs, Stack Overflow, or general articles.
+If a page is inaccessible or paywalled, skip it and note the URL as inaccessible in your output.
+
+<mode-specific instruction from existing mode table>
+```
+
+Wait for all web researchers to complete. Parse each `<agent_result>` XML:
+- Extract `<status>`: must be `complete`, `blocked`, or `error`
+- Extract `<domain>`: always `web`
+- Extract `<artifacts>` for output file paths
+- `blocked` status means no useful results found -- do NOT pass this topic's file to summarizer
+
+Track web researcher completion:
+- `web_topics_dispatched` = list of topic slugs dispatched
+- `web_topics_completed` = topics where status == `complete`
+- `web_topics_skipped` = topics where status == `blocked` (no useful results)
+- `web_topics_failed` = topics where status == `error`
+
+Display web research status:
+> Web research: [<completed>] completed, [<skipped>] skipped (no results), [<failed>] failed
+
+**Scaffold for web topics:**
+
+Before spawning web researchers, run template_manager.py once per confirmed topic to scaffold the output file:
+
+```bash
+python3 .claude/scripts/template_manager.py --command research \
+  [--change-id <id> | --global] \
+  --topic "<topic>" \
+  --mode <research_mode> --create \
+  --domains web \
+  --slug <topic-slug>
+```
+
+This creates the `<destination>/research/web/web-<topic-slug>.md` scaffold file. The `--slug` flag sets the `{slug}` path variable used in the MANIFEST output path. Each topic needs its own scaffold call with its own slug.
+
+**Note:** The same `research_mode` applies to web research files as to domain research files (replace/append/merge).
+
 ### Step 8: Spawn Research Summarizer
 
 **IMPORTANT: Do NOT aggregate files yourself. Delegate to the `judo-research-summarizer` agent.**
@@ -369,9 +478,13 @@ Research files to synthesize:
 @<destination>/research/model.md
 @<destination>/research/backend.md
 @<destination>/research/frontend.md
+@<destination>/research/web/web-<topic-1-slug>.md
+@<destination>/research/web/web-<topic-2-slug>.md
 
 Create a unified research.md following the standard format.
 ```
+
+**Note:** Only include `@` references for web topics in `web_topics_completed` -- skip blocked and failed topics. If `web_topics` is empty, omit all `research/web/` references.
 
 **Mode-specific summarizer instructions:**
 
@@ -421,11 +534,18 @@ Domains Researched:
   [!] <domain> - FAILED: <reason> (for each domain in domains_failed)
   [ ] <domain> - skipped (no content detected) (for each domain not dispatched)
 
+Web Research:
+  [x] <topic> - <reason from web researcher agent_result> (for each in web_topics_completed)
+  [-] <topic> - skipped: no useful results (for each in web_topics_skipped)
+  [!] <topic> - FAILED: <reason> (for each in web_topics_failed)
+  (none) (if web_topics was empty)
+
 Synthesis: <domains_synthesized count> domains merged into research.md
 
 Output Files:
   + <destination>/research.md
   + <destination>/research/<domain>.md (for each domain in domains_completed)
+  + <destination>/research/web/web-<slug>.md (for each in web_topics_completed)
 
 Next Steps:
   1. Read: <destination>/research.md
