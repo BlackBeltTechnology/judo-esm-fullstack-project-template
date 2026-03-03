@@ -110,7 +110,7 @@ Plans:
   3. In append mode, researchers receive only the delta file list and analyze those -- if no delta exists, research command informs user all files are already covered and asks for guidance
   4. Global mode auto-detects domains as before; targeted mode restricts to user-selected domains only
   5. Researchers include a `## Files Analyzed` section in their output listing source file paths examined, enabling future delta comparison
-**Plans:** 2 plans
+**Plans:** 2 plans (0/2 complete)
 
 Plans:
 - [ ] 26-01-PLAN.md -- Files Analyzed section in all researchers + delta script (research_delta.py)
@@ -163,6 +163,6 @@ Phases execute in numeric order: 23 -> 24 -> 25 -> 26 -> 27
 | 22. Pipeline Correction | v1.1 | 5/5 | Complete | 2026-02-24 |
 | 23. Build Delegation | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
 | 24. CLI Autodetect & Config | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
-| 25. Web Researcher | v1.2 | 2/2 | Complete | 2026-03-03 |
+| 25. Web Researcher | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
 | 26. Research Incrementality | v1.2 | 0/? | Not started | - |
 | 27. Discuss Auto-Research | v1.2 | 0/? | Not started | - |
