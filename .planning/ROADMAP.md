@@ -54,7 +54,7 @@ See: `.planning/milestones/v1.1-ROADMAP.md` for full details.
 - [x] **Phase 24: CLI Autodetect & Config Streamlining** - Model-designer detects missing CLI jar; config command uses structured multi-select
 - [x] **Phase 25: Web Researcher** - New agent for non-JUDO domain research with WebFetch/WebSearch tools
 - [x] **Phase 26: Research Incrementality** - Append-only research mode with targeted domain selection and delta-only analysis
-- [ ] **Phase 27: Discuss Auto-Research** - Discuss spawns researchers for knowledge gaps and auto-researches skipped categories
+- [x] **Phase 27: Discuss Auto-Research** - Priority-based discuss flow with high/low question batching, single finalization dispatch, and override gate
 
 ## Phase Details
 
@@ -125,11 +125,11 @@ Plans:
   2. Proposal-writer self-answers delegated questions using existing research artifacts (no researcher spawning from discuss)
   3. Unselected categories and bulk-delegated low-priority questions auto-filled by proposal-writer in single finalization dispatch
   4. Question batching (multi-question AskUserQuestion, flat priority sort, no category selection step) reduces interaction count
-**Plans:** 1/2 plans complete
+**Plans:** 2/2 plans complete
 
 Plans:
 - [x] 27-01-PLAN.md -- Proposal-writer priority + self-answer mode, design scaffold Source field, DISC requirements rewrite
-- [ ] 27-02-PLAN.md -- Discuss command priority-based flow restructure (Steps 3-5 rewrite)
+- [x] 27-02-PLAN.md -- Discuss command priority-based flow restructure (Steps 3-5 rewrite)
 
 ## Progress
 
@@ -165,4 +165,4 @@ Phases execute in numeric order: 23 -> 24 -> 25 -> 26 -> 27
 | 24. CLI Autodetect & Config | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
 | 25. Web Researcher | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
 | 26. Research Incrementality | v1.2 | 2/2 | Complete | 2026-03-03 |
-| 27. Discuss Auto-Research | v1.2 | 1/2 | In progress | - |
+| 27. Discuss Auto-Research | v1.2 | 2/2 | Complete | 2026-03-03 |

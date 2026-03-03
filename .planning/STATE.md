@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Minor-Fixes
 status: unknown
-last_updated: "2026-03-03T14:12:13Z"
+last_updated: "2026-03-03T14:19:08Z"
 progress:
   total_phases: 5
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 10
-  completed_plans: 9
+  completed_plans: 10
 ---
 
 # Project State
@@ -23,15 +23,15 @@ See: .planning/PROJECT.md (updated 2026-03-03)
 ## Current Position
 
 Phase: 27 of 27 (Discuss Auto-Research)
-Plan: 27-01 complete, 27-02 next
-Status: Executing
-Last activity: 2026-03-03 -- Plan 27-01 complete (proposal-writer priority + self-answer, design scaffold Source, DISC requirements rewrite)
+Plan: 27-02 complete -- Phase 27 complete, v1.2 milestone complete
+Status: Complete
+Last activity: 2026-03-03 -- Plan 27-02 complete (discuss command priority-based flow restructure)
 
 Progress:
 - v1.0: 5 phases, 14 plans (shipped 2026-02-11)
 - v1.1: 17 phases, 65 plans, 116 tasks (shipped 2026-02-26)
-- v1.2: Phase 23 complete (2/2 plans, 4 tasks), Phase 24 complete (2/2 plans, 3 tasks), Phase 25 complete (2/2 plans, 4 tasks), Phase 26 complete (2/2 plans, 3 tasks), Phase 27 in progress (1/2 plans, 2 tasks)
-- Total: 26 phases, 90 plans completed
+- v1.2: Phase 23 complete (2/2 plans, 4 tasks), Phase 24 complete (2/2 plans, 3 tasks), Phase 25 complete (2/2 plans, 4 tasks), Phase 26 complete (2/2 plans, 3 tasks), Phase 27 complete (2/2 plans, 3 tasks)
+- Total: 27 phases, 91 plans completed
 
 ## Performance Metrics
 
@@ -85,6 +85,12 @@ Full decision log preserved in `.planning/milestones/v1.1-ROADMAP.md`.
 - Self-Answer Mode section placed after Convergence, before Custom Implementation Boundary in proposal-writer
 - Source field is last in Decision Template (after Domain) -- least disruptive to existing structure
 - DISC-01 through DISC-04 rewritten for priority-based question flow (no researcher spawning from discuss)
+- Removed category selection step entirely -- questions sorted by priority not grouped by category
+- High-priority questions batched up to 4 per AskUserQuestion grouped by category name
+- Single expand deeper round after high-priority (not repeated after expansion)
+- Low-priority multiSelect for user to pick which to answer; rest auto-delegated
+- Single finalization dispatch replaces per-category iteration (2 total vs N+1)
+- Override gate with multiSelect on Claude's decisions and re-dispatch on override
 
 ### Pending Todos
 
@@ -98,5 +104,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-03-03
-Stopped at: Completed 27-01-PLAN.md
-Resume file: .planning/phases/27-discuss-auto-research/27-01-SUMMARY.md
+Stopped at: Completed 27-02-PLAN.md -- Phase 27 and v1.2 milestone complete
+Resume file: .planning/phases/27-discuss-auto-research/27-02-SUMMARY.md

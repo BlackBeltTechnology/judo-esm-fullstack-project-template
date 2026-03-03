@@ -15,10 +15,10 @@ Requirements for v1.2 Minor-Fixes release. Each maps to roadmap phases.
 
 ### Discuss Auto-Research
 
-- [ ] **DISC-01**: After initial category decomposition, discuss presents high-priority questions first (architecture, entity design, data flow) with "You decide" delegation option, then batches remaining low-priority questions for bulk delegation via multiSelect
-- [ ] **DISC-02**: Proposal-writer self-answers all delegated questions (both individual "You decide" and bulk-delegated low-priority) using existing research artifacts -- discuss does NOT spawn researcher agents
-- [ ] **DISC-03**: Unselected categories and bulk-delegated low-priority questions are ALL auto-filled by proposal-writer in a single finalization dispatch, with `**Source:** Claude's discretion` marking
-- [ ] **DISC-04**: Question batching reduces interaction count: multi-question AskUserQuestion (up to 4 per call), flat priority sort without category selection step, and single finalization dispatch (2 total dispatches vs current N+1)
+- [x] **DISC-01**: After initial category decomposition, discuss presents high-priority questions first (architecture, entity design, data flow) with "You decide" delegation option, then batches remaining low-priority questions for bulk delegation via multiSelect
+- [x] **DISC-02**: Proposal-writer self-answers all delegated questions (both individual "You decide" and bulk-delegated low-priority) using existing research artifacts -- discuss does NOT spawn researcher agents
+- [x] **DISC-03**: Unselected categories and bulk-delegated low-priority questions are ALL auto-filled by proposal-writer in a single finalization dispatch, with `**Source:** Claude's discretion` marking
+- [x] **DISC-04**: Question batching reduces interaction count: multi-question AskUserQuestion (up to 4 per call), flat priority sort without category selection step, and single finalization dispatch (2 total dispatches vs current N+1)
 
 ### Research Incrementality
 
@@ -88,10 +88,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | RSCH-03 | Phase 26 | Complete |
 | RSCH-04 | Phase 26 | Complete |
 | RSCH-05 | Phase 26 | Complete |
-| DISC-01 | Phase 27 | Pending |
-| DISC-02 | Phase 27 | Pending |
-| DISC-03 | Phase 27 | Pending |
-| DISC-04 | Phase 27 | Pending |
+| DISC-01 | Phase 27 | Complete |
+| DISC-02 | Phase 27 | Complete |
+| DISC-03 | Phase 27 | Complete |
+| DISC-04 | Phase 27 | Complete |
 
 **Coverage:**
 - v1.2 requirements: 19 total
@@ -100,4 +100,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-03-02*
-*Last updated: 2026-03-03 -- DISC requirements rewritten for priority-based question flow (no researcher spawning)*
+*Last updated: 2026-03-03 -- DISC-01 through DISC-04 complete (priority-based discuss flow, single finalization dispatch, override gate)*
