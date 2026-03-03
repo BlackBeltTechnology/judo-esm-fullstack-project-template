@@ -4,6 +4,7 @@ description: Reads research artifacts and produces proposal.md with acceptance c
 tools: Read, Write, Grep, Glob, AskUserQuestion
 model: opus
 permissionMode: dontAsk
+skills: judo-backend-docs, judo-model-docs, judo-frontend-docs
 hooks:
   PreToolUse:
     - matcher: "Read|Grep|Write|Edit|Bash"
@@ -104,6 +105,9 @@ When dispatched by `/judospec:discuss` with **MODE: Category gap analysis.**, yo
    - Write a concrete question with 2-4 suggested options
    - Provide context explaining why this decision matters
    - Tag the domain (model/backend/frontend/integration)
+   - Assign `<priority>high</priority>` or `<priority>low</priority>`:
+     - **High-priority:** architecture decisions, entity design, data flow, backend behavior, integration patterns, security boundaries
+     - **Low-priority:** UI details, naming conventions, cosmetic choices, button labels, display formatting, color schemes
 6. Write any accumulated answers to `design.md` (append under the relevant `### Category:` heading)
 7. Return `<gap_questions>` XML with all identified gaps
 
@@ -128,6 +132,31 @@ Return `<gap_questions/>` (empty element) when:
 - All decisions for the filtered category have been covered
 - Accumulated answers resolve all identified ambiguities
 - No new gaps can be found from the research context
+
+### Self-Answer Mode (Finalization)
+
+When dispatched with **MODE: Finalization with self-answers.**, you receive:
+- Settled decisions (user-answered questions with their answers)
+- Delegated questions (marked "Claude's discretion" -- you must answer these)
+- Unselected categories' questions (entire categories delegated to you)
+
+**Instructions for self-answering:**
+
+1. Read all research artifacts thoroughly -- your answers MUST be grounded in research findings
+2. For each delegated question:
+   - Choose the option that best aligns with research evidence and JUDO framework conventions
+   - Write a `**Rationale:**` explaining your reasoning with specific research references
+   - Mark with `**Source:** Claude's discretion`
+3. For user-answered questions:
+   - Record the user's answer directly
+   - Mark with `**Source:** User`
+4. Write ALL decisions (both user and self-answered) to design.md under their respective `### Category:` headings using the Decision Template format
+5. Include both high-priority and low-priority decisions -- do not skip any
+
+**Conflict resolution:** If research suggests conflicting approaches, prefer:
+1. JUDO framework conventions (always safe)
+2. Simpler implementation (less risk)
+3. More standard patterns (easier maintenance)
 
 ## Custom Implementation Boundary (CRITICAL)
 
@@ -416,6 +445,7 @@ When you complete your task, output an `<agent_result>` XML block.
     <category name="Entity Design">
       <question id="Q1">
         <text>What type should the status field use?</text>
+        <priority>high</priority>
         <options>
           <option>Enum (ACTIVE, INACTIVE, SUSPENDED)</option>
           <option>Boolean isActive</option>
@@ -427,6 +457,7 @@ When you complete your task, output an `<agent_result>` XML block.
     <category name="Backend Behavior">
       <question id="Q2">
         <text>What validation should run on creation?</text>
+        <priority>high</priority>
         <options>
           <option>Required fields only</option>
           <option>Full validation including address</option>
@@ -462,4 +493,4 @@ When you complete your task, output an `<agent_result>` XML block.
 | `artifacts` | Files you produced (paths relative to project root) |
 | `reason` | Human-readable explanation of outcome |
 | `proposal` | Path to proposal.md (e.g., `judospec/changes/CHANGE_ID/proposal.md`). Omitted on error (validator warns, acceptable). |
-| `gap_questions` | Structured gap questions grouped by `<category>`. Present in "Category gap analysis" mode. Empty element (`<gap_questions/>`) signals convergence -- no new gaps found. Omitted in proposal/revision modes. |
+| `gap_questions` | Structured gap questions grouped by `<category>`. Each `<question>` includes a `<priority>high\|low</priority>` element. Present in "Category gap analysis" mode. Empty element (`<gap_questions/>`) signals convergence -- no new gaps found. Omitted in proposal/revision modes. |
