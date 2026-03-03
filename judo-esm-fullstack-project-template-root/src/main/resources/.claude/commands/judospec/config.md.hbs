@@ -1,0 +1,204 @@
+---
+description: View and modify JUDOSPEC settings
+user-invocable: true
+allowed-tools:
+  - Bash
+hooks:
+  PreToolUse:
+    - matcher: "Read|Write|Edit|Bash"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/command_file_guard.py"
+---
+
+# JUDOSPEC Config
+
+Interactive configuration for model tiers and workflow settings.
+
+## Usage
+
+```
+/judospec:config
+```
+
+No arguments -- the command displays current settings and lets the user pick what to change.
+
+## Orchestrator Instructions
+
+When this skill is invoked, follow these steps:
+
+### Step 1: Load Current Settings
+
+Run both scripts to get the current state:
+
+```bash
+python3 .claude/scripts/resolve_tier.py show
+```
+
+```bash
+python3 .claude/scripts/update_settings.py --read
+```
+
+Parse the output to determine the current values for all five settings: reasoning tier model, implementation tier model, utility tier model, max_concurrent, and auto_commit.
+
+Also determine the current **preset name** by checking whether the three tier models match a known preset:
+- **quality**: reasoning=opus, implementation=sonnet, utility=sonnet
+- **balanced**: reasoning=sonnet, implementation=sonnet, utility=haiku
+- **budget**: reasoning=sonnet, implementation=haiku, utility=haiku
+- If the tiers do not match any of these presets, the preset name is **custom**.
+
+### Step 2: Display Dashboard
+
+Format and display the current configuration as a markdown summary:
+
+```
+**Model Tiers** (profile: <preset-name>)
+| Tier           | Model  |
+|----------------|--------|
+| reasoning      | <current> |
+| implementation | <current> |
+| utility        | <current> |
+
+**Workflow**
+| Setting        | Value    |
+|----------------|----------|
+| max_concurrent | <current> |
+| auto_commit    | <current> |
+```
+
+Replace all `<current>` and `<preset-name>` placeholders with the actual values from Step 1.
+
+### Step 3: Call 1 -- Select Settings to Change (multiSelect)
+
+Use **AskUserQuestion** with `multiSelect: true` to let the user pick which settings to modify. Show current values inline in the option descriptions.
+
+```json
+{
+  "questions": [{
+    "question": "Which settings do you want to change?",
+    "header": "Settings",
+    "options": [
+      {"label": "Model profile", "description": "Currently: <preset-name> (reasoning: <model>, implementation: <model>, utility: <model>). Change all tiers at once via preset."},
+      {"label": "max_concurrent", "description": "Currently: <value>. Max parallel agents per dispatch wave."},
+      {"label": "auto_commit", "description": "Currently: <value>. Auto-commit via git-manager after apply/archive."}
+    ],
+    "multiSelect": true
+  }]
+}
+```
+
+Replace `<preset-name>`, `<model>`, and `<value>` placeholders with the actual values from Step 1.
+
+**If nothing is selected:** Display "No changes selected." and stop. Do NOT proceed to Step 4.
+
+### Step 4: Call 2 -- Set New Values (one question per selected setting)
+
+Use **AskUserQuestion** with a `questions` array containing one question for each setting the user selected in Step 3. Only include questions for settings that were selected.
+
+**If "Model profile" was selected**, include this question:
+
+```json
+{
+  "question": "Model profile",
+  "header": "Profile",
+  "options": [
+    {"label": "quality", "description": "quality -- reasoning: opus, implementation: sonnet, utility: sonnet"},
+    {"label": "balanced", "description": "balanced -- reasoning: sonnet, implementation: sonnet, utility: haiku"},
+    {"label": "budget", "description": "budget -- reasoning: sonnet, implementation: haiku, utility: haiku"}
+  ]
+}
+```
+
+If the user's answer does not match any preset label (they typed custom text via the built-in "Other" option), parse it as a custom tier specification:
+- Try splitting on `/` -- if the input contains two `/` separators, treat the three parts as reasoning/implementation/utility models (e.g., `opus/haiku/haiku`).
+- Try matching `key: value` pairs -- look for patterns like `reasoning: opus, implementation: haiku, utility: haiku`.
+- Fallback: treat the entire input as the model name for all three tiers.
+
+**If "max_concurrent" was selected**, include this question:
+
+```json
+{
+  "question": "Max parallel agents per dispatch wave?",
+  "header": "Concurrency",
+  "options": [
+    {"label": "1", "description": "Serial execution (safest)"},
+    {"label": "3", "description": "Default concurrency"},
+    {"label": "5", "description": "Higher parallelism"},
+    {"label": "10", "description": "Maximum parallelism"}
+  ]
+}
+```
+
+**If "auto_commit" was selected**, include this question:
+
+```json
+{
+  "question": "Auto-commit changes after apply/archive?",
+  "header": "Auto-commit",
+  "options": [
+    {"label": "true", "description": "Git-manager commits automatically after each pipeline run"},
+    {"label": "false", "description": "Skip commit, user commits manually"}
+  ]
+}
+```
+
+Combine only the applicable questions into a single call:
+
+```json
+{
+  "questions": [
+    <include question objects only for selected settings, in the order listed above>
+  ]
+}
+```
+
+### Step 5: Apply Changes
+
+For each selected setting, apply the new value using the appropriate script commands.
+
+**If Model profile was changed:**
+
+Resolve the preset (or custom input) to three tier/model pairs, then run:
+
+```bash
+python3 .claude/scripts/update_settings.py --tier reasoning --model <reasoning-model>
+python3 .claude/scripts/update_settings.py --tier implementation --model <implementation-model>
+python3 .claude/scripts/update_settings.py --tier utility --model <utility-model>
+```
+
+Then sync agent frontmatter to apply the tier changes:
+
+```bash
+python3 .claude/scripts/resolve_tier.py sync
+```
+
+Display the sync output showing which agents were updated.
+
+**If max_concurrent was changed:**
+
+```bash
+python3 .claude/scripts/update_settings.py --set max_concurrent <value>
+```
+
+**If auto_commit was changed:**
+
+```bash
+python3 .claude/scripts/update_settings.py --set auto_commit <value>
+```
+
+### Step 6: Display Updated Dashboard
+
+Reload settings by running both scripts from Step 1 again, then display a before/after comparison showing what changed.
+
+**Updated Configuration**
+| Setting            | Before    | After     |
+|--------------------|-----------|-----------|
+| reasoning tier     | `<before>` | `<after>` |
+| implementation tier| `<before>` | `<after>` |
+| utility tier       | `<before>` | `<after>` |
+| max_concurrent     | `<before>` | `<after>` |
+| auto_commit        | `<before>` | `<after>` |
+
+For changed values, use an arrow format: `sonnet -> opus`. Unchanged values display normally without arrows.
+
+**Stop here.** Do not loop. If the user wants to change more settings, they re-run `/judospec:config`.

@@ -1,0 +1,82 @@
+# Template Marker Protocol
+
+This rule defines how LLM agents interact with template-generated files created by `template_manager.py`.
+
+## Marker Format
+
+Templates use HTML comment markers to indicate fill-in sections:
+
+```
+<!-- FILL: section-name -->
+```
+
+Markers are invisible in rendered markdown, ignored by Handlebars, and easily grepable.
+
+## Agent Instructions
+
+When writing to a template-generated file:
+
+1. **Locate markers:** Search for `<!-- FILL: ... -->` comments
+2. **Replace markers:** Replace each marker with your content
+3. **Preserve structure:** Do not modify headings, tables, or text outside marker locations
+4. **Remove markers:** After filling, the marker comment should be gone (replaced by content)
+5. **Leave empty tables:** Table rows with empty cells are for you to fill in naturally -- add rows as needed
+
+## Grepping Templates
+
+To find all unfilled sections in a file without reading the whole thing:
+
+```bash
+grep -n "FILL:" <file-path>
+```
+
+This lists all unfilled sections with line numbers, allowing targeted edits.
+
+## Common Markers
+
+| Marker | Typical Location | What to Write |
+|--------|-----------------|---------------|
+| `research-summary` | research.md | High-level overview of research findings |
+| `model-summary` | model.md | Overview of model layer findings |
+| `backend-summary` | backend.md | Overview of backend layer findings |
+| `frontend-summary` | frontend.md | Overview of frontend layer findings |
+| `cross-domain` | research.md | Cross-domain dependency descriptions |
+| `spec-references` | research.md | List of existing specs consulted |
+| `di-patterns` | backend.md | Dependency injection patterns observed |
+| `theming` | frontend.md | Theming customizations observed |
+| `i18n` | frontend.md | Internationalization patterns observed |
+| `task-description` | proposal.md | Concrete task description |
+| `agent-name` | proposal.md | Agent responsible for the task |
+| `criterion-*` | proposal.md | Specific acceptance criteria (mini-apply only) |
+| `approach` | proposal.md | High-level implementation approach |
+| `model-requirements` | proposal.md | Model entity/relation changes needed |
+| `acceptance-criteria` | proposal.md | Acceptance criteria requirement/scenario blocks |
+| `decisions` | design.md | Design decisions with rationale |
+| `task-entries` | tasks.md | YAML task entries for the task plan |
+
+## GAP Markers (Inline Decision Gaps)
+
+In addition to FILL markers (structural placeholders in scaffold templates), there are GAP markers that signal unresolved decisions:
+
+```
+<!-- GAP: What database indexing strategy should be used for search fields? -->
+```
+
+### FILL vs GAP Distinction
+
+| Aspect | FILL Marker | GAP Marker |
+|--------|-------------|------------|
+| Syntax | `<!-- FILL: section-name -->` | `<!-- GAP: question text -->` |
+| Placed by | Template scaffold files | Proposal writer agent |
+| Filled by | Agent during initial file creation | `/judospec:discuss` command via Q&A |
+| Purpose | Structural placeholder for content | Semantic marker for unresolved decisions |
+| Grepping | `grep -n "FILL:" <file>` | `grep -n "GAP:" <file>` |
+
+### GAP Marker Rules
+
+- GAP markers are inline in document text, not in a separate section
+- Each GAP describes what needs clarification (a question, not just a label)
+- Markers use HTML comment format (invisible in rendered markdown, no HBS collision)
+- The `/judospec:discuss` command's post-proposal mode scans for GAP markers
+- Proposal writer MUST emit GAP markers when a decision has no backing from design.md or research.md
+- Do NOT replace GAP markers yourself -- they are resolved interactively via `/judospec:discuss`
