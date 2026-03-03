@@ -1,0 +1,10 @@
+<!-- To define project definition create 'frontend-runtime/actor/pom.xml.project-definition.fragment.override.hbs' file -->
+<parent>
+    <groupId>{{ groupId }}</groupId>
+    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-frontend-runtime</artifactId>
+    <version>${revision}</version>
+</parent>
+<artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-frontend-runtime-{{ pathName actorType.fQName }}</artifactId>
+<name>{{ model.name }} - {{ actorType.name }} frontend runtime</name>
+<description>{{ model.name}} - {{ actorType.name }} runtime frontend</description>
+<!-- End of 'frontend-runtime/actor/pom.xml.project-definition.fragment.override.hbs' -->
