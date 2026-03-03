@@ -1,208 +1,165 @@
 # External Integrations
 
-**Analysis Date:** 2026-02-24
+**Analysis Date:** 2026-02-26
 
 ## APIs & External Services
 
-**Build & Artifact Management:**
-- Maven Central / Sonatype OSSRH - Public artifact deployment
-  - Distribution: `https://oss.sonatype.org/content/repositories/snapshots`
-  - Staging: `https://oss.sonatype.org/service/local/staging/deploy/maven2/`
-  - Plugin: `org.sonatype.plugins:nexus-staging-maven-plugin:1.6.8`
-  - Auth: Maven settings.xml (`ossrh` server ID)
+**Maven Central / Sonatype OSS Repository:**
+- JUDO platform artifacts - Template dependencies and JUDO runtime libraries
+  - Accessed via: Maven dependency resolution
+  - Release profile: `release-central` (configured in `pom.xml`)
 
-- JUDO NG Nexus - Internal snapshot repository
-  - Distribution: `https://nexus.judo.technology/repository/maven-judong-snapshots/`
-  - Auth: Maven settings.xml (`judong-nexus-distribution` server ID)
+**JUDO Nexus Repository:**
+- BlackBelt Technology internal artifacts - SNAPSHOT builds and development versions
+  - URL: `https://nexus.judo.technology/repository/maven-judong-snapshots/`
+  - Release profile: `release-judong` (configured in `pom.xml`)
+  - Repository ID: `judong-nexus-distribution`
 
-**Code Quality & Monitoring:**
-- SonarQube - Code quality analysis
-  - Plugin: `org.sonarsource.scanner.maven:sonar-maven-plugin:3.9.1.2184`
-  - Configuration: Via Maven properties (`sonar.java.coveragePlugin`, `sonar.language`)
+**GitHub:**
+- Source repository: `BlackBeltTechnology/judo-esm-fullstack-project-template`
+  - Issue tracking: `https://github.com/BlackBeltTechnology/judo-esm-fullstack-project-template/issues`
+  - SCM connection: `scm:git:git@github.com:BlackBeltTechnology/judo-esm-fullstack-project-template.git`
 
-**Web Search (Optional):**
-- Brave Search API - Web search for GSD workflows
-  - Integration: `gsd-tools.cjs websearch` command
-  - Auth: API key (if configured)
-  - Usage: Research phase information gathering
+**Claude Code Agent Framework:**
+- AI-assisted development platform - Orchestrates 15+ specialized agents
+  - Agents: Research (3), Proposal writer, Verifier, Backpropagator, Git manager, Summarizer, Archiver, etc.
+  - Configuration: `.claude/settings.json.hbs`, `.claude/agents/*.md.hbs`, `.claude/commands/*.md.hbs`
+  - Skills: 100+ skill template files in `.claude/skills/`
+
+**OpenSpec Workflow System:**
+- Spec-driven change management - Custom artifact pipeline for proposals, designs, tasks
+  - CLI: `openspec` command-line tool (referenced in `.github/prompts/opsx-*.prompt.md`)
+  - Configuration: `openspec/config.yaml`
+  - Specs: `openspec/specs/` (10 capability specs: state-management, apply-engine, agent-fleet, etc.)
+  - No external service - local tooling
 
 ## Data Storage
 
 **Databases:**
-- Not applicable - This is a template source project, not a runtime application
-  - Generated projects use PostgreSQL/HSQLDB (configured in generated templates)
+- None (this is a template archetype)
+  - Generated consumer projects use PostgreSQL via Docker Compose
+  - Generated projects include schema generation in `application/schema/` module
 
 **File Storage:**
 - Local filesystem only
-  - Template resources: `judo-esm-fullstack-project-template-root/src/main/resources/`
-  - Generated outputs: Maven `target/` directories (build artifacts)
-  - Claude Code state: `.planning/`, `.claude/` directories
+  - Templates: `judo-esm-fullstack-project-template-root/src/main/resources/`
+  - Generated output: Consumer project directories via Maven archetype plugin
+  - Build artifacts: `target/` directories (excluded from git via `.gitignore`)
 
 **Caching:**
-- Maven local repository (`~/.m2/repository/`) - Dependency caching
-- Maven build cache (implicit via incremental compilation)
+- Maven local repository cache (`~/.m2/repository/`)
+- No application-level caching
 
 ## Authentication & Identity
 
 **Auth Provider:**
-- Custom (project-specific)
-  - Implementation: Maven repository authentication via `settings.xml`
-  - Code signing: PGP keys for artifact signing (profile: `sign-artifacts`)
-  - GitHub Actions: Repository secrets for CI/CD pipelines
+- None for template itself
+  - Generated consumer projects support Keycloak integration (optional via `generateKeycloakTheme` flag)
+  - Implementation: Template generation conditional on `#shouldGenerateKeycloakTheme()` helper
 
-**Claude Code:**
-- No external authentication
-  - Local tool execution only (Bash, Python, Node.js)
-  - Permissions defined in `.claude/settings.json`
+**Build Authentication:**
+- Maven repository credentials via `settings.xml` (`~/.m2/settings.xml`)
+  - Server IDs: `ossrh` (Sonatype), `judong-nexus-distribution` (JUDO Nexus)
+- GPG signing for releases via `sign-artifacts` profile
+  - Plugin: `org.simplify4u.plugins:sign-maven-plugin:1.1.0`
 
 ## Monitoring & Observability
 
 **Error Tracking:**
-- None (build-time project)
+- None (template archetype)
 
 **Logs:**
-- Build logs: Maven output (stdout/stderr)
-- Test logs: Logback configuration (`logback-test.xml`)
-- Claude Code hooks: Script stdout/stderr (ephemeral)
+- Development: Logback via `logback-test.xml`
+- Build logs: Maven standard output
+- Test reports: `target/surefire-reports/` (JUnit XML and text)
 
-**Code Coverage:**
-- JaCoCo reports generated to `target/site/jacoco/`
-- SonarQube integration for centralized coverage tracking
+**Code Quality:**
+- JaCoCo code coverage - Reports in `target/site/jacoco/`
+  - Plugin: `org.jacoco:jacoco-maven-plugin:0.8.12`
+  - Property: `jacoco.agent` for test instrumentation
+- SonarQube integration (optional)
+  - Plugin: `org.sonarsource.scanner.maven:sonar-maven-plugin:3.9.1.2184`
+  - Properties: `sonar.java.coveragePlugin=jacoco`, `sonar.language=java`
 
 ## CI/CD & Deployment
 
 **Hosting:**
-- GitHub - Source code repository
-  - Repository: `BlackBeltTechnology/judo-esm-fullstack-project-template`
-  - Issues: GitHub Issues
+- Not applicable (template source, not deployed)
+  - Source: GitHub repository
+  - Artifacts: Published to Maven Central and JUDO Nexus
 
 **CI Pipeline:**
-- Not detected in repository
-  - Likely uses GitHub Actions (workflow files not visible in current structure)
-  - Profiles suggest automated builds: `release-central`, `release-judong`, `sign-artifacts`
+- Not explicitly configured in repository
+  - CI workflow files not present (no `.github/workflows/`)
+  - Likely uses external CI system (Jenkins, GitHub Actions) for BlackBelt Technology org
 
-**Artifact Deployment:**
-- Maven Deploy Plugin 2.8.2
-- Nexus Staging Plugin 1.6.8 (for OSSRH releases)
-- Automated deployment via Maven profiles
+**Release Profiles:**
+- `release-dummy` - Local file system deployment for testing (`file:///tmp/...`)
+- `release-judong` - JUDO Nexus snapshot deployment
+- `release-central` - Maven Central via Nexus Staging Plugin
+  - Plugin: `org.sonatype.plugins:nexus-staging-maven-plugin:1.6.8`
+  - Auto-release: `autoReleaseAfterClose=true`
 
 ## Environment Configuration
 
 **Required env vars:**
-- Maven settings.xml credentials:
-  - `ossrh` server ID (username, password)
-  - `judong-nexus-distribution` server ID (username, password)
-- PGP signing (profile `sign-artifacts`):
-  - Keystore location and credentials (via plugin configuration)
+- None for template development
+  - Maven settings in `~/.m2/settings.xml` for repository authentication
+  - GPG passphrase for artifact signing (if using `sign-artifacts` profile)
 
 **Secrets location:**
 - Maven `settings.xml` - Repository credentials
-- PGP private keys - For artifact signing
-- GitHub repository secrets - For CI/CD workflows
+- GPG keyring - Signing keys
+- **IMPORTANT:** `.env*` files listed in `.gitignore`, never committed
 
-**Optional env vars:**
-- `BRAVE_API_KEY` - For web search in GSD workflows
-- Sonar credentials - For code quality analysis
+**Template Variables (for generated projects):**
+- `generateAgentCli` - Enables Claude Code agent templates (boolean)
+- `generateKeycloakTheme` - Enables Keycloak integration (boolean)
+- `generateE2eModule`, `generateDockerModule`, etc. - Module toggles
+- Configured via: `StoredVariableHelper.java` with `ThreadLocalContextHolder`
 
 ## Webhooks & Callbacks
 
 **Incoming:**
-- None (build-time project)
+- None
 
 **Outgoing:**
-- None (build-time project)
-
-## Claude Code Tool Integrations
-
-**Native Tools:**
-- `Bash` - Shell command execution (permitted with restrictions)
-  - Allowed: `openspec`, `java -jar`, `mvn clean install`, `git ls-tree`, `./judo.sh`
-  - Integration: `.claude/settings.json` permissions whitelist
-- `Read` - File reading (implicit, always available)
-- `Write` - File writing (implicit, always available)
-- `Grep` - Content search (implicit, always available)
-- `Glob` - File pattern matching (implicit, always available)
-
-**External MCP Servers:**
-- `mcp__gemini-cli__ask-gemini` - Gemini AI integration (permitted)
-- `mcp__acp__Bash` - Alternative command processor (permitted)
-- `mcp__acp__Edit` - Alternative edit tool (permitted)
-
-**Custom Hooks:**
-- PreToolUse hooks: Guard validation before tool execution
-  - Location: `.claude/hooks/judospec/guards/`
-  - Purpose: Validate agent permissions, file access, model mutations
-- PostToolUse hooks: Post-processing and state updates
-  - `gsd-context-monitor.js` - Context usage tracking
-  - Location: `.claude/hooks/judospec/validators/`
-  - Purpose: Validate agent output formats, update state files
-- SessionStart hooks: Initialization
-  - `gsd-check-update.js` - Check for GSD framework updates
-- Stop hooks: Cleanup
-  - Registry tracking: Update session metadata
-
-**Custom Scripts:**
-- `.claude/scripts/judospec_registry.py` - Change registry management
-- `.claude/scripts/template_manager.py` - Template rendering for artifacts
-- `.claude/scripts/get_tasks.py` - Task extraction from TASKS.md
-- `.claude/scripts/parse_tasks.py` - Task parsing utilities
-- `.claude/scripts/update_task_status.py` - Task status management
-- `.claude/scripts/update_settings.py` - Settings file manipulation
-- `.claude/scripts/update_quick_state.py` - Quick state updates
-- `.claude/scripts/generate_summary.py` - Summary generation
-- `.claude/scripts/manage_changelog.py` - Changelog management
-- `.claude/scripts/resolve_tier.py` - Tier resolution for research
-
-**GSD Tools:**
-- `.claude/get-shit-done/bin/gsd-tools.cjs` - Centralized CLI for:
-  - State management (`state load`, `state update`, `state get`)
-  - Model resolution (`resolve-model`)
-  - Phase operations (`phase add`, `phase insert`, `phase remove`, `phase complete`)
-  - Roadmap analysis (`roadmap analyze`, `roadmap update-plan-progress`)
-  - Requirements tracking (`requirements mark-complete`)
-  - Milestone management (`milestone complete`)
-  - Git operations (`commit`)
-  - Verification (`verify-summary`, `verify-path-exists`)
-  - Web search (`websearch`)
-
-**Status Line:**
-- `.claude/hooks/gsd-statusline.js` - Custom statusline showing:
-  - Current model
-  - Active task/phase
-  - Working directory
-  - Context usage (scaled to 80% limit)
-  - Bridge file for context monitoring: `/tmp/claude-ctx-{session_id}.json`
-
-## Build Tool Integration
-
-**Maven Ecosystem:**
-- Maven Central - Dependency resolution
-- JUDO NG Nexus - Snapshot dependencies
-- Maven wrapper - Bundled Maven version (`.mvn/wrapper/`)
-
-**Documentation Generation:**
-- AsciiDoctor (profile `generate-github-asciidoc-diagrams`)
-  - Plugin: `org.asciidoctor:asciidoctor-maven-plugin:2.2.2`
-  - Diagram support: PlantUML, Ditaa
-  - Purpose: Generate diagrams from `.adoc` files in `.github/`
-
-**License Management:**
-- License Maven Plugin 2.0.0 (profile `update-source-code-license`)
-  - License: Eclipse Public License 2.0 (EPL-2.0)
-  - Auto-update file headers with license text
+- None
 
 ## Version Control Integration
 
 **Git:**
-- GitHub repository integration
-- Git commands via Bash tool (permitted: `git ls-tree`)
-- GSD automated commits with co-authoring:
-  - Co-Author: `Claude Opus 4.6 <noreply@anthropic.com>`
+- Repository: `BlackBeltTechnology/judo-esm-fullstack-project-template`
+- Main branch: `develop`
+- Feature branches: `feature/JNG-XXXX_Description` (JIRA ticket reference required)
+- `.gitignore` excludes:
+  - Maven build artifacts (`target/`, `*.versionsBackup`)
+  - IDE files (`.idea/`, `.vscode/`, `.settings/`)
+  - GSD (get-shit-done) Claude Code plugin files
+  - OpenSpec archive directory (`openspec/changes/archive/`)
+  - Obsidian editor config (`.obsidian/`)
 
-**Version Strategy:**
-- CI-friendly versions: `${revision}` property (1.0.0-SNAPSHOT)
-- Flatten Maven Plugin ensures proper POM resolution in CI
+## Documentation Generation
+
+**AsciiDoc:**
+- Profile: `generate-github-asciidoc-diagrams`
+- Plugin: `org.asciidoctor:asciidoctor-maven-plugin:2.2.2`
+- Dependencies: JRuby 9.3.4.0, AsciidoctorJ 2.5.6, Diagram support 2.2.3
+- Generates: PNG diagrams from `.adoc` files in `.github/` directory
+- PlantUML and ditaa support included
+
+**Javadoc:**
+- Plugin: `maven-javadoc-plugin:3.4.1`
+- Source: Delombok output (`target/delombok/`) for Lombok-processed classes
+- Execution: `attach-javadocs` goal
+
+**License Headers:**
+- Profile: `update-source-code-license`
+- Plugin: `org.codehaus.mojo:license-maven-plugin:2.0.0`
+- License: Eclipse Public License 2.0 (EPL-2.0)
+- Organization: BlackBelt Technology
+- Inception year: 2018
 
 ---
 
-*Integration audit: 2026-02-24*
+*Integration audit: 2026-02-26*

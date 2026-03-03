@@ -1,162 +1,165 @@
 # Architecture
 
-**Analysis Date:** 2026-02-24
+**Analysis Date:** 2026-02-26
 
 ## Pattern Overview
 
-**Overall:** Template-Driven Code Generation Architecture
+**Overall:** Multi-tiered code generation architecture with embedded AI orchestration
 
 **Key Characteristics:**
-- Maven-based multi-module build system for template packaging
-- Handlebars template engine processes ESM metamodel inputs to generate complete fullstack projects
-- Helper classes provide template utilities for name transformation and model navigation
-- Template registry (YAML) defines output paths, conditions, and permissions for all generated files
-- Generated projects include integrated Claude Code agent system with hooks, scripts, and workflows
+- Template-driven code generation using Handlebars
+- Maven archetype pattern for project scaffolding
+- Embedded JUDOSPEC/OpenSpec workflow system in generated output
+- ESM metamodel-driven generation from JUDO models
+- Multi-agent orchestration with hook-based guardrails
 
 ## Layers
 
-**Template Definition Layer:**
-- Purpose: Define what gets generated and where
-- Location: `judo-esm-fullstack-project-template-root/src/main/resources/fullstack-project.yaml`
-- Contains: YAML manifest with 1336+ template definitions, path expressions, conditions
-- Depends on: Spring Expression Language for conditions, Handlebars template names
-- Used by: JUDO ESM Generator Maven Plugin during code generation phase
-
-**Template Implementation Layer:**
-- Purpose: Implement actual file content using Handlebars syntax
+**Template Source Layer:**
+- Purpose: Define Handlebars templates that generate target project structure
 - Location: `judo-esm-fullstack-project-template-root/src/main/resources/`
-- Contains: 167+ `.hbs` template files for Java, TypeScript, Python, Markdown, YAML, shell scripts
-- Depends on: ESM metamodel context, helper classes, Handlebars partials
-- Used by: Handlebars engine during template processing
+- Contains: 180+ `.hbs` template files, `fullstack-project.yaml` registry
+- Depends on: Helper classes, ESM metamodel
+- Used by: Maven build process, JUDO generator plugin
 
 **Helper Layer:**
-- Purpose: Provide template utilities for string transformation and model traversal
+- Purpose: Provide transformation utilities for template rendering
 - Location: `judo-esm-fullstack-project-template-common/src/main/java/hu/blackbelt/judo/esm/fullstack/project/archetype/`
-- Contains: `EsmProjectHelper.java` (name transformations), `StoredVariableHelper.java` (variable storage)
-- Depends on: JUDO Generator Commons, JUDO Meta ESM model
-- Used by: Handlebars templates via `{{ helperName args }}`
+- Contains: `EsmProjectHelper.java` (string transformations), `StoredVariableHelper.java` (variable storage)
+- Depends on: Handlebars API, JUDO generator commons
+- Used by: Template engine during rendering
 
 **Build/Packaging Layer:**
-- Purpose: Compile helpers, package templates, publish Maven artifacts
-- Location: Root `pom.xml`, module `pom.xml` files
-- Contains: Maven configurations, dependency management, OSGi bundle metadata
-- Depends on: Maven 3.9.4+, Java 21, Felix Bundle Plugin
+- Purpose: Compile and package templates as Maven artifacts
+- Location: Root `pom.xml` and module `pom.xml` files
+- Contains: Maven configurations, dependency management, build profiles
+- Depends on: Maven plugins, OSGi bundle plugin
 - Used by: CI/CD pipelines, local development builds
 
-**Claude Code Integration Layer (Generated):**
-- Purpose: Provide AI-assisted development capabilities in generated projects
-- Location: `.claude/` subdirectory templates
-- Contains: Agents (15 templates), commands (9 templates), hooks (Python guards/validators), scripts (10 templates), skills (3 template sets)
-- Depends on: JUDOSPEC registry (SQLite), template_manager.py, Claude Code SDK
-- Used by: Claude Code in generated consumer projects
+**Agent Orchestration Layer (Generated Output):**
+- Purpose: Embedded AI development workflow in consumer projects
+- Location: `.claude/` in generated projects (91 template files)
+- Contains: 8 commands, 15 agents, 27 hooks, 10 scripts, 3 skills
+- Depends on: Claude Code SDK, Python 3, SQLite
+- Used by: Developers working in generated JUDO projects
+
+**Application Layer (Generated Output):**
+- Purpose: Complete fullstack JUDO application structure
+- Location: Generated project modules (backend, frontend, testing, deployment)
+- Contains: Java/Karaf backend, React/TypeScript frontend, database schemas, Docker configs
+- Depends on: JUDO runtime platform, Karaf/OSGi
+- Used by: End users of generated applications
 
 ## Data Flow
 
-**Template Build Flow:**
+**Template Generation Flow:**
 
-1. Developer edits `.hbs` file in `judo-esm-fullstack-project-template-root/src/main/resources/`
-2. Developer registers template in `fullstack-project.yaml` with pathExpression and conditions
-3. Maven build compiles helper classes in `-common` module
-4. Maven build packages templates and YAML into `-root` module JAR
-5. Artifact published to Maven repository (Nexus/Central)
+1. Maven build invokes generator plugin with ESM model input
+2. Generator reads `fullstack-project.yaml` for template registry
+3. For each template entry, evaluate `conditionExpression` (e.g., `#shouldGenerateAgentCli()`)
+4. Template engine loads `.hbs` file and injects model context + helper methods
+5. Handlebars renders template with ESM model data (actors, entities, operations)
+6. Output written to target directory with specified permissions
+7. Process repeats for 180+ templates to create complete project structure
 
-**Code Generation Flow:**
+**JUDOSPEC Workflow (in Consumer Projects):**
 
-1. Consumer project runs `judo-esm-generator-maven-plugin` in Maven build
-2. Plugin loads ESM model (`.model` file) and parses metamodel
-3. Plugin reads `fullstack-project.yaml` from template JAR classpath
-4. Plugin evaluates `conditionExpression` for each template (e.g., `#shouldGenerateAgentCli()`)
-5. For each active template: Plugin loads `.hbs` file, creates Handlebars context with model + parameters
-6. Handlebars engine processes template, calling helper methods (e.g., `{{ pathName fqName }}`)
-7. Plugin writes output to path from `pathExpression`, applying file permissions if specified
-8. Generated project contains: Java backend, React frontend, documentation, Claude agents/hooks/scripts
+1. Developer sends natural language request to `AGENTS.md` entry point
+2. Entry point routes to orchestrator command (`/opsx:propose`, `/opsx:apply`, etc.)
+3. Command spawns specialized agents via XML delegation protocol
+4. Hooks intercept agent tool calls (PreToolUse guards, PostToolUse validators)
+5. Registry tracks state transitions in `judospec/registry.db` SQLite database
+6. Agents write artifacts to `openspec/changes/<name>/` directory
+7. Apply engine executes tasks with wave-based parallelization
+8. Verification agent validates outputs, integration tests run
+9. Archive command merges knowledge back to specs and generates changelog
+10. State stored for resumability across sessions
 
 **State Management:**
-- Template build state: Maven target directories, local repository cache
-- Generation state: ESM model metamodel instances passed to template context
-- JUDOSPEC state (in generated projects): SQLite registry at `~/.claude/judospec/state/registry.db`
+- Template state: Build-time evaluation of Spring EL expressions in `fullstack-project.yaml`
+- Runtime state: SQLite registry (`judospec/registry.db`) for change lifecycle tracking
+- Session state: `.claude/settings.json` for model tier and workflow configuration
 
 ## Key Abstractions
 
-**Template Entry:**
-- Purpose: Define single file to generate
-- Examples: Lines 86-90 in `fullstack-project.yaml` (`.claude/settings.json` entry)
-- Pattern: YAML object with `name`, `pathExpression`, `templateName`, `actorTypeBased`, optional `conditionExpression`/`permission`/`copy`
+**Template Registry:**
+- Purpose: Declarative mapping of templates to output paths
+- Examples: `judo-esm-fullstack-project-template-root/src/main/resources/fullstack-project.yaml`
+- Pattern: YAML entries with `name`, `pathExpression`, `templateName`, `conditionExpression`, `permission`, `actorTypeBased`, `copy`
 
-**Helper Method:**
-- Purpose: Reusable transformation logic callable from templates
-- Examples: `EsmProjectHelper.plainName()` (line 43), `pathName()` (line 49), `filePathName()` (line 59)
-- Pattern: `public static` methods annotated with `@TemplateHelper`, callable as `{{ methodName arg }}`
+**Template Helper:**
+- Purpose: Static methods accessible in Handlebars templates
+- Examples: `EsmProjectHelper.java` (L43-98 show `plainName()`, `pathName()`, `filePathName()`, `packageName()`)
+- Pattern: `@TemplateHelper` annotation on class, `public static` methods called via `{{ helperName param }}`
 
-**Handlebars Template:**
-- Purpose: File content with dynamic placeholders
-- Examples: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/judo-model-designer.md.hbs`
-- Pattern: Markdown/code with `{{ variable }}`, `{{# if }}`, `{{# each }}` directives
+**OpenSpec Change:**
+- Purpose: Container for all artifacts related to a single code change
+- Examples: `openspec/changes/<name>/` with `proposal.md`, `design.md`, `tasks.md`, `specs/`
+- Pattern: Directory-based artifact collection with `.openspec.yaml` manifest
 
-**Claude Code Agent:**
-- Purpose: Specialized AI assistant for specific development tasks
-- Examples: `judo-model-designer` (ESM model mutations), `judo-backend-developer` (Java backend), `judo-frontend-developer` (React/TypeScript)
-- Pattern: Frontmatter (YAML) + Markdown prompt, hooks for PreToolUse/PostToolUse/SubagentStop
+**Agent Protocol:**
+- Purpose: Standardized XML-based delegation between orchestrator and subagent
+- Examples: Commands spawn agents via `<agent name="..."><task>...</task></agent>` blocks
+- Pattern: Orchestrator writes XML, agent reads from `<files_to_read>`, returns structured output
 
-**JUDOSPEC Hook:**
-- Purpose: Intercept Claude Code tool calls to enforce constraints or inject context
-- Examples: `guard_model_read.py.hbs` (blocks direct `.model` file reads), `register_change.py.hbs` (tracks session state)
-- Pattern: Python script reading JSON from stdin, exits 0 (allow) or 1 (block), optional JSON stdout for tool modification
+**Hook System:**
+- Purpose: Fail-closed guards and fail-open validators for agent tool calls
+- Examples: `guard_model_query.py.hbs` (guard), `researcher_validator.py.hbs` (validator)
+- Pattern: Python scripts read JSON stdin, exit 0/1, write to stderr for blocks
 
 ## Entry Points
 
-**Maven Build Entry Point:**
-- Location: Root `pom.xml`
-- Triggers: `mvn clean install`, CI/CD pipelines
-- Responsibilities: Orchestrate multi-module build, compile helpers, package templates, run tests
+**Maven Build Entry:**
+- Location: `pom.xml` (L1-733)
+- Triggers: `mvn clean install` or generator plugin invocation
+- Responsibilities: Compile helpers, package templates, run tests, deploy artifacts
 
-**Template Processing Entry Point:**
-- Location: `fullstack-project.yaml` template list
-- Triggers: JUDO ESM Generator Maven Plugin execution in consumer project
-- Responsibilities: Iterate template definitions, evaluate conditions, invoke Handlebars engine
+**Consumer Project Entry (AGENTS.md):**
+- Location: `AGENTS.md.hbs` template → `AGENTS.md` in generated project
+- Triggers: Developer natural language request
+- Responsibilities: Route to appropriate JUDOSPEC command, provide system overview
 
-**Helper Method Invocation:**
-- Location: Within `.hbs` template files (e.g., `{{ plainName model.name }}`)
-- Triggers: Handlebars engine processing template expressions
-- Responsibilities: Transform strings, navigate model, compute output paths
+**JUDOSPEC Commands:**
+- Location: `.claude/commands/judospec/*.md.hbs` templates
+- Triggers: Slash commands (`/judospec:research`, `/judospec:proposal`, `/judospec:apply`, etc.)
+- Responsibilities: Orchestrate multi-agent workflows, manage state, delegate to subagents
 
-**Claude Agent Entry Point (Generated Projects):**
-- Location: `.claude/agents/*.md` in generated projects
-- Triggers: User invokes agent via Claude Code UI or `/agent-name` command
-- Responsibilities: Execute domain-specific development tasks with tool access and hook enforcement
-
-**JUDOSPEC Command Entry Point (Generated Projects):**
-- Location: `.claude/commands/judospec/*.md` in generated projects
-- Triggers: User runs `/judospec:proposal`, `/judospec:apply`, etc.
-- Responsibilities: Orchestrate multi-agent workflows for model-driven development
+**OpenSpec Commands:**
+- Location: `.claude/commands/opsx/*.md` (L1-80 examples)
+- Triggers: Slash commands (`/opsx:propose`, `/opsx:apply`, `/opsx:explore`, `/opsx:archive`)
+- Responsibilities: Simplified workflow for single-change development, artifact generation
 
 ## Error Handling
 
-**Strategy:** Fail-fast during build, defensive during generation
+**Strategy:** Multi-layer validation with fail-closed guards and fail-open validators
 
 **Patterns:**
-- Maven build failures: Compilation errors in helpers abort build, missing templates detected by YAML parser
-- Template processing errors: Handlebars syntax errors logged by generator plugin, missing helper methods throw exceptions
-- Hook failures: Guard hooks exit 1 to block disallowed operations (e.g., direct `.model` file writes)
-- Registry errors: SQLite operations use exponential backoff retry (judospec_registry.py lines 80+)
-- Validation hooks: PostToolUse validators check agent output format, exit 1 if malformed
+- Template generation errors: Maven build fails if template syntax invalid or helper method missing
+- Guard hooks (PreToolUse): Block tool call execution if preconditions not met (exit 1), write reason to stderr
+- Validator hooks (PostToolUse): Check output format, warn on issues but don't block (exit 0 always)
+- Agent deviation handling: Executor agent auto-corrects minor deviations, escalates major issues
+- Registry state errors: SQLite transactions ensure atomic state updates, rollback on failure
+- Resume protocol: Checkpoint tasks pause execution, fresh agent spawned to continue with full context
 
 ## Cross-Cutting Concerns
 
 **Logging:**
-- Template build: Maven/SLF4J (logback-test.xml)
-- Generated projects: Python scripts use stderr for warnings, stdout for structured JSON
-- Agents: Decision logging via `format_agent_decision.py` SubagentStop hook
+- Template generation: Maven build output (INFO, DEBUG levels)
+- JUDOSPEC execution: Hook stderr for errors, agent output for progress
+- Registry operations: SQLite logging to `judospec/registry.db` with timestamps
 
 **Validation:**
-- Template syntax: Handlebars engine validates during generation
-- Hook conventions: Guard hooks (fail-closed), validators (check output), trackers (always succeed)
-- File permissions: `permission: rwxrwx---` in YAML enforced during file write
+- Template syntax: Handlebars parser validates at build time
+- Output format: PostToolUse validator hooks check artifact structure
+- Model schema: JUDO ESM metamodel validation before generation
+- Task plans: `parse_tasks.py` validates YAML syntax and required fields
+- Gap closure: Discuss mode iterates until all proposal gaps resolved
 
 **Authentication:**
-- Not applicable (template repository is build-time only)
-- Generated projects: Keycloak integration via templates in `application/keycloak-theme/`
+- No authentication in template layer (build-time only)
+- Consumer project auth: Generated from ESM model (Keycloak/JWT patterns)
+- Agent execution: Claude Code API key in user environment
 
 ---
 
-*Architecture analysis: 2026-02-24*
+*Architecture analysis: 2026-02-26*
