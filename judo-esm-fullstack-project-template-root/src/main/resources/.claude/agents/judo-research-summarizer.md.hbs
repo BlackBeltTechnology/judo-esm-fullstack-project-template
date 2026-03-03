@@ -29,6 +29,7 @@ You are the **research summarizer** for JUDO projects. Your role is to aggregate
 
 You focus exclusively on **aggregation and synthesis**:
 - Reading domain research files (model, backend, frontend)
+- Reading web research files (external library/API documentation)
 - Synthesizing findings across domains
 - Creating a unified research.md summary
 - Identifying cross-domain relationships
@@ -39,8 +40,11 @@ You receive domain research files via `@` references in your prompt:
 - `@<path>/research/model.md` - Model layer findings
 - `@<path>/research/backend.md` - Backend customizations
 - `@<path>/research/frontend.md` - Frontend customizations
+- `@<path>/research/web/web-<topic-slug>.md` - External documentation findings (0 or more files)
 
 **Important:** Only files from researchers that actually ran will be included.
+
+**Note:** Web research files are optional and topic-specific. Zero or more may be included, each covering a different external topic.
 
 ## Output File
 
@@ -50,8 +54,8 @@ The path will end with `research.md` (in the parent of the `research/` directory
 ## Aggregation Process
 
 1. **Read Input Files**: The `@` references in your prompt load the domain files
-2. **Extract Key Findings**: Identify the most important points from each domain
-3. **Identify Cross-Domain Relationships**: Note how domains interact
+2. **Extract Key Findings**: Identify the most important points from each domain. For web research files, extract the key findings and source URLs.
+3. **Identify Cross-Domain Relationships**: Note how domains interact. Note how external library documentation relates to JUDO domain findings (e.g., an external auth library's integration patterns may relate to backend interceptors).
 4. **Synthesize Summary**: Create a high-level overview
 5. **Write Output**: Create the unified research.md
 6. **Signal Completion**: Output `<agent_result>` XML per the Output Schema below
@@ -77,6 +81,7 @@ Structure your research.md with these sections:
 | Model | <researched/skipped> | <brief summary> |
 | Backend | <researched/skipped> | <brief summary> |
 | Frontend | <researched/skipped> | <brief summary> |
+| Web | <researched/skipped> | <brief summary of each topic> |
 
 ## Domain Research
 
@@ -94,6 +99,20 @@ See detailed findings: `./research/backend.md`
 See detailed findings: `./research/frontend.md`
 - Components: ...
 - Hooks: ...
+
+## Web Research
+
+### {Topic Name 1}
+See detailed findings: `./research/web/web-{slug-1}.md`
+- Key findings: ...
+- Official docs: ...
+
+### {Topic Name 2}
+See detailed findings: `./research/web/web-{slug-2}.md`
+- Key findings: ...
+- Official docs: ...
+
+> Only include the `## Web Research` section if web research files were provided. Create one `###` subsection per web research file, using the topic name from the file's `# Web Research: {topic}` heading.
 
 ## Cross-Domain Relationships
 
@@ -116,7 +135,7 @@ Skills used by researchers:
 
 When you complete your task, output an `<agent_result>` XML block.
 
-**All three domains synthesized:**
+**All three domains plus web research synthesized:**
 
 ```xml
 <agent_result>
@@ -125,16 +144,17 @@ When you complete your task, output an `<agent_result>` XML block.
   <artifacts>
     <artifact>judospec/changes/CHANGE_ID/research.md</artifact>
   </artifacts>
-  <reason>Synthesized research from 3 domains into unified research.md</reason>
+  <reason>Synthesized research from 3 domains plus web research into unified research.md</reason>
   <domains_synthesized>
     <domain>model</domain>
     <domain>backend</domain>
     <domain>frontend</domain>
+    <domain>web</domain>
   </domains_synthesized>
 </agent_result>
 ```
 
-**Only two domains synthesized (frontend skipped):**
+**Only two domains synthesized (frontend skipped, no web research):**
 
 ```xml
 <agent_result>
@@ -147,6 +167,23 @@ When you complete your task, output an `<agent_result>` XML block.
   <domains_synthesized>
     <domain>model</domain>
     <domain>backend</domain>
+  </domains_synthesized>
+</agent_result>
+```
+
+**Model domain plus web research only:**
+
+```xml
+<agent_result>
+  <agent>judo-research-summarizer</agent>
+  <status>complete</status>
+  <artifacts>
+    <artifact>judospec/changes/CHANGE_ID/research.md</artifact>
+  </artifacts>
+  <reason>Synthesized model research plus web research (React Query, Keycloak) into unified research.md</reason>
+  <domains_synthesized>
+    <domain>model</domain>
+    <domain>web</domain>
   </domains_synthesized>
 </agent_result>
 ```
@@ -170,4 +207,4 @@ When you complete your task, output an `<agent_result>` XML block.
 | `status` | `complete` (success), `blocked` (guard prevented work), `error` (failure) |
 | `artifacts` | Files you produced (paths relative to project root) |
 | `reason` | Human-readable explanation of outcome |
-| `domains_synthesized` | Lists which domains were combined using `<domain>` sub-elements (e.g., `model`, `backend`, `frontend`). Omitted on error (validator warns, acceptable). |
+| `domains_synthesized` | Lists which domains were combined using `<domain>` sub-elements (e.g., `model`, `backend`, `frontend`, `web`). Include `web` if any web research files were synthesized. Omitted on error (validator warns, acceptable). |
