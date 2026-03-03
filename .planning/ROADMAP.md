@@ -94,11 +94,11 @@ Plans:
   1. `judo-web-researcher` agent exists with WebFetch and WebSearch as primary tools, `## Output Schema` with `--output-fields`, and `<agent_result>` XML response matching existing researcher pattern
   2. Research command dispatches web researcher for non-JUDO domains (external libraries, patterns, API docs) and parses its XML response inline
   3. Web researcher has guard hooks blocking file writes except to research output path, and a PostToolUse validator hook
-**Plans**: TBD
+**Plans:** 2 plans
 
 Plans:
-- [ ] 25-01: TBD
-- [ ] 25-02: TBD
+- [ ] 25-01-PLAN.md -- Web researcher agent, guard hook, validator update, scaffold templates, YAML registration
+- [ ] 25-02-PLAN.md -- Research command integration, template_manager MANIFEST, and summarizer update
 
 ### Phase 26: Research Incrementality
 **Goal**: Research append mode uses existing `files_touched` tracking from registry.db plus researcher output analysis to build delta lists -- researchers only analyze new/changed files, and inform the user when everything is already covered
@@ -162,7 +162,7 @@ Phases execute in numeric order: 23 -> 24 -> 25 -> 26 -> 27
 | 21. Apply --resume | v1.1 | 5/5 | Complete | 2026-02-24 |
 | 22. Pipeline Correction | v1.1 | 5/5 | Complete | 2026-02-24 |
 | 23. Build Delegation | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
-| 24. CLI Autodetect & Config | v1.2 | 2/2 | Complete | 2026-03-03 |
+| 24. CLI Autodetect & Config | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
 | 25. Web Researcher | v1.2 | 0/? | Not started | - |
 | 26. Research Incrementality | v1.2 | 0/? | Not started | - |
 | 27. Discuss Auto-Research | v1.2 | 0/? | Not started | - |
