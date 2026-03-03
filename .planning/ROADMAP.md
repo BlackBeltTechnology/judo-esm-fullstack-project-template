@@ -117,19 +117,19 @@ Plans:
 - [x] 26-02-PLAN.md -- Research command domain selection, no-delta UX, and delta-aware dispatch
 
 ### Phase 27: Discuss Auto-Research
-**Goal**: Discuss command intelligently fills knowledge gaps by spawning researchers -- both on user request and automatically for skipped categories -- while reducing total question count
+**Goal**: Discuss command uses priority-based question flow -- user answers high-priority architecture decisions, delegates low-priority UI/cosmetic details to proposal-writer self-answers from research, reducing total question count and dispatch count
 **Depends on**: Phase 23 (build delegation clarifies agent roles), Phase 25 (web researcher available in roster)
 **Requirements**: DISC-01, DISC-02, DISC-03, DISC-04
 **Success Criteria** (what must be TRUE):
-  1. After category selection, user is offered "auto-research gaps" as an alternative to answering further questions
-  2. Discuss spawns domain researcher agents (model, backend, frontend) for selected categories, parses their `<agent_result>` XML, and extracts findings into the design context
-  3. When user skips a category with unresolved gaps, discuss auto-dispatches researchers for those skipped categories without additional prompting
-  4. Discuss batches related questions and converges faster toward design output -- overall question count is visibly reduced compared to current behavior
-**Plans**: TBD
+  1. After initial decomposition, discuss presents high-priority questions first with "You decide" delegation option, then batches low-priority for bulk delegation
+  2. Proposal-writer self-answers delegated questions using existing research artifacts (no researcher spawning from discuss)
+  3. Unselected categories and bulk-delegated low-priority questions auto-filled by proposal-writer in single finalization dispatch
+  4. Question batching (multi-question AskUserQuestion, flat priority sort, no category selection step) reduces interaction count
+**Plans:** 2 plans
 
 Plans:
-- [ ] 27-01: TBD
-- [ ] 27-02: TBD
+- [ ] 27-01-PLAN.md -- Proposal-writer priority + self-answer mode, design scaffold Source field, DISC requirements rewrite
+- [ ] 27-02-PLAN.md -- Discuss command priority-based flow restructure (Steps 3-5 rewrite)
 
 ## Progress
 
