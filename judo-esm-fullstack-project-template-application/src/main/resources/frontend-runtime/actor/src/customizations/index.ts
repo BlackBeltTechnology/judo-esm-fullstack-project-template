@@ -23,17 +23,7 @@ import { createCustomizations } from "../generated/customizations";
 export function buildCustomizations(): CustomizationsConfig {
 	return createCustomizations({
 		// ----------------------------------------------------------------
-		// Page customization bundles
-		// Key: Human-readable page identifier from the model (NOT a sourceId)
-		// Value: Bundle with actions, visualProperties, typeaheadProviders
+		// Your customizations go here!
 		// ----------------------------------------------------------------
-		pages: {},
-
-		// ----------------------------------------------------------------
-		// Custom component implementations
-		// Key: Component identifier (matches customImplementation="true" elements)
-		// Value: React component implementing CustomComponentProps
-		// ----------------------------------------------------------------
-		components: {},
 	});
 }
