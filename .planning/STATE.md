@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Minor-Fixes
 status: executing
-last_updated: "2026-03-03T10:48:20Z"
+last_updated: "2026-03-03T11:50:07Z"
 progress:
-  total_phases: 2
+  total_phases: 5
   completed_phases: 2
-  total_plans: 4
-  completed_plans: 4
+  total_plans: 8
+  completed_plans: 7
 ---
 
 # Project State
@@ -18,20 +18,20 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-02)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** v1.2 Minor-Fixes -- Phase 24 complete, ready for Phase 25
+**Current focus:** v1.2 Minor-Fixes -- Phase 25 (Web Researcher), Plan 02 complete
 
 ## Current Position
 
-Phase: 24 of 27 (CLI Autodetect & Config Streamlining) -- COMPLETE
-Plan: 2 of 2 complete
-Status: Phase 24 complete
-Last activity: 2026-03-03 -- Completed 24-01 (CLI autodetect guard hook)
+Phase: 25 of 27 (Web Researcher)
+Plan: 02 of 2 complete
+Status: Phase 25 plan 02 executed
+Last activity: 2026-03-03 -- Phase 25 plan 02 complete (web researcher pipeline integration)
 
 Progress:
 - v1.0: 5 phases, 14 plans (shipped 2026-02-11)
 - v1.1: 17 phases, 65 plans, 116 tasks (shipped 2026-02-26)
-- v1.2: Phase 23 complete (2/2 plans, 4 tasks), Phase 24 complete (2/2 plans, 3 tasks)
-- Total: 23 phases, 83 plans completed
+- v1.2: Phase 23 complete (2/2 plans, 4 tasks), Phase 24 complete (2/2 plans, 3 tasks), Phase 25 (2/2 plans, 4 tasks)
+- Total: 25 phases, 87 plans completed
 
 ## Performance Metrics
 
@@ -63,6 +63,13 @@ Full decision log preserved in `.planning/milestones/v1.1-ROADMAP.md`.
 - CLI jar block message: primary emphasis on "run from project root", secondary on "./judo.sh generate-root"
 - Shared check_cli_jar_exists() utility in guard_common.py.hbs for reuse by other guards
 
+**v1.2 Phase 25:**
+- Web topic auto-detection uses AskUserQuestion with multiSelect for user confirmation before dispatching
+- Probe function skips web MANIFEST entries and uses glob for dynamic slug-based web research files
+- One scaffold call per topic with --slug flag to set the slug path variable for web research files
+- Validator uses prefix check ('research/web/' in file_path) before existing endswith loop for dynamic topic slugs
+- Guard blocks all tools except WebFetch, WebSearch, AskUserQuestion (unconditional), and Write to research/web/ paths
+
 ### Pending Todos
 
 1. **Enforce custom operation file placement in backend developer agent docs** (area: tooling)
@@ -75,6 +82,6 @@ None.
 ## Session Continuity
 
 Last session: 2026-03-03
-Stopped at: Completed 24-01-PLAN.md (CLI autodetect guard hook) -- Phase 24 fully complete
-Resume file: None
-Next action: /gsd:plan-phase 25
+Stopped at: Completed 25-02-PLAN.md
+Resume file: .planning/phases/25-web-researcher/25-02-SUMMARY.md
+Next action: Continue with Phase 26 planning or execution

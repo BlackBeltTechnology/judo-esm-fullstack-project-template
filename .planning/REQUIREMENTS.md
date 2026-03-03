@@ -35,9 +35,9 @@ Requirements for v1.2 Minor-Fixes release. Each maps to roadmap phases.
 
 ### Web Researcher
 
-- [ ] **WEB-01**: New `judo-web-researcher` agent exists with WebFetch and WebSearch as primary tools, `## Output Schema` with `--output-fields`, and `<agent_result>` XML response format matching existing researcher pattern
-- [ ] **WEB-02**: Research command dispatches web researcher only for non-JUDO domains (external libraries, patterns, API docs) and parses its XML response inline
-- [ ] **WEB-03**: Web researcher has appropriate guard hooks (no file writes except to research output path) and PostToolUse validator hook
+- [x] **WEB-01**: New `judo-web-researcher` agent exists with WebFetch and WebSearch as primary tools, `## Output Schema` with `--output-fields`, and `<agent_result>` XML response format matching existing researcher pattern
+- [x] **WEB-02**: Research command dispatches web researcher only for non-JUDO domains (external libraries, patterns, API docs) and parses its XML response inline
+- [x] **WEB-03**: Web researcher has appropriate guard hooks (no file writes except to research output path) and PostToolUse validator hook
 
 ### Config Streamlining
 
@@ -80,9 +80,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CLI-02 | Phase 24 | Complete |
 | CONF-01 | Phase 24 | Complete |
 | CONF-02 | Phase 24 | Complete |
-| WEB-01 | Phase 25 | Pending |
-| WEB-02 | Phase 25 | Pending |
-| WEB-03 | Phase 25 | Pending |
+| WEB-01 | Phase 25 | Complete |
+| WEB-02 | Phase 25 | Complete |
+| WEB-03 | Phase 25 | Complete |
 | RSCH-01 | Phase 26 | Pending |
 | RSCH-02 | Phase 26 | Pending |
 | RSCH-03 | Phase 26 | Pending |
