@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-PostToolUse validator hook for researcher agents (model, backend, frontend).
+PostToolUse validator hook for researcher agents (model, backend, frontend, web).
 Validates output format of research files after Write tool execution.
 
 Dispatches on file path suffix to apply domain-specific required sections.
@@ -48,11 +48,21 @@ REQUIRED_SECTIONS_FRONTEND = [
     "## Components",
 ]
 
+REQUIRED_SECTIONS_WEB = [
+    "# Web Research:",
+    "## Summary",
+    "## Sources",
+    "## Key Findings",
+]
+
 VALIDATORS = {
     "research/model.md": REQUIRED_SECTIONS_MODEL,
     "research/backend.md": REQUIRED_SECTIONS_BACKEND,
     "research/frontend.md": REQUIRED_SECTIONS_FRONTEND,
 }
+
+
+OPTIONAL_SECTIONS = ["## Files Analyzed"]
 
 
 def validate_sections(content, required_sections):
@@ -67,18 +77,38 @@ def validate_sections(content, required_sections):
     return errors
 
 
+def check_optional_sections(content, optional_sections):
+    """Check optional sections and return warnings for missing ones.
+
+    These do NOT cause validation failure -- warn-only (exit 0 + stderr).
+    """
+    warnings = []
+    for section in optional_sections:
+        if section not in content:
+            warnings.append(
+                f"Note: Recommended section missing: {section}"
+                " -- consider adding a list of files/URLs examined"
+            )
+    return warnings
+
+
 def main():
     file_path, content = parse_hook_input()
 
     if not file_path:
         sys.exit(0)
 
-    # Match file_path against known research file suffixes
+    # Check web research files first (path contains prefix, not exact suffix)
     matched_sections = None
-    for key, sections in VALIDATORS.items():
-        if file_path.endswith(key):
-            matched_sections = sections
-            break
+    if "research/web/" in file_path:
+        matched_sections = REQUIRED_SECTIONS_WEB
+
+    # Match file_path against known research file suffixes
+    if matched_sections is None:
+        for key, sections in VALIDATORS.items():
+            if file_path.endswith(key):
+                matched_sections = sections
+                break
 
     if matched_sections is None:
         sys.exit(0)  # Not a file this validator cares about
@@ -95,6 +125,12 @@ def main():
         msg += "\nFix these issues and re-write the file."
         print(msg, file=sys.stderr)
         sys.exit(2)
+
+    # Warn-only check for optional sections (does NOT block, exit 0)
+    warnings = check_optional_sections(content, OPTIONAL_SECTIONS)
+    if warnings:
+        for warning in warnings:
+            print(warning, file=sys.stderr)
 
     sys.exit(0)
 

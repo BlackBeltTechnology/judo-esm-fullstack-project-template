@@ -283,3 +283,23 @@ def check_model_file_access(tool_name: str, tool_input: dict) -> None:
         check_grep_model_file(tool_input)
     elif tool_name in ("Write", "Edit"):
         check_write_model_file(tool_input)
+
+
+JAR_RELATIVE_PATH = "application/model/target/judo-cli.jar"
+
+
+def check_cli_jar_exists() -> None:
+    """Block if judo-cli.jar is not found at the expected path.
+
+    Called before allowing judo-cli.jar Bash commands in model-designer.
+    Provides user-facing guidance when the jar is missing.
+    """
+    project_dir = os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())
+    jar_path = os.path.join(project_dir, JAR_RELATIVE_PATH)
+    if not os.path.exists(jar_path):
+        block_response(
+            "judo-cli.jar not found at application/model/target/judo-cli.jar. "
+            "Make sure you are running Claude Code from the project root directory. "
+            "If the jar has not been generated yet, run: ./judo.sh generate-root "
+            "with a fullstack version that includes the judo CLI."
+        )

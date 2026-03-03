@@ -121,6 +121,26 @@ The `<PHASE>` placeholder in the shared protocol is `apply` for this command.
 
 When this skill is invoked, follow these steps:
 
+### Build Delegation
+
+Build execution (`./judo.sh build`) is exclusively owned by **judo-verifier**. Developer agents never run full builds. Guard hooks enforce this boundary; this section documents it.
+
+**Policy:** Only judo-verifier may execute `./judo.sh build`. All other agents are blocked by their respective guard hooks.
+
+**Guard Enforcement Matrix:**
+
+| Agent | `./judo.sh build` | `./judo.sh build -f` | `./judo.sh start/stop` | Guard File |
+|-------|-------------------|----------------------|------------------------|------------|
+| judo-verifier | ALLOWED (log redirect required) | ALLOWED | ALLOWED | `verifier_guard.py` |
+| judo-backend-developer | BLOCKED | BLOCKED | ALLOWED | `backend_developer_guard.py` |
+| judo-frontend-developer | BLOCKED | ALLOWED (frontend-only) | ALLOWED | `frontend_developer_guard.py` |
+| judo-integration-testing | BLOCKED | BLOCKED | ALLOWED | `integration_testing_guard.py` |
+| judo-e2e-testing | BLOCKED | BLOCKED | ALLOWED | `e2e_testing_guard.py` |
+
+**Verifier Exemption:** The verifier guard (`verifier_guard.py`) allows `./judo.sh build` with mandatory output redirection to `build-<task-id>.log` via `&>`. The `-i` flag (checksum override) requires explicit user approval via flag file workflow.
+
+**Orchestrator Responsibility:** When E2E tests are needed (Step 5b), dispatch judo-verifier to build first, wait for completion, then dispatch judo-e2e-testing for start + test.
+
 ### Handling Hook Denials
 
 When a hook blocks a Task dispatch (you receive an error message), check for XML deny format:
@@ -517,7 +537,7 @@ LOOP:
 
 ### Step 5b: E2E Auto-Detection and Dispatch (Conditional)
 
-After the wave loop completes (Step 5 exits), check if E2E testing is needed. This step runs ONLY for auto-detected E2E -- if tasks.md already contains explicit `agent: judo-e2e-testing` tasks, they were handled in the wave loop and this step is skipped.
+After the wave loop completes (Step 5 exits), check if E2E testing is needed. This step runs ONLY for auto-detected E2E -- if tasks.md already contains explicit `agent: judo-e2e-testing` tasks, they were handled in the wave loop and this step is skipped. The orchestrator dispatches judo-verifier for build first, then judo-e2e-testing for start + test (see Build Delegation).
 
 This step can also be re-invoked during backpropagation (Step 7, sub-step 7b). The logic is identical regardless of when it runs.
 
@@ -540,13 +560,31 @@ If frontend changes were detected:
 ```
 TaskCreate:
   subject: "Auto-detected E2E tests for frontend changes"
-  description: "Agent: judo-e2e-testing. Frontend changes detected -- running end-to-end validation of affected components."
+  description: "Agent: judo-e2e-testing. Frontend changes detected -- verifier builds first, then E2E validates affected components."
   activeForm: "Running E2E tests"
 ```
 
-**4. Dispatch E2E agent:**
+**4. Build preflight via judo-verifier:**
 
-Dispatch `judo-e2e-testing` via Task. The agent owns its own preflight (build/start) — do not run build or start here.
+Before E2E tests can run, the project must be built. Dispatch judo-verifier to build (unless a build already completed in Step 6 verification during this apply session):
+
+```
+Build for E2E preflight: <change-id>
+
+Agent: judo-verifier
+Task ID: T-E2E-BUILD
+
+Build the project so E2E tests can run against a fresh build.
+Output destination: judospec/changes/<change-id>/logs/build-T-E2E-BUILD.log
+```
+
+Run `python3 .claude/scripts/context_files.py --change-id <change-id> --agent judo-verifier` and include the output `@` references in the Task prompt.
+
+Wait for verifier to complete. If verifier reports error, mark E2E task as failed and skip to Step 5b point 6 (Parse E2E result) with status `error`.
+
+**5. Dispatch E2E agent for start + test:**
+
+After verifier build completes successfully, dispatch judo-e2e-testing. The E2E agent starts the backend and runs tests -- it does NOT build.
 
 ```
 Execute E2E tests for change: <change-id>
@@ -554,12 +592,14 @@ Execute E2E tests for change: <change-id>
 Agent: judo-e2e-testing
 Task ID: T-E2E-AUTO
 Task: Auto-detected E2E validation for frontend changes
+
+The project has been built by judo-verifier. Start the backend with ./judo.sh start, then run Playwright tests.
 ```
 
 Run `python3 .claude/scripts/context_files.py --change-id <change-id> --agent judo-e2e-testing` and include the output `@` references in the Task prompt.
 Do NOT include output format instructions -- the agent knows its contract via ## Output Schema.
 
-**5. Parse E2E result:**
+**6. Parse E2E result:**
 
 Parse `<agent_result>` from the E2E agent:
 - Extract `<status>`: `complete`, `error`, or `blocked`

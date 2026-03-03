@@ -21,7 +21,7 @@ Interactive configuration for model tiers and workflow settings.
 /judospec:config
 ```
 
-No arguments — the command displays current settings and lets the user pick what to change.
+No arguments -- the command displays current settings and lets the user pick what to change.
 
 ## Orchestrator Instructions
 
@@ -39,120 +39,134 @@ python3 .claude/scripts/resolve_tier.py show
 python3 .claude/scripts/update_settings.py --read
 ```
 
+Parse the output to determine the current values for all five settings: reasoning tier model, implementation tier model, utility tier model, max_concurrent, and auto_commit.
+
+Also determine the current **preset name** by checking whether the three tier models match a known preset:
+- **quality**: reasoning=opus, implementation=sonnet, utility=sonnet
+- **balanced**: reasoning=sonnet, implementation=sonnet, utility=haiku
+- **budget**: reasoning=sonnet, implementation=haiku, utility=haiku
+- If the tiers do not match any of these presets, the preset name is **custom**.
+
 ### Step 2: Display Dashboard
 
-Format and display the current configuration as a markdown summary. Example:
+Format and display the current configuration as a markdown summary:
 
 ```
-**Model Tiers**
+**Model Tiers** (profile: <preset-name>)
 | Tier           | Model  |
 |----------------|--------|
-| reasoning      | opus   |
-| implementation | sonnet |
-| utility        | sonnet |
+| reasoning      | <current> |
+| implementation | <current> |
+| utility        | <current> |
 
 **Workflow**
-| Setting        | Value |
-|----------------|-------|
-| max_concurrent | 3     |
-| auto_commit    | true  |
+| Setting        | Value    |
+|----------------|----------|
+| max_concurrent | <current> |
+| auto_commit    | <current> |
 ```
 
-### Step 3: Ask What to Change
+Replace all `<current>` and `<preset-name>` placeholders with the actual values from Step 1.
 
-Use **AskUserQuestion** to let the user pick which setting to modify:
+### Step 3: Call 1 -- Select Settings to Change (multiSelect)
+
+Use **AskUserQuestion** with `multiSelect: true` to let the user pick which settings to modify. Show current values inline in the option descriptions.
 
 ```json
 {
   "questions": [{
-    "question": "Which setting would you like to change?",
-    "header": "Setting",
+    "question": "Which settings do you want to change?",
+    "header": "Settings",
     "options": [
-      {"label": "reasoning tier", "description": "Currently: <current_model>. Which model for reasoning agents (verifier, proposal-writer, researchers)?"},
-      {"label": "implementation tier", "description": "Currently: <current_model>. Which model for implementation agents (developers, model-designer, backpropagator)?"},
-      {"label": "utility tier", "description": "Currently: <current_model>. Which model for utility agents (git-manager, testing, summarizer)?"},
-      {"label": "max_concurrent", "description": "Currently: <current_value>. Max parallel agents per dispatch wave (1-10)."},
-      {"label": "auto_commit", "description": "Currently: <current_value>. Auto-commit via git-manager after apply/archive."}
+      {"label": "Model profile", "description": "Currently: <preset-name> (reasoning: <model>, implementation: <model>, utility: <model>). Change all tiers at once via preset."},
+      {"label": "max_concurrent", "description": "Currently: <value>. Max parallel agents per dispatch wave."},
+      {"label": "auto_commit", "description": "Currently: <value>. Auto-commit via git-manager after apply/archive."}
     ],
-    "multiSelect": false
+    "multiSelect": true
   }]
 }
 ```
 
-Replace `<current_model>` and `<current_value>` with the actual values from Step 1.
+Replace `<preset-name>`, `<model>`, and `<value>` placeholders with the actual values from Step 1.
 
-If the user selects "Done" or indicates no changes, stop here.
+**If nothing is selected:** Display "No changes selected." and stop. Do NOT proceed to Step 4.
 
-### Step 4: Ask for New Value
+### Step 4: Call 2 -- Set New Values (one question per selected setting)
 
-Based on the user's selection:
+Use **AskUserQuestion** with a `questions` array containing one question for each setting the user selected in Step 3. Only include questions for settings that were selected.
 
-**If a tier setting (reasoning/implementation/utility):**
-
-Use **AskUserQuestion**:
+**If "Model profile" was selected**, include this question:
 
 ```json
 {
-  "questions": [{
-    "question": "Which model for the <tier-name> tier?",
-    "header": "Model",
-    "options": [
-      {"label": "opus", "description": "Most capable, highest cost"},
-      {"label": "sonnet", "description": "Balanced capability and cost"},
-      {"label": "haiku", "description": "Fastest, lowest cost"}
-    ],
-    "multiSelect": false
-  }]
+  "question": "Model profile",
+  "header": "Profile",
+  "options": [
+    {"label": "quality", "description": "quality -- reasoning: opus, implementation: sonnet, utility: sonnet"},
+    {"label": "balanced", "description": "balanced -- reasoning: sonnet, implementation: sonnet, utility: haiku"},
+    {"label": "budget", "description": "budget -- reasoning: sonnet, implementation: haiku, utility: haiku"}
+  ]
 }
 ```
 
-**If max_concurrent:**
+If the user's answer does not match any preset label (they typed custom text via the built-in "Other" option), parse it as a custom tier specification:
+- Try splitting on `/` -- if the input contains two `/` separators, treat the three parts as reasoning/implementation/utility models (e.g., `opus/haiku/haiku`).
+- Try matching `key: value` pairs -- look for patterns like `reasoning: opus, implementation: haiku, utility: haiku`.
+- Fallback: treat the entire input as the model name for all three tiers.
 
-Use **AskUserQuestion**:
+**If "max_concurrent" was selected**, include this question:
 
 ```json
 {
-  "questions": [{
-    "question": "Max parallel agents per dispatch wave?",
-    "header": "Concurrency",
-    "options": [
-      {"label": "1", "description": "Serial execution (safest)"},
-      {"label": "3", "description": "Default concurrency"},
-      {"label": "5", "description": "Higher parallelism"},
-      {"label": "10", "description": "Maximum parallelism"}
-    ],
-    "multiSelect": false
-  }]
+  "question": "Max parallel agents per dispatch wave?",
+  "header": "Concurrency",
+  "options": [
+    {"label": "1", "description": "Serial execution (safest)"},
+    {"label": "3", "description": "Default concurrency"},
+    {"label": "5", "description": "Higher parallelism"},
+    {"label": "10", "description": "Maximum parallelism"}
+  ]
 }
 ```
 
-**If auto_commit:**
-
-Use **AskUserQuestion**:
+**If "auto_commit" was selected**, include this question:
 
 ```json
 {
-  "questions": [{
-    "question": "Auto-commit changes after apply/archive?",
-    "header": "Auto-commit",
-    "options": [
-      {"label": "true", "description": "Git-manager commits automatically after each pipeline run"},
-      {"label": "false", "description": "Skip commit, user commits manually"}
-    ],
-    "multiSelect": false
-  }]
+  "question": "Auto-commit changes after apply/archive?",
+  "header": "Auto-commit",
+  "options": [
+    {"label": "true", "description": "Git-manager commits automatically after each pipeline run"},
+    {"label": "false", "description": "Skip commit, user commits manually"}
+  ]
 }
 ```
 
-### Step 5: Apply the Change
+Combine only the applicable questions into a single call:
 
-**If a tier was changed:**
+```json
+{
+  "questions": [
+    <include question objects only for selected settings, in the order listed above>
+  ]
+}
+```
+
+### Step 5: Apply Changes
+
+For each selected setting, apply the new value using the appropriate script commands.
+
+**If Model profile was changed:**
+
+Resolve the preset (or custom input) to three tier/model pairs, then run:
 
 ```bash
-python3 .claude/scripts/update_settings.py --tier <tier-name> --model <model>
+python3 .claude/scripts/update_settings.py --tier reasoning --model <reasoning-model>
+python3 .claude/scripts/update_settings.py --tier implementation --model <implementation-model>
+python3 .claude/scripts/update_settings.py --tier utility --model <utility-model>
 ```
 
-Then sync agent frontmatter:
+Then sync agent frontmatter to apply the tier changes:
 
 ```bash
 python3 .claude/scripts/resolve_tier.py sync
@@ -160,12 +174,31 @@ python3 .claude/scripts/resolve_tier.py sync
 
 Display the sync output showing which agents were updated.
 
-**If a workflow setting was changed:**
+**If max_concurrent was changed:**
 
 ```bash
-python3 .claude/scripts/update_settings.py --set <key> <value>
+python3 .claude/scripts/update_settings.py --set max_concurrent <value>
 ```
 
-### Step 6: Loop
+**If auto_commit was changed:**
 
-After applying, go back to **Step 1** (reload and display updated dashboard) and ask if the user wants to change another setting. Stop when the user is done.
+```bash
+python3 .claude/scripts/update_settings.py --set auto_commit <value>
+```
+
+### Step 6: Display Updated Dashboard
+
+Reload settings by running both scripts from Step 1 again, then display a before/after comparison showing what changed.
+
+**Updated Configuration**
+| Setting            | Before    | After     |
+|--------------------|-----------|-----------|
+| reasoning tier     | `<before>` | `<after>` |
+| implementation tier| `<before>` | `<after>` |
+| utility tier       | `<before>` | `<after>` |
+| max_concurrent     | `<before>` | `<after>` |
+| auto_commit        | `<before>` | `<after>` |
+
+For changed values, use an arrow format: `sonnet -> opus`. Unchanged values display normally without arrows.
+
+**Stop here.** Do not loop. If the user wants to change more settings, they re-run `/judospec:config`.

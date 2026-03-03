@@ -84,6 +84,13 @@ MANIFEST: Dict[str, Dict[str, Any]] = {
                 "artifact": "frontend research",
                 "domain": "frontend",
             },
+            {
+                "template": "research-web.md",
+                "append_template": "research-web-append.md",
+                "output": "{destination}/research/web/web-{slug}.md",
+                "artifact": "web research",
+                "domain": "web",
+            },
         ],
     },
     "proposal": {
@@ -316,6 +323,9 @@ def probe_research(destination: str, change_id: str) -> Dict[str, Any]:
     any_exist = False
 
     for output in outputs:
+        # Skip web research entries in MANIFEST (dynamic slugs handled below)
+        if output.get("domain") == "web":
+            continue
         path = output["output"].format(destination=destination)
         exists = Path(path).is_file()
         if exists:
@@ -325,6 +335,14 @@ def probe_research(destination: str, change_id: str) -> Dict[str, Any]:
             "path": path,
             "exists": exists,
         })
+
+    # Also check for existing web research files (dynamic slugs)
+    web_dir = Path(destination) / "research" / "web"
+    if web_dir.is_dir():
+        web_files = list(web_dir.glob("web-*.md"))
+        for wf in web_files:
+            files.append({"path": str(wf), "exists": True, "artifact": "web research"})
+            any_exist = True
 
     return {
         "status": "exists" if any_exist else "empty",
