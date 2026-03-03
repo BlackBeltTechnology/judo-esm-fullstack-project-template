@@ -92,5 +92,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-03-03
-Stopped at: Phase 26 complete, ready to plan Phase 27
-Resume file: None
+Stopped at: Phase 27 context gathered
+Resume file: .planning/phases/27-discuss-auto-research/27-CONTEXT.md
