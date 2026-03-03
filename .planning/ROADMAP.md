@@ -50,7 +50,7 @@ See: `.planning/milestones/v1.1-ROADMAP.md` for full details.
 
 **Milestone Goal:** Harden the pipeline with build delegation, incremental research, discuss auto-research, CLI autodetection, web research capability, and config UX improvements.
 
-- [ ] **Phase 23: Build Delegation** - Only judo-verifier runs builds; developer agents are explicitly blocked
+- [x] **Phase 23: Build Delegation** - Only judo-verifier runs builds; developer agents are explicitly blocked
 - [ ] **Phase 24: CLI Autodetect & Config Streamlining** - Model-designer detects missing CLI jar; config command uses structured multi-select
 - [ ] **Phase 25: Web Researcher** - New agent for non-JUDO domain research with WebFetch/WebSearch tools
 - [ ] **Phase 26: Research Incrementality** - Append-only research mode with targeted domain selection and delta-only analysis
@@ -69,8 +69,8 @@ See: `.planning/milestones/v1.1-ROADMAP.md` for full details.
 **Plans:** 2 plans
 
 Plans:
-- [ ] 23-01-PLAN.md -- E2E guard build block + agent template restructure
-- [ ] 23-02-PLAN.md -- Apply orchestrator Build Delegation section + Step 5b update
+- [x] 23-01-PLAN.md -- E2E guard build block + agent template restructure
+- [x] 23-02-PLAN.md -- Apply orchestrator Build Delegation section + Step 5b update
 
 ### Phase 24: CLI Autodetect & Config Streamlining
 **Goal**: Model-designer gracefully handles missing CLI jar with user guidance, and config command completes setting changes in at most 2 interactions
@@ -161,7 +161,7 @@ Phases execute in numeric order: 23 -> 24 -> 25 -> 26 -> 27
 | 20. File Lifecycle | v1.1 | 3/3 | Complete | 2026-02-23 |
 | 21. Apply --resume | v1.1 | 5/5 | Complete | 2026-02-24 |
 | 22. Pipeline Correction | v1.1 | 5/5 | Complete | 2026-02-24 |
-| 23. Build Delegation | v1.2 | 0/2 | Not started | - |
+| 23. Build Delegation | v1.2 | 2/2 | Complete | 2026-03-03 |
 | 24. CLI Autodetect & Config | v1.2 | 0/? | Not started | - |
 | 25. Web Researcher | v1.2 | 0/? | Not started | - |
 | 26. Research Incrementality | v1.2 | 0/? | Not started | - |

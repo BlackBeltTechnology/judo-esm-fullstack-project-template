@@ -1,0 +1,103 @@
+# Requirements: JUDOSPEC Workflow v1.2
+
+**Defined:** 2026-03-02
+**Core Value:** Structured, safe agent orchestration — sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
+
+## v1.2 Requirements
+
+Requirements for v1.2 Minor-Fixes release. Each maps to roadmap phases.
+
+### Build Delegation
+
+- [x] **BUILD-01**: Apply orchestrator explicitly instructs developer agents that they cannot build — only judo-verifier runs `./judo.sh build`
+- [ ] **BUILD-02**: Developer agent documentation (backend, frontend, integration-testing) removes or clarifies any language that implies agents can or should build
+- [x] **BUILD-03**: Verifier guard (`verifier_guard.py`) is confirmed to exempt judo-verifier from `./judo.sh` blocking, and this exemption is documented in the apply command
+
+### Discuss Auto-Research
+
+- [ ] **DISC-01**: After category selection in discuss, user is offered "auto-research gaps" as an alternative to answering more questions
+- [ ] **DISC-02**: Discuss can spawn domain researcher agents (model, backend, frontend) to fill knowledge gaps for selected categories, parsing their `<agent_result>` XML responses to extract findings
+- [ ] **DISC-03**: When user skips a category that has unresolved gaps, discuss auto-dispatches researchers for those skipped categories without prompting
+- [ ] **DISC-04**: Overall question count is reduced — discuss batches related questions and converges faster toward design output
+
+### Research Incrementality
+
+- [ ] **RSCH-01**: When user selects append mode (existing flow), research command queries `files_touched` from registry.db and compares against source files in previous research output to build a delta list (new + changed files only)
+- [ ] **RSCH-02**: When not in global mode, research command presents available domains via AskUserQuestion (multiSelect: true) so user picks which domains to research
+- [ ] **RSCH-03**: In append mode, researchers receive the delta file list and only analyze new/changed source files — if no delta exists (all files already researched and unchanged), research command informs user and asks for guidance on what to research next
+- [ ] **RSCH-04**: Global mode auto-detects domains as today; targeted mode uses user-selected domains only
+- [ ] **RSCH-05**: Researchers include a `## Files Analyzed` section in their output listing source file paths they examined, enabling future delta comparison
+
+### CLI Autodetect
+
+- [ ] **CLI-01**: judo-model-designer detects missing `judo_cli.jar` at `application/model/target/judo-cli.jar` before attempting CLI commands
+- [ ] **CLI-02**: When jar is missing, model-designer presents clear instructions to user: run `./judo.sh` to generate it, then resume
+
+### Web Researcher
+
+- [ ] **WEB-01**: New `judo-web-researcher` agent exists with WebFetch and WebSearch as primary tools, `## Output Schema` with `--output-fields`, and `<agent_result>` XML response format matching existing researcher pattern
+- [ ] **WEB-02**: Research command dispatches web researcher only for non-JUDO domains (external libraries, patterns, API docs) and parses its XML response inline
+- [ ] **WEB-03**: Web researcher has appropriate guard hooks (no file writes except to research output path) and PostToolUse validator hook
+
+### Config Streamlining
+
+- [ ] **CONF-01**: Config command uses maximum 2 AskUserQuestion calls per session: first to select which settings to change (multiSelect), second to set all selected values in one go
+- [ ] **CONF-02**: Config settings are presented as concrete options in AskUserQuestion rather than free-text input
+
+## Future Requirements
+
+Deferred to future release. Tracked but not in current roadmap.
+
+### Research Enhancements
+
+- **RSCH-06**: Research agents can cross-reference findings with external documentation via web researcher
+- **RSCH-07**: Research history dashboard showing what was researched when
+
+### Discuss Enhancements
+
+- **DISC-05**: Discuss tracks previously-asked questions across sessions to avoid repetition
+- **DISC-06**: Discuss can spawn web researcher for external knowledge gaps
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| New orchestrator commands | v1.2 is fixes/improvements to existing commands only |
+| Agent-to-agent direct communication | Breaks orchestrator sandbox; commands must mediate |
+| Research caching across changes | Complex, low-priority; append mode is sufficient |
+| Config UI/dashboard | CLI output is sufficient for settings |
+
+## Traceability
+
+Which phases cover which requirements. Updated during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| BUILD-01 | Phase 23 | Complete |
+| BUILD-02 | Phase 23 | Pending |
+| BUILD-03 | Phase 23 | Complete |
+| CLI-01 | Phase 24 | Pending |
+| CLI-02 | Phase 24 | Pending |
+| CONF-01 | Phase 24 | Pending |
+| CONF-02 | Phase 24 | Pending |
+| WEB-01 | Phase 25 | Pending |
+| WEB-02 | Phase 25 | Pending |
+| WEB-03 | Phase 25 | Pending |
+| RSCH-01 | Phase 26 | Pending |
+| RSCH-02 | Phase 26 | Pending |
+| RSCH-03 | Phase 26 | Pending |
+| RSCH-04 | Phase 26 | Pending |
+| RSCH-05 | Phase 26 | Pending |
+| DISC-01 | Phase 27 | Pending |
+| DISC-02 | Phase 27 | Pending |
+| DISC-03 | Phase 27 | Pending |
+| DISC-04 | Phase 27 | Pending |
+
+**Coverage:**
+- v1.2 requirements: 19 total
+- Mapped to phases: 19
+- Unmapped: 0
+
+---
+*Requirements defined: 2026-03-02*
+*Last updated: 2026-03-02 -- RSCH requirements refined with delta tracking via registry.db*
