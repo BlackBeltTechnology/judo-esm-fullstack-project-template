@@ -66,7 +66,7 @@ See: `.planning/milestones/v1.1-ROADMAP.md` for full details.
   1. Apply orchestrator instructions explicitly tell developer agents they cannot run `./judo.sh build` -- only judo-verifier does
   2. Developer agent documentation (backend, frontend, integration-testing) contains no language implying agents can or should build
   3. Verifier guard exempts judo-verifier from `./judo.sh` blocking, and the apply command documents this exemption
-**Plans:** 2 plans
+**Plans:** 2/2 plans complete
 
 Plans:
 - [x] 23-01-PLAN.md -- E2E guard build block + agent template restructure
@@ -80,11 +80,11 @@ Plans:
   1. When `judo_cli.jar` is missing at `application/model/target/judo-cli.jar`, model-designer detects this before attempting CLI commands and presents clear instructions to the user
   2. Config command uses at most 2 AskUserQuestion calls per session: one multi-select for which settings to change, one for setting all selected values
   3. Config settings are presented as concrete selectable options (not free-text input) in AskUserQuestion prompts
-**Plans**: TBD
+**Plans:** 2 plans
 
 Plans:
-- [ ] 24-01: TBD
-- [ ] 24-02: TBD
+- [ ] 24-01-PLAN.md -- CLI autodetect guard hook (guard_common + model_designer_guard)
+- [ ] 24-02-PLAN.md -- Config streamlining 2-call flow (config.md.hbs rewrite)
 
 ### Phase 25: Web Researcher
 **Goal**: A new web researcher agent can fetch external documentation and search results for non-JUDO domains, integrated into the research pipeline
@@ -161,7 +161,7 @@ Phases execute in numeric order: 23 -> 24 -> 25 -> 26 -> 27
 | 20. File Lifecycle | v1.1 | 3/3 | Complete | 2026-02-23 |
 | 21. Apply --resume | v1.1 | 5/5 | Complete | 2026-02-24 |
 | 22. Pipeline Correction | v1.1 | 5/5 | Complete | 2026-02-24 |
-| 23. Build Delegation | v1.2 | 2/2 | Complete | 2026-03-03 |
+| 23. Build Delegation | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
 | 24. CLI Autodetect & Config | v1.2 | 0/? | Not started | - |
 | 25. Web Researcher | v1.2 | 0/? | Not started | - |
 | 26. Research Incrementality | v1.2 | 0/? | Not started | - |
