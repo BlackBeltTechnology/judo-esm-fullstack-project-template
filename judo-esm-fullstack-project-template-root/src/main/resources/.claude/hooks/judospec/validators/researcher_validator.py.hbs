@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-PostToolUse validator hook for researcher agents (model, backend, frontend).
+PostToolUse validator hook for researcher agents (model, backend, frontend, web).
 Validates output format of research files after Write tool execution.
 
 Dispatches on file path suffix to apply domain-specific required sections.
@@ -48,6 +48,13 @@ REQUIRED_SECTIONS_FRONTEND = [
     "## Components",
 ]
 
+REQUIRED_SECTIONS_WEB = [
+    "# Web Research:",
+    "## Summary",
+    "## Sources",
+    "## Key Findings",
+]
+
 VALIDATORS = {
     "research/model.md": REQUIRED_SECTIONS_MODEL,
     "research/backend.md": REQUIRED_SECTIONS_BACKEND,
@@ -73,12 +80,17 @@ def main():
     if not file_path:
         sys.exit(0)
 
-    # Match file_path against known research file suffixes
+    # Check web research files first (path contains prefix, not exact suffix)
     matched_sections = None
-    for key, sections in VALIDATORS.items():
-        if file_path.endswith(key):
-            matched_sections = sections
-            break
+    if "research/web/" in file_path:
+        matched_sections = REQUIRED_SECTIONS_WEB
+
+    # Match file_path against known research file suffixes
+    if matched_sections is None:
+        for key, sections in VALIDATORS.items():
+            if file_path.endswith(key):
+                matched_sections = sections
+                break
 
     if matched_sections is None:
         sys.exit(0)  # Not a file this validator cares about
