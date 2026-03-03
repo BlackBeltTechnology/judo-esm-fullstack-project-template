@@ -121,6 +121,26 @@ The `<PHASE>` placeholder in the shared protocol is `apply` for this command.
 
 When this skill is invoked, follow these steps:
 
+### Build Delegation
+
+Build execution (`./judo.sh build`) is exclusively owned by **judo-verifier**. Developer agents never run full builds. Guard hooks enforce this boundary; this section documents it.
+
+**Policy:** Only judo-verifier may execute `./judo.sh build`. All other agents are blocked by their respective guard hooks.
+
+**Guard Enforcement Matrix:**
+
+| Agent | `./judo.sh build` | `./judo.sh build -f` | `./judo.sh start/stop` | Guard File |
+|-------|-------------------|----------------------|------------------------|------------|
+| judo-verifier | ALLOWED (log redirect required) | ALLOWED | ALLOWED | `verifier_guard.py` |
+| judo-backend-developer | BLOCKED | BLOCKED | ALLOWED | `backend_developer_guard.py` |
+| judo-frontend-developer | BLOCKED | ALLOWED (frontend-only) | ALLOWED | `frontend_developer_guard.py` |
+| judo-integration-testing | BLOCKED | BLOCKED | ALLOWED | `integration_testing_guard.py` |
+| judo-e2e-testing | BLOCKED | BLOCKED | ALLOWED | `e2e_testing_guard.py` |
+
+**Verifier Exemption:** The verifier guard (`verifier_guard.py`) allows `./judo.sh build` with mandatory output redirection to `build-<task-id>.log` via `&>`. The `-i` flag (checksum override) requires explicit user approval via flag file workflow.
+
+**Orchestrator Responsibility:** When E2E tests are needed (Step 5b), dispatch judo-verifier to build first, wait for completion, then dispatch judo-e2e-testing for start + test.
+
 ### Handling Hook Denials
 
 When a hook blocks a Task dispatch (you receive an error message), check for XML deny format:
