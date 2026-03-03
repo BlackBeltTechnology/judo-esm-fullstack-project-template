@@ -51,7 +51,7 @@ See: `.planning/milestones/v1.1-ROADMAP.md` for full details.
 **Milestone Goal:** Harden the pipeline with build delegation, incremental research, discuss auto-research, CLI autodetection, web research capability, and config UX improvements.
 
 - [x] **Phase 23: Build Delegation** - Only judo-verifier runs builds; developer agents are explicitly blocked
-- [ ] **Phase 24: CLI Autodetect & Config Streamlining** - Model-designer detects missing CLI jar; config command uses structured multi-select
+- [x] **Phase 24: CLI Autodetect & Config Streamlining** - Model-designer detects missing CLI jar; config command uses structured multi-select
 - [ ] **Phase 25: Web Researcher** - New agent for non-JUDO domain research with WebFetch/WebSearch tools
 - [ ] **Phase 26: Research Incrementality** - Append-only research mode with targeted domain selection and delta-only analysis
 - [ ] **Phase 27: Discuss Auto-Research** - Discuss spawns researchers for knowledge gaps and auto-researches skipped categories
@@ -80,11 +80,11 @@ Plans:
   1. When `judo_cli.jar` is missing at `application/model/target/judo-cli.jar`, model-designer detects this before attempting CLI commands and presents clear instructions to the user
   2. Config command uses at most 2 AskUserQuestion calls per session: one multi-select for which settings to change, one for setting all selected values
   3. Config settings are presented as concrete selectable options (not free-text input) in AskUserQuestion prompts
-**Plans:** 2 plans
+**Plans:** 2/2 plans complete
 
 Plans:
-- [ ] 24-01-PLAN.md -- CLI autodetect guard hook (guard_common + model_designer_guard)
-- [ ] 24-02-PLAN.md -- Config streamlining 2-call flow (config.md.hbs rewrite)
+- [x] 24-01-PLAN.md -- CLI autodetect guard hook (guard_common + model_designer_guard)
+- [x] 24-02-PLAN.md -- Config streamlining 2-call flow (config.md.hbs rewrite)
 
 ### Phase 25: Web Researcher
 **Goal**: A new web researcher agent can fetch external documentation and search results for non-JUDO domains, integrated into the research pipeline
@@ -162,7 +162,7 @@ Phases execute in numeric order: 23 -> 24 -> 25 -> 26 -> 27
 | 21. Apply --resume | v1.1 | 5/5 | Complete | 2026-02-24 |
 | 22. Pipeline Correction | v1.1 | 5/5 | Complete | 2026-02-24 |
 | 23. Build Delegation | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
-| 24. CLI Autodetect & Config | v1.2 | 0/? | Not started | - |
+| 24. CLI Autodetect & Config | v1.2 | 2/2 | Complete | 2026-03-03 |
 | 25. Web Researcher | v1.2 | 0/? | Not started | - |
 | 26. Research Incrementality | v1.2 | 0/? | Not started | - |
 | 27. Discuss Auto-Research | v1.2 | 0/? | Not started | - |

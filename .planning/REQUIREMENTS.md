@@ -30,8 +30,8 @@ Requirements for v1.2 Minor-Fixes release. Each maps to roadmap phases.
 
 ### CLI Autodetect
 
-- [ ] **CLI-01**: judo-model-designer detects missing `judo_cli.jar` at `application/model/target/judo-cli.jar` before attempting CLI commands
-- [ ] **CLI-02**: When jar is missing, model-designer presents clear instructions to user: run `./judo.sh` to generate it, then resume
+- [x] **CLI-01**: judo-model-designer detects missing `judo_cli.jar` at `application/model/target/judo-cli.jar` before attempting CLI commands
+- [x] **CLI-02**: When jar is missing, model-designer presents clear instructions to user: run `./judo.sh` to generate it, then resume
 
 ### Web Researcher
 
@@ -76,8 +76,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | BUILD-01 | Phase 23 | Complete |
 | BUILD-02 | Phase 23 | Complete |
 | BUILD-03 | Phase 23 | Complete |
-| CLI-01 | Phase 24 | Pending |
-| CLI-02 | Phase 24 | Pending |
+| CLI-01 | Phase 24 | Complete |
+| CLI-02 | Phase 24 | Complete |
 | CONF-01 | Phase 24 | Complete |
 | CONF-02 | Phase 24 | Complete |
 | WEB-01 | Phase 25 | Pending |
