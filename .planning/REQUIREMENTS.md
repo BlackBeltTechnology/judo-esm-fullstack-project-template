@@ -41,8 +41,8 @@ Requirements for v1.2 Minor-Fixes release. Each maps to roadmap phases.
 
 ### Config Streamlining
 
-- [ ] **CONF-01**: Config command uses maximum 2 AskUserQuestion calls per session: first to select which settings to change (multiSelect), second to set all selected values in one go
-- [ ] **CONF-02**: Config settings are presented as concrete options in AskUserQuestion rather than free-text input
+- [x] **CONF-01**: Config command uses maximum 2 AskUserQuestion calls per session: first to select which settings to change (multiSelect), second to set all selected values in one go
+- [x] **CONF-02**: Config settings are presented as concrete options in AskUserQuestion rather than free-text input
 
 ## Future Requirements
 
@@ -78,8 +78,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | BUILD-03 | Phase 23 | Complete |
 | CLI-01 | Phase 24 | Pending |
 | CLI-02 | Phase 24 | Pending |
-| CONF-01 | Phase 24 | Pending |
-| CONF-02 | Phase 24 | Pending |
+| CONF-01 | Phase 24 | Complete |
+| CONF-02 | Phase 24 | Complete |
 | WEB-01 | Phase 25 | Pending |
 | WEB-02 | Phase 25 | Pending |
 | WEB-03 | Phase 25 | Pending |
