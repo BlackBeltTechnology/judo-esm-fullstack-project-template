@@ -110,11 +110,11 @@ Plans:
   3. In append mode, researchers receive only the delta file list and analyze those -- if no delta exists, research command informs user all files are already covered and asks for guidance
   4. Global mode auto-detects domains as before; targeted mode restricts to user-selected domains only
   5. Researchers include a `## Files Analyzed` section in their output listing source file paths examined, enabling future delta comparison
-**Plans**: TBD
+**Plans:** 2 plans
 
 Plans:
-- [ ] 26-01: TBD
-- [ ] 26-02: TBD
+- [ ] 26-01-PLAN.md -- Files Analyzed section in all researchers + delta script (research_delta.py)
+- [ ] 26-02-PLAN.md -- Research command domain selection, no-delta UX, and delta-aware dispatch
 
 ### Phase 27: Discuss Auto-Research
 **Goal**: Discuss command intelligently fills knowledge gaps by spawning researchers -- both on user request and automatically for skipped categories -- while reducing total question count
