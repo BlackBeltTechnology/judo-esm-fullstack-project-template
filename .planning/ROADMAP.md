@@ -53,7 +53,7 @@ See: `.planning/milestones/v1.1-ROADMAP.md` for full details.
 - [x] **Phase 23: Build Delegation** - Only judo-verifier runs builds; developer agents are explicitly blocked
 - [x] **Phase 24: CLI Autodetect & Config Streamlining** - Model-designer detects missing CLI jar; config command uses structured multi-select
 - [x] **Phase 25: Web Researcher** - New agent for non-JUDO domain research with WebFetch/WebSearch tools
-- [ ] **Phase 26: Research Incrementality** - Append-only research mode with targeted domain selection and delta-only analysis
+- [x] **Phase 26: Research Incrementality** - Append-only research mode with targeted domain selection and delta-only analysis
 - [ ] **Phase 27: Discuss Auto-Research** - Discuss spawns researchers for knowledge gaps and auto-researches skipped categories
 
 ## Phase Details
@@ -110,11 +110,11 @@ Plans:
   3. In append mode, researchers receive only the delta file list and analyze those -- if no delta exists, research command informs user all files are already covered and asks for guidance
   4. Global mode auto-detects domains as before; targeted mode restricts to user-selected domains only
   5. Researchers include a `## Files Analyzed` section in their output listing source file paths examined, enabling future delta comparison
-**Plans:** 2 plans (0/2 complete)
+**Plans:** 2/2 plans complete
 
 Plans:
-- [ ] 26-01-PLAN.md -- Files Analyzed section in all researchers + delta script (research_delta.py)
-- [ ] 26-02-PLAN.md -- Research command domain selection, no-delta UX, and delta-aware dispatch
+- [x] 26-01-PLAN.md -- Files Analyzed section in all researchers + delta script (research_delta.py)
+- [x] 26-02-PLAN.md -- Research command domain selection, no-delta UX, and delta-aware dispatch
 
 ### Phase 27: Discuss Auto-Research
 **Goal**: Discuss command intelligently fills knowledge gaps by spawning researchers -- both on user request and automatically for skipped categories -- while reducing total question count
@@ -164,5 +164,5 @@ Phases execute in numeric order: 23 -> 24 -> 25 -> 26 -> 27
 | 23. Build Delegation | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
 | 24. CLI Autodetect & Config | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
 | 25. Web Researcher | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
-| 26. Research Incrementality | v1.2 | 0/? | Not started | - |
+| 26. Research Incrementality | v1.2 | 2/2 | Complete | 2026-03-03 |
 | 27. Discuss Auto-Research | v1.2 | 0/? | Not started | - |

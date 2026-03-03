@@ -2,36 +2,36 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Minor-Fixes
-status: executing
-last_updated: "2026-03-03T11:50:07Z"
+status: unknown
+last_updated: "2026-03-03T11:57:26.859Z"
 progress:
-  total_phases: 5
-  completed_phases: 2
-  total_plans: 8
-  completed_plans: 7
+  total_phases: 4
+  completed_phases: 4
+  total_plans: 9
+  completed_plans: 8
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-03-02)
+See: .planning/PROJECT.md (updated 2026-03-03)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** v1.2 Minor-Fixes -- Phase 25 (Web Researcher), Plan 02 complete
+**Current focus:** v1.2 Minor-Fixes -- Phase 27 (Discuss Auto-Research)
 
 ## Current Position
 
-Phase: 25 of 27 (Web Researcher)
-Plan: 02 of 2 complete
-Status: Phase 25 plan 02 executed
-Last activity: 2026-03-03 -- Phase 25 plan 02 complete (web researcher pipeline integration)
+Phase: 27 of 27 (Discuss Auto-Research)
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-03-03 -- Phase 26 complete, transitioning to Phase 27
 
 Progress:
 - v1.0: 5 phases, 14 plans (shipped 2026-02-11)
 - v1.1: 17 phases, 65 plans, 116 tasks (shipped 2026-02-26)
-- v1.2: Phase 23 complete (2/2 plans, 4 tasks), Phase 24 complete (2/2 plans, 3 tasks), Phase 25 (2/2 plans, 4 tasks)
-- Total: 25 phases, 87 plans completed
+- v1.2: Phase 23 complete (2/2 plans, 4 tasks), Phase 24 complete (2/2 plans, 3 tasks), Phase 25 complete (2/2 plans, 4 tasks), Phase 26 complete (2/2 plans, 3 tasks)
+- Total: 26 phases, 89 plans completed
 
 ## Performance Metrics
 
@@ -70,6 +70,16 @@ Full decision log preserved in `.planning/milestones/v1.1-ROADMAP.md`.
 - Validator uses prefix check ('research/web/' in file_path) before existing endswith loop for dynamic topic slugs
 - Guard blocks all tools except WebFetch, WebSearch, AskUserQuestion (unconditional), and Write to research/web/ paths
 
+**v1.2 Phase 26:**
+- research_delta.py computes per-domain delta by combining registry files_touched (absolute paths normalized to project-relative) and git log --since + git diff --name-only HEAD
+- Delta script uses prefix-based domain classification: model/, application/, frontend/src/
+- ## Files Analyzed section added to all 4 researcher agents and 8 scaffold templates (## for replace, ### for append)
+- Researcher validator warns (exit 0 + stderr) on missing Files Analyzed -- separate code path from required sections (exit 2)
+- Step 3.5 (domain selection) runs BEFORE scaffold (Step 4) to avoid empty scaffolds on Cancel
+- Unified AskUserQuestion merges domain researchers (with delta hints) and Phase 25 web topics into a single multiSelect prompt
+- Step 3.6 no-delta: Force sets force_full=true (full source file lists), Switch changes research_mode to merge, Cancel exits
+- Step 5b conditionally skips when Step 3.5 already handled web topics (step_3_5_ran flag)
+
 ### Pending Todos
 
 1. **Enforce custom operation file placement in backend developer agent docs** (area: tooling)
@@ -82,6 +92,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-03-03
-Stopped at: Completed 25-02-PLAN.md
-Resume file: .planning/phases/25-web-researcher/25-02-SUMMARY.md
-Next action: Continue with Phase 26 planning or execution
+Stopped at: Phase 26 complete, ready to plan Phase 27
+Resume file: None

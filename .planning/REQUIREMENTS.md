@@ -22,11 +22,11 @@ Requirements for v1.2 Minor-Fixes release. Each maps to roadmap phases.
 
 ### Research Incrementality
 
-- [ ] **RSCH-01**: When user selects append mode (existing flow), research command queries `files_touched` from registry.db and compares against source files in previous research output to build a delta list (new + changed files only)
-- [ ] **RSCH-02**: When not in global mode, research command presents available domains via AskUserQuestion (multiSelect: true) so user picks which domains to research
-- [ ] **RSCH-03**: In append mode, researchers receive the delta file list and only analyze new/changed source files — if no delta exists (all files already researched and unchanged), research command informs user and asks for guidance on what to research next
-- [ ] **RSCH-04**: Global mode auto-detects domains as today; targeted mode uses user-selected domains only
-- [ ] **RSCH-05**: Researchers include a `## Files Analyzed` section in their output listing source file paths they examined, enabling future delta comparison
+- [x] **RSCH-01**: When user selects append mode (existing flow), research command queries `files_touched` from registry.db and compares against source files in previous research output to build a delta list (new + changed files only)
+- [x] **RSCH-02**: When not in global mode, research command presents available domains via AskUserQuestion (multiSelect: true) so user picks which domains to research
+- [x] **RSCH-03**: In append mode, researchers receive the delta file list and only analyze new/changed source files — if no delta exists (all files already researched and unchanged), research command informs user and asks for guidance on what to research next
+- [x] **RSCH-04**: Global mode auto-detects domains as today; targeted mode uses user-selected domains only
+- [x] **RSCH-05**: Researchers include a `## Files Analyzed` section in their output listing source file paths they examined, enabling future delta comparison
 
 ### CLI Autodetect
 
@@ -83,11 +83,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | WEB-01 | Phase 25 | Complete |
 | WEB-02 | Phase 25 | Complete |
 | WEB-03 | Phase 25 | Complete |
-| RSCH-01 | Phase 26 | Pending |
-| RSCH-02 | Phase 26 | Pending |
-| RSCH-03 | Phase 26 | Pending |
-| RSCH-04 | Phase 26 | Pending |
-| RSCH-05 | Phase 26 | Pending |
+| RSCH-01 | Phase 26 | Complete |
+| RSCH-02 | Phase 26 | Complete |
+| RSCH-03 | Phase 26 | Complete |
+| RSCH-04 | Phase 26 | Complete |
+| RSCH-05 | Phase 26 | Complete |
 | DISC-01 | Phase 27 | Pending |
 | DISC-02 | Phase 27 | Pending |
 | DISC-03 | Phase 27 | Pending |
