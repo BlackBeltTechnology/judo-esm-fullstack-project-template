@@ -1018,6 +1018,18 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  - name: .claude/templates/research-web.md
+    pathExpression: "'.claude/templates/research-web.md'"
+    templateName: .claude/templates/research-web.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/templates/research-web-append.md
+    pathExpression: "'.claude/templates/research-web-append.md'"
+    templateName: .claude/templates/research-web-append.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   - name: .claude/templates/mini-apply-proposal.md
     pathExpression: "'.claude/templates/mini-apply-proposal.md'"
     templateName: .claude/templates/mini-apply-proposal.md.hbs
@@ -1110,6 +1122,12 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  - name: .claude/agents/judo-web-researcher.md
+    pathExpression: "'.claude/agents/judo-web-researcher.md'"
+    templateName: .claude/agents/judo-web-researcher.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   # JUDOSPEC - Pipeline Agents (only when enableAgentCli=true)
   - name: .claude/agents/judo-proposal-writer.md
     pathExpression: "'.claude/agents/judo-proposal-writer.md'"
@@ -1181,6 +1199,13 @@ templates:
   - name: .claude/hooks/judospec/guards/frontend_researcher_guard.py
     pathExpression: "'.claude/hooks/judospec/guards/frontend_researcher_guard.py'"
     templateName: .claude/hooks/judospec/guards/frontend_researcher_guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/guards/web_researcher_guard.py
+    pathExpression: "'.claude/hooks/judospec/guards/web_researcher_guard.py'"
+    templateName: .claude/hooks/judospec/guards/web_researcher_guard.py.hbs
     permission: rwxrwx---
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
@@ -1385,6 +1410,13 @@ templates:
   - name: .claude/scripts/template_manager.py
     pathExpression: "'.claude/scripts/template_manager.py'"
     templateName: .claude/scripts/template_manager.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/scripts/research_delta.py
+    pathExpression: "'.claude/scripts/research_delta.py'"
+    templateName: .claude/scripts/research_delta.py.hbs
     permission: rwxrwx---
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"

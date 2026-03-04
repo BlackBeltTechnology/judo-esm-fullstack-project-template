@@ -20,7 +20,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from guard_common import (
     block_response, allow_response, parse_hook_input, validate_required_fields,
-    reject_shell_metacharacters,
+    reject_shell_metacharacters, check_cli_jar_exists,
 )
 
 AGENT_NAME = "judo-model-designer"
@@ -45,6 +45,7 @@ def validate_bash_command(command: str) -> None:
 
     # Always allow judo-cli.jar commands (the sanctioned model access method)
     if ALLOWED_CLI_JAR in stripped:
+        check_cli_jar_exists()  # blocks with guidance if jar missing
         allow_response()
 
     # Reject shell metacharacters that bypass first-word validation

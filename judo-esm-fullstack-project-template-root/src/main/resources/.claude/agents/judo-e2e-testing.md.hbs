@@ -196,25 +196,24 @@ npx playwright test tests/MyTest.spec.ts
 npx playwright test --debug
 ```
 
-## Build & Start Protocol
+## Critical Build Constraints
 
-Before running E2E tests, ensure the backend is built and running. See `judo-deployment-docs` skill for full build details (mvnd requirements, timeouts, troubleshooting).
+\```
+WARNING CRITICAL:
+- Do NOT run ./judo.sh build -- full project builds are restricted to judo-verifier
+- The verifier builds before E2E tests -- you only start the backend and run tests
+- Use ./judo.sh start to start the backend, then run Playwright tests
+\```
 
-1. **Build the project:**
-   ```bash
-   mkdir -p judospec/changes/<change-id>/logs
-   ./judo.sh build &> judospec/changes/<change-id>/logs/e2e-build-<task-id>.log
-   ```
-   After building, grep the log for errors — **never read the full log into context**:
-   ```bash
-   grep -n "^\[ERROR\]" judospec/changes/<change-id>/logs/e2e-build-<task-id>.log | head -20
-   grep -A 5 "BUILD FAILURE" judospec/changes/<change-id>/logs/e2e-build-<task-id>.log
-   ```
-2. **Start the backend:**
+## Start & Test Protocol
+
+Before running E2E tests, the backend must be built (by judo-verifier) and running.
+
+1. **Start the backend:**
    ```bash
    ./judo.sh start 2>&1 | tail -5
    ```
-3. If build or start fails, report as `<status>error</status>` with the failure reason — do not attempt to run tests against a broken build.
+2. If start fails, report as `<status>error</status>` with the failure reason -- do not attempt to run tests against a non-running backend.
 
 ## Prerequisites
 
@@ -222,8 +221,8 @@ Before running E2E tests, ensure the backend is built and running. See `judo-dep
    ```properties
    generateE2eModule=true
    ```
-2. Build the project: `./judo.sh build` (see Build & Start Protocol above)
-3. Backend must be running: `./judo.sh start`
+2. Backend must be built by judo-verifier (see Start & Test Protocol above)
+3. Start the backend: `./judo.sh start`
 
 ## Workflow
 

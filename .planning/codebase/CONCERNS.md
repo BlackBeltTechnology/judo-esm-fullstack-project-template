@@ -1,248 +1,208 @@
 # Codebase Concerns
 
-**Analysis Date:** 2026-02-24
+**Analysis Date:** 2026-02-26
 
 ## Tech Debt
 
-### Template Registry Fragmentation
-- Issue: 1,336 line `fullstack-project.yaml` is the single source of truth for 533+ templates with manual registration
-- Files: `judo-esm-fullstack-project-template-root/src/main/resources/fullstack-project.yaml`
-- Impact: High risk of registration errors; missing `conditionExpression: "#shouldGenerateAgentCli()"` on new templates causes silent failures in consumer projects; tedious manual maintenance
-- Fix approach: Create schema validation for YAML entries; consider auto-discovery for templates in standard directories; add pre-commit hook to validate template paths exist
+**Openspec/Judospec Gap Closure Missing:**
+- Issue: The judospec template does NOT use gap closure after proposal if the user re-runs `/judospec:proposal` or uses `/judospec:discuss`
+- Files: `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/proposal.md.hbs` (lines 147-206), `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/discuss.md.hbs` (lines 171-184, 332-365), `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/judo-proposal-writer.md.hbs` (lines 63-109)
+- Impact: When users re-run proposal, the system enters "revise mode" that INSERTS GAP markers into existing proposal.md but does NOT resolve them automatically. The discuss command provides interactive category-based gap resolution, but this is a separate manual step. Users must explicitly run `/judospec:discuss` to resolve gaps via Q&A. Re-running proposal multiple times accumulates unresolved GAP markers without automatic closure.
+- Fix approach: This is by design - the workflow separates gap identification (proposal revise mode) from gap resolution (discuss command). No fix needed unless automatic gap closure after proposal re-run is desired. Current design gives users control over when to engage in interactive Q&A vs. manual gap filling.
 
-### Deprecated Helper Method Still In Use
-- Issue: `@Deprecated` annotation on `fqClass()` method without migration path documented
-- Files: `judo-esm-fullstack-project-template-common/src/main/java/hu/blackbelt/judo/esm/fullstack/project/archetype/EsmProjectHelper.java:107`
-- Impact: Templates may still call deprecated method; no clear alternative documented
-- Trigger: New templates copy patterns from old ones
-- Workaround: Method still functional but marked deprecated
-- Fix approach: Audit all `.hbs` files for `fqClass` usage; document replacement method; create migration guide; remove deprecation once migrated
+**Task Tool Model Parameter Broken:**
+- Issue: Claude Code's Task tool `model` parameter is non-functional; runtime model tier switching impossible
+- Files: `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/.planning/PROJECT.md` (line 120), `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/.planning/milestones/v1.1-MILESTONE-AUDIT.md` (line 28)
+- Impact: Cannot switch agent models dynamically at runtime. Agents run on build-time frontmatter model assignments only.
+- Fix approach: Workaround implemented using build-time frontmatter + `resolve_tier.py` for display/logging. Wait for Claude Code to fix Task tool model parameter support, then migrate to runtime tier switching.
 
-### Hook System Matcher Gaps
-- Issue: Hook `matcher:` regex only fires for matching tools — dead code in hooks for unmatched tools is silent
-- Files: Template hooks in `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/guards/*.py.hbs`, `.claude/settings.json`
-- Impact: Guards written for Bash won't fire if matcher only specifies Write; debugging why hooks don't run is time-consuming
-- Trigger: Developer writes hook logic without testing matcher coverage
-- Workaround: Memory document notes: "Hook matchers only fire for matching tools — dead code in hooks for unmatched tools is a common gap"
-- Fix approach: Add hook testing framework; create linter to detect unmatched tool logic in hooks; document matcher requirements in hook templates
+**Orphaned Session Storage:**
+- Issue: Task storage may be ephemeral (tied to Claude Code conversation context), making judospec sessions disappear between conversations
+- Files: `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/.planning/debug/orphaned-judospec-session.md`
+- Impact: Users cannot resume changes across conversation boundaries. Running `/judospec:resume` after closing and reopening Claude Code fails with `session_not_found` error. Registry entry exists but task storage doesn't persist.
+- Fix approach: Investigate storage mechanism in `get_tasks.py` and `judospec_registry.py`. If storage uses Claude Code native APIs (ephemeral), migrate to file-based task persistence (e.g., `.judospec/sessions/<change-id>/tasks.json`).
 
-### Exception Swallowing in Python Hooks
-- Issue: 73 try/except blocks found in 24 Python hook templates, many with bare `except:` or `except Exception: pass`
-- Files: All `.py.hbs` files in `judo-esm-fullstack-project-template-root/src/main/resources/.claude/scripts/` and `.claude/hooks/`
-- Impact: Failures fail silently; debugging hook issues requires adding manual logging; hard to trace why expected behavior doesn't happen
-- Trigger: Any error in hook logic (JSON parsing, file I/O, registry calls)
-- Workaround: Developers add print statements to stderr manually
-- Fix approach: Standardize error logging pattern; create hook test suite; require stderr logging on all caught exceptions; add hook debug mode
+**No Autodetect for Missing judo_cli.jar:**
+- Issue: When running judo-model-developer, missing `judo_cli.jar` causes cryptic failures
+- Files: `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/2026-02-26 TODO.md` (lines 8-9)
+- Impact: Users must manually diagnose and run `judo.sh` to generate `application/model/target/judo_cli.jar`
+- Fix approach: Add detection to judo-model-developer agent: check if `judo_cli.jar` exists, if not, delegate to user with instructions to run `./judo.sh` inside the application directory before retrying.
 
-### Agent Documentation Sprawl
-- Issue: 11 large agent files (6KB-38KB each) with embedded procedural logic mixed with documentation
-- Files: `.claude/agents/gsd-*.md` (largest: `gsd-planner.md` 38KB, `gsd-debugger.md` 36KB)
-- Impact: Changes to workflow require editing multiple agent files; version skew between agents; hard to find canonical process
-- Trigger: Adding new feature requires updating 5+ agent files
-- Fix approach: Extract common procedures to shared reference docs; reduce agent files to role/interface definitions; create workflow DAG documentation
+**Pending Todos After Resume Not Surfaced:**
+- Issue: Resume command does not check for pending todos; user must manually remember to check after context restoration
+- Files: `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/.planning/STATE.md` (line 46)
+- Impact: Resumed sessions may miss critical next actions stored in `.planning/todos/` directory
+- Fix approach: Enhance `resume.md.hbs` to list pending todos after restoring change context and suggest next action.
 
-### SNAPSHOT Dependency Pins
-- Issue: Production templates depend on timestamped SNAPSHOT versions of JUDO platform components
-- Files: `pom.xml:49-51` (`judo-generator-commons-version`, `judo-meta-esm-version`, `judo-tatami-version`)
-- Impact: Builds may break if SNAPSHOT artifacts are deleted from repository; non-reproducible builds; version updates require manual coordination
-- Trigger: SNAPSHOT artifacts aged out of Nexus
-- Workaround: SNAPSHOTs are timestamped (e.g., `1.2.0.20260202_144251_87ad4b26_develop`)
-- Fix approach: Migrate to release versions or use ranges; automate dependency updates; document SNAPSHOT rotation policy
+**Custom Operation File Placement Not Enforced in Docs:**
+- Issue: Backend developer agent docs do not explicitly prohibit writing to `.generated-files` paths for custom operations
+- Files: `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/.planning/STATE.md` (line 45)
+- Impact: Developers may unknowingly place custom operations in generated directories, causing checksum conflicts on rebuild
+- Fix approach: Add explicit prohibition in `agent-docs/backend` matching skill enforcement language for custom operation file placement.
 
 ## Known Bugs
 
-### Build Command Blocking Not Applied Universally
-- Issue: Recent commit `0ea5f36` added "explicit build command blocking to researcher guard hooks" but this was a targeted fix
-- Files: Guard hooks in `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/guards/`
-- Symptoms: Some agents may still attempt direct builds when they should delegate to verifier
-- Trigger: Agent calls `mvn clean install` or `./judo.sh build` directly
-- Workaround: Added guards to researcher hooks specifically
-- Fix needed: Audit all agent templates for build command usage; ensure delegation pattern is enforced
+**Guard Hooks Fail-Open on Parse Errors (FIXED):**
+- Symptoms: Prior to v1.0 phase 01, JSON parse errors in guard hooks would allow tool execution instead of blocking
+- Files: `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/.planning/milestones/v1.0-phases/01-guard-hardening/01-RESEARCH.md` (lines 136-179)
+- Trigger: Malformed JSON input to guard hook
+- Workaround: Fixed in v1.0 phase 01 - all guards now fail-closed with `block_response("Guard hook failed to parse input JSON. Tool call blocked for safety.")`
 
-### Registry State Transitions Unreliable via Hooks
-- Issue: Memory document states "Never use hooks for registry state transitions — hook-based phase changes don't work reliably"
-- Files: Previous implementations in deleted hooks (`lifecycle/archive_change.py.hbs`, `lifecycle/phase_complete.py.hbs`)
-- Symptoms: Phase transitions executed via hooks would occasionally fail silently or execute out of order
-- Trigger: Hook execution timing, concurrent state changes
-- Workaround: All judospec commands now use inline `judospec_registry.py update-phase` script calls
-- Fix needed: Document this constraint in hook development guide; add check to prevent registry mutations in hooks
-
-### File-Based Logging Removed Without Replacement
-- Issue: Commit `85ab170` removed file-based logging from mermaid hooks and registry module
-- Files: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/mermaid/*.py.hbs`, `judospec_registry.py.hbs`
-- Symptoms: Debugging these components now requires modifying code to add print statements
-- Trigger: Hook failures in production
-- Workaround: Developers add temporary logging and rebuild
-- Fix needed: Add standardized stderr logging framework; support DEBUG environment variable
-
-### Mermaid Whole Model `-q` Flag Bug
-- Issue: Fixed in commit `32cac81` — `-q` flag bug in `whole-model.py` caused silent failures
-- Files: `judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/mermaid/whole_model.py.hbs`
-- Symptoms: Model diagram generation would fail without error message
-- Trigger: Using quiet flag with specific model structures
-- Workaround: Error logging was added
-- Status: Fixed but indicates fragility in CLI argument handling
+**Failed Task Cascade-Fail Not Implemented:**
+- Symptoms: Claude Code's native task system only checks if blocker is `completed`, not if it is `error` or `stuck`
+- Files: `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/.planning/research/PITFALLS.md` (lines 21-27)
+- Trigger: Task fails but dependent tasks still unblock
+- Workaround: Track per-task retry count; mark as failed after 2 retries and cascade-fail dependents
 
 ## Security Considerations
 
-### Template Injection Risk
-- Risk: Handlebars templates with user-controlled model inputs could inject malicious code into generated projects
-- Files: All 533 `.hbs` templates in `judo-esm-fullstack-project-template-root/src/main/resources/`
-- Current mitigation: None documented; assumes model inputs are trusted
-- Recommendations: Document input sanitization requirements; add template linting for dangerous patterns; consider sandboxed template rendering in test suite
+**Environment Variables in Templates:**
+- Risk: Template files (.hbs) generate code that references environment variables; accidental hardcoding of secrets possible
+- Files: `judo-esm-fullstack-project-template-root/src/main/resources/agent-docs/deployment/application-config.md.hbs` (lines 32, 325, 399), multiple `.env` references throughout docs
+- Current mitigation: Documentation emphasizes `.env` files for secret storage; `.env*` files gitignored by default; strict forbidden_files policy in mapper agents prevents reading `.env` contents
+- Recommendations: Add pre-commit hook to scan generated projects for hardcoded API keys (regex patterns: `sk-...`, `pk_...`, AWS access keys). Add validation to template_manager.py to block writes containing secret-like patterns.
 
-### SNAPSHOT Artifact Supply Chain
-- Risk: SNAPSHOT dependencies could be replaced with malicious versions in Maven repository
-- Files: `pom.xml` SNAPSHOT version properties
-- Current mitigation: Using timestamped SNAPSHOTs provides some protection
-- Recommendations: Pin to checksums; use release versions; implement artifact signing verification
+**.generator-ignore File Permissions:**
+- Risk: `.generator-ignore` is gitignored by default but must be force-added with `git add -f` when modified
+- Files: `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/judo-git-manager.md.hbs` (lines related to .generator-ignore), `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/judo-frontend-developer.md.hbs` (generator_ignore annotation)
+- Current mitigation: judo-git-manager agent has specific guard allowing `-f` flag ONLY for `.generator-ignore` files; documentation in agent instructions
+- Recommendations: Add verification step to ensure `.generator-ignore` modifications are committed before phase completion.
 
-### Secret Leakage in Templates
-- Risk: Template-generated `.env` or config files could contain hardcoded secrets if template variables aren't properly scoped
-- Files: Templates generating environment files (e.g., `judo-karaf.env.hbs`, `compose-*.properties`)
-- Current mitigation: Templates use placeholder patterns
-- Recommendations: Audit generated projects for secret leakage; add validation that no literal credentials appear in templates
+**Inline Python in Templates:**
+- Risk: Python code embedded in Handlebars templates (.hbs files contain Python scripts as strings)
+- Files: Multiple `.py.hbs` files across `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/scripts/` and hooks directories (82 Python template files)
+- Current mitigation: v1.1 phase 15 aimed to extract inline Python but some remain; strict guard hooks validate all writes
+- Recommendations: Complete Python extraction to separate `.py.hbs` files for easier security auditing and syntax validation.
 
 ## Performance Bottlenecks
 
-### Full Template Registry Parse on Every Build
-- Problem: 1,336 line YAML file parsed on every Maven build
-- Files: `judo-esm-fullstack-project-template-root/src/main/resources/fullstack-project.yaml`
-- Cause: No caching mechanism for template registry
-- Improvement path: Profile build times; consider template registry compilation step; cache parsed YAML
+**Large Template Files:**
+- Problem: Some template files exceed 2000 lines (frontend/advanced-patterns.md.hbs: 2149 lines, e2e-testing/model-screen-layout.md.hbs: 1355 lines)
+- Files: `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/agent-docs/frontend/advanced-patterns.md.hbs` (2149 lines), `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/agent-docs/e2e-testing/model-screen-layout.md.hbs` (1355 lines)
+- Cause: Comprehensive documentation in monolithic files
+- Improvement path: Split large docs into focused sub-documents with index files; use `@include` directives for composition; improves agent context loading and user navigation
 
-### 533 Template Files Copied/Processed Per Generation
-- Problem: Large template count increases generation time for consumer projects
-- Files: All `.hbs` files across repository
-- Cause: No incremental generation; all templates processed even if model hasn't changed
-- Improvement path: Implement template-level change detection; skip unchanged templates; parallelize template rendering
+**judospec_registry.py Size:**
+- Problem: Single registry script handles all change state management (824 lines, 27KB)
+- Files: `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/scripts/judospec_registry.py.hbs`
+- Cause: Unified registry with dashboard, phase tracking, next-step logic, and session management
+- Improvement path: Extract dashboard generation to separate script; split phase management from session storage; maintain single SQLite DB but decompose operations
 
-### Serial Template Processing
-- Problem: Templates appear to be processed sequentially
-- Files: Maven archetype generation logic
-- Cause: Default JUDO generator behavior
-- Improvement path: Profile generation; add parallel template rendering; batch I/O operations
+**559 Template Files:**
+- Problem: Full build processes 559 Handlebars template files
+- Files: Entire `judo-esm-fullstack-project-template-root/src/main/resources/` tree
+- Cause: Comprehensive code generation archetype for fullstack JUDO applications
+- Improvement path: Implement incremental template compilation caching; only rebuild changed templates; consider template dependency graph for selective regeneration
 
 ## Fragile Areas
 
-### Template Condition Expressions
-- Files: Entries in `fullstack-project.yaml` with `conditionExpression` (e.g., line 90: `conditionExpression: "#shouldGenerateAgentCli()"`)
-- Why fragile: Conditional logic uses string-based expression language; typos or missing helper methods cause silent skip
-- Safe modification: Always test with both `enableAgentCli=true` and `enableAgentCli=false` consumer projects
-- Test coverage: No automated tests for condition expression evaluation
+**Judospec Proposal Revise Mode (Category Gap Analysis):**
+- Files: `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/proposal.md.hbs` (lines 147-206), `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/discuss.md.hbs` (lines 53-310), `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/judo-proposal-writer.md.hbs` (lines 91-130)
+- Why fragile: Complex state machine with two modes (pre-proposal/post-proposal), iterative category discussion loop with depth tracking, convergence detection via empty `<gap_questions/>` XML, accumulated_answers serialization across multiple dispatches
+- Safe modification: Always verify XML parsing of `<gap_questions>` output; test category filter dispatch with accumulated answers; ensure post-proposal finalization step regenerates tasks.md; validate GAP marker insertion vs. resolution distinction
+- Test coverage: No automated tests for discuss workflow; Phase 22 verification checked artifact structure but not runtime orchestration logic
 
-### Python Hook Templates with Handlebars Escaping
-- Files: All `.py.hbs` files in `.claude/hooks/` and `.claude/scripts/`
-- Why fragile: Python f-strings, JSON, and Handlebars syntax all use `{}` braces; escaping conflicts common
-- Safe modification: Test template rendering manually; check that `{{model.name}}` doesn't conflict with Python dictionaries
-- Test coverage: No syntax validation in CI
+**Model Task Sequential Chaining:**
+- Files: `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/judo-proposal-writer.md.hbs` (lines 278-320)
+- Why fragile: All model-designer tasks MUST form sequential chain regardless of entity relationships; T-VERIFY-MODEL sentinel wiring depends on correct last-task-id in blockedBy; inclusion rule is binary (model tasks exist → include T-VERIFY-MODEL, else omit)
+- Safe modification: Never parallelize model tasks even if entities appear independent; always wire T-VERIFY-MODEL.blockedBy to LAST model task only (not all model tasks); validate that ALL code/test tasks include T-VERIFY-MODEL in their blockedBy when model tasks present
+- Test coverage: Phase 22 verification confirmed T-VERIFY-MODEL wiring in examples; no automated validation of task dependency graph correctness
 
-### Multi-Layer Build Dependencies
-- Files: `judo-esm-fullstack-project-template-common/pom.xml`, `judo-esm-fullstack-project-template-root/pom.xml`
-- Why fragile: Common module must be built before root; changes to helper methods require two-stage build
-- Safe modification: Always `cd judo-esm-fullstack-project-template-common && mvn clean install` before building root
-- Test coverage: Partial — test module exists but doesn't catch all integration issues
+**Hook Matcher Regex:**
+- Files: Multiple agent frontmatter `matcher:` fields across `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/` (commands and agents)
+- Why fragile: Matchers use regex - `"Bash|Write"` fires for both tools, but just `Write` misses Bash calls; dead code in hooks for unmatched tools is common gap source (noted in MEMORY.md)
+- Safe modification: Test hook matchers with both positive and negative cases; verify hook fires for all intended tools; remove dead code branches for tools not in matcher; use explicit tool lists not negation patterns
+- Test coverage: Manual verification during phase development; no automated hook matcher coverage analysis
 
-### Generated Project Hook Registration
-- Files: `.claude/settings.json.hbs` template in resources
-- Why fragile: Hook paths are hardcoded; file moves break all hooks in consumer projects; no validation that hook files exist
-- Safe modification: Test in generated project; check all hook paths resolve; verify matcher regex works
-- Test coverage: No automated hook execution tests
+**Custom vs Generated File Boundary:**
+- Files: `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/judo-proposal-writer.md.hbs` (lines 132-174), multiple developer agents
+- Why fragile: Breaking custom-first rule causes checksum conflicts and build failures; generator_ignore annotations easy to forget; `.generator-ignore` file itself must be force-committed
+- Safe modification: Always design implementations that write to custom directories first; insert GAP marker if non-custom modification needed; validate generator_ignore annotation presence before creating tasks that touch generated files; test build after any .generator-ignore modification
+- Test coverage: Proposal-writer guard blocks non-custom writes during proposal creation; developer agent guards enforce custom paths; no automated end-to-end checksum validation
 
 ## Scaling Limits
 
-### Template Registry Manual Maintenance
-- Current capacity: 533 templates, 1,336 YAML lines
-- Limit: Human error rate increases linearly with template count; 1000+ templates likely unmaintainable manually
-- Scaling path: Auto-discovery; schema validation; template grouping/namespacing
+**Claude Code Task System Ephemerality:**
+- Current capacity: Task storage tied to conversation context
+- Limit: Sessions cannot persist across conversation boundaries
+- Scaling path: Migrate to file-based task persistence in `.judospec/sessions/<change-id>/tasks.json`; maintain compatibility with Claude Code native task APIs for in-session tracking
 
-### Agent File Size
-- Current capacity: Largest agent `gsd-planner.md` at 38KB (1,194 lines)
-- Limit: LLM context limits; agent files become too large to reason about above ~50KB
-- Scaling path: Modularize agent procedures; use dynamic context injection; split mega-agents into role-specific sub-agents
+**SQLite Registry Performance:**
+- Current capacity: Single judospec_registry.db file for all change state
+- Limit: Concurrent write contention if multiple changes are processed in parallel (not currently supported)
+- Scaling path: Use WAL mode (Write-Ahead Logging) for SQLite; add connection pooling; consider per-change database files if multi-change parallelism is added
 
-### Hook Execution Overhead
-- Current capacity: ~35 Python hook templates registered in consumer projects
-- Limit: Each hook adds latency to tool execution; 100+ hooks would noticeably slow Claude interactions
-- Scaling path: Batch hook execution; async hooks; hook priority system
+**Maven Build Time:**
+- Current capacity: 38 Java files across 6 modules (helper, common, test, application, root, parent)
+- Limit: Clean install time scales linearly with template count (559 templates)
+- Scaling path: Implement incremental builds; use Maven build cache; profile template processing bottlenecks
 
 ## Dependencies at Risk
 
-### Handlebars Template Engine 4.1.2
-- Risk: Version from 2017; no updates since then; potential security issues in template parser
-- Impact: Core template rendering could break; security vulnerabilities unpatched
-- Migration plan: Evaluate migration to Handlebars 4.3.x or alternative (Mustache, Thymeleaf); requires compatibility testing
+**Claude Code Hook System Version Dependency:**
+- Risk: Template relies on Claude Code hooks v2 API (documented at code.claude.com); deprecated top-level decision field for PreToolUse
+- Files: All guard hooks use `hookSpecificOutput.permissionDecision: "deny"` pattern
+- Impact: If Claude Code changes hook API, all 40+ guard/validator/registry hooks break
+- Migration plan: Monitor Claude Code changelog; maintain backwards compatibility layer; version hooks with feature detection
 
-### Lombok 1.18.34
-- Risk: IDE compatibility issues; generates code at compile time which complicates debugging
-- Impact: Helper class development requires delombok step; not all IDEs handle Lombok correctly
-- Migration plan: Consider manual getter/setter/builder implementations; reduces magic but improves transparency
-
-### JUDO Platform SNAPSHOTs
-- Risk: Dependent on external SNAPSHOT artifacts that may be deleted or changed
-- Impact: Builds break if SNAPSHOTs unavailable; version drift between components
-- Migration plan: Coordinate JUDO platform releases; pin to stable versions; document compatibility matrix
+**Handlebars Template Engine:**
+- Risk: Template uses Handlebars 4.x features (helpers, partials, conditionals)
+- Files: All 559 `.hbs` files; custom helper class in `judo-esm-fullstack-project-template-common/src/main/java/.../EsmProjectHelper.java`
+- Impact: Handlebars major version changes could break template syntax
+- Migration plan: Pin Handlebars version in Maven dependencies; test against Handlebars release candidates before upgrading
 
 ## Missing Critical Features
 
-### Template Validation Framework
-- Problem: No automated validation that templates produce valid output
-- Blocks: Catching template syntax errors before consumer project generation; ensuring all condition expressions work
-- Priority: High — current manual testing is time-consuming and error-prone
+**No Multi-Change Parallelism:**
+- Problem: Judospec registry assumes one active change at a time
+- Files: `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/scripts/judospec_registry.py.hbs` (get-active returns single change)
+- Blocks: Cannot work on frontend and backend changes concurrently; cannot pipeline research for next change while applying current change
+- Priority: Medium - workaround is to complete one change before starting next
 
-### Hook Testing Infrastructure
-- Problem: No test framework for Python hooks; all testing is manual in consumer projects
-- Blocks: Confident hook refactoring; catching matcher gaps; ensuring error handling works
-- Priority: High — hooks are critical for judospec workflow
+**No Automated Rollback on Apply Failure:**
+- Problem: If apply fails mid-execution, partially completed tasks remain committed
+- Files: `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/apply.md.hbs`
+- Blocks: Manual git revert needed to undo partial changes
+- Priority: Medium - backpropagation-on-resume provides fix-forward path, but rollback would be cleaner for severe failures
 
-### Template Change Impact Analysis
-- Problem: No tooling to determine which templates are affected by helper method changes
-- Blocks: Safe refactoring of `EsmProjectHelper` methods; understanding blast radius of changes
-- Priority: Medium — manual grep works but is tedious
-
-### Consumer Project Regression Tests
-- Problem: Test module exists but doesn't validate generated project builds/runs
-- Blocks: Catching breaking changes before release; ensuring template changes don't break downstream
-- Priority: High — currently relying on manual testing in consumer projects
+**No Visual Diff for Proposal Changes:**
+- Problem: When revising proposals with GAP markers, no visual comparison of before/after
+- Files: Discuss command produces updated proposal.md but doesn't generate diff artifacts
+- Blocks: Users must manually compare versions to understand what changed
+- Priority: Low - git diff provides this, but inline diff view would improve UX
 
 ## Test Coverage Gaps
 
-### Template Rendering Tests
-- What's not tested: Individual template rendering with various model inputs; condition expression evaluation; permission bits
-- Files: All 533 `.hbs` files
-- Risk: Template changes could break generation silently; only discovered when consumer project is generated
-- Priority: High
+**Judospec Orchestrator Workflows:**
+- What's not tested: End-to-end discuss workflow (category decomposition → iteration → finalization); proposal revise mode GAP marker insertion; backpropagation-on-resume trigger and continuation
+- Files: `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/discuss.md.hbs`, `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/proposal.md.hbs`, `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/commands/judospec/apply.md.hbs` (Step 4b-4e)
+- Risk: State machine bugs in multi-dispatch orchestration could leave artifacts in inconsistent state; empty `<gap_questions/>` convergence detection might fail silently
+- Priority: High - these are core workflows added in v1.1 phase 22; verification checked artifact structure but not runtime behavior
 
-### Python Hook Execution
-- What's not tested: Hook stdin/stdout protocol; error handling; JSON schema compliance; matcher regex correctness
-- Files: All `.py.hbs` hook templates
-- Risk: Hook failures in production are silent; debugging requires reproducing in consumer project
-- Priority: High
+**Guard Hook Error Paths:**
+- What's not tested: Hook behavior on tool input JSON parse errors after fail-closed fix; permissionDecision denial propagation; hook timeout handling
+- Files: All 40+ guard hooks in `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/hooks/judospec/guards/`
+- Risk: Regression to fail-open behavior on unexpected input
+- Priority: High - security-critical code path
 
-### Helper Method Template Usage
-- What's not tested: Which templates use which helper methods; output correctness across edge cases
-- Files: `EsmProjectHelper.java:311`, `StoredVariableHelper.java:201`
-- Risk: Refactoring helper methods could break unknown templates
-- Priority: Medium
+**Template Manager Scaffolding:**
+- What's not tested: MANIFEST entry collision detection; scaffold FILL marker preservation on repeated --create calls; output file path resolution with change-id substitution
+- Files: `/home/botond/judo-ng/template/judo-esm-fullstack-project-template/judo-esm-fullstack-project-template-root/src/main/resources/.claude/scripts/template_manager.py.hbs`
+- Risk: Silent overwrites of user-modified scaffold files; incorrect path generation breaking proposal/discuss commands
+- Priority: Medium - scaffolding happens early in workflow so failures are visible, but data loss risk exists
 
-### Multi-Module Build Order
-- What's not tested: Failures when building modules out of order; missing dependency declarations
-- Files: Root `pom.xml` module declarations
-- Risk: New developers may build incorrectly; CI could fail on clean checkout
-- Priority: Low — documentation exists in AGENTS.md
+**T-VERIFY-MODEL Sentinel Wiring:**
+- What's not tested: Validation that T-VERIFY-MODEL is omitted when no model tasks exist; verification that ALL code/test tasks have T-VERIFY-MODEL in blockedBy when model tasks present; detection of broken sequential chain in model tasks
+- Files: Task validation logic in proposal-writer agent
+- Risk: Incorrect task dependencies cause build-before-model or parallel-model-edits bugs
+- Priority: High - core execution correctness depends on this
 
-### Generated Project Integration
-- What's not tested: Whether generated projects build successfully; runtime behavior; integration test execution
-- Files: `judo-esm-fullstack-project-template-test/` module
-- Risk: Breaking changes to templates only discovered in production use
-- Priority: High — this is the ultimate deliverable
-
-### GSD Command Integration
-- What's not tested: GSD agent execution in context of generated projects; workflow completeness; hook interactions
-- Files: `.claude/agents/gsd-*.md`, `.claude/commands/gsd/*.md`
-- Risk: GSD workflow could break for specific project types; only tested manually
-- Priority: Medium — GSD is developer tooling, not runtime
+**Custom vs Generated Boundary Enforcement:**
+- What's not tested: End-to-end build failure simulation when generator_ignore annotation is missing; checksum conflict detection; `.generator-ignore` file force-commit verification
+- Files: Developer agent generator_ignore handling, git-manager `.generator-ignore` auto-inclusion
+- Risk: Silent checksum conflicts break builds on next generator run
+- Priority: High - this is the primary failure mode for custom implementations
 
 ---
 
-*Concerns audit: 2026-02-24*
+*Concerns audit: 2026-02-26*
