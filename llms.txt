@@ -1,0 +1,45 @@
+# JUDO ESM Fullstack Project Template
+
+> A Maven-based code generation archetype that produces complete fullstack JUDO applications from ESM (Editor Specific Model) definitions. This is the template source, not a consumer application.
+
+Key facts:
+- Java 21, Maven multi-module project with 4 modules
+- Handlebars template engine (88+ `.hbs` files) for code generation
+- Generates backend (Java/OSGi/Karaf), frontend (React/TypeScript), database schemas, REST APIs, and documentation
+- Key dependencies: JUDO Generator Commons, JUDO Meta ESM (Editor Specific Model), Handlebars 4.1.2, Lombok
+- Template helpers: `EsmProjectHelper` (string transformations), `StoredVariableHelper` (generation flags)
+- Template registry: `fullstack-project.yaml` with 100+ entries
+- License: Eclipse Public License 2.0
+
+## Docs
+
+- [README.md](README.md): Project overview, architecture diagrams, quick start, template parameters, and build commands
+- [AGENTS.md](AGENTS.md): Comprehensive AI assistant guide for template development — build commands, project structure, workflows, and conventions
+- [CONTRIBUTING.md](CONTRIBUTING.md): Contribution guidelines and workflow
+
+## Modules
+
+- [judo-esm-fullstack-project-template-common/pom.xml](judo-esm-fullstack-project-template-common/pom.xml): Java helper classes (EsmProjectHelper, StoredVariableHelper) for Handlebars template rendering
+- [judo-esm-fullstack-project-template-root/pom.xml](judo-esm-fullstack-project-template-root/pom.xml): All Handlebars templates (88+ .hbs files), template registry (fullstack-project.yaml), and agent-docs templates
+- [judo-esm-fullstack-project-template-application/pom.xml](judo-esm-fullstack-project-template-application/pom.xml): Application-level template definitions and configurations
+- [judo-esm-fullstack-project-template-test/pom.xml](judo-esm-fullstack-project-template-test/pom.xml): Test infrastructure for validating template generation using a Northwind sample model
+
+## Key Template Resources
+
+- [judo-esm-fullstack-project-template-root/src/main/resources/fullstack-project.yaml](judo-esm-fullstack-project-template-root/src/main/resources/fullstack-project.yaml): Template registry — defines all output files, path expressions, and generation options
+- [judo-esm-fullstack-project-template-root/src/main/resources/pom.xml.hbs](judo-esm-fullstack-project-template-root/src/main/resources/pom.xml.hbs): Root POM template for generated projects
+- [judo-esm-fullstack-project-template-root/src/main/resources/AGENTS.md.hbs](judo-esm-fullstack-project-template-root/src/main/resources/AGENTS.md.hbs): AI assistant guide template included in generated projects
+
+## Depends on
+
+- [judo-meta-esm](../../models/judo-meta-esm): models/judo-meta-esm
+- [judo-generator-commons](../../runtime/judo-generator-commons): runtime/judo-generator-commons
+- [judo-version-updater-maven-plugin](../../tools/judo-version-updater-maven-plugin): tools/judo-version-updater-maven-plugin
+
+## Optional
+
+- [.github/workflows/build.yml](.github/workflows/build.yml): CI build and test workflow
+- [.github/workflows/release.yml](.github/workflows/release.yml): Release workflow
+- [.github/CIFLOW.md](.github/CIFLOW.md): CI/CD workflow documentation
+- [LICENSE.txt](LICENSE.txt): Eclipse Public License 2.0 text
+- [openspec/config.yaml](openspec/config.yaml): OpenSpec workflow configuration
