@@ -30,6 +30,12 @@ Key facts:
 - [judo-esm-fullstack-project-template-root/src/main/resources/pom.xml.hbs](judo-esm-fullstack-project-template-root/src/main/resources/pom.xml.hbs): Root POM template for generated projects
 - [judo-esm-fullstack-project-template-root/src/main/resources/AGENTS.md.hbs](judo-esm-fullstack-project-template-root/src/main/resources/AGENTS.md.hbs): AI assistant guide template included in generated projects
 
+## Depends on
+
+- [judo-meta-esm](../../models/judo-meta-esm): models/judo-meta-esm
+- [judo-generator-commons](../../runtime/judo-generator-commons): runtime/judo-generator-commons
+- [judo-version-updater-maven-plugin](../../tools/judo-version-updater-maven-plugin): tools/judo-version-updater-maven-plugin
+
 ## Optional
 
 - [.github/workflows/build.yml](.github/workflows/build.yml): CI build and test workflow
