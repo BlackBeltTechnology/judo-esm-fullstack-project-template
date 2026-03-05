@@ -99,6 +99,9 @@ Full decision log preserved in `.planning/milestones/v1.1-ROADMAP.md`.
 - External developer guard uses whitelist-only Bash enforcement (14 allowed commands) rather than blocklist-only approach for defense-in-depth
 - Directory suffix convention (entries ending with /) in context_files.py globs *.md files at runtime for dynamic web research topics
 - Agent has no JUDO-specific skills -- all model context arrives via research.md summary and detailed task descriptions
+- External developer gate rule: proposal-writer only assigns judo-external-developer when research/web/ files exist (autonomous, no user confirmation)
+- SDD alternative subtext appears at research time only (Step 3.5 and Step 5b), not at proposal or apply time
+- Full T-VERIFY-MODEL dependency wiring for external developer tasks, same as other code/test agents
 
 ### Pending Todos
 
@@ -115,6 +118,5 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-03-05T11:59:29Z
-Stopped at: Completed 28-01-PLAN.md
-Resume file: .planning/phases/28-non-judo-feature-developer-for-webresearcher/28-02-PLAN.md
+Last session: 2026-03-05T12:00:19Z
+Stopped at: Completed 28-02-PLAN.md -- Phase 28 complete
