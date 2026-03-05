@@ -2,13 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Minor-Fixes
-status: unknown
-last_updated: "2026-03-03T14:25:55.013Z"
+status: completed
+stopped_at: Plan 28-02 complete -- Phase 28 complete
+last_updated: "2026-03-05T12:00:19Z"
+last_activity: 2026-03-05 -- Plan 28-02 complete (pipeline integration for judo-external-developer)
 progress:
-  total_phases: 5
-  completed_phases: 5
-  total_plans: 10
-  completed_plans: 10
+  total_phases: 6
+  completed_phases: 6
+  total_plans: 12
+  completed_plans: 12
 ---
 
 # Project State
@@ -22,16 +24,17 @@ See: .planning/PROJECT.md (updated 2026-03-03)
 
 ## Current Position
 
-Phase: 27 of 27 (Discuss Auto-Research)
-Plan: 27-02 complete -- Phase 27 complete, v1.2 milestone complete
+Phase: 28 of 28 (Non-Judo Feature Developer for WebResearcher)
+Plan: 28-02 complete -- Phase 28 complete (2/2 plans)
 Status: Complete
-Last activity: 2026-03-03 -- Plan 27-02 complete (discuss command priority-based flow restructure)
+Last activity: 2026-03-05 -- Plan 28-02 complete (pipeline integration for judo-external-developer)
 
 Progress:
 - v1.0: 5 phases, 14 plans (shipped 2026-02-11)
 - v1.1: 17 phases, 65 plans, 116 tasks (shipped 2026-02-26)
 - v1.2: Phase 23 complete (2/2 plans, 4 tasks), Phase 24 complete (2/2 plans, 3 tasks), Phase 25 complete (2/2 plans, 4 tasks), Phase 26 complete (2/2 plans, 3 tasks), Phase 27 complete (2/2 plans, 3 tasks)
-- Total: 27 phases, 91 plans completed
+- Phase 28 complete (2/2 plans, 4 tasks)
+- Total: 28 phases, 93 plans completed
 
 ## Performance Metrics
 
@@ -92,10 +95,19 @@ Full decision log preserved in `.planning/milestones/v1.1-ROADMAP.md`.
 - Single finalization dispatch replaces per-category iteration (2 total vs N+1)
 - Override gate with multiSelect on Claude's decisions and re-dispatch on override
 
+**v1.2 Phase 28:**
+- External developer guard uses whitelist-only Bash enforcement (14 allowed commands) rather than blocklist-only approach for defense-in-depth
+- Directory suffix convention (entries ending with /) in context_files.py globs *.md files at runtime for dynamic web research topics
+- Agent has no JUDO-specific skills -- all model context arrives via research.md summary and detailed task descriptions
+
 ### Pending Todos
 
 1. **Enforce custom operation file placement in backend developer agent docs** (area: tooling)
 2. **Make judospec commands check pending todos after resume** (area: judospec)
+
+### Roadmap Evolution
+
+- Phase 28 added: Non-Judo feature developer for WebResearcher
 
 ### Blockers/Concerns
 
@@ -103,6 +115,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-03-03
-Stopped at: Phase 27 complete, v1.2 milestone complete -- ready for /gsd:complete-milestone v1.2
-Resume file: None
+Last session: 2026-03-05T11:59:29Z
+Stopped at: Completed 28-01-PLAN.md
+Resume file: .planning/phases/28-non-judo-feature-developer-for-webresearcher/28-02-PLAN.md
