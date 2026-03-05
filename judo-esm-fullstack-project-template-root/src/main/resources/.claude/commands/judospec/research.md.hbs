@@ -247,7 +247,7 @@ For each detected domain, create an option with delta context:
 - If `delta_info[domain].status == "unchanged"`: label = `"<Domain> (unchanged)"`
 - description: `"Last researched: <last_research_date>, <analyzed_count> files analyzed"` (from delta_info). For status "new": `"Not yet researched"`
 
-For each detected web topic candidate, add: label = `"Web: <topic-name>"`, description = `"Research external: <topic>"`
+For each detected web topic candidate, add: label = `"Web: <topic-name>"`, description = `"Research external: <topic>. Alternative: use /opsx or /gsd tools for spec-driven development."`
 
 Always add: label = `"Add another web topic"`, description = `"Type a custom external topic to research"`
 Always add: label = `"Skip all"`, description = `"Cancel domain selection"`
@@ -260,7 +260,7 @@ options:
     description: "<date and count context>"
   ...
   - label: "Web: <topic>"
-    description: "Research external: <topic>"
+    description: "Research external: <topic>. Alternative: use /opsx or /gsd for spec-driven development."
   ...
   - label: "Add another web topic"
     description: "Type a custom external topic to research"
@@ -389,9 +389,9 @@ Build a topic list and confirm with the user via AskUserQuestion:
 question: "I detected the following external topics that could benefit from web research. Please confirm, add, or remove topics:"
 options:
   - label: "<detected-topic-1>"
-    description: "Research official documentation for <topic-1>"
+    description: "Research official documentation for <topic-1>. Alternative: use /opsx or /gsd for spec-driven development."
   - label: "<detected-topic-2>"
-    description: "Research official documentation for <topic-2>"
+    description: "Research official documentation for <topic-2>. Alternative: use /opsx or /gsd for spec-driven development."
   - label: "Add another topic"
     description: "Type a custom external topic to research"
   - label: "Skip web research"

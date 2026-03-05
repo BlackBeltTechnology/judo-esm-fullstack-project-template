@@ -300,7 +300,7 @@ tasks:
 **Required fields per task:**
 - `id` - Unique task identifier (T1, T2, T3... or T-VERIFY-MODEL)
 - `subject` - Human-readable task description
-- `agent` - Exactly one agent assignment (judo-model-designer, judo-backend-developer, judo-frontend-developer, judo-integration-testing, judo-e2e-testing, judo-verifier)
+- `agent` - Exactly one agent assignment (judo-model-designer, judo-backend-developer, judo-frontend-developer, judo-external-developer, judo-integration-testing, judo-e2e-testing, judo-verifier)
 - `blockedBy` - Array of task IDs that must complete first (empty array `[]` if none)
 
 ## Task Chaining Rules
@@ -326,6 +326,7 @@ tasks:
 2. ALL code/test tasks MUST list T-VERIFY-MODEL in their `blockedBy`:
    - agent: judo-backend-developer -> blockedBy includes T-VERIFY-MODEL
    - agent: judo-frontend-developer -> blockedBy includes T-VERIFY-MODEL
+   - agent: judo-external-developer -> blockedBy includes T-VERIFY-MODEL
    - agent: judo-integration-testing -> blockedBy includes T-VERIFY-MODEL
    - agent: judo-e2e-testing -> blockedBy includes T-VERIFY-MODEL
 3. T-VERIFY-MODEL has agent: `judo-verifier` (it runs model verification and build)
@@ -371,13 +372,24 @@ tasks:
     subject: "Update order form error messages"
     agent: judo-frontend-developer
     blockedBy: [T1]
+  # agent: judo-external-developer is also valid (when research/web/ files exist)
 ```
+
+### External Developer Tasks
+
+**Gate rule:** Only assign `agent: judo-external-developer` when `research/web/` files exist for this change. The proposal-writer autonomously decides when to create external developer tasks based on web research findings -- no user confirmation at dispatch time.
+
+External developer tasks:
+- Get detailed task descriptions with entity names, field types, relationships extracted from model research -- the external developer never needs to query the model itself
+- Can depend on JUDO agent tasks and vice versa (full dependency support)
+- Follow the same `blockedBy` wiring as other code/test tasks (including T-VERIFY-MODEL when model tasks exist)
+- Use the same task ID convention (T1, T2, T3...)
 
 ## Task ID Convention
 
 - Sequential numbering: T1, T2, T3, T4...
 - T-VERIFY-MODEL is the special sentinel (not a number)
-- Each task has exactly one agent assignment
+- Each task has exactly one agent assignment (`judo-external-developer` is valid when web research exists)
 - Task IDs are stable references used by the execution engine
 
 ## Constraints

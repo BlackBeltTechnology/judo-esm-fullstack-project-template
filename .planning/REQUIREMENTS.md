@@ -44,6 +44,14 @@ Requirements for v1.2 Minor-Fixes release. Each maps to roadmap phases.
 - [x] **CONF-01**: Config command uses maximum 2 AskUserQuestion calls per session: first to select which settings to change (multiSelect), second to set all selected values in one go
 - [x] **CONF-02**: Config settings are presented as concrete options in AskUserQuestion rather than free-text input
 
+### External Developer
+
+- [x] **EXTDEV-01**: New `judo-external-developer` agent exists with Read, Write, Edit, Grep, Glob, Bash, AskUserQuestion tools, sonnet model, dontAsk permissionMode, and `<agent_result>` XML output matching existing developer pattern
+- [x] **EXTDEV-02**: External developer guard blocks all JUDO infrastructure (./judo.sh, mvn, java -jar, judo-cli.jar) and .model file access, while allowing a Bash whitelist (ls, cat, grep, find, head, tail, wc, python3, node, npm, npx, echo, stat, file, diff)
+- [x] **EXTDEV-03**: context_files.py maps judo-external-developer to description.md, proposal.md, tasks.md, design.md, research.md, and research/web/ (directory suffix glob convention for *.md files)
+- [x] **EXTDEV-04**: Proposal-writer knows judo-external-developer as a valid agent assignment and only creates external developer tasks when research/web/ files exist for the change
+- [x] **EXTDEV-05**: Backpropagator routes external/non-JUDO gaps to judo-external-developer, fullstack-project.yaml registers agent and guard templates, and research command web domain options show SDD alternative subtext
+
 ## Future Requirements
 
 Deferred to future release. Tracked but not in current roadmap.
@@ -92,12 +100,17 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DISC-02 | Phase 27 | Complete |
 | DISC-03 | Phase 27 | Complete |
 | DISC-04 | Phase 27 | Complete |
+| EXTDEV-01 | Phase 28 | Planned |
+| EXTDEV-02 | Phase 28 | Planned |
+| EXTDEV-03 | Phase 28 | Planned |
+| EXTDEV-04 | Phase 28 | Planned |
+| EXTDEV-05 | Phase 28 | Planned |
 
 **Coverage:**
-- v1.2 requirements: 19 total
-- Mapped to phases: 19
+- v1.2 requirements: 24 total
+- Mapped to phases: 24
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-02*
-*Last updated: 2026-03-03 -- DISC-01 through DISC-04 complete (priority-based discuss flow, single finalization dispatch, override gate)*
+*Last updated: 2026-03-05 -- EXTDEV-01 through EXTDEV-05 added for Phase 28 (external developer agent, guard, context injection, pipeline integration)*

@@ -4,7 +4,7 @@
 
 - ✅ **v1.0 JUDOSPEC Execution Pipeline** -- Phases 1-5 (shipped 2026-02-11)
 - ✅ **v1.1 Structured Agent Intelligence** -- Phases 6-22 (shipped 2026-02-26)
-- 🚧 **v1.2 Minor-Fixes** -- Phases 23-27 (in progress)
+- 🚧 **v1.2 Minor-Fixes** -- Phases 23-28 (in progress)
 
 ## Phases
 
@@ -48,13 +48,14 @@ See: `.planning/milestones/v1.1-ROADMAP.md` for full details.
 
 ### 🚧 v1.2 Minor-Fixes (In Progress)
 
-**Milestone Goal:** Harden the pipeline with build delegation, incremental research, discuss auto-research, CLI autodetection, web research capability, and config UX improvements.
+**Milestone Goal:** Harden the pipeline with build delegation, incremental research, discuss auto-research, CLI autodetection, web research capability, config UX improvements, and external developer agent.
 
 - [x] **Phase 23: Build Delegation** - Only judo-verifier runs builds; developer agents are explicitly blocked
 - [x] **Phase 24: CLI Autodetect & Config Streamlining** - Model-designer detects missing CLI jar; config command uses structured multi-select
 - [x] **Phase 25: Web Researcher** - New agent for non-JUDO domain research with WebFetch/WebSearch tools
 - [x] **Phase 26: Research Incrementality** - Append-only research mode with targeted domain selection and delta-only analysis
 - [x] **Phase 27: Discuss Auto-Research** - Priority-based discuss flow with high/low question batching, single finalization dispatch, and override gate
+- [x] **Phase 28: External Developer Agent** - New judo-external-developer agent for non-JUDO features, paired with web researcher (completed 2026-03-05)
 
 ## Phase Details
 
@@ -131,11 +132,27 @@ Plans:
 - [x] 27-01-PLAN.md -- Proposal-writer priority + self-answer mode, design scaffold Source field, DISC requirements rewrite
 - [x] 27-02-PLAN.md -- Discuss command priority-based flow restructure (Steps 3-5 rewrite)
 
+### Phase 28: External Developer Agent
+**Goal**: A new judo-external-developer agent implements non-JUDO features (external library integrations, web components, utility scripts, configuration) within the JUDOSPEC pipeline, with its own guard, context injection, and file tracking -- paired with the existing judo-web-researcher
+**Depends on**: Phase 25 (web researcher exists), Phase 27 (proposal-writer has priority flow)
+**Requirements**: EXTDEV-01, EXTDEV-02, EXTDEV-03, EXTDEV-04, EXTDEV-05
+**Success Criteria** (what must be TRUE):
+  1. `judo-external-developer` agent exists with standard developer tools, sonnet model, dontAsk permission, and `<agent_result>` XML output matching existing developer pattern
+  2. External developer guard blocks all JUDO infrastructure (./judo.sh, mvn, java -jar, judo-cli.jar) and .model file access, while allowing a Bash whitelist for general development
+  3. context_files.py maps judo-external-developer to change artifacts including research/web/ with directory suffix glob convention
+  4. Proposal-writer knows judo-external-developer as valid agent and only assigns it when research/web/ files exist
+  5. Backpropagator routes external/non-JUDO gaps to judo-external-developer, and fullstack-project.yaml registers both templates
+**Plans:** 2/2 plans complete
+
+Plans:
+- [ ] 28-01-PLAN.md -- External developer agent template, guard hook, and context_files.py extension
+- [ ] 28-02-PLAN.md -- Pipeline integration (proposal-writer, backpropagator, YAML registry, research SDD subtext)
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 23 -> 24 -> 25 -> 26 -> 27
-(Phases 23 and 24 are independent and could execute in either order.)
+Phases execute in numeric order: 23 -> 24 -> 25 -> 26 -> 27 -> 28
+(Phases 23 and 24 are independent and could execute in either order. Phase 28 plans are both Wave 1 and can execute in parallel.)
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -166,3 +183,4 @@ Phases execute in numeric order: 23 -> 24 -> 25 -> 26 -> 27
 | 25. Web Researcher | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
 | 26. Research Incrementality | v1.2 | 2/2 | Complete | 2026-03-03 |
 | 27. Discuss Auto-Research | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
+| 28. External Developer | 2/2 | Complete   | 2026-03-05 | -- |
