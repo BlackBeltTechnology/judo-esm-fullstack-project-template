@@ -1128,6 +1128,12 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  - name: .claude/agents/judo-external-developer.md
+    pathExpression: "'.claude/agents/judo-external-developer.md'"
+    templateName: .claude/agents/judo-external-developer.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   # JUDOSPEC - Pipeline Agents (only when enableAgentCli=true)
   - name: .claude/agents/judo-proposal-writer.md
     pathExpression: "'.claude/agents/judo-proposal-writer.md'"
@@ -1286,6 +1292,13 @@ templates:
   - name: .claude/hooks/judospec/guards/frontend_developer_guard.py
     pathExpression: "'.claude/hooks/judospec/guards/frontend_developer_guard.py'"
     templateName: .claude/hooks/judospec/guards/frontend_developer_guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/guards/external_developer_guard.py
+    pathExpression: "'.claude/hooks/judospec/guards/external_developer_guard.py'"
+    templateName: .claude/hooks/judospec/guards/external_developer_guard.py.hbs
     permission: rwxrwx---
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
