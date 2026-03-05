@@ -32,9 +32,9 @@ Key facts:
 
 ## Depends on
 
-- [judo-meta-esm](../../models/judo-meta-esm): models/judo-meta-esm
-- [judo-generator-commons](../../runtime/judo-generator-commons): runtime/judo-generator-commons
-- [judo-version-updater-maven-plugin](../../tools/judo-version-updater-maven-plugin): tools/judo-version-updater-maven-plugin
+- [judo-meta-esm](../../models/judo-meta-esm): ESM metamodel — business entities, operations, access points, and UI structures
+- [judo-generator-commons](../../runtime/judo-generator-commons): Handlebars template-based code generation framework
+- [judo-version-updater-maven-plugin](../../tools/judo-version-updater-maven-plugin): Maven plugin resolving latest JUDO versions and scaffolding projects
 
 ## Optional
 
