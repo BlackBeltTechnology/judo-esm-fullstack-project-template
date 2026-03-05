@@ -107,6 +107,14 @@ AGENT_CONTEXT: Dict[str, List[str]] = {
         "tasks.md",
         "design.md",
     ],
+    "judo-external-developer": [
+        "description.md",
+        "proposal.md",
+        "tasks.md",
+        "design.md",
+        "research.md",
+        "research/web/",
+    ],
     # Testing agents: need proposal for acceptance criteria
     "judo-integration-testing": [
         "proposal.md",
@@ -158,13 +166,26 @@ def find_active_change_id() -> Optional[str]:
 def get_existing_files(
     project_dir: Path, change_id: str, file_list: List[str]
 ) -> List[str]:
-    """Return @-prefixed relative paths for files that exist and are non-empty."""
+    """Return @-prefixed relative paths for files that exist and are non-empty.
+
+    Entries ending with '/' are treated as directories -- all *.md files
+    in that directory are included (directory suffix convention).
+    """
     change_dir = project_dir / "judospec" / "changes" / change_id
     found = []
     for rel_path in file_list:
-        full_path = change_dir / rel_path
-        if full_path.exists() and full_path.stat().st_size > 0:
-            found.append(f"@judospec/changes/{change_id}/{rel_path}")
+        if rel_path.endswith("/"):
+            # Directory suffix convention: glob *.md files
+            dir_path = change_dir / rel_path
+            if dir_path.is_dir():
+                for md_file in sorted(dir_path.glob("*.md")):
+                    if md_file.stat().st_size > 0:
+                        rel = f"judospec/changes/{change_id}/{rel_path}{md_file.name}"
+                        found.append(f"@{rel}")
+        else:
+            full_path = change_dir / rel_path
+            if full_path.exists() and full_path.stat().st_size > 0:
+                found.append(f"@judospec/changes/{change_id}/{rel_path}")
     return found
 
 
