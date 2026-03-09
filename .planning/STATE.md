@@ -5,7 +5,7 @@ milestone_name: Domain Intelligence
 status: active
 stopped_at: —
 last_updated: "2026-03-05T15:00:00.000Z"
-last_activity: 2026-03-09 - Completed quick task 11: update settings script and agents to use judospec/config.json instead of settings.json
+last_activity: 2026-03-09 - Completed quick task 12: fix discuss command to stop re-asking answered questions
 progress:
   total_phases: 3
   completed_phases: 0
@@ -80,8 +80,9 @@ None.
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 11 | update settings script and agents to use judospec/config.json instead of settings.json | 2026-03-09 | 3ce1c0c | [11-update-settings-script-and-agents-to-use](./quick/11-update-settings-script-and-agents-to-use/) |
+| 12 | fix discuss command to stop re-asking answered questions | 2026-03-09 | d4e8607 | [12-fix-discuss-command-stop-re-asking-answe](./quick/12-fix-discuss-command-stop-re-asking-answe/) |
 
 ## Session Continuity
 
-Last session: 2026-03-05
-Stopped at: Roadmap created for v2.0 Domain Intelligence (Phases 29-31)
+Last session: 2026-03-09
+Stopped at: Completed quick-12 (fix discuss command no-re-ask + priority definitions)
