@@ -4,7 +4,8 @@
 
 - ✅ **v1.0 JUDOSPEC Execution Pipeline** -- Phases 1-5 (shipped 2026-02-11)
 - ✅ **v1.1 Structured Agent Intelligence** -- Phases 6-22 (shipped 2026-02-26)
-- 🚧 **v1.2 Minor-Fixes** -- Phases 23-28 (in progress)
+- ✅ **v1.2 Minor-Fixes** -- Phases 23-28 (shipped 2026-03-05)
+- [ ] **v2.0 Domain Intelligence** -- Phases 29-31
 
 ## Phases
 
@@ -46,113 +47,63 @@ See: `.planning/milestones/v1.1-ROADMAP.md` for full details.
 
 </details>
 
-### 🚧 v1.2 Minor-Fixes (In Progress)
+<details>
+<summary>✅ v1.2 Minor-Fixes (Phases 23-28) -- SHIPPED 2026-03-05</summary>
 
-**Milestone Goal:** Harden the pipeline with build delegation, incremental research, discuss auto-research, CLI autodetection, web research capability, config UX improvements, and external developer agent.
+- [x] Phase 23: Build Delegation (2/2 plans) -- completed 2026-03-03
+- [x] Phase 24: CLI Autodetect & Config Streamlining (2/2 plans) -- completed 2026-03-03
+- [x] Phase 25: Web Researcher (2/2 plans) -- completed 2026-03-03
+- [x] Phase 26: Research Incrementality (2/2 plans) -- completed 2026-03-03
+- [x] Phase 27: Discuss Auto-Research (2/2 plans) -- completed 2026-03-03
+- [x] Phase 28: External Developer Agent (2/2 plans) -- completed 2026-03-05
 
-- [x] **Phase 23: Build Delegation** - Only judo-verifier runs builds; developer agents are explicitly blocked
-- [x] **Phase 24: CLI Autodetect & Config Streamlining** - Model-designer detects missing CLI jar; config command uses structured multi-select
-- [x] **Phase 25: Web Researcher** - New agent for non-JUDO domain research with WebFetch/WebSearch tools
-- [x] **Phase 26: Research Incrementality** - Append-only research mode with targeted domain selection and delta-only analysis
-- [x] **Phase 27: Discuss Auto-Research** - Priority-based discuss flow with high/low question batching, single finalization dispatch, and override gate
-- [x] **Phase 28: External Developer Agent** - New judo-external-developer agent for non-JUDO features, paired with web researcher (completed 2026-03-05)
+See: `.planning/milestones/v1.2-ROADMAP.md` for full details.
+
+</details>
+
+### v2.0 Domain Intelligence
+
+- [ ] **Phase 29: Catalog Infrastructure** -- Clone script, query script, YAML registration, gitignore, graceful degradation
+- [ ] **Phase 30: Proposal-Writer Catalog Integration** -- Guard extension, list-then-get querying, blueprint and best-practice embedding, reference transparency, max-entries cap
+- [ ] **Phase 31: Command Integration and End-to-End** -- Proposal command wiring, catalog status reporting, full pipeline verification
 
 ## Phase Details
 
-### Phase 23: Build Delegation
-**Goal**: Build execution is exclusively owned by judo-verifier -- developer agents never run builds, and the apply orchestrator enforces this boundary
-**Depends on**: Nothing (independent fix)
-**Requirements**: BUILD-01, BUILD-02, BUILD-03
+### Phase 29: Catalog Infrastructure
+**Goal**: Consumer projects have idempotent access to the judo-blueprint catalog via shipped scripts that clone, version-track, and query catalog content
+**Depends on**: Nothing (foundation phase)
+**Requirements**: INFRA-01, INFRA-02, INFRA-03, INFRA-04, INFRA-05
 **Success Criteria** (what must be TRUE):
-  1. Apply orchestrator instructions explicitly tell developer agents they cannot run `./judo.sh build` -- only judo-verifier does
-  2. Developer agent documentation (backend, frontend, integration-testing) contains no language implying agents can or should build
-  3. Verifier guard exempts judo-verifier from `./judo.sh` blocking, and the apply command documents this exemption
-**Plans:** 2/2 plans complete
+  1. Running `ensure_blueprint_catalog.sh` in a consumer project clones judo-blueprint to `.claude/judo-blueprint/` with only `best-practices/` and `model-blueprints/` content (sparse checkout), and re-running it is a no-op when already current
+  2. Running `query_catalog.py list --type model-blueprint` returns a compact table of catalog entries, and `query_catalog.py get <id>` returns full markdown content for a specific entry
+  3. A `.catalog-version` file containing the current commit SHA exists after clone, and the script does a `git pull` for freshness before queries
+  4. When the catalog is unavailable (no git, no network, clone fails), scripts exit with structured error codes and the pipeline can detect this to proceed without catalog enrichment
+  5. `.claude/judo-blueprint/` appears in the generated `.gitignore` so catalog content is never committed to consumer repos
+**Plans**: TBD
 
-Plans:
-- [x] 23-01-PLAN.md -- E2E guard build block + agent template restructure
-- [x] 23-02-PLAN.md -- Apply orchestrator Build Delegation section + Step 5b update
-
-### Phase 24: CLI Autodetect & Config Streamlining
-**Goal**: Model-designer gracefully handles missing CLI jar with user guidance, and config command completes setting changes in at most 2 interactions
-**Depends on**: Nothing (independent fixes)
-**Requirements**: CLI-01, CLI-02, CONF-01, CONF-02
+### Phase 30: Proposal-Writer Catalog Integration
+**Goal**: Proposal-writer queries the catalog, selects relevant entries by domain, and embeds blueprint references and best-practice conventions directly into proposal.md and tasks.md
+**Depends on**: Phase 29 (scripts must exist before agent can call them)
+**Requirements**: ENRICH-01, ENRICH-02, ENRICH-03, ENRICH-04, ENRICH-05, ENRICH-06
 **Success Criteria** (what must be TRUE):
-  1. When `judo_cli.jar` is missing at `application/model/target/judo-cli.jar`, model-designer detects this before attempting CLI commands and presents clear instructions to the user
-  2. Config command uses at most 2 AskUserQuestion calls per session: one multi-select for which settings to change, one for setting all selected values
-  3. Config settings are presented as concrete selectable options (not free-text input) in AskUserQuestion prompts
-**Plans:** 2/2 plans complete
+  1. Proposal-writer uses Bash to run `query_catalog.py` with list-then-get pattern, filtering by domain (model/backend/frontend) and ranking by score to select relevant entries
+  2. Proposal-writer guard allows Bash calls restricted to `query_catalog.py` invocations only and blocks all other Bash commands (fail-closed)
+  3. Model-designer tasks in tasks.md contain `## Blueprint Reference` sections with creation mutations and entity descriptions from matched model blueprints
+  4. Backend/frontend developer tasks in tasks.md contain `## Conventions` sections with relevant code patterns and conventions from matched best practices
+  5. proposal.md contains a `## Catalog References` table listing all selected catalog items with IDs, scores, and selection rationale
+**Plans**: TBD
 
-Plans:
-- [x] 24-01-PLAN.md -- CLI autodetect guard hook (guard_common + model_designer_guard)
-- [x] 24-02-PLAN.md -- Config streamlining 2-call flow (config.md.hbs rewrite)
-
-### Phase 25: Web Researcher
-**Goal**: A new web researcher agent can fetch external documentation and search results for non-JUDO domains, integrated into the research pipeline
-**Depends on**: Nothing (new agent, independent of existing pipeline changes)
-**Requirements**: WEB-01, WEB-02, WEB-03
+### Phase 31: Command Integration and End-to-End
+**Goal**: The proposal command orchestrates catalog availability before dispatch, reports catalog status on completion, and the full pipeline produces enriched proposals verified end-to-end
+**Depends on**: Phase 30 (proposal-writer must be capable of consuming catalog before command wiring is testable)
+**Requirements**: CMD-01, CMD-02
 **Success Criteria** (what must be TRUE):
-  1. `judo-web-researcher` agent exists with WebFetch and WebSearch as primary tools, `## Output Schema` with `--output-fields`, and `<agent_result>` XML response matching existing researcher pattern
-  2. Research command dispatches web researcher for non-JUDO domains (external libraries, patterns, API docs) and parses its XML response inline
-  3. Web researcher has guard hooks blocking file writes except to research output path, and a PostToolUse validator hook
-**Plans:** 2/2 plans complete
-
-Plans:
-- [x] 25-01-PLAN.md -- Web researcher agent, guard hook, validator update, scaffold templates, YAML registration
-- [x] 25-02-PLAN.md -- Research command integration, template_manager MANIFEST, and summarizer update
-
-### Phase 26: Research Incrementality
-**Goal**: Research append mode uses existing `files_touched` tracking from registry.db plus researcher output analysis to build delta lists -- researchers only analyze new/changed files, and inform the user when everything is already covered
-**Depends on**: Phase 25 (research command modifications should account for web researcher in roster)
-**Requirements**: RSCH-01, RSCH-02, RSCH-03, RSCH-04, RSCH-05
-**Success Criteria** (what must be TRUE):
-  1. When user selects append mode, research command queries `files_touched` from registry.db and compares against source files listed in previous research output to identify the delta (new + changed files)
-  2. Non-global research presents available domains via AskUserQuestion (multiSelect: true) so the user picks which domains to investigate
-  3. In append mode, researchers receive only the delta file list and analyze those -- if no delta exists, research command informs user all files are already covered and asks for guidance
-  4. Global mode auto-detects domains as before; targeted mode restricts to user-selected domains only
-  5. Researchers include a `## Files Analyzed` section in their output listing source file paths examined, enabling future delta comparison
-**Plans:** 2/2 plans complete
-
-Plans:
-- [x] 26-01-PLAN.md -- Files Analyzed section in all researchers + delta script (research_delta.py)
-- [x] 26-02-PLAN.md -- Research command domain selection, no-delta UX, and delta-aware dispatch
-
-### Phase 27: Discuss Auto-Research
-**Goal**: Discuss command uses priority-based question flow -- user answers high-priority architecture decisions, delegates low-priority UI/cosmetic details to proposal-writer self-answers from research, reducing total question count and dispatch count
-**Depends on**: Phase 23 (build delegation clarifies agent roles), Phase 25 (web researcher available in roster)
-**Requirements**: DISC-01, DISC-02, DISC-03, DISC-04
-**Success Criteria** (what must be TRUE):
-  1. After initial decomposition, discuss presents high-priority questions first with "You decide" delegation option, then batches low-priority for bulk delegation
-  2. Proposal-writer self-answers delegated questions using existing research artifacts (no researcher spawning from discuss)
-  3. Unselected categories and bulk-delegated low-priority questions auto-filled by proposal-writer in single finalization dispatch
-  4. Question batching (multi-question AskUserQuestion, flat priority sort, no category selection step) reduces interaction count
-**Plans:** 2/2 plans complete
-
-Plans:
-- [x] 27-01-PLAN.md -- Proposal-writer priority + self-answer mode, design scaffold Source field, DISC requirements rewrite
-- [x] 27-02-PLAN.md -- Discuss command priority-based flow restructure (Steps 3-5 rewrite)
-
-### Phase 28: External Developer Agent
-**Goal**: A new judo-external-developer agent implements non-JUDO features (external library integrations, web components, utility scripts, configuration) within the JUDOSPEC pipeline, with its own guard, context injection, and file tracking -- paired with the existing judo-web-researcher
-**Depends on**: Phase 25 (web researcher exists), Phase 27 (proposal-writer has priority flow)
-**Requirements**: EXTDEV-01, EXTDEV-02, EXTDEV-03, EXTDEV-04, EXTDEV-05
-**Success Criteria** (what must be TRUE):
-  1. `judo-external-developer` agent exists with standard developer tools, sonnet model, dontAsk permission, and `<agent_result>` XML output matching existing developer pattern
-  2. External developer guard blocks all JUDO infrastructure (./judo.sh, mvn, java -jar, judo-cli.jar) and .model file access, while allowing a Bash whitelist for general development
-  3. context_files.py maps judo-external-developer to change artifacts including research/web/ with directory suffix glob convention
-  4. Proposal-writer knows judo-external-developer as valid agent and only assigns it when research/web/ files exist
-  5. Backpropagator routes external/non-JUDO gaps to judo-external-developer, and fullstack-project.yaml registers both templates
-**Plans:** 2/2 plans complete
-
-Plans:
-- [ ] 28-01-PLAN.md -- External developer agent template, guard hook, and context_files.py extension
-- [ ] 28-02-PLAN.md -- Pipeline integration (proposal-writer, backpropagator, YAML registry, research SDD subtext)
+  1. Running `/judospec:proposal` executes `ensure_blueprint_catalog.sh` before dispatching the proposal-writer and passes the catalog path (or unavailability flag) to the agent
+  2. Proposal completion summary includes a catalog status line showing either `Catalog: enriched (N items)` or `Catalog: unavailable (reason)`
+  3. When catalog is unavailable, the full proposal pipeline still produces standard v1.2-quality proposals with no errors (graceful degradation verified end-to-end)
+**Plans**: TBD
 
 ## Progress
-
-**Execution Order:**
-Phases execute in numeric order: 23 -> 24 -> 25 -> 26 -> 27 -> 28
-(Phases 23 and 24 are independent and could execute in either order. Phase 28 plans are both Wave 1 and can execute in parallel.)
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -178,9 +129,12 @@ Phases execute in numeric order: 23 -> 24 -> 25 -> 26 -> 27 -> 28
 | 20. File Lifecycle | v1.1 | 3/3 | Complete | 2026-02-23 |
 | 21. Apply --resume | v1.1 | 5/5 | Complete | 2026-02-24 |
 | 22. Pipeline Correction | v1.1 | 5/5 | Complete | 2026-02-24 |
-| 23. Build Delegation | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
-| 24. CLI Autodetect & Config | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
-| 25. Web Researcher | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
+| 23. Build Delegation | v1.2 | 2/2 | Complete | 2026-03-03 |
+| 24. CLI Autodetect & Config | v1.2 | 2/2 | Complete | 2026-03-03 |
+| 25. Web Researcher | v1.2 | 2/2 | Complete | 2026-03-03 |
 | 26. Research Incrementality | v1.2 | 2/2 | Complete | 2026-03-03 |
-| 27. Discuss Auto-Research | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
-| 28. External Developer | 2/2 | Complete   | 2026-03-05 | -- |
+| 27. Discuss Auto-Research | v1.2 | 2/2 | Complete | 2026-03-03 |
+| 28. External Developer | v1.2 | 2/2 | Complete | 2026-03-05 |
+| 29. Catalog Infrastructure | v2.0 | 0/? | Not started | - |
+| 30. Proposal-Writer Catalog Integration | v2.0 | 0/? | Not started | - |
+| 31. Command Integration & E2E | v2.0 | 0/? | Not started | - |

@@ -1,79 +1,56 @@
-# Requirements: JUDOSPEC Workflow v1.2
+# Requirements: JUDOSPEC v2.0 Domain Intelligence
 
-**Defined:** 2026-03-02
-**Core Value:** Structured, safe agent orchestration — sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
+**Defined:** 2026-03-05
+**Core Value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection
 
-## v1.2 Requirements
+## v2.0 Requirements
 
-Requirements for v1.2 Minor-Fixes release. Each maps to roadmap phases.
+Requirements for wiring judo-blueprint catalog into the JUDOSPEC proposal pipeline. Each maps to roadmap phases.
 
-### Build Delegation
+### Catalog Infrastructure
 
-- [x] **BUILD-01**: Apply orchestrator explicitly instructs developer agents that they cannot build — only judo-verifier runs `./judo.sh build`
-- [x] **BUILD-02**: Developer agent documentation (backend, frontend, integration-testing) removes or clarifies any language that implies agents can or should build
-- [x] **BUILD-03**: Verifier guard (`verifier_guard.py`) is confirmed to exempt judo-verifier from `./judo.sh` blocking, and this exemption is documented in the apply command
+- [ ] **INFRA-01**: Consumer project can clone judo-blueprint repo to `.claude/judo-blueprint/` via an idempotent shell script with sparse checkout (best-practices/ + model-blueprints/ only)
+- [ ] **INFRA-02**: Consumer project has `query_catalog.py` shipped as .hbs template with `list` and `get` subcommands, registered in fullstack-project.yaml
+- [ ] **INFRA-03**: Clone script tracks catalog version via `.catalog-version` SHA file and does pull-before-query for freshness
+- [ ] **INFRA-04**: Pipeline produces standard v1.2-quality proposals when catalog is unavailable (graceful degradation, no errors)
+- [ ] **INFRA-05**: `.claude/judo-blueprint/` is added to `.gitignore.hbs` template to prevent accidental commits
 
-### Discuss Auto-Research
+### Proposal Enrichment
 
-- [x] **DISC-01**: After initial category decomposition, discuss presents high-priority questions first (architecture, entity design, data flow) with "You decide" delegation option, then batches remaining low-priority questions for bulk delegation via multiSelect
-- [x] **DISC-02**: Proposal-writer self-answers all delegated questions (both individual "You decide" and bulk-delegated low-priority) using existing research artifacts -- discuss does NOT spawn researcher agents
-- [x] **DISC-03**: Unselected categories and bulk-delegated low-priority questions are ALL auto-filled by proposal-writer in a single finalization dispatch, with `**Source:** Claude's discretion` marking
-- [x] **DISC-04**: Question batching reduces interaction count: multi-question AskUserQuestion (up to 4 per call), flat priority sort without category selection step, and single finalization dispatch (2 total dispatches vs current N+1)
+- [ ] **ENRICH-01**: Proposal-writer can query catalog via Bash using list-then-get pattern with domain filtering and score-based ranking
+- [ ] **ENRICH-02**: Proposal-writer guard allows Bash restricted to `query_catalog.py` invocations only (narrow whitelist, fail-closed for all other Bash)
+- [ ] **ENRICH-03**: Proposal-writer embeds relevant model blueprint content (creation mutations, entity descriptions) as `## Blueprint Reference` sections in model-designer task descriptions
+- [ ] **ENRICH-04**: Proposal-writer embeds relevant best-practice content (code patterns, conventions) as `## Conventions` sections in backend/frontend developer task descriptions
+- [ ] **ENRICH-05**: Proposal-writer writes `## Catalog References` table in proposal.md listing all selected items with IDs, scores, and selection rationale
+- [ ] **ENRICH-06**: Max entries cap (default 8) prevents context window overflow in proposal-writer
 
-### Research Incrementality
+### Command Integration
 
-- [x] **RSCH-01**: When user selects append mode (existing flow), research command queries `files_touched` from registry.db and compares against source files in previous research output to build a delta list (new + changed files only)
-- [x] **RSCH-02**: When not in global mode, research command presents available domains via AskUserQuestion (multiSelect: true) so user picks which domains to research
-- [x] **RSCH-03**: In append mode, researchers receive the delta file list and only analyze new/changed source files — if no delta exists (all files already researched and unchanged), research command informs user and asks for guidance on what to research next
-- [x] **RSCH-04**: Global mode auto-detects domains as today; targeted mode uses user-selected domains only
-- [x] **RSCH-05**: Researchers include a `## Files Analyzed` section in their output listing source file paths they examined, enabling future delta comparison
+- [ ] **CMD-01**: Proposal command runs `ensure_blueprint_catalog.sh` before dispatching proposal-writer and passes catalog path or unavailability flag
+- [ ] **CMD-02**: Proposal completion summary includes catalog status line (`Catalog: enriched (N items)` vs `Catalog: unavailable (reason)`)
 
-### CLI Autodetect
-
-- [x] **CLI-01**: judo-model-designer detects missing `judo_cli.jar` at `application/model/target/judo-cli.jar` before attempting CLI commands
-- [x] **CLI-02**: When jar is missing, model-designer presents clear instructions to user: run `./judo.sh` to generate it, then resume
-
-### Web Researcher
-
-- [x] **WEB-01**: New `judo-web-researcher` agent exists with WebFetch and WebSearch as primary tools, `## Output Schema` with `--output-fields`, and `<agent_result>` XML response format matching existing researcher pattern
-- [x] **WEB-02**: Research command dispatches web researcher only for non-JUDO domains (external libraries, patterns, API docs) and parses its XML response inline
-- [x] **WEB-03**: Web researcher has appropriate guard hooks (no file writes except to research output path) and PostToolUse validator hook
-
-### Config Streamlining
-
-- [x] **CONF-01**: Config command uses maximum 2 AskUserQuestion calls per session: first to select which settings to change (multiSelect), second to set all selected values in one go
-- [x] **CONF-02**: Config settings are presented as concrete options in AskUserQuestion rather than free-text input
-
-### External Developer
-
-- [x] **EXTDEV-01**: New `judo-external-developer` agent exists with Read, Write, Edit, Grep, Glob, Bash, AskUserQuestion tools, sonnet model, dontAsk permissionMode, and `<agent_result>` XML output matching existing developer pattern
-- [x] **EXTDEV-02**: External developer guard blocks all JUDO infrastructure (./judo.sh, mvn, java -jar, judo-cli.jar) and .model file access, while allowing a Bash whitelist (ls, cat, grep, find, head, tail, wc, python3, node, npm, npx, echo, stat, file, diff)
-- [x] **EXTDEV-03**: context_files.py maps judo-external-developer to description.md, proposal.md, tasks.md, design.md, research.md, and research/web/ (directory suffix glob convention for *.md files)
-- [x] **EXTDEV-04**: Proposal-writer knows judo-external-developer as a valid agent assignment and only creates external developer tasks when research/web/ files exist for the change
-- [x] **EXTDEV-05**: Backpropagator routes external/non-JUDO gaps to judo-external-developer, fullstack-project.yaml registers agent and guard templates, and research command web domain options show SDD alternative subtext
-
-## Future Requirements
+## v2.x Requirements
 
 Deferred to future release. Tracked but not in current roadmap.
 
-### Research Enhancements
+### Differentiators
 
-- **RSCH-06**: Research agents can cross-reference findings with external documentation via web researcher
-- **RSCH-07**: Research history dashboard showing what was researched when
-
-### Discuss Enhancements
-
-- **DISC-05**: Discuss tracks previously-asked questions across sessions to avoid repetition
-- **DISC-06**: Discuss can spawn web researcher for external knowledge gaps
+- **DF-01**: Two-phase dispatch -- proposal-writer outputs selected IDs in XML, orchestrator fetches full content and re-dispatches for improved relevance
+- **DF-02**: Detection query pre-check -- verify entity not already present in model before embedding blueprint
+- **DF-03**: Usage feedback loop -- record which catalog items produced successful implementations via archiver extension
+- **DF-04**: Category-aware grouping -- group multiple related best practices into single conventions block
+- **DF-05**: Discuss integration -- review and modify selected catalog items before finalization
 
 ## Out of Scope
 
 | Feature | Reason |
 |---------|--------|
-| New orchestrator commands | v1.2 is fixes/improvements to existing commands only |
-| Agent-to-agent direct communication | Breaks orchestrator sandbox; commands must mediate |
-| Research caching across changes | Complex, low-priority; append mode is sufficient |
-| Config UI/dashboard | CLI output is sufficient for settings |
+| Full catalog dump into prompt | Context overflow -- 300 entries at ~3KB each = ~900KB |
+| Vector embeddings for semantic search | Over-engineered -- domain filtering + score ranking sufficient for 300 entries |
+| JIT catalog queries at apply time by developers | Decision: planner reads all details and bakes them in |
+| Auto-catalog-updates (webhook/CI) | Complexity for marginal freshness gain -- pull-before-query sufficient |
+| Baked-in catalog content in agent templates | Stale at template-generation time -- live clone preferred |
+| New agents or commands | Extends proposal-writer, no new pipeline components |
 
 ## Traceability
 
@@ -81,36 +58,25 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| BUILD-01 | Phase 23 | Complete |
-| BUILD-02 | Phase 23 | Complete |
-| BUILD-03 | Phase 23 | Complete |
-| CLI-01 | Phase 24 | Complete |
-| CLI-02 | Phase 24 | Complete |
-| CONF-01 | Phase 24 | Complete |
-| CONF-02 | Phase 24 | Complete |
-| WEB-01 | Phase 25 | Complete |
-| WEB-02 | Phase 25 | Complete |
-| WEB-03 | Phase 25 | Complete |
-| RSCH-01 | Phase 26 | Complete |
-| RSCH-02 | Phase 26 | Complete |
-| RSCH-03 | Phase 26 | Complete |
-| RSCH-04 | Phase 26 | Complete |
-| RSCH-05 | Phase 26 | Complete |
-| DISC-01 | Phase 27 | Complete |
-| DISC-02 | Phase 27 | Complete |
-| DISC-03 | Phase 27 | Complete |
-| DISC-04 | Phase 27 | Complete |
-| EXTDEV-01 | Phase 28 | Planned |
-| EXTDEV-02 | Phase 28 | Planned |
-| EXTDEV-03 | Phase 28 | Planned |
-| EXTDEV-04 | Phase 28 | Planned |
-| EXTDEV-05 | Phase 28 | Planned |
+| INFRA-01 | Phase 29 | Pending |
+| INFRA-02 | Phase 29 | Pending |
+| INFRA-03 | Phase 29 | Pending |
+| INFRA-04 | Phase 29 | Pending |
+| INFRA-05 | Phase 29 | Pending |
+| ENRICH-01 | Phase 30 | Pending |
+| ENRICH-02 | Phase 30 | Pending |
+| ENRICH-03 | Phase 30 | Pending |
+| ENRICH-04 | Phase 30 | Pending |
+| ENRICH-05 | Phase 30 | Pending |
+| ENRICH-06 | Phase 30 | Pending |
+| CMD-01 | Phase 31 | Pending |
+| CMD-02 | Phase 31 | Pending |
 
 **Coverage:**
-- v1.2 requirements: 24 total
-- Mapped to phases: 24
+- v2.0 requirements: 13 total
+- Mapped to phases: 13
 - Unmapped: 0
 
 ---
-*Requirements defined: 2026-03-02*
-*Last updated: 2026-03-05 -- EXTDEV-01 through EXTDEV-05 added for Phase 28 (external developer agent, guard, context injection, pipeline integration)*
+*Requirements defined: 2026-03-05*
+*Last updated: 2026-03-05 after roadmap creation*

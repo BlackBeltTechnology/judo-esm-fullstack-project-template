@@ -51,7 +51,7 @@ TaskCreate calls (execute sequentially):
    activeForm: "Resolving change"
 
 3. subject: "Read judospec/config.json"
-   description: "Load max_concurrent and auto_commit from .claude/judospec/config.json via update_settings.py script."
+   description: "Load max_concurrent and auto_commit from judospec/config.json via update_settings.py script."
    activeForm: "Reading settings"
 
 4. subject: "Parse tasks.md and detect state"
@@ -194,7 +194,7 @@ python3 .claude/scripts/judospec_registry.py update-phase --change-id "<change-i
 
 ### Step 3: Read Settings
 
-Use the settings script to read orchestration settings from `.claude/judospec/config.json`:
+Use the settings script to read orchestration settings from `judospec/config.json`:
 
 ```bash
 SETTINGS=$(python3 .claude/scripts/update_settings.py --read)

@@ -90,9 +90,9 @@ templates:
     conditionExpression: "#shouldGenerateAgentCli()"
 
   # JUDOSPEC - Dynamic config (only when enableAgentCli=true)
-  - name: .claude/judospec/config.json
-    pathExpression: "'.claude/judospec/config.json'"
-    templateName: .claude/judospec/config.json.hbs
+  - name: judospec/config.json
+    pathExpression: "'judospec/config.json'"
+    templateName: judospec/config.json.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 

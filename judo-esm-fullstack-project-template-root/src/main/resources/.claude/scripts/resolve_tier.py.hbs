@@ -5,7 +5,7 @@ Usage:
     python3 resolve_tier.py sync          -- Update all agent .md files
     python3 resolve_tier.py show          -- Display current tier→model mapping
 
-Reads model_tiers from .claude/judospec/config.json and uses the built-in AGENT_TIERS
+Reads model_tiers from judospec/config.json and uses the built-in AGENT_TIERS
 constant to rewrite the 'model:' frontmatter line in every agent file under
 .claude/agents/.
 
@@ -45,9 +45,9 @@ MODEL_LINE_RE = re.compile(r"^(model:\s*)(\S+)\s*$", re.MULTILINE)
 
 
 def load_settings(project_dir: str) -> dict:
-    """Load .claude/judospec/config.json. Returns empty dict on any error."""
+    """Load judospec/config.json. Returns empty dict on any error."""
     try:
-        settings_path = os.path.join(project_dir, ".claude", "judospec", "config.json")
+        settings_path = os.path.join(project_dir, "judospec", "config.json")
         with open(settings_path, "r") as f:
             return json.load(f)
     except Exception:

@@ -1,5 +1,26 @@
 # Milestones
 
+## v1.2 Minor-Fixes (Shipped: 2026-03-05)
+
+**Phases completed:** 6 phases (23-28), 12 plans, 21 tasks
+**Timeline:** 3 days (2026-03-03 → 2026-03-05)
+**Feat commits:** 21
+**Files:** 81 modified, +8,554 / -1,770 lines
+**Git range:** feat(23-02)..feat(28-02)
+**Requirements:** 24 total (24 complete)
+
+**Delivered:** Pipeline hardening and new agent capabilities — build delegation enforcement, CLI autodetection, web research pipeline, incremental research with delta tracking, priority-based discuss flow, and external developer agent for non-JUDO features.
+
+**Key accomplishments:**
+- Build delegation — only judo-verifier runs builds; developer guards block `./judo.sh build`; apply orchestrator dispatches verifier before E2E (Phase 23)
+- CLI autodetect + config UX — shared `check_cli_jar_exists()` in guard_common; config command streamlined from 5+ to exactly 2 AskUserQuestion calls (Phase 24)
+- Web researcher agent — `judo-web-researcher` with WebFetch/WebSearch, fail-closed guard, prefix-based validator, auto-detect-confirm-dispatch pattern in research command (Phase 25)
+- Research incrementality — `research_delta.py` for append-only mode with delta file tracking; unified domain + web topic multiSelect; `## Files Analyzed` section in all 4 researchers (Phase 26)
+- Discuss auto-research — priority-based question flow (high/low), single finalization dispatch (2 vs N+1), override gate, Source attribution on self-answers (Phase 27)
+- External developer agent — `judo-external-developer` with 14-command Bash whitelist, JUDO blocklist guard, `research/web/` directory suffix glob convention, full pipeline integration (Phase 28)
+
+---
+
 ## v1.0 JUDOSPEC Execution Pipeline (Shipped: 2026-02-11)
 
 **Phases completed:** 5 phases, 14 plans, 28 commits
