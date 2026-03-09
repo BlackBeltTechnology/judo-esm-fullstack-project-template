@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Synchronize agent model: frontmatter with settings.json tier configuration.
+"""Synchronize agent model: frontmatter with judospec/config.json tier configuration.
 
 Usage:
     python3 resolve_tier.py sync          -- Update all agent .md files
     python3 resolve_tier.py show          -- Display current tier→model mapping
 
-Reads model_tiers from .claude/settings.json and uses the built-in AGENT_TIERS
+Reads model_tiers from .claude/judospec/config.json and uses the built-in AGENT_TIERS
 constant to rewrite the 'model:' frontmatter line in every agent file under
 .claude/agents/.
 
@@ -45,9 +45,9 @@ MODEL_LINE_RE = re.compile(r"^(model:\s*)(\S+)\s*$", re.MULTILINE)
 
 
 def load_settings(project_dir: str) -> dict:
-    """Load .claude/settings.json. Returns empty dict on any error."""
+    """Load .claude/judospec/config.json. Returns empty dict on any error."""
     try:
-        settings_path = os.path.join(project_dir, ".claude", "settings.json")
+        settings_path = os.path.join(project_dir, ".claude", "judospec", "config.json")
         with open(settings_path, "r") as f:
             return json.load(f)
     except Exception:
@@ -106,7 +106,7 @@ def sync_agent_files(project_dir: str) -> list:
 
 
 def show_mapping(project_dir: str) -> None:
-    """Display the current tier→model mapping from settings.json."""
+    """Display the current tier→model mapping from judospec/config.json."""
     settings = load_settings(project_dir)
     model_tiers = settings.get("model_tiers", {})
 
@@ -148,7 +148,7 @@ def main():
             print(f"{len(unchanged)} agent(s) already at correct model.")
 
         if not updated:
-            print("All agents are already in sync with settings.json.")
+            print("All agents are already in sync with judospec/config.json.")
     else:
         print(f"Unknown command: {command}", file=sys.stderr)
         print("Usage: python3 resolve_tier.py [sync|show]", file=sys.stderr)
