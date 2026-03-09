@@ -10,7 +10,7 @@ Hook Type: Stop
 Binding: judo-model-cli and judo-model-cli-readonly skill frontmatter
 
 Behavior:
-1. Check if JUDO CLI JAR exists at application/model/target/judo-cli.jar
+1. Check if JUDO CLI JAR exists at target/judo-cli.jar
 2. Discover all packages in the model
 3. Execute whole-model query with --mermaid flag for the complete diagram
 4. Execute per-package filtered queries for package subsection diagrams
@@ -43,7 +43,7 @@ except ImportError:
 
 
 # CLI configuration
-CLI_PATH = "application/model/target/judo-cli.jar"
+CLI_PATH = "target/judo-cli.jar"
 
 # Whole-model GraphQL query (unfiltered)
 WHOLE_MODEL_QUERY = '''{
