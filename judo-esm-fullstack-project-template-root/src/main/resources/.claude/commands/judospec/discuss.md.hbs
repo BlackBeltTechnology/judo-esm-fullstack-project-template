@@ -141,6 +141,13 @@ Parse the JSON output:
 - If `"status": "pass"` (proposal.md exists) -- **Post-proposal mode** (proceed to Step 3, post-proposal variant)
 - If `"status": "fail"` (no proposal.md, but research.md was already validated in Step 1) -- **Pre-proposal mode** (proceed to Step 3, pre-proposal variant)
 
+### Priority Definitions
+
+These definitions must be included in all gap analysis dispatch prompts so the proposal-writer classifies questions correctly.
+
+- **High priority**: Decisions that CASCADE through JUDO's generation pipeline or are hard to reverse. The JUDO platform generates backend SDK, REST endpoints, AND React frontend from a single ESM model -- so model-level decisions (entity shape, relation cardinality, Transfer Object structure, operation signatures) propagate to hundreds of generated files. Also high: decisions affecting shared UI patterns used across many views (card layouts, table column sets, theming strategy), access/security boundaries (ActorType permissions, Access links), and architectural patterns (interceptor strategy, hook registration approach). Wrong = regenerate and rework across layers.
+- **Low priority**: Decisions that are LOCALIZED and easily changed without regeneration. Examples: a single button's label, one tooltip text, a specific i18n translation key value, one field's placeholder, a single hook's internal logic, one page's `.generator-ignore` entry, cosmetic spacing in one form. These live in `src/custom/` or single config files and can be tweaked anytime with minimal effort.
+
 ### Step 3: Decompose and Classify Questions
 
 **3.1. Scaffold design.md (pre-proposal mode only):**
@@ -156,6 +163,15 @@ python3 .claude/scripts/template_manager.py --command discuss --change-id "<chan
 ```bash
 CONTEXT=$(python3 .claude/scripts/context_files.py --change-id <change-id> --agent judo-proposal-writer)
 ```
+
+**3.2b. Load existing design decisions:**
+
+Before dispatching, check if a design.md already exists from a prior session and load its decisions:
+
+1. Use Read tool to check if `judospec/changes/<change-id>/design.md` exists
+2. If it exists, read the file and serialize all existing `#### Decision:` entries into a markdown block stored as `existing_decisions`. Format each as: `- **{decision heading}**: {decision summary/chosen option}`
+3. If it does not exist, set `existing_decisions` to empty string
+4. This block will be injected into all subsequent dispatch prompts to prevent re-asking settled questions
 
 **3.3. Dispatch proposal-writer for initial category decomposition:**
 
@@ -173,6 +189,17 @@ Analyze the research artifacts and identify distinct design decision categories 
 Do NOT call AskUserQuestion. Return all questions in <gap_questions> XML.
 Do NOT create proposal.md or tasks.md. Write accumulated decisions to design.md.
 
+**Priority Definitions (use these to classify each question):**
+- High priority: Cascades through JUDO generation pipeline or hard to reverse. Model-level (entity shape, relations, TOs, operations) propagates to backend SDK + REST + React. Also: shared UI patterns across views, access/security boundaries, architectural patterns. Wrong = rework across layers.
+- Low priority: Localized, no regeneration needed. Single button label, one tooltip, one i18n value, one hook's internal logic, cosmetic spacing in one form. Lives in src/custom/ or single config files. Tweakable anytime.
+
+IF existing_decisions is not empty:
+**Existing Design Decisions (already settled -- do NOT re-ask these):**
+{existing_decisions}
+
+Generate ONLY new questions not already covered by the existing decisions above.
+END IF
+
 <CONTEXT @ references from step 3.2>
 ```
 
@@ -187,6 +214,17 @@ Scan proposal.md and design.md for inline GAP markers (<!-- GAP: ... -->). Decom
 
 Do NOT resolve gaps yourself. Do NOT call AskUserQuestion. Return all questions in <gap_questions> XML.
 Write accumulated decisions to design.md.
+
+**Priority Definitions (use these to classify each question):**
+- High priority: Cascades through JUDO generation pipeline or hard to reverse. Model-level (entity shape, relations, TOs, operations) propagates to backend SDK + REST + React. Also: shared UI patterns across views, access/security boundaries, architectural patterns. Wrong = rework across layers.
+- Low priority: Localized, no regeneration needed. Single button label, one tooltip, one i18n value, one hook's internal logic, cosmetic spacing in one form. Lives in src/custom/ or single config files. Tweakable anytime.
+
+IF existing_decisions is not empty:
+**Existing Design Decisions (already settled -- do NOT re-ask these):**
+{existing_decisions}
+
+Generate ONLY new questions not already covered by the existing decisions above. Scan for GAP markers that are NOT already resolved by existing decisions.
+END IF
 
 <CONTEXT @ references from step 3.2>
 ```
@@ -287,6 +325,15 @@ IF user chose "Expand deeper":
     Do NOT re-ask any question whose answer is already provided above.
     Do NOT call AskUserQuestion. Return new questions in <gap_questions> XML.
     Write accumulated decisions to design.md.
+
+    **Priority Definitions (use these to classify each question):**
+    - High priority: Cascades through JUDO generation pipeline or hard to reverse. Model-level (entity shape, relations, TOs, operations) propagates to backend SDK + REST + React. Also: shared UI patterns across views, access/security boundaries, architectural patterns. Wrong = rework across layers.
+    - Low priority: Localized, no regeneration needed. Single button label, one tooltip, one i18n value, one hook's internal logic, cosmetic spacing in one form. Lives in src/custom/ or single config files. Tweakable anytime.
+
+    IF existing_decisions is not empty:
+    **Prior session decisions from design.md (also settled -- do NOT re-ask):**
+    {existing_decisions}
+    END IF
 
     <CONTEXT @ references>
     ```
