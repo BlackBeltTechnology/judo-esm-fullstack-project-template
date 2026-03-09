@@ -82,10 +82,17 @@ templates:
     templateName: CLAUDE.md.hbs
     actorTypeBased: false
 
-  # JUDOSPEC - Settings configuration (only when enableAgentCli=true)
+  # JUDOSPEC - Platform settings (only when enableAgentCli=true)
   - name: .claude/settings.json
     pathExpression: "'.claude/settings.json'"
     templateName: .claude/settings.json.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  # JUDOSPEC - Dynamic config (only when enableAgentCli=true)
+  - name: .claude/judospec/config.json
+    pathExpression: "'.claude/judospec/config.json'"
+    templateName: .claude/judospec/config.json.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
