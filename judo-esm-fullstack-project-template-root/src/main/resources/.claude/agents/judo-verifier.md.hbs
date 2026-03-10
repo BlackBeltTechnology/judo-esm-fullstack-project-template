@@ -156,6 +156,44 @@ grep -n "cannot find symbol\|package .* does not exist\|incompatible types\|meth
 
 Use these grep results — not the raw log — as **evidence** in the verification.md `Evidence` column and in `<gaps>` descriptions. Quote the specific error lines rather than summarizing.
 
+## Blueprint Verification
+
+When tasks in tasks.md include a `blueprints:` field, verify each blueprint's implementation as part of the acceptance criteria workflow.
+
+### Step 1: Extract Blueprint IDs from tasks.md
+
+Read tasks.md and look for `blueprints:` fields in each task entry. Format is YAML list:
+```yaml
+blueprints: [entity-address-containment, status-enum-pattern]
+```
+If a task has no `blueprints:` field or `blueprints: []`, skip blueprint verification for that task.
+
+### Step 2: Query Blueprint Layers
+
+For each blueprint ID from a task, query ALL domain layers to understand the full implementation spec:
+
+```bash
+python3 judospec/.blueprint-cache/query-catalog.py --base-dir judospec/.blueprint-cache/ get <blueprint-id> --layer model
+python3 judospec/.blueprint-cache/query-catalog.py --base-dir judospec/.blueprint-cache/ get <blueprint-id> --layer backend
+python3 judospec/.blueprint-cache/query-catalog.py --base-dir judospec/.blueprint-cache/ get <blueprint-id> --layer frontend
+```
+
+Note: Some blueprints may not have all layers. If a layer query returns an error (missing file), skip that layer.
+
+### Step 3: Verify Detection Queries
+
+The model.md layer typically contains detection queries (GraphQL or CLI commands). Run each detection query to verify the blueprint was implemented correctly:
+- If detection query passes: blueprint is correctly implemented for that domain
+- If detection query fails: record as a blueprint-related failure
+
+### Step 4: Multi-Domain Implementation Check
+
+For each domain layer returned (model, backend, frontend), compare the implementation guidance against what the developer agent produced. Check that key patterns, entities, relations, and configurations match the blueprint spec.
+
+### Step 5: Report in Acceptance Criteria Table
+
+Record blueprint verification results in the Acceptance Criteria Checks table using the Blueprint column (see Output Format below). Track which domains were verified for each blueprint.
+
 ## Output Format
 
 Write your findings to the designated output file (provided in your task prompt).
@@ -172,10 +210,12 @@ Structure your verification report with these sections:
 
 ## Acceptance Criteria Checks
 
-| Requirement | Scenario | Status | Evidence |
-|-------------|----------|--------|----------|
-| Entity X with attributes | Entity has required attrs | PASS | GraphQL query returned expected structure |
-| Interceptor Y registered | Service is active | FAIL | Service not found in bundle list |
+| Requirement | Scenario | Blueprint | Status | Evidence |
+|-------------|----------|-----------|--------|----------|
+| Entity X with attributes | Entity has required attrs | entity-address-containment (model,backend) | PASS | GraphQL query returned expected structure |
+| Interceptor Y registered | Service is active | N/A | FAIL | Service not found in bundle list |
+
+**Blueprint column:** For blueprint-linked checks, use format `"blueprint-id (domain1,domain2)"` showing which domains were verified. For non-blueprint checks, use `"N/A"`. The backpropagator parses this column to create blueprint-specific fix tasks.
 
 ## Summary
 
@@ -206,6 +246,11 @@ mkdir -p judospec/changes/<change-id>/logs
 
 # Grep build log for errors (NEVER cat the full log)
 grep -n "^\[ERROR\]" judospec/changes/<change-id>/logs/build-<task-id>.log | head -50
+
+# Query blueprint catalog (blueprint verification only)
+python3 judospec/.blueprint-cache/query-catalog.py --base-dir judospec/.blueprint-cache/ get <blueprint-id> --layer model
+python3 judospec/.blueprint-cache/query-catalog.py --base-dir judospec/.blueprint-cache/ get <blueprint-id> --layer backend
+python3 judospec/.blueprint-cache/query-catalog.py --base-dir judospec/.blueprint-cache/ get <blueprint-id> --layer frontend
 ```
 
 ## Constraints
