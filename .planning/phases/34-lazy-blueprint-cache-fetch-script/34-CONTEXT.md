@@ -29,6 +29,22 @@ Remove the `fetch_blueprint_cache()` function from `judo.sh.hbs` (revert to deve
 - `--refresh` flag: wipe cache and re-clone (manual freshness)
 - Failure behavior: warning to stderr, exit non-zero — agents gracefully degrade (continue without blueprints)
 
+### Upstream repository structure (verified 2026-03-10)
+- Repository: `git@github.com:BlackBeltTechnology/judo-blueprint.git` branch `develop`
+- **`model-blueprints/`** — ~80+ blueprints, each dir contains `BLUEPRINT.md` + domain layers (`model.md`, `backend.md`, `frontend.md`)
+- **`best-practices/`** — ~200+ pattern docs organized by domain (`backend/`, `frontend/`, `model/`)
+- **`query-catalog.py`** — catalog query script (fetched from upstream, not a template)
+- **NOT included in sparse-checkout**: `agent-docs/` (for judo-blueprint's own agents, not consumer agents), `tests/`, `.claude/`, `.github/`
+- All three targets (`model-blueprints/`, `best-practices/`, `query-catalog.py`) confirmed present on `develop`
+
+### Post-clone validation
+- **Per-directory validation**: after clone + copy, check each expected path individually:
+  - `model-blueprints/` — warn to stderr if missing: "WARNING: model-blueprints/ not found in cache"
+  - `best-practices/` — warn to stderr if missing: "WARNING: best-practices/ not found in cache"
+  - `query-catalog.py` — warn to stderr if missing: "WARNING: query-catalog.py not found in cache"
+- **Warn and continue**: missing directories log warnings but script exits 0 — agents already handle missing blueprints gracefully
+- Only a total clone failure (git clone returns non-zero) exits non-zero
+
 ### Carried forward from Phase 29
 - SSH URL: `git@github.com:BlackBeltTechnology/judo-blueprint.git`
 - Branch: always `develop`
@@ -51,7 +67,7 @@ Remove the `fetch_blueprint_cache()` function from `judo.sh.hbs` (revert to deve
 - The current blueprint-rule.md "guard blocks with guidance" claim (line 53) gets fixed: instead of claiming guards check cache existence (they don't), the rule now instructs agents to run the ensure script
 
 ### Claude's Discretion
-- Exact error messaging and logging
+- Exact error messaging and logging format
 - Whether `ensure_blueprint_cache.py` needs `--base-dir` parameter or uses a hardcoded relative path
 - Whether to add a `--quiet` flag for suppressing "cache already exists" output
 - Guard whitelist approach for the ensure script (agent-level vs rule-level Bash call)
@@ -64,6 +80,7 @@ Remove the `fetch_blueprint_cache()` function from `judo.sh.hbs` (revert to deve
 - "The judospec/.blueprint-cache clone should not be in judo.sh.hbs!" — user wants clean separation between build tool (judo.sh) and agent infrastructure
 - "everything in .blueprint-cache should be pulled at first use by a script" — lazy fetch on demand, not at build time
 - "the command/agent should call it if it does not find it" — self-healing: agents never fail due to missing cache without attempting to fetch first
+- "the current implementation should pull both best-practices and model-blueprints" — both directories are required, not just one
 - This also fixes the DOC-MISMATCH-01 finding from the v2.0 audit: blueprint-rule.md claimed guards check cache existence but they didn't
 
 </specifics>
@@ -92,7 +109,7 @@ Remove the `fetch_blueprint_cache()` function from `judo.sh.hbs` (revert to deve
 <deferred>
 ## Deferred Ideas
 
-None — discussion stayed within phase scope
+- `agent-docs/` inclusion in sparse-checkout — decided against for now; these are for judo-blueprint's own agents, not consumer agents. Revisit if developer agents need deeper framework reference docs.
 
 </deferred>
 
