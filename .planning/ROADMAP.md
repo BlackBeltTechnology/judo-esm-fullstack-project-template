@@ -132,7 +132,10 @@ Plans:
   3. verification.md names the specific blueprint that was not correctly implemented when a blueprint-related failure is detected
   4. Backpropagator receives the blueprint failure signal from verifier and includes an instruction in the fix task for the developer to re-read the specific blueprint's implementation layer
   5. The change summary produced by the summarizer contains a `## Blueprints Used` section listing blueprint IDs extracted from tasks.md, and the summary frontmatter includes a `blueprints-used:` list with blueprint IDs and their domains
-**Plans**: TBD
+**Plans:** 2 plans
+Plans:
+- [ ] 33-01-PLAN.md -- Verifier guard whitelist + verifier Blueprint Verification section + backpropagator blueprint-aware fix tasks
+- [ ] 33-02-PLAN.md -- Summary generator blueprint extraction + frontmatter + build verification
 
 ## Progress
 
@@ -170,4 +173,4 @@ Plans:
 | 30. Blueprint Searcher Agent | 2/2 | Complete    | 2026-03-10 | - |
 | 31. Proposal-Writer Enhancement | v2.0 | 0/? | Not started | - |
 | 32. Developer Agent Enhancement | v2.0 | 0/2 | Not started | - |
-| 33. Verifier, Backpropagator & Summary | v2.0 | 0/? | Not started | - |
+| 33. Verifier, Backpropagator & Summary | v2.0 | 0/2 | Not started | - |
