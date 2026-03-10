@@ -44,8 +44,8 @@ Requirements for wiring judo-blueprint catalog into the JUDOSPEC agent pipeline.
 
 ### Summary Blueprint Tracking
 
-- [ ] **SUM-01**: Summarizer agent extracts blueprint identifiers referenced in tasks.md and includes a `## Blueprints Used` section in the change summary
-- [ ] **SUM-02**: Summary frontmatter includes `blueprints-used:` list with blueprint IDs and their domains for traceability
+- [x] **SUM-01**: Summarizer agent extracts blueprint identifiers referenced in tasks.md and includes a `## Blueprints Used` section in the change summary
+- [x] **SUM-02**: Summary frontmatter includes `blueprints-used:` list with blueprint IDs and their domains for traceability
 
 ## v2.x Requirements
 
@@ -96,8 +96,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | VER-02 | Phase 33 | Pending |
 | VER-03 | Phase 33 | Pending |
 | VER-04 | Phase 33 | Pending |
-| SUM-01 | Phase 33 | Pending |
-| SUM-02 | Phase 33 | Pending |
+| SUM-01 | Phase 33 | Complete |
+| SUM-02 | Phase 33 | Complete |
 
 **Coverage:**
 - v2.0 requirements: 17 total (SCRIPT: 4, SEARCH: 5, PROP: 3, DEV: 4, VER: 4, SUM: 2)
