@@ -66,7 +66,7 @@ See: `.planning/milestones/v1.2-ROADMAP.md` for full details.
 - [x] **Phase 29: Catalog Script Infrastructure** -- Template-generated fetch script, sparse clone to judospec/.blueprint-cache/, gitignore entry, query-catalog.py with --base-dir and list/get commands (completed 2026-03-10)
 - [x] **Phase 30: Blueprint Searcher Agent** -- New judo-blueprint-searcher agent, proposal command dispatch, description-only read, relevance scoring, XML output (completed 2026-03-10)
 - [x] **Phase 31: Proposal-Writer Enhancement** -- Searcher XML extended with domains, proposal-writer gains guarded Bash for query-catalog.py get, wires blueprint IDs into tasks.md via per-blueprint sequential workflow (PROP-02 deferred to Phase 32) (completed 2026-03-10)
-- [ ] **Phase 32: Developer Agent Enhancement** -- Model/backend/frontend developers query their domain layer via query-catalog.py, best-practices as pattern-matching reference
+- [x] **Phase 32: Developer Agent Enhancement** -- Model/backend/frontend developers query their domain layer via query-catalog.py, best-practices as pattern-matching reference (completed 2026-03-10)
 - [ ] **Phase 33: Verifier, Backpropagator & Summary** -- Verifier queries detection + implementation layers, signals blueprint failures, backpropagator re-dispatches fix, summarizer extracts blueprint IDs for tracking
 
 ## Phase Details
@@ -121,7 +121,7 @@ Plans:
   2. Backend-developer can run `query-catalog.py get <id> --layer backend` to retrieve the backend.md implementation layer for a blueprint mentioned in its task
   3. Frontend-developer can run `query-catalog.py get <id> --layer frontend` to retrieve the frontend.md implementation layer for a blueprint mentioned in its task
   4. All three developer agents have best-practices available as a pattern-matching reference and are instructed to auto-query when their work matches a best-practice pattern name
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 Plans:
 - [ ] 32-01-PLAN.md -- Blueprint-rule.md + guard hook catalog whitelists + yaml registration
 - [ ] 32-02-PLAN.md -- Agent file Blueprint Access sections + build verification
@@ -176,5 +176,5 @@ Plans:
 | 29. Catalog Script Infrastructure | v2.0 | 1/1 | Complete | 2026-03-10 |
 | 30. Blueprint Searcher Agent | v2.0 | 2/2 | Complete | 2026-03-10 |
 | 31. Proposal-Writer Enhancement | 2/2 | Complete    | 2026-03-10 | - |
-| 32. Developer Agent Enhancement | 1/2 | In Progress|  | - |
+| 32. Developer Agent Enhancement | 2/2 | Complete   | 2026-03-10 | - |
 | 33. Verifier, Backpropagator & Summary | v2.0 | 0/2 | Not started | - |
