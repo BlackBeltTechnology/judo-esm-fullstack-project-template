@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Domain Intelligence
 status: completed
-stopped_at: Completed 31-proposal-writer-enhancement-02-PLAN.md
-last_updated: "2026-03-10T13:35:50.679Z"
+stopped_at: Completed 32-developer-agent-enhancement-01-PLAN.md
+last_updated: "2026-03-10T13:40:12.219Z"
 last_activity: 2026-03-10 -- Phase 29 Plan 01 complete (catalog script infrastructure)
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 9
-  completed_plans: 5
+  completed_plans: 6
 ---
 
 # Project State
@@ -79,6 +79,8 @@ v2.0 decisions (so far):
 - [Phase 31-proposal-writer-enhancement]: domains element populated from Layers column of query-catalog.py list output -- no additional queries needed
 - [Phase 31-proposal-writer-enhancement]: Proposal command Phase 31 deferral note removed -- blueprint context now fully active for proposal-writer task assignment
 - [Phase 31-proposal-writer-enhancement]: PROP-02 (best-practice wiring) deferred to Phase 32 DEV-04; proposal-writer guard inverts blueprint-searcher pattern allowing get, blocking list; blueprints: field optional and backward-compatible in tasks.md
+- [Phase 32-developer-agent-enhancement]: validate_catalog_command copied to each guard independently (not shared in guard_common.py) -- per prior user decision to keep guard permissions co-located
+- [Phase 32-developer-agent-enhancement]: get without --layer allowed freely for best-practice retrieval; agent self-limits based on list domain results
 
 ### Pending Todos
 
@@ -99,8 +101,9 @@ None.
 | Phase 30-blueprint-searcher-agent P02 | 4 | 2 tasks | 1 files |
 | Phase 31-proposal-writer-enhancement P01 | 2 | 2 tasks | 2 files |
 | Phase 31-proposal-writer-enhancement P02 | 3 | 2 tasks | 3 files |
+| Phase 32-developer-agent-enhancement P01 | 2 | 2 tasks | 5 files |
 
 ## Session Continuity
 
-Last session: 2026-03-10T13:31:37.389Z
-Stopped at: Completed 31-proposal-writer-enhancement-02-PLAN.md
+Last session: 2026-03-10T13:40:12.210Z
+Stopped at: Completed 32-developer-agent-enhancement-01-PLAN.md

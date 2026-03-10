@@ -30,10 +30,10 @@ Requirements for wiring judo-blueprint catalog into the JUDOSPEC agent pipeline.
 
 ### Developer Agent Enhancement
 
-- [ ] **DEV-01**: Model-designer can query `model.md` layer for blueprints mentioned in their tasks via query-catalog.py
-- [ ] **DEV-02**: Backend-developer can query `backend.md` layer for blueprints mentioned in their tasks via query-catalog.py
-- [ ] **DEV-03**: Frontend-developer can query `frontend.md` layer for blueprints mentioned in their tasks via query-catalog.py
-- [ ] **DEV-04**: Developer agents have best-practices available as a pattern-matching reference -- auto-query when work matches a best-practice pattern name
+- [x] **DEV-01**: Model-designer can query `model.md` layer for blueprints mentioned in their tasks via query-catalog.py
+- [x] **DEV-02**: Backend-developer can query `backend.md` layer for blueprints mentioned in their tasks via query-catalog.py
+- [x] **DEV-03**: Frontend-developer can query `frontend.md` layer for blueprints mentioned in their tasks via query-catalog.py
+- [x] **DEV-04**: Developer agents have best-practices available as a pattern-matching reference -- auto-query when work matches a best-practice pattern name
 
 ### Verifier Enhancement
 
@@ -88,10 +88,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PROP-01 | Phase 31 | Complete |
 | PROP-02 | Phase 31 | Pending |
 | PROP-03 | Phase 31 | Complete |
-| DEV-01 | Phase 32 | Pending |
-| DEV-02 | Phase 32 | Pending |
-| DEV-03 | Phase 32 | Pending |
-| DEV-04 | Phase 32 | Pending |
+| DEV-01 | Phase 32 | Complete |
+| DEV-02 | Phase 32 | Complete |
+| DEV-03 | Phase 32 | Complete |
+| DEV-04 | Phase 32 | Complete |
 | VER-01 | Phase 33 | Pending |
 | VER-02 | Phase 33 | Pending |
 | VER-03 | Phase 33 | Pending |
