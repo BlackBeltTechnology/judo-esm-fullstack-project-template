@@ -1,33 +1,51 @@
 # Requirements: JUDOSPEC v2.0 Domain Intelligence
 
-**Defined:** 2026-03-05
+**Defined:** 2026-03-05 (revised 2026-03-09)
 **Core Value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection
 
 ## v2.0 Requirements
 
-Requirements for wiring judo-blueprint catalog into the JUDOSPEC proposal pipeline. Each maps to roadmap phases.
+Requirements for wiring judo-blueprint catalog into the JUDOSPEC agent pipeline. Layered access model: planners see descriptions only, developers see implementation per domain, verifiers see detection queries + implementation.
 
-### Catalog Infrastructure
+### Catalog Script Infrastructure
 
-- [ ] **INFRA-01**: Consumer project can clone judo-blueprint repo to `.claude/judo-blueprint/` via an idempotent shell script with sparse checkout (best-practices/ + model-blueprints/ only)
-- [ ] **INFRA-02**: Consumer project has `query_catalog.py` shipped as .hbs template with `list` and `get` subcommands, registered in fullstack-project.yaml
-- [ ] **INFRA-03**: Clone script tracks catalog version via `.catalog-version` SHA file and does pull-before-query for freshness
-- [ ] **INFRA-04**: Pipeline produces standard v1.2-quality proposals when catalog is unavailable (graceful degradation, no errors)
-- [ ] **INFRA-05**: `.claude/judo-blueprint/` is added to `.gitignore.hbs` template to prevent accidental commits
+- [x] **SCRIPT-01**: `judo.sh.hbs` generate-root profile includes an inline bash function that sparse-clones judo-blueprint `develop` branch (SSH: `git@github.com:BlackBeltTechnology/judo-blueprint.git`) into `judospec/.blueprint-cache/`, pulling `query-catalog.py`, all `model-blueprints/` content, and all `best-practices/` content via allowlist sparse-checkout
+- [x] **SCRIPT-02**: The sparse-clone mirrors exact judo-blueprint directory structure inside `judospec/.blueprint-cache/` — includes BLUEPRINT.md, layer files (model.md, backend.md, frontend.md), best-practice .md files, and query-catalog.py; excludes tests/, pom.xml, .github/, agent-docs/, README.md, PROGRESS.md
+- [x] **SCRIPT-03**: Static `.gitignore` file includes `judospec/.blueprint-cache/` entry so cached content is never committed (no .hbs conversion needed)
+- [x] **SCRIPT-04**: `query-catalog.py` (pulled from judo-blueprint as-is) accepts `--base-dir <path>` parameter to operate against the cache directory; provides `list` and `get <id> --layer <domain>` commands; missing cache directory or missing layer file returns error with guidance (exit 1)
 
-### Proposal Enrichment
+### Blueprint Searcher Agent
 
-- [ ] **ENRICH-01**: Proposal-writer can query catalog via Bash using list-then-get pattern with domain filtering and score-based ranking
-- [ ] **ENRICH-02**: Proposal-writer guard allows Bash restricted to `query_catalog.py` invocations only (narrow whitelist, fail-closed for all other Bash)
-- [ ] **ENRICH-03**: Proposal-writer embeds relevant model blueprint content (creation mutations, entity descriptions) as `## Blueprint Reference` sections in model-designer task descriptions
-- [ ] **ENRICH-04**: Proposal-writer embeds relevant best-practice content (code patterns, conventions) as `## Conventions` sections in backend/frontend developer task descriptions
-- [ ] **ENRICH-05**: Proposal-writer writes `## Catalog References` table in proposal.md listing all selected items with IDs, scores, and selection rationale
-- [ ] **ENRICH-06**: Max entries cap (default 8) prevents context window overflow in proposal-writer
+- [x] **SEARCH-01**: New `judo-blueprint-searcher` agent registered in `resolve_tier.py` AGENT_TIERS
+- [ ] **SEARCH-02**: Proposal command dispatches blueprint-searcher before proposal-writer, XML output validated by PostToolUse hook
+- [x] **SEARCH-03**: Searcher reads ONLY descriptions + scores from BLUEPRINT.md frontmatter and best-practice frontmatter (never implementation files)
+- [x] **SEARCH-04**: Searcher pattern-matches against change proposal to select relevant blueprints/best-practices, scores by relevance x catalog score
+- [x] **SEARCH-05**: Searcher returns selected blueprint names + descriptions + relevance scores via structured XML for the proposal command to pass to proposal-writer
 
-### Command Integration
+### Proposal Writer Enhancement
 
-- [ ] **CMD-01**: Proposal command runs `ensure_blueprint_catalog.sh` before dispatching proposal-writer and passes catalog path or unavailability flag
-- [ ] **CMD-02**: Proposal completion summary includes catalog status line (`Catalog: enriched (N items)` vs `Catalog: unavailable (reason)`)
+- [ ] **PROP-01**: Proposal-writer receives blueprint searcher XML results and wires blueprint identifiers (names) into model-designer task descriptions
+- [ ] **PROP-02**: Proposal-writer wires best-practice identifiers into backend/frontend developer task descriptions
+- [ ] **PROP-03**: Proposal-writer does NOT access implementation details -- only names + descriptions from searcher output
+
+### Developer Agent Enhancement
+
+- [ ] **DEV-01**: Model-designer can query `model.md` layer for blueprints mentioned in their tasks via query-catalog.py
+- [ ] **DEV-02**: Backend-developer can query `backend.md` layer for blueprints mentioned in their tasks via query-catalog.py
+- [ ] **DEV-03**: Frontend-developer can query `frontend.md` layer for blueprints mentioned in their tasks via query-catalog.py
+- [ ] **DEV-04**: Developer agents have best-practices available as a pattern-matching reference -- auto-query when work matches a best-practice pattern name
+
+### Verifier Enhancement
+
+- [ ] **VER-01**: Verifier can query detection queries from blueprints (model.md detection section)
+- [ ] **VER-02**: Verifier can query implementation details per domain to verify correctness against blueprint
+- [ ] **VER-03**: Verifier signals which specific blueprint was not correctly implemented in verification.md
+- [ ] **VER-04**: Backpropagator receives blueprint error signal from verifier and instructs developer to re-read the specific blueprint implementation
+
+### Summary Blueprint Tracking
+
+- [ ] **SUM-01**: Summarizer agent extracts blueprint identifiers referenced in tasks.md and includes a `## Blueprints Used` section in the change summary
+- [ ] **SUM-02**: Summary frontmatter includes `blueprints-used:` list with blueprint IDs and their domains for traceability
 
 ## v2.x Requirements
 
@@ -37,7 +55,7 @@ Deferred to future release. Tracked but not in current roadmap.
 
 - **DF-01**: Two-phase dispatch -- proposal-writer outputs selected IDs in XML, orchestrator fetches full content and re-dispatches for improved relevance
 - **DF-02**: Detection query pre-check -- verify entity not already present in model before embedding blueprint
-- **DF-03**: Usage feedback loop -- record which catalog items produced successful implementations via archiver extension
+- **DF-03**: Usage feedback loop -- record which catalog items produced successful implementations via archiver extension (partially addressed by SUM-01/SUM-02)
 - **DF-04**: Category-aware grouping -- group multiple related best practices into single conventions block
 - **DF-05**: Discuss integration -- review and modify selected catalog items before finalization
 
@@ -47,10 +65,10 @@ Deferred to future release. Tracked but not in current roadmap.
 |---------|--------|
 | Full catalog dump into prompt | Context overflow -- 300 entries at ~3KB each = ~900KB |
 | Vector embeddings for semantic search | Over-engineered -- domain filtering + score ranking sufficient for 300 entries |
-| JIT catalog queries at apply time by developers | Decision: planner reads all details and bakes them in |
 | Auto-catalog-updates (webhook/CI) | Complexity for marginal freshness gain -- pull-before-query sufficient |
 | Baked-in catalog content in agent templates | Stale at template-generation time -- live clone preferred |
-| New agents or commands | Extends proposal-writer, no new pipeline components |
+| Developers seeing ALL catalog content | Information asymmetry by design -- only relevant items per domain |
+| Planners seeing implementation details | Separation of concerns -- planners wire names, developers read implementation |
 
 ## Traceability
 
@@ -58,25 +76,34 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| INFRA-01 | Phase 29 | Pending |
-| INFRA-02 | Phase 29 | Pending |
-| INFRA-03 | Phase 29 | Pending |
-| INFRA-04 | Phase 29 | Pending |
-| INFRA-05 | Phase 29 | Pending |
-| ENRICH-01 | Phase 30 | Pending |
-| ENRICH-02 | Phase 30 | Pending |
-| ENRICH-03 | Phase 30 | Pending |
-| ENRICH-04 | Phase 30 | Pending |
-| ENRICH-05 | Phase 30 | Pending |
-| ENRICH-06 | Phase 30 | Pending |
-| CMD-01 | Phase 31 | Pending |
-| CMD-02 | Phase 31 | Pending |
+| SCRIPT-01 | Phase 29 | Complete |
+| SCRIPT-02 | Phase 29 | Complete |
+| SCRIPT-03 | Phase 29 | Complete |
+| SCRIPT-04 | Phase 29 | Complete |
+| SEARCH-01 | Phase 30 | Complete |
+| SEARCH-02 | Phase 30 | Pending |
+| SEARCH-03 | Phase 30 | Complete |
+| SEARCH-04 | Phase 30 | Complete |
+| SEARCH-05 | Phase 30 | Complete |
+| PROP-01 | Phase 31 | Pending |
+| PROP-02 | Phase 31 | Pending |
+| PROP-03 | Phase 31 | Pending |
+| DEV-01 | Phase 32 | Pending |
+| DEV-02 | Phase 32 | Pending |
+| DEV-03 | Phase 32 | Pending |
+| DEV-04 | Phase 32 | Pending |
+| VER-01 | Phase 33 | Pending |
+| VER-02 | Phase 33 | Pending |
+| VER-03 | Phase 33 | Pending |
+| VER-04 | Phase 33 | Pending |
+| SUM-01 | Phase 33 | Pending |
+| SUM-02 | Phase 33 | Pending |
 
 **Coverage:**
-- v2.0 requirements: 13 total
-- Mapped to phases: 13
+- v2.0 requirements: 17 total (SCRIPT: 4, SEARCH: 5, PROP: 3, DEV: 4, VER: 4, SUM: 2)
+- Mapped to phases: 17 (100%)
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-05*
-*Last updated: 2026-03-05 after roadmap creation*
+*Last updated: 2026-03-09 after Phase 29 context discussion (simplified: inline judo.sh fetch, no index.json, no CI changes)*

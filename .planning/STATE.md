@@ -2,45 +2,47 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Domain Intelligence
-status: active
-stopped_at: —
-last_updated: "2026-03-05T15:00:00.000Z"
-last_activity: 2026-03-09 - Completed quick task 12: fix discuss command to stop re-asking answered questions
+status: completed
+stopped_at: Completed 30-blueprint-searcher-agent 30-01-PLAN.md
+last_updated: "2026-03-10T10:07:16.282Z"
+last_activity: 2026-03-10 -- Phase 29 Plan 01 complete (catalog script infrastructure)
 progress:
-  total_phases: 3
-  completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  total_phases: 5
+  completed_phases: 1
+  total_plans: 3
+  completed_plans: 2
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-03-05)
+See: .planning/PROJECT.md (updated 2026-03-09)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** v2.0 Domain Intelligence -- wire judo-blueprint catalog into proposal-writer workflow
+**Current focus:** v2.0 Domain Intelligence -- wire judo-blueprint catalog into the full agent pipeline (layered access model)
 
 ## Current Position
 
-Phase: 29 - Catalog Infrastructure (not started)
-Plan: --
-Status: Roadmap complete, ready for phase planning
-Last activity: 2026-03-05 -- Roadmap created (3 phases, 13 requirements mapped)
+Phase: 29 - Catalog Script Infrastructure (plan 01 complete)
+Plan: 01 of 1 (complete)
+Status: Phase 29 complete -- all plans executed
+Last activity: 2026-03-10 -- Phase 29 Plan 01 complete (catalog script infrastructure)
 
 Progress:
 - v1.0: 5 phases, 14 plans (shipped 2026-02-11)
 - v1.1: 17 phases, 65 plans, 116 tasks (shipped 2026-02-26)
 - v1.2: 6 phases, 12 plans, 21 tasks (shipped 2026-03-05)
-- v2.0: 3 phases, 0 plans (in progress)
-- Total: 31 phases, 91 plans completed
+- v2.0: 5 phases, 1 plan (in progress)
+- Total: 33 phases, 92 plans completed
 
 ```
-v2.0 ============---------- 0/3 phases
-     Phase 29 [ ] Catalog Infrastructure
-     Phase 30 [ ] Proposal-Writer Catalog Integration
-     Phase 31 [ ] Command Integration & E2E
+v2.0 [██████████] 100% Phase 29
+     Phase 29 [x] Catalog Script Infrastructure (1/1 plans)
+     Phase 30 [ ] Blueprint Searcher Agent
+     Phase 31 [ ] Proposal-Writer Enhancement
+     Phase 32 [ ] Developer Agent Enhancement
+     Phase 33 [ ] Verifier, Backpropagator & Summary
 ```
 
 ## Performance Metrics
@@ -64,7 +66,13 @@ All v1.0, v1.1, and v1.2 decisions archived in PROJECT.md Key Decisions table.
 Full decision logs preserved in `.planning/milestones/v1.2-ROADMAP.md`.
 
 v2.0 decisions (so far):
-- Option B selected for catalog integration: proposal-writer queries catalog via Bash with narrow guard whitelist (not orchestrator pre-fetch). Rationale: agent does intelligent semantic selection; orchestrator only ensures catalog availability.
+- Layered access model selected: planners see descriptions only, developers see domain-specific implementation, verifiers see detection queries + implementation. No single agent sees the full catalog.
+- Blueprint-searcher is a separate agent (not proposal-writer self-querying). Proposal command dispatches searcher first, passes XML to proposal-writer. Clean separation of concerns.
+- query-catalog.py pulled from judo-blueprint develop branch at consumer project generation time (catalog-fetch script). Not baked into templates.
+- SSH URL hardcoded for judo-blueprint fetch (no HTTPS fallback) -- developers have SSH keys configured
+- Graceful degradation on fetch failure: warning to stderr, return 0, never block generate-root
+- Cache wiped and re-fetched each generate-root (no incremental updates) -- simplicity over optimization
+- [Phase 30-blueprint-searcher-agent]: judo-blueprint-searcher agent registered at reasoning tier with fail-closed guard enforcing BLUEPRINT.md-only catalog access
 
 ### Pending Todos
 
@@ -81,8 +89,9 @@ None.
 |---|-------------|------|--------|-----------|
 | 11 | update settings script and agents to use judospec/config.json instead of settings.json | 2026-03-09 | 3ce1c0c | [11-update-settings-script-and-agents-to-use](./quick/11-update-settings-script-and-agents-to-use/) |
 | 12 | fix discuss command to stop re-asking answered questions | 2026-03-09 | d4e8607 | [12-fix-discuss-command-stop-re-asking-answe](./quick/12-fix-discuss-command-stop-re-asking-answe/) |
+| Phase 30-blueprint-searcher-agent P01 | 245 | 3 tasks | 5 files |
 
 ## Session Continuity
 
-Last session: 2026-03-09
-Stopped at: Completed quick-12 (fix discuss command no-re-ask + priority definitions)
+Last session: 2026-03-10T10:07:16.275Z
+Stopped at: Completed 30-blueprint-searcher-agent 30-01-PLAN.md

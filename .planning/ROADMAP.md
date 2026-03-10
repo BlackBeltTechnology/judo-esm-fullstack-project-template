@@ -93,7 +93,7 @@ Plans:
   2. The proposal command dispatches blueprint-searcher before proposal-writer, and a PostToolUse hook validates the searcher's XML output fields
   3. The searcher reads only descriptions and scores from BLUEPRINT.md frontmatter and best-practice frontmatter — it never reads implementation layers (model.md, backend.md, frontend.md)
   4. The searcher's XML output contains selected blueprint names, descriptions, and relevance scores that the proposal command passes verbatim to proposal-writer
-**Plans:** 2 plans
+**Plans:** 1/2 plans executed
 Plans:
 - [ ] 30-01-PLAN.md -- Agent template + guard hook + tier/context/yaml registrations
 - [ ] 30-02-PLAN.md -- Proposal command dispatch wiring + build verification
@@ -164,7 +164,7 @@ Plans:
 | 27. Discuss Auto-Research | v1.2 | 2/2 | Complete | 2026-03-03 |
 | 28. External Developer | v1.2 | 2/2 | Complete | 2026-03-05 |
 | 29. Catalog Script Infrastructure | 1/1 | Complete    | 2026-03-10 | - |
-| 30. Blueprint Searcher Agent | v2.0 | 0/2 | Not started | - |
+| 30. Blueprint Searcher Agent | 1/2 | In Progress|  | - |
 | 31. Proposal-Writer Enhancement | v2.0 | 0/? | Not started | - |
 | 32. Developer Agent Enhancement | v2.0 | 0/? | Not started | - |
 | 33. Verifier, Backpropagator & Summary | v2.0 | 0/? | Not started | - |
