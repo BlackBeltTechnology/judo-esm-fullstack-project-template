@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Domain Intelligence
 status: completed
-stopped_at: Completed 33-verifier-backpropagator-summary-02-PLAN.md
-last_updated: "2026-03-10T13:50:30.672Z"
+stopped_at: Completed 33-verifier-backpropagator-summary-01-PLAN.md
+last_updated: "2026-03-10T13:51:31.209Z"
 last_activity: 2026-03-10 -- Phase 29 Plan 01 complete (catalog script infrastructure)
 progress:
   total_phases: 5
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 9
-  completed_plans: 8
+  completed_plans: 9
 ---
 
 # Project State
@@ -84,6 +84,9 @@ v2.0 decisions (so far):
 - [Phase 32-developer-agent-enhancement]: Blueprint Access section placed last before ## Output Schema in all three developer agents -- ensures blueprint-rule.md loads before output schema at agent invocation time
 - [Phase 33-verifier-backpropagator-summary]: Two-source blueprint parsing: IDs from tasks.md YAML, domains from verification.md Blueprint column -- no catalog queries needed in summarizer
 - [Phase 33-verifier-backpropagator-summary]: YAML frontmatter prepended before # title in summary output for strict machine-readability by downstream parsers
+- [Phase 33-verifier-backpropagator-summary]: Verifier guard allows query-catalog.py get --layer (all three domains), blocks list -- verifier queries specific IDs from tasks.md blueprints: field
+- [Phase 33-verifier-backpropagator-summary]: Blueprint column in verification.md uses 'blueprint-id (domain1,domain2)' format; N/A for non-blueprint checks
+- [Phase 33-verifier-backpropagator-summary]: Backpropagator fix task subject embeds full query-catalog.py get --layer command so developer agent knows exactly what to re-read
 
 ### Pending Todos
 
@@ -107,8 +110,9 @@ None.
 | Phase 32-developer-agent-enhancement P01 | 2 | 2 tasks | 5 files |
 | Phase 32-developer-agent-enhancement P02 | 2 | 2 tasks | 3 files |
 | Phase 33-verifier-backpropagator-summary P02 | 62 | 2 tasks | 1 files |
+| Phase 33-verifier-backpropagator-summary P01 | 15 | 3 tasks | 3 files |
 
 ## Session Continuity
 
-Last session: 2026-03-10T13:50:30.665Z
-Stopped at: Completed 33-verifier-backpropagator-summary-02-PLAN.md
+Last session: 2026-03-10T13:51:31.202Z
+Stopped at: Completed 33-verifier-backpropagator-summary-01-PLAN.md

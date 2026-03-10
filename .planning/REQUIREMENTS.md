@@ -37,10 +37,10 @@ Requirements for wiring judo-blueprint catalog into the JUDOSPEC agent pipeline.
 
 ### Verifier Enhancement
 
-- [ ] **VER-01**: Verifier can query detection queries from blueprints (model.md detection section)
-- [ ] **VER-02**: Verifier can query implementation details per domain to verify correctness against blueprint
-- [ ] **VER-03**: Verifier signals which specific blueprint was not correctly implemented in verification.md
-- [ ] **VER-04**: Backpropagator receives blueprint error signal from verifier and instructs developer to re-read the specific blueprint implementation
+- [x] **VER-01**: Verifier can query detection queries from blueprints (model.md detection section)
+- [x] **VER-02**: Verifier can query implementation details per domain to verify correctness against blueprint
+- [x] **VER-03**: Verifier signals which specific blueprint was not correctly implemented in verification.md
+- [x] **VER-04**: Backpropagator receives blueprint error signal from verifier and instructs developer to re-read the specific blueprint implementation
 
 ### Summary Blueprint Tracking
 
@@ -92,10 +92,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DEV-02 | Phase 32 | Complete |
 | DEV-03 | Phase 32 | Complete |
 | DEV-04 | Phase 32 | Complete |
-| VER-01 | Phase 33 | Pending |
-| VER-02 | Phase 33 | Pending |
-| VER-03 | Phase 33 | Pending |
-| VER-04 | Phase 33 | Pending |
+| VER-01 | Phase 33 | Complete |
+| VER-02 | Phase 33 | Complete |
+| VER-03 | Phase 33 | Complete |
+| VER-04 | Phase 33 | Complete |
 | SUM-01 | Phase 33 | Complete |
 | SUM-02 | Phase 33 | Complete |
 
