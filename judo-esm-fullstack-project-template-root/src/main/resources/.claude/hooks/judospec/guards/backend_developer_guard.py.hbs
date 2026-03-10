@@ -55,6 +55,59 @@ BUILD_GUIDANCE = (
 )
 
 
+def validate_catalog_command(command, agent_layer, agent_domain, agent_name):
+    """Validate query-catalog.py commands for developer agents.
+
+    Only acts on commands containing 'query-catalog.py'. All other commands
+    pass through (return without blocking).
+    """
+    if "query-catalog.py" not in command:
+        return  # Not a catalog command -- fall through to normal validation
+
+    parts = command.split()
+
+    # Always require --base-dir
+    if "--base-dir" not in parts:
+        block_response(
+            f"query-catalog.py requires --base-dir judospec/.blueprint-cache/ "
+            f"for {agent_name}."
+        )
+
+    # Best-practice list: allow only with correct --type and --domain
+    if "list" in parts:
+        if ("--type" in parts and "best-practice" in parts
+                and "--domain" in parts):
+            domain_idx = parts.index("--domain") + 1
+            if domain_idx < len(parts) and parts[domain_idx] == agent_domain:
+                allow_response()
+        block_response(
+            f"query-catalog.py list is only allowed with "
+            f"--type best-practice --domain {agent_domain} for {agent_name}. "
+            "Blueprint listing is the blueprint-searcher's responsibility."
+        )
+
+    # get command: allowed for blueprint layers (with --layer) or best-practice (without --layer)
+    if "get" in parts:
+        if "--layer" in parts:
+            layer_idx = parts.index("--layer") + 1
+            if layer_idx < len(parts) and parts[layer_idx] == agent_layer:
+                allow_response()
+            block_response(
+                f"query-catalog.py get with --layer is restricted to "
+                f"--layer {agent_layer} for {agent_name}. "
+                "Cross-layer access is not permitted."
+            )
+        # No --layer flag: best-practice get (allowed after list filtered by domain)
+        allow_response()
+
+    # Unrecognized query-catalog.py subcommand
+    block_response(
+        f"query-catalog.py subcommand not recognized for {agent_name}. "
+        f"Allowed: 'list --type best-practice --domain {agent_domain}', "
+        f"'get <id> --layer {agent_layer}', 'get <bp-id>'."
+    )
+
+
 def is_judo_sh_build(command):
     """Check if command is ./judo.sh build or ./judo.sh reckless."""
     parts = command.split()
@@ -95,6 +148,9 @@ def validate_bash_command(command):
         block_response(
             f"Root-level mvn install (without -pl) is not allowed for {AGENT_NAME}. {BUILD_GUIDANCE}"
         )
+
+    # Validate catalog commands before allowing everything else
+    validate_catalog_command(command, agent_layer="backend", agent_domain="backend", agent_name=AGENT_NAME)
 
     # All other Bash commands allowed (mvn -pl, mvn test, ./judo.sh status, etc.)
     allow_response()

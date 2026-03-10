@@ -4,7 +4,8 @@
 
 - ✅ **v1.0 JUDOSPEC Execution Pipeline** -- Phases 1-5 (shipped 2026-02-11)
 - ✅ **v1.1 Structured Agent Intelligence** -- Phases 6-22 (shipped 2026-02-26)
-- 🚧 **v1.2 Minor-Fixes** -- Phases 23-27 (in progress)
+- ✅ **v1.2 Minor-Fixes** -- Phases 23-28 (shipped 2026-03-05)
+- [ ] **v2.0 Domain Intelligence** -- Phases 29-34
 
 ## Phases
 
@@ -46,96 +47,116 @@ See: `.planning/milestones/v1.1-ROADMAP.md` for full details.
 
 </details>
 
-### 🚧 v1.2 Minor-Fixes (In Progress)
+<details>
+<summary>✅ v1.2 Minor-Fixes (Phases 23-28) -- SHIPPED 2026-03-05</summary>
 
-**Milestone Goal:** Harden the pipeline with build delegation, incremental research, discuss auto-research, CLI autodetection, web research capability, and config UX improvements.
+- [x] Phase 23: Build Delegation (2/2 plans) -- completed 2026-03-03
+- [x] Phase 24: CLI Autodetect & Config Streamlining (2/2 plans) -- completed 2026-03-03
+- [x] Phase 25: Web Researcher (2/2 plans) -- completed 2026-03-03
+- [x] Phase 26: Research Incrementality (2/2 plans) -- completed 2026-03-03
+- [x] Phase 27: Discuss Auto-Research (2/2 plans) -- completed 2026-03-03
+- [x] Phase 28: External Developer Agent (2/2 plans) -- completed 2026-03-05
 
-- [x] **Phase 23: Build Delegation** - Only judo-verifier runs builds; developer agents are explicitly blocked
-- [x] **Phase 24: CLI Autodetect & Config Streamlining** - Model-designer detects missing CLI jar; config command uses structured multi-select
-- [x] **Phase 25: Web Researcher** - New agent for non-JUDO domain research with WebFetch/WebSearch tools
-- [x] **Phase 26: Research Incrementality** - Append-only research mode with targeted domain selection and delta-only analysis
-- [x] **Phase 27: Discuss Auto-Research** - Priority-based discuss flow with high/low question batching, single finalization dispatch, and override gate
+See: `.planning/milestones/v1.2-ROADMAP.md` for full details.
+
+</details>
+
+### v2.0 Domain Intelligence
+
+- [x] **Phase 29: Catalog Script Infrastructure** -- Template-generated fetch script, sparse clone to judospec/.blueprint-cache/, gitignore entry, query-catalog.py with --base-dir and list/get commands (completed 2026-03-10)
+- [x] **Phase 30: Blueprint Searcher Agent** -- New judo-blueprint-searcher agent, proposal command dispatch, description-only read, relevance scoring, XML output (completed 2026-03-10)
+- [x] **Phase 31: Proposal-Writer Enhancement** -- Searcher XML extended with domains, proposal-writer gains guarded Bash for query-catalog.py get, wires blueprint IDs into tasks.md via per-blueprint sequential workflow (PROP-02 deferred to Phase 32) (completed 2026-03-10)
+- [x] **Phase 32: Developer Agent Enhancement** -- Model/backend/frontend developers query their domain layer via query-catalog.py, best-practices as pattern-matching reference (completed 2026-03-10)
+- [x] **Phase 33: Verifier, Backpropagator & Summary** -- Verifier queries detection + implementation layers, signals blueprint failures, backpropagator re-dispatches fix, summarizer extracts blueprint IDs for tracking (completed 2026-03-10)
+- [x] **Phase 34: Lazy Blueprint Cache Fetch Script** -- Revert judo.sh.hbs fetch_blueprint_cache to develop; create a lazy-fetch script in .claude/scripts/ that sparse-clones judo-blueprint on first use; agents/commands call this script when .blueprint-cache/ is missing (completed 2026-03-10)
 
 ## Phase Details
 
-### Phase 23: Build Delegation
-**Goal**: Build execution is exclusively owned by judo-verifier -- developer agents never run builds, and the apply orchestrator enforces this boundary
-**Depends on**: Nothing (independent fix)
-**Requirements**: BUILD-01, BUILD-02, BUILD-03
+### Phase 29: Catalog Script Infrastructure
+**Goal**: Consumer projects have the scripts needed to fetch and query the judo-blueprint catalog, with cached content kept out of version control
+**Depends on**: Nothing (foundation phase)
+**Requirements**: SCRIPT-01, SCRIPT-02, SCRIPT-03, SCRIPT-04
 **Success Criteria** (what must be TRUE):
-  1. Apply orchestrator instructions explicitly tell developer agents they cannot run `./judo.sh build` -- only judo-verifier does
-  2. Developer agent documentation (backend, frontend, integration-testing) contains no language implying agents can or should build
-  3. Verifier guard exempts judo-verifier from `./judo.sh` blocking, and the apply command documents this exemption
+  1. A consumer project contains a template-generated catalog-fetch script in `.claude/scripts/` that pulls `query-catalog.py` from the judo-blueprint develop branch at the version pinned in `judo-version.properties`
+  2. Running the catalog-fetch script sparse-clones only `BLUEPRINT.md` files from `model-blueprints/` and best-practice `.md` files from `best-practices/` into `judospec/.blueprint-cache/` — no other blueprint repo content is present
+  3. The generated `.gitignore` contains an entry for `judospec/.blueprint-cache/*` so cached catalog content is never committed to a consumer repo
+  4. `query-catalog.py --base-dir judospec/.blueprint-cache/ list` returns catalog entries and `query-catalog.py --base-dir judospec/.blueprint-cache/ get <id> --layer <domain>` returns the implementation content for that domain layer
+**Plans:** 1/1 plans complete
+Plans:
+- [ ] 29-01-PLAN.md -- Gitignore cache entry + judo.sh sparse-clone fetch function + build verification
+
+### Phase 30: Blueprint Searcher Agent
+**Goal**: A new blueprint-searcher agent exists, is dispatched by the proposal command before proposal-writer runs, and returns relevant blueprint selections via structured XML
+**Depends on**: Phase 29 (searcher calls query-catalog.py which must exist)
+**Requirements**: SEARCH-01, SEARCH-02, SEARCH-03, SEARCH-04, SEARCH-05
+**Success Criteria** (what must be TRUE):
+  1. `judo-blueprint-searcher` is registered in `resolve_tier.py` AGENT_TIERS and has a template-generated agent file under `.claude/agents/`
+  2. The proposal command dispatches blueprint-searcher before proposal-writer, and a PostToolUse hook validates the searcher's XML output fields
+  3. The searcher reads only descriptions and scores from BLUEPRINT.md frontmatter and best-practice frontmatter — it never reads implementation layers (model.md, backend.md, frontend.md)
+  4. The searcher's XML output contains selected blueprint names, descriptions, and relevance scores that the proposal command passes verbatim to proposal-writer
 **Plans:** 2/2 plans complete
+Plans:
+- [ ] 30-01-PLAN.md -- Agent template + guard hook + tier/context/yaml registrations
+- [ ] 30-02-PLAN.md -- Proposal command dispatch wiring + build verification
+
+### Phase 31: Proposal-Writer Enhancement
+**Goal**: Proposal-writer receives searcher output (extended with domain metadata) and wires blueprint identifiers into task descriptions via guarded query-catalog.py access; PROP-02 (best-practice wiring) deferred to Phase 32
+**Depends on**: Phase 30 (proposal-writer input now includes searcher XML)
+**Requirements**: PROP-01, PROP-02, PROP-03
+**Success Criteria** (what must be TRUE):
+  1. Searcher XML output includes `<domains>` element per blueprint entry (model, backend, frontend from Layers column)
+  2. Model-designer, backend-developer, and frontend-developer task descriptions in tasks.md contain blueprint identifiers (names) via optional `blueprints:` field sourced from the searcher's XML output
+  3. Proposal-writer can call `query-catalog.py get` (guarded Bash) for blueprints in the searcher XML; guard blocks `list` and all non-catalog Bash commands
+  4. Best-practice wiring (PROP-02) is NOT implemented in this phase -- deferred to Phase 32 DEV-04 (developer agents auto-detect at runtime)
+**Plans:** 2/2 plans complete
+Plans:
+- [ ] 31-01-PLAN.md -- Searcher XML domains extension + proposal command deferral note removal
+- [ ] 31-02-PLAN.md -- Proposal-writer agent Bash tool + Blueprint Wiring workflow + guard + validator
+
+### Phase 32: Developer Agent Enhancement
+**Goal**: Model-designer, backend-developer, and frontend-developer can each query their domain-specific implementation layer for blueprints and best-practices mentioned in their tasks
+**Depends on**: Phase 29 (query-catalog.py must exist); Phase 31 recommended (tasks contain blueprint names to query)
+**Requirements**: DEV-01, DEV-02, DEV-03, DEV-04
+**Success Criteria** (what must be TRUE):
+  1. Model-designer can run `query-catalog.py get <id> --layer model` to retrieve the model.md implementation layer for a blueprint mentioned in its task
+  2. Backend-developer can run `query-catalog.py get <id> --layer backend` to retrieve the backend.md implementation layer for a blueprint mentioned in its task
+  3. Frontend-developer can run `query-catalog.py get <id> --layer frontend` to retrieve the frontend.md implementation layer for a blueprint mentioned in its task
+  4. All three developer agents have best-practices available as a pattern-matching reference and are instructed to auto-query when their work matches a best-practice pattern name
+**Plans:** 2/2 plans complete
+Plans:
+- [ ] 32-01-PLAN.md -- Blueprint-rule.md + guard hook catalog whitelists + yaml registration
+- [ ] 32-02-PLAN.md -- Agent file Blueprint Access sections + build verification
+
+### Phase 33: Verifier, Backpropagator & Summary
+**Goal**: Verifier can check implementations against blueprint detection queries and implementation content, signals specific blueprint failures for backpropagation, and the summarizer tracks which blueprints were used in each change
+**Depends on**: Phase 32 (verifier checks what developers produce); Phase 31 (summarizer reads tasks.md which has blueprint IDs after proposal-writer wires them)
+**Requirements**: VER-01, VER-02, VER-03, VER-04, SUM-01, SUM-02
+**Success Criteria** (what must be TRUE):
+  1. Verifier can run `query-catalog.py get <id> --layer model` to retrieve detection queries and verify correctness of a blueprint implementation against its specified detection logic
+  2. Verifier can query implementation details per domain layer and compare against what developers produced
+  3. verification.md names the specific blueprint that was not correctly implemented when a blueprint-related failure is detected
+  4. Backpropagator receives the blueprint failure signal from verifier and includes an instruction in the fix task for the developer to re-read the specific blueprint's implementation layer
+  5. The change summary produced by the summarizer contains a `## Blueprints Used` section listing blueprint IDs extracted from tasks.md, and the summary frontmatter includes a `blueprints-used:` list with blueprint IDs and their domains
+**Plans:** 2/2 plans complete
+Plans:
+- [ ] 33-01-PLAN.md -- Verifier guard whitelist + verifier Blueprint Verification section + backpropagator blueprint-aware fix tasks
+- [ ] 33-02-PLAN.md -- Summary generator blueprint extraction + frontmatter + build verification
+
+### Phase 34: Lazy Blueprint Cache Fetch Script
+**Goal**: Remove fetch_blueprint_cache from judo.sh.hbs (revert to develop), create a dedicated lazy-fetch script in .claude/scripts/ that sparse-clones judo-blueprint on first use, and update all agents/commands to call this script when .blueprint-cache/ is missing
+**Depends on**: Phase 29 (reverts its judo.sh changes), Phase 30-33 (agents reference .blueprint-cache/)
+**Requirements**: LAZY-01, LAZY-02, LAZY-03, LAZY-04
+**Success Criteria** (what must be TRUE):
+  1. judo.sh.hbs is reverted to the develop branch version — no fetch_blueprint_cache function, no blueprint-related code in generate-root
+  2. A new template-generated script in `.claude/scripts/` handles sparse-cloning judo-blueprint into `judospec/.blueprint-cache/` on first invocation (lazy fetch)
+  3. All agents and commands that use query-catalog.py call the fetch script (or check for its output) before querying — no agent fails due to missing cache without attempting to fetch first
+  4. The fetch script is idempotent: if `.blueprint-cache/` already exists, it does nothing (or optionally refreshes)
+**Plans:** 1/1 plans complete
 
 Plans:
-- [x] 23-01-PLAN.md -- E2E guard build block + agent template restructure
-- [x] 23-02-PLAN.md -- Apply orchestrator Build Delegation section + Step 5b update
-
-### Phase 24: CLI Autodetect & Config Streamlining
-**Goal**: Model-designer gracefully handles missing CLI jar with user guidance, and config command completes setting changes in at most 2 interactions
-**Depends on**: Nothing (independent fixes)
-**Requirements**: CLI-01, CLI-02, CONF-01, CONF-02
-**Success Criteria** (what must be TRUE):
-  1. When `judo_cli.jar` is missing at `application/model/target/judo-cli.jar`, model-designer detects this before attempting CLI commands and presents clear instructions to the user
-  2. Config command uses at most 2 AskUserQuestion calls per session: one multi-select for which settings to change, one for setting all selected values
-  3. Config settings are presented as concrete selectable options (not free-text input) in AskUserQuestion prompts
-**Plans:** 2/2 plans complete
-
-Plans:
-- [x] 24-01-PLAN.md -- CLI autodetect guard hook (guard_common + model_designer_guard)
-- [x] 24-02-PLAN.md -- Config streamlining 2-call flow (config.md.hbs rewrite)
-
-### Phase 25: Web Researcher
-**Goal**: A new web researcher agent can fetch external documentation and search results for non-JUDO domains, integrated into the research pipeline
-**Depends on**: Nothing (new agent, independent of existing pipeline changes)
-**Requirements**: WEB-01, WEB-02, WEB-03
-**Success Criteria** (what must be TRUE):
-  1. `judo-web-researcher` agent exists with WebFetch and WebSearch as primary tools, `## Output Schema` with `--output-fields`, and `<agent_result>` XML response matching existing researcher pattern
-  2. Research command dispatches web researcher for non-JUDO domains (external libraries, patterns, API docs) and parses its XML response inline
-  3. Web researcher has guard hooks blocking file writes except to research output path, and a PostToolUse validator hook
-**Plans:** 2/2 plans complete
-
-Plans:
-- [x] 25-01-PLAN.md -- Web researcher agent, guard hook, validator update, scaffold templates, YAML registration
-- [x] 25-02-PLAN.md -- Research command integration, template_manager MANIFEST, and summarizer update
-
-### Phase 26: Research Incrementality
-**Goal**: Research append mode uses existing `files_touched` tracking from registry.db plus researcher output analysis to build delta lists -- researchers only analyze new/changed files, and inform the user when everything is already covered
-**Depends on**: Phase 25 (research command modifications should account for web researcher in roster)
-**Requirements**: RSCH-01, RSCH-02, RSCH-03, RSCH-04, RSCH-05
-**Success Criteria** (what must be TRUE):
-  1. When user selects append mode, research command queries `files_touched` from registry.db and compares against source files listed in previous research output to identify the delta (new + changed files)
-  2. Non-global research presents available domains via AskUserQuestion (multiSelect: true) so the user picks which domains to investigate
-  3. In append mode, researchers receive only the delta file list and analyze those -- if no delta exists, research command informs user all files are already covered and asks for guidance
-  4. Global mode auto-detects domains as before; targeted mode restricts to user-selected domains only
-  5. Researchers include a `## Files Analyzed` section in their output listing source file paths examined, enabling future delta comparison
-**Plans:** 2/2 plans complete
-
-Plans:
-- [x] 26-01-PLAN.md -- Files Analyzed section in all researchers + delta script (research_delta.py)
-- [x] 26-02-PLAN.md -- Research command domain selection, no-delta UX, and delta-aware dispatch
-
-### Phase 27: Discuss Auto-Research
-**Goal**: Discuss command uses priority-based question flow -- user answers high-priority architecture decisions, delegates low-priority UI/cosmetic details to proposal-writer self-answers from research, reducing total question count and dispatch count
-**Depends on**: Phase 23 (build delegation clarifies agent roles), Phase 25 (web researcher available in roster)
-**Requirements**: DISC-01, DISC-02, DISC-03, DISC-04
-**Success Criteria** (what must be TRUE):
-  1. After initial decomposition, discuss presents high-priority questions first with "You decide" delegation option, then batches low-priority for bulk delegation
-  2. Proposal-writer self-answers delegated questions using existing research artifacts (no researcher spawning from discuss)
-  3. Unselected categories and bulk-delegated low-priority questions auto-filled by proposal-writer in single finalization dispatch
-  4. Question batching (multi-question AskUserQuestion, flat priority sort, no category selection step) reduces interaction count
-**Plans:** 2/2 plans complete
-
-Plans:
-- [x] 27-01-PLAN.md -- Proposal-writer priority + self-answer mode, design scaffold Source field, DISC requirements rewrite
-- [x] 27-02-PLAN.md -- Discuss command priority-based flow restructure (Steps 3-5 rewrite)
+- [ ] 34-01-PLAN.md -- Revert judo.sh.hbs + create ensure_blueprint_cache.py.hbs + wire blueprint-rule.md and proposal.md
 
 ## Progress
-
-**Execution Order:**
-Phases execute in numeric order: 23 -> 24 -> 25 -> 26 -> 27
-(Phases 23 and 24 are independent and could execute in either order.)
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -161,8 +182,15 @@ Phases execute in numeric order: 23 -> 24 -> 25 -> 26 -> 27
 | 20. File Lifecycle | v1.1 | 3/3 | Complete | 2026-02-23 |
 | 21. Apply --resume | v1.1 | 5/5 | Complete | 2026-02-24 |
 | 22. Pipeline Correction | v1.1 | 5/5 | Complete | 2026-02-24 |
-| 23. Build Delegation | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
-| 24. CLI Autodetect & Config | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
-| 25. Web Researcher | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
+| 23. Build Delegation | v1.2 | 2/2 | Complete | 2026-03-03 |
+| 24. CLI Autodetect & Config | v1.2 | 2/2 | Complete | 2026-03-03 |
+| 25. Web Researcher | v1.2 | 2/2 | Complete | 2026-03-03 |
 | 26. Research Incrementality | v1.2 | 2/2 | Complete | 2026-03-03 |
-| 27. Discuss Auto-Research | v1.2 | Complete    | 2026-03-03 | 2026-03-03 |
+| 27. Discuss Auto-Research | v1.2 | 2/2 | Complete | 2026-03-03 |
+| 28. External Developer | v1.2 | 2/2 | Complete | 2026-03-05 |
+| 29. Catalog Script Infrastructure | v2.0 | 1/1 | Complete | 2026-03-10 |
+| 30. Blueprint Searcher Agent | v2.0 | 2/2 | Complete | 2026-03-10 |
+| 31. Proposal-Writer Enhancement | v2.0 | 2/2 | Complete | 2026-03-10 |
+| 32. Developer Agent Enhancement | v2.0 | 2/2 | Complete | 2026-03-10 |
+| 33. Verifier, Backpropagator & Summary | v2.0 | 2/2 | Complete | 2026-03-10 |
+| 34. Lazy Blueprint Cache Fetch Script | 1/1 | Complete    | 2026-03-10 | - |

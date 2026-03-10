@@ -3,6 +3,7 @@ name: judo-frontend-developer
 description: Expert in React frontend development for JUDO-generated applications. Specialized in hooks, Pandino DI, Material-UI theming, i18n, and TypeScript customizations. Invoke for frontend customization, UI debugging, or component development.
 tools: Read, Write, Edit, Grep, Glob, Bash, AskUserQuestion
 model: sonnet
+color: orange
 permissionMode: dontAsk
 skills: judo-frontend-docs, judo-model-cli-readonly
 hooks:
@@ -199,6 +200,17 @@ pnpm run dev
 **For frontend documentation, see:** Use Skill(judo-frontend-docs)
 
 **For hook documentation, see:** Use Skill(judo-frontend-docs/hooks/README.md)
+
+## Blueprint Access
+
+@.claude/rules/blueprint-rule.md
+
+Your domain layer is `frontend`. Your best-practice domain is `frontend`.
+
+When executing a task from tasks.md:
+1. Check if your task entry has a `blueprints:` field -- if yes, query each blueprint with `--layer frontend`
+2. List best-practices with `--domain frontend` and match against your task context (hook types, UI patterns, component customizations)
+3. Apply blueprint and best-practice guidance as you create hooks, customizations, and theme changes
 
 ## Output Schema
 

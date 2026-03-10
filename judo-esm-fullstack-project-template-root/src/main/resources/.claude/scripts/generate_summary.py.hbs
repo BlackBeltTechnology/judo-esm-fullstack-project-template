@@ -212,6 +212,148 @@ def parse_verification(verification_path: Path) -> Dict[str, str]:
     return result
 
 
+def parse_blueprints_from_tasks(tasks_path: Path) -> List[str]:
+    """Extract blueprint IDs from tasks.md blueprints: field.
+
+    Parses line-by-line looking for 'blueprints:' key under each task entry.
+    Handles YAML list format: blueprints: [id1, id2] or multi-line.
+    Returns deduplicated list of blueprint IDs.
+    """
+    if not tasks_path.exists():
+        return []
+
+    try:
+        content = tasks_path.read_text(encoding="utf-8")
+    except OSError:
+        return []
+
+    yaml_text = extract_yaml_from_markdown(content)
+    blueprint_ids: List[str] = []
+    in_blueprints = False
+
+    for line in yaml_text.splitlines():
+        stripped = line.strip()
+
+        # Reset state on each new task entry
+        if stripped.startswith("- id:"):
+            in_blueprints = False
+            continue
+
+        if stripped.startswith("blueprints:"):
+            in_blueprints = False
+            value_part = stripped[len("blueprints:"):].strip()
+
+            if value_part.startswith("[") and value_part.endswith("]"):
+                # Inline list: blueprints: [id1, id2]
+                inner = value_part[1:-1].strip()
+                if inner:
+                    for item in inner.split(","):
+                        item = item.strip().strip("\"'")
+                        if item and item not in blueprint_ids:
+                            blueprint_ids.append(item)
+            elif value_part and not value_part.startswith("["):
+                # Single inline value: blueprints: some-id
+                item = value_part.strip("\"'")
+                if item and item not in blueprint_ids:
+                    blueprint_ids.append(item)
+            else:
+                # Empty value or opening bracket without close: multi-line list follows
+                in_blueprints = True
+            continue
+
+        if in_blueprints:
+            if stripped.startswith("- "):
+                item = stripped[2:].strip().strip("\"'")
+                if item and item not in blueprint_ids:
+                    blueprint_ids.append(item)
+            elif stripped:
+                # Non-list line ends the multi-line block
+                in_blueprints = False
+
+    return blueprint_ids
+
+
+def parse_blueprint_domains_from_verification(verification_path: Path) -> Dict[str, List[str]]:
+    """Extract blueprint IDs and their domains from verification.md Blueprint column.
+
+    Parses the Acceptance Criteria Checks table looking for Blueprint column values
+    with format: "id (domain1,domain2)" or just "id".
+    Returns dict mapping blueprint ID -> list of domains.
+    Falls back to empty dict if verification.md is missing or has no Blueprint column.
+    """
+    if not verification_path.exists():
+        return {}
+
+    try:
+        content = verification_path.read_text(encoding="utf-8")
+    except OSError:
+        return {}
+
+    section = extract_section(content, "Acceptance Criteria Checks")
+    if not section:
+        return {}
+
+    result: Dict[str, List[str]] = {}
+    bp_col_idx: Optional[int] = None
+    header_found = False
+
+    for line in section.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("|"):
+            continue
+
+        # Split table row into cells
+        cells = [c.strip() for c in stripped.split("|")]
+        # Remove empty first/last elements from leading/trailing |
+        if cells and cells[0] == "":
+            cells = cells[1:]
+        if cells and cells[-1] == "":
+            cells = cells[:-1]
+
+        if not cells:
+            continue
+
+        # Detect header row (contains "Blueprint")
+        if not header_found:
+            lower_cells = [c.lower() for c in cells]
+            if "blueprint" in lower_cells:
+                bp_col_idx = lower_cells.index("blueprint")
+                header_found = True
+            continue
+
+        # Skip separator rows (contain dashes)
+        if all(set(c.replace("-", "").replace(" ", "")) <= set(":") for c in cells):
+            continue
+
+        # Data row
+        if bp_col_idx is None or bp_col_idx >= len(cells):
+            continue
+
+        bp_value = cells[bp_col_idx].strip()
+        if not bp_value or bp_value == "N/A":
+            continue
+
+        # Parse "id (domain1,domain2)" format
+        match = re.match(r"^([\w\-]+)\s*\(([^)]+)\)$", bp_value)
+        if match:
+            bp_id = match.group(1)
+            domains = [d.strip() for d in match.group(2).split(",")]
+            if bp_id in result:
+                # Merge domains for duplicate IDs
+                for d in domains:
+                    if d not in result[bp_id]:
+                        result[bp_id].append(d)
+            else:
+                result[bp_id] = domains
+        elif bp_value:
+            # Plain ID with no domain info
+            bp_id = bp_value.strip()
+            if bp_id not in result:
+                result[bp_id] = []
+
+    return result
+
+
 def aggregate_files_modified(tasks: List[Dict[str, str]]) -> str:
     """Extract files modified information from task descriptions.
 
@@ -287,6 +429,10 @@ def generate_summary(change_id: str) -> int:
     tasks = parse_tasks(change_dir / "tasks.md")
     verification = parse_verification(change_dir / "verification.md")
 
+    # Parse blueprint usage
+    blueprint_ids = parse_blueprints_from_tasks(change_dir / "tasks.md")
+    blueprint_domains = parse_blueprint_domains_from_verification(change_dir / "verification.md")
+
     # Determine status
     status = determine_status(tasks, verification)
 
@@ -323,9 +469,40 @@ def generate_summary(change_id: str) -> int:
     if affected_models:
         models_section = f"\n## Affected Models\n\n{affected_models}\n"
 
+    # Build frontmatter
+    frontmatter_lines = ["---"]
+    if blueprint_ids:
+        frontmatter_lines.append("blueprints-used:")
+        for bp_id in blueprint_ids:
+            domains = blueprint_domains.get(bp_id, [])
+            domain_str = ", ".join(domains) if domains else ""
+            frontmatter_lines.append(f"  {bp_id}: [{domain_str}]")
+    else:
+        frontmatter_lines.append("blueprints-used: []")
+    frontmatter_lines.append("---")
+    frontmatter = "\n".join(frontmatter_lines)
+
+    # Build Blueprints Used section
+    if blueprint_ids:
+        bp_rows = []
+        for bp_id in blueprint_ids:
+            domains = blueprint_domains.get(bp_id, [])
+            domain_str = ", ".join(domains) if domains else "_unknown_"
+            bp_rows.append(f"| {bp_id} | {domain_str} |")
+        blueprints_section = (
+            "## Blueprints Used\n\n"
+            "| Blueprint ID | Domains |\n"
+            "|--------------|--------|\n"
+            + "\n".join(bp_rows)
+        )
+    else:
+        blueprints_section = "## Blueprints Used\n\n_No blueprints referenced in this change._"
+
     # Compose summary
     today = date.today().isoformat()
-    summary = f"""# Change Summary: {change_id}
+    summary = f"""{frontmatter}
+
+# Change Summary: {change_id}
 
 **Date:** {today}
 **Status:** {status}
@@ -337,6 +514,8 @@ def generate_summary(change_id: str) -> int:
 ## Why
 
 {proposal['motivation'] if proposal['motivation'] else '_No motivation section found in proposal._'}
+
+{blueprints_section}
 
 ## Tasks Completed
 

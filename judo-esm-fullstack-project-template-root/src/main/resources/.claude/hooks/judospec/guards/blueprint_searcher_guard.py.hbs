@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""
+Blueprint Searcher Guard Hook
+
+PreToolUse hook for judo-blueprint-searcher agent.
+- Bash: Only allows query-catalog.py with 'list' subcommand. Blocks 'get' (fetches implementation layers).
+- Read: Allows BLUEPRINT.md files in .blueprint-cache/model-blueprints/ and research artifacts
+  in judospec/changes/. Blocks model.md, backend.md, frontend.md layer files in .blueprint-cache/.
+- Grep: Allows grep targeting .blueprint-cache/ with glob restricting to BLUEPRINT.md files.
+  Blocks grepping implementation layer files.
+- Glob: Always allowed (metadata only, no content access).
+
+Generated from judo-esm-fullstack-project-template.
+
+HOOK CONVENTION: GUARD (fail-closed)
+On any error (parse failure, missing fields, unexpected input), this hook
+blocks the tool call. See .claude/docs/hook-conventions.md for details.
+"""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from guard_common import (
+    block_response, allow_response, parse_hook_input, validate_required_fields,
+    reject_shell_metacharacters,
+)
+
+AGENT_NAME = "judo-blueprint-searcher"
+
+# Path constants for clarity
+BLUEPRINT_CACHE_PATH = ".blueprint-cache/model-blueprints/"
+BLUEPRINT_FILENAME = "BLUEPRINT.md"
+RESEARCH_PATH = "judospec/changes/"
+
+# Implementation layer files that this agent must never access
+BLOCKED_LAYER_FILES = ("model.md", "backend.md", "frontend.md")
+
+
+def validate_bash_command(command: str) -> None:
+    """Allow only: python3 .../query-catalog.py --base-dir ... list
+
+    Blocks:
+    - query-catalog.py get (fetches implementation layers)
+    - Any other Bash command
+    """
+    reject_shell_metacharacters(command, AGENT_NAME)
+
+    if "query-catalog.py" in command:
+        parts = command.split()
+        if "list" in parts and "get" not in parts:
+            allow_response()
+        # query-catalog.py is present but subcommand is not 'list' (or 'get' is present)
+        block_response(
+            f"query-catalog.py: only the 'list' subcommand is allowed for {AGENT_NAME}. "
+            "The 'get' subcommand fetches implementation layers (model.md, backend.md, frontend.md) "
+            "which this agent is not permitted to access. "
+            "Use: python3 judospec/.blueprint-cache/query-catalog.py --base-dir judospec/.blueprint-cache/ list"
+        )
+
+    block_response(
+        f"Bash blocked for {AGENT_NAME}: only 'python3 ... query-catalog.py ... list' is permitted. "
+        "No other Bash commands are allowed. "
+        "This agent reads catalog descriptions only -- it does not run build tools, "
+        "file system commands, or any other scripts."
+    )
+
+
+def validate_read_path(file_path: str) -> None:
+    """Allow BLUEPRINT.md in catalog or any .md research artifact in judospec/changes/.
+
+    Blocks:
+    - model.md, backend.md, frontend.md in .blueprint-cache/ (implementation layers)
+    - Any path outside the two allowed path classes
+    """
+    norm = file_path.replace("\\", "/")
+
+    # Explicitly block implementation layer files in blueprint cache (defense in depth)
+    if "/.blueprint-cache/" in norm or ".blueprint-cache/" in norm:
+        for blocked in BLOCKED_LAYER_FILES:
+            if norm.endswith("/" + blocked) or norm.endswith(blocked):
+                block_response(
+                    f"Read blocked: '{blocked}' is an implementation layer file in the blueprint cache. "
+                    f"{AGENT_NAME} can only read BLUEPRINT.md frontmatter (descriptions and scores), "
+                    "not implementation layers. "
+                    f"Allowed reads: BLUEPRINT.md files in {BLUEPRINT_CACHE_PATH}"
+                )
+
+    # Allow BLUEPRINT.md files within the model-blueprints cache
+    if BLUEPRINT_CACHE_PATH in norm and norm.endswith(BLUEPRINT_FILENAME):
+        allow_response()
+
+    # Allow research artifacts within judospec/changes/
+    if RESEARCH_PATH in norm and norm.endswith(".md"):
+        allow_response()
+
+    block_response(
+        f"Read blocked for {AGENT_NAME}: "
+        f"only (1) BLUEPRINT.md files inside '{BLUEPRINT_CACHE_PATH}' "
+        f"and (2) .md research artifacts inside '{RESEARCH_PATH}' are allowed. "
+        f"Attempted path: '{file_path}'. "
+        "This agent is restricted to blueprint descriptions and research context only."
+    )
+
+
+def validate_grep_target(tool_input: dict) -> None:
+    """Allow Grep only targeting .blueprint-cache/ with glob restricting to BLUEPRINT.md.
+
+    Blocks:
+    - Grepping outside .blueprint-cache/
+    - Grepping inside .blueprint-cache/ without BLUEPRINT.md glob (would expose layer files)
+    """
+    path = tool_input.get("path", "").replace("\\", "/")
+    glob = tool_input.get("glob", "")
+
+    if ".blueprint-cache/" in path and "BLUEPRINT.md" in glob:
+        allow_response()
+
+    block_response(
+        f"Grep blocked for {AGENT_NAME}: "
+        "target path must be inside '.blueprint-cache/' "
+        "and glob must restrict to BLUEPRINT.md files (e.g., glob='**/BLUEPRINT.md'). "
+        f"Attempted path: '{path}', glob: '{glob}'. "
+        "This restriction prevents accidental access to implementation layer files "
+        "(model.md, backend.md, frontend.md) inside the blueprint cache."
+    )
+
+
+def main():
+    input_data = parse_hook_input()
+    tool_name, tool_input = validate_required_fields(input_data)
+
+    # Glob: always safe (directory metadata only, no file content)
+    if tool_name == "Glob":
+        allow_response()
+
+    # Bash: only query-catalog.py list
+    if tool_name == "Bash":
+        validate_bash_command(tool_input.get("command", "").strip())
+
+    # Read: BLUEPRINT.md in catalog or research artifacts in judospec/changes/
+    if tool_name == "Read":
+        validate_read_path(tool_input.get("file_path", ""))
+
+    # Grep: .blueprint-cache/ path with BLUEPRINT.md glob only
+    if tool_name == "Grep":
+        validate_grep_target(tool_input)
+
+    # Unknown tool: fail-closed (this agent has no Write, Edit, or other tools)
+    block_response(
+        f"Tool '{tool_name}' is not allowed for {AGENT_NAME}. "
+        "This agent only uses Bash (query-catalog.py list), Read (BLUEPRINT.md), and Grep (BLUEPRINT.md glob). "
+        "Write and Edit are not permitted -- this agent produces XML output only via SubagentStop."
+    )
+
+
+if __name__ == "__main__":
+    main()

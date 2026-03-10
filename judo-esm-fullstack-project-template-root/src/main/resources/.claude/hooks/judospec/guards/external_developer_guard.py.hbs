@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""
+External Developer Guard Hook
+
+PreToolUse hook for judo-external-developer agent.
+- Blocks JUDO infrastructure commands (judo-cli.jar, ./judo.sh, mvn, java -jar)
+- Enforces Bash whitelist (ls, cat, grep, find, head, tail, wc, python3, node, npm, npx, echo, stat, file, diff)
+- Blocks .model file access (reads and writes) via guard_common
+- Write/Edit: blocks .model file writes only; all other paths allowed
+
+Generated from judo-esm-fullstack-project-template.
+
+HOOK CONVENTION: GUARD (fail-closed)
+On any error (parse failure, missing fields, unexpected input), this hook
+blocks the tool call. See .claude/docs/hook-conventions.md for details.
+"""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from guard_common import (
+    block_response, allow_response, parse_hook_input, validate_required_fields,
+    check_model_file_access, reject_shell_metacharacters, check_bash_model_access,
+)
+
+AGENT_NAME = "judo-external-developer"
+
+# --- Bash restrictions ---
+# External developer can only run these commands
+BASH_WHITELIST = (
+    "ls", "cat", "grep", "find", "head", "tail", "wc",
+    "python3", "node", "npm", "npx",
+    "echo", "stat", "file", "diff",
+)
+
+# JUDO infrastructure commands that are always blocked
+JUDO_BLOCKLIST = (
+    "judo-cli.jar", "./judo.sh", "judo.sh", "mvn", "java -jar",
+)
+
+JUDO_GUIDANCE = (
+    "judo-external-developer cannot use JUDO infrastructure commands. "
+    "No judo-cli.jar, ./judo.sh, mvn, or java -jar."
+)
+
+WHITELIST_GUIDANCE = (
+    "judo-external-developer can only run: "
+    "ls, cat, grep, find, head, tail, wc, python3, node, npm, npx, echo, stat, file, diff"
+)
+
+
+def validate_bash_command(command):
+    """Validate Bash commands for external-developer."""
+    if not command:
+        return  # empty commands handled elsewhere
+
+    # Reject shell metacharacters
+    reject_shell_metacharacters(command, AGENT_NAME)
+
+    # Block .model file content access
+    check_bash_model_access(command)
+
+    # Extract first word (command name), stripping path prefix
+    parts = command.split()
+    if not parts:
+        return
+    cmd_word = parts[0].rsplit("/", 1)[-1]
+
+    # Check JUDO blocklist -- block if the command matches any blocked pattern
+    for blocked in JUDO_BLOCKLIST:
+        # Handle multi-word patterns like "java -jar"
+        if " " in blocked:
+            if blocked in command:
+                block_response(f"'{blocked}' is not allowed for {AGENT_NAME}. {JUDO_GUIDANCE}")
+        else:
+            if cmd_word == blocked or command.strip().startswith(blocked):
+                block_response(f"'{blocked}' is not allowed for {AGENT_NAME}. {JUDO_GUIDANCE}")
+
+    # Check whitelist -- allow if first word is in the whitelist
+    if cmd_word in BASH_WHITELIST:
+        allow_response()
+
+    # Block all other commands
+    block_response(
+        f"Command '{cmd_word}' is not in the allowed list for {AGENT_NAME}. {WHITELIST_GUIDANCE}"
+    )
+
+
+def main():
+    input_data = parse_hook_input()
+    tool_name, tool_input = validate_required_fields(input_data)
+
+    # Glob is always safe
+    if tool_name == "Glob":
+        allow_response()
+
+    # Protect .model files (blocks reads, writes, grep content on .model)
+    check_model_file_access(tool_name, tool_input)
+
+    # Read/Grep: allow after .model check
+    if tool_name in ("Read", "Grep"):
+        allow_response()
+
+    # Bash: whitelist + JUDO blocklist enforcement
+    if tool_name == "Bash":
+        validate_bash_command(tool_input.get("command", "").strip())
+
+    # Write/Edit: already handled by check_model_file_access (no additional path restrictions)
+    if tool_name in ("Write", "Edit"):
+        allow_response()
+
+    # Unknown tool - allow (other guards handle their concerns)
+    allow_response()
+
+
+if __name__ == "__main__":
+    main()
