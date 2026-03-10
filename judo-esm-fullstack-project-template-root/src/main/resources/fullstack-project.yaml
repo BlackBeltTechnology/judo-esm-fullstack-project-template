@@ -976,6 +976,12 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  - name: .claude/rules/blueprint-rule.md
+    pathExpression: "'.claude/rules/blueprint-rule.md'"
+    templateName: .claude/rules/blueprint-rule.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   # JUDOSPEC - Templates (only when enableAgentCli=true)
   - name: .claude/templates/research-summary.md
     pathExpression: "'.claude/templates/research-summary.md'"
