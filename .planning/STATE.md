@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Domain Intelligence
 status: completed
-stopped_at: Phase 33 context gathered
-last_updated: "2026-03-10T12:52:50.056Z"
+stopped_at: Completed 31-01-PLAN.md
+last_updated: "2026-03-10T13:29:30.407Z"
 last_activity: 2026-03-10 -- Phase 29 Plan 01 complete (catalog script infrastructure)
 progress:
   total_phases: 5
   completed_phases: 2
-  total_plans: 3
-  completed_plans: 3
+  total_plans: 9
+  completed_plans: 4
 ---
 
 # Project State
@@ -76,6 +76,8 @@ v2.0 decisions (so far):
 - [Phase 30-blueprint-searcher-agent]: Revise mode (Step 4-revise) left unchanged: revisions skip searcher per v2.0 design decision
 - [Phase 30-blueprint-searcher-agent]: BLUEPRINT_XML injected verbatim into proposal-writer Task prompt wrapped in <blueprint_context> tags with Phase 31 deferral note
 - [Phase 30-blueprint-searcher-agent]: Step 3a labeled per CONTEXT.md but executes after Step 3b: mode detection must precede searcher dispatch since searcher is create-mode only
+- [Phase 31-proposal-writer-enhancement]: domains element populated from Layers column of query-catalog.py list output -- no additional queries needed
+- [Phase 31-proposal-writer-enhancement]: Proposal command Phase 31 deferral note removed -- blueprint context now fully active for proposal-writer task assignment
 
 ### Pending Todos
 
@@ -94,8 +96,9 @@ None.
 | 12 | fix discuss command to stop re-asking answered questions | 2026-03-09 | d4e8607 | [12-fix-discuss-command-stop-re-asking-answe](./quick/12-fix-discuss-command-stop-re-asking-answe/) |
 | Phase 30-blueprint-searcher-agent P01 | 245 | 3 tasks | 5 files |
 | Phase 30-blueprint-searcher-agent P02 | 4 | 2 tasks | 1 files |
+| Phase 31-proposal-writer-enhancement P01 | 2 | 2 tasks | 2 files |
 
 ## Session Continuity
 
-Last session: 2026-03-10T12:52:50.050Z
-Stopped at: Phase 33 context gathered
+Last session: 2026-03-10T13:29:30.397Z
+Stopped at: Completed 31-01-PLAN.md
