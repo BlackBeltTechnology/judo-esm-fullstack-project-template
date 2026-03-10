@@ -26,7 +26,7 @@ Requirements for wiring judo-blueprint catalog into the JUDOSPEC agent pipeline.
 
 - [x] **PROP-01**: Proposal-writer receives blueprint searcher XML results and wires blueprint identifiers (names) into model-designer task descriptions
 - [ ] **PROP-02**: Proposal-writer wires best-practice identifiers into backend/frontend developer task descriptions
-- [ ] **PROP-03**: Proposal-writer does NOT access implementation details -- only names + descriptions from searcher output
+- [x] **PROP-03**: Proposal-writer does NOT access implementation details -- only names + descriptions from searcher output
 
 ### Developer Agent Enhancement
 
@@ -87,7 +87,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SEARCH-05 | Phase 30 | Complete |
 | PROP-01 | Phase 31 | Complete |
 | PROP-02 | Phase 31 | Pending |
-| PROP-03 | Phase 31 | Pending |
+| PROP-03 | Phase 31 | Complete |
 | DEV-01 | Phase 32 | Pending |
 | DEV-02 | Phase 32 | Pending |
 | DEV-03 | Phase 32 | Pending |
