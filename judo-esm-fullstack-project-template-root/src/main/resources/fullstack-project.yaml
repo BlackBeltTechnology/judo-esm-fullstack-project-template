@@ -1178,6 +1178,12 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  - name: .claude/agents/judo-blueprint-searcher.md
+    pathExpression: "'.claude/agents/judo-blueprint-searcher.md'"
+    templateName: .claude/agents/judo-blueprint-searcher.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   # JUDOSPEC - Guard common module (only when enableAgentCli=true)
   - name: .claude/hooks/judospec/guards/guard_common.py
     pathExpression: "'.claude/hooks/judospec/guards/guard_common.py'"
@@ -1269,6 +1275,13 @@ templates:
   - name: .claude/hooks/judospec/guards/archiver_guard.py
     pathExpression: "'.claude/hooks/judospec/guards/archiver_guard.py'"
     templateName: .claude/hooks/judospec/guards/archiver_guard.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/hooks/judospec/guards/blueprint_searcher_guard.py
+    pathExpression: "'.claude/hooks/judospec/guards/blueprint_searcher_guard.py'"
+    templateName: .claude/hooks/judospec/guards/blueprint_searcher_guard.py.hbs
     permission: rwxrwx---
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
