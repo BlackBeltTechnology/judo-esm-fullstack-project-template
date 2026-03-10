@@ -5,7 +5,7 @@
 - ✅ **v1.0 JUDOSPEC Execution Pipeline** -- Phases 1-5 (shipped 2026-02-11)
 - ✅ **v1.1 Structured Agent Intelligence** -- Phases 6-22 (shipped 2026-02-26)
 - ✅ **v1.2 Minor-Fixes** -- Phases 23-28 (shipped 2026-03-05)
-- [ ] **v2.0 Domain Intelligence** -- Phases 29-31
+- [ ] **v2.0 Domain Intelligence** -- Phases 29-33
 
 ## Phases
 
@@ -63,44 +63,72 @@ See: `.planning/milestones/v1.2-ROADMAP.md` for full details.
 
 ### v2.0 Domain Intelligence
 
-- [ ] **Phase 29: Catalog Infrastructure** -- Clone script, query script, YAML registration, gitignore, graceful degradation
-- [ ] **Phase 30: Proposal-Writer Catalog Integration** -- Guard extension, list-then-get querying, blueprint and best-practice embedding, reference transparency, max-entries cap
-- [ ] **Phase 31: Command Integration and End-to-End** -- Proposal command wiring, catalog status reporting, full pipeline verification
+- [x] **Phase 29: Catalog Script Infrastructure** -- Template-generated fetch script, sparse clone to judospec/.blueprint-cache/, gitignore entry, query-catalog.py with --base-dir and list/get commands (completed 2026-03-10)
+- [ ] **Phase 30: Blueprint Searcher Agent** -- New judo-blueprint-searcher agent, proposal command dispatch, description-only read, relevance scoring, XML output
+- [ ] **Phase 31: Proposal-Writer Enhancement** -- Wire blueprint names into model-designer tasks, best-practice names into developer tasks, no implementation details
+- [ ] **Phase 32: Developer Agent Enhancement** -- Model/backend/frontend developers query their domain layer via query-catalog.py, best-practices as pattern-matching reference
+- [ ] **Phase 33: Verifier, Backpropagator & Summary** -- Verifier queries detection + implementation layers, signals blueprint failures, backpropagator re-dispatches fix, summarizer extracts blueprint IDs for tracking
 
 ## Phase Details
 
-### Phase 29: Catalog Infrastructure
-**Goal**: Consumer projects have idempotent access to the judo-blueprint catalog via shipped scripts that clone, version-track, and query catalog content
+### Phase 29: Catalog Script Infrastructure
+**Goal**: Consumer projects have the scripts needed to fetch and query the judo-blueprint catalog, with cached content kept out of version control
 **Depends on**: Nothing (foundation phase)
-**Requirements**: INFRA-01, INFRA-02, INFRA-03, INFRA-04, INFRA-05
+**Requirements**: SCRIPT-01, SCRIPT-02, SCRIPT-03, SCRIPT-04
 **Success Criteria** (what must be TRUE):
-  1. Running `ensure_blueprint_catalog.sh` in a consumer project clones judo-blueprint to `.claude/judo-blueprint/` with only `best-practices/` and `model-blueprints/` content (sparse checkout), and re-running it is a no-op when already current
-  2. Running `query_catalog.py list --type model-blueprint` returns a compact table of catalog entries, and `query_catalog.py get <id>` returns full markdown content for a specific entry
-  3. A `.catalog-version` file containing the current commit SHA exists after clone, and the script does a `git pull` for freshness before queries
-  4. When the catalog is unavailable (no git, no network, clone fails), scripts exit with structured error codes and the pipeline can detect this to proceed without catalog enrichment
-  5. `.claude/judo-blueprint/` appears in the generated `.gitignore` so catalog content is never committed to consumer repos
+  1. A consumer project contains a template-generated catalog-fetch script in `.claude/scripts/` that pulls `query-catalog.py` from the judo-blueprint develop branch at the version pinned in `judo-version.properties`
+  2. Running the catalog-fetch script sparse-clones only `BLUEPRINT.md` files from `model-blueprints/` and best-practice `.md` files from `best-practices/` into `judospec/.blueprint-cache/` — no other blueprint repo content is present
+  3. The generated `.gitignore` contains an entry for `judospec/.blueprint-cache/*` so cached catalog content is never committed to a consumer repo
+  4. `query-catalog.py --base-dir judospec/.blueprint-cache/ list` returns catalog entries and `query-catalog.py --base-dir judospec/.blueprint-cache/ get <id> --layer <domain>` returns the implementation content for that domain layer
+**Plans:** 1/1 plans complete
+Plans:
+- [ ] 29-01-PLAN.md -- Gitignore cache entry + judo.sh sparse-clone fetch function + build verification
+
+### Phase 30: Blueprint Searcher Agent
+**Goal**: A new blueprint-searcher agent exists, is dispatched by the proposal command before proposal-writer runs, and returns relevant blueprint selections via structured XML
+**Depends on**: Phase 29 (searcher calls query-catalog.py which must exist)
+**Requirements**: SEARCH-01, SEARCH-02, SEARCH-03, SEARCH-04, SEARCH-05
+**Success Criteria** (what must be TRUE):
+  1. `judo-blueprint-searcher` is registered in `resolve_tier.py` AGENT_TIERS and has a template-generated agent file under `.claude/agents/`
+  2. The proposal command dispatches blueprint-searcher before proposal-writer, and a PostToolUse hook validates the searcher's XML output fields
+  3. The searcher reads only descriptions and scores from BLUEPRINT.md frontmatter and best-practice frontmatter — it never reads implementation layers (model.md, backend.md, frontend.md)
+  4. The searcher's XML output contains selected blueprint names, descriptions, and relevance scores that the proposal command passes verbatim to proposal-writer
+**Plans:** 2 plans
+Plans:
+- [ ] 30-01-PLAN.md -- Agent template + guard hook + tier/context/yaml registrations
+- [ ] 30-02-PLAN.md -- Proposal command dispatch wiring + build verification
+
+### Phase 31: Proposal-Writer Enhancement
+**Goal**: Proposal-writer receives searcher output and wires blueprint and best-practice identifiers (names only) into the appropriate agent task descriptions
+**Depends on**: Phase 30 (proposal-writer input now includes searcher XML)
+**Requirements**: PROP-01, PROP-02, PROP-03
+**Success Criteria** (what must be TRUE):
+  1. Model-designer task descriptions in tasks.md contain blueprint identifiers (names) sourced from the searcher's XML output
+  2. Backend-developer and frontend-developer task descriptions in tasks.md contain best-practice identifiers (names) sourced from the searcher's XML output
+  3. Proposal-writer does not call query-catalog.py or access any implementation files — it works only from the searcher XML it receives as input
 **Plans**: TBD
 
-### Phase 30: Proposal-Writer Catalog Integration
-**Goal**: Proposal-writer queries the catalog, selects relevant entries by domain, and embeds blueprint references and best-practice conventions directly into proposal.md and tasks.md
-**Depends on**: Phase 29 (scripts must exist before agent can call them)
-**Requirements**: ENRICH-01, ENRICH-02, ENRICH-03, ENRICH-04, ENRICH-05, ENRICH-06
+### Phase 32: Developer Agent Enhancement
+**Goal**: Model-designer, backend-developer, and frontend-developer can each query their domain-specific implementation layer for blueprints and best-practices mentioned in their tasks
+**Depends on**: Phase 29 (query-catalog.py must exist); Phase 31 recommended (tasks contain blueprint names to query)
+**Requirements**: DEV-01, DEV-02, DEV-03, DEV-04
 **Success Criteria** (what must be TRUE):
-  1. Proposal-writer uses Bash to run `query_catalog.py` with list-then-get pattern, filtering by domain (model/backend/frontend) and ranking by score to select relevant entries
-  2. Proposal-writer guard allows Bash calls restricted to `query_catalog.py` invocations only and blocks all other Bash commands (fail-closed)
-  3. Model-designer tasks in tasks.md contain `## Blueprint Reference` sections with creation mutations and entity descriptions from matched model blueprints
-  4. Backend/frontend developer tasks in tasks.md contain `## Conventions` sections with relevant code patterns and conventions from matched best practices
-  5. proposal.md contains a `## Catalog References` table listing all selected catalog items with IDs, scores, and selection rationale
+  1. Model-designer can run `query-catalog.py get <id> --layer model` to retrieve the model.md implementation layer for a blueprint mentioned in its task
+  2. Backend-developer can run `query-catalog.py get <id> --layer backend` to retrieve the backend.md implementation layer for a blueprint mentioned in its task
+  3. Frontend-developer can run `query-catalog.py get <id> --layer frontend` to retrieve the frontend.md implementation layer for a blueprint mentioned in its task
+  4. All three developer agents have best-practices available as a pattern-matching reference and are instructed to auto-query when their work matches a best-practice pattern name
 **Plans**: TBD
 
-### Phase 31: Command Integration and End-to-End
-**Goal**: The proposal command orchestrates catalog availability before dispatch, reports catalog status on completion, and the full pipeline produces enriched proposals verified end-to-end
-**Depends on**: Phase 30 (proposal-writer must be capable of consuming catalog before command wiring is testable)
-**Requirements**: CMD-01, CMD-02
+### Phase 33: Verifier, Backpropagator & Summary
+**Goal**: Verifier can check implementations against blueprint detection queries and implementation content, signals specific blueprint failures for backpropagation, and the summarizer tracks which blueprints were used in each change
+**Depends on**: Phase 32 (verifier checks what developers produce); Phase 31 (summarizer reads tasks.md which has blueprint IDs after proposal-writer wires them)
+**Requirements**: VER-01, VER-02, VER-03, VER-04, SUM-01, SUM-02
 **Success Criteria** (what must be TRUE):
-  1. Running `/judospec:proposal` executes `ensure_blueprint_catalog.sh` before dispatching the proposal-writer and passes the catalog path (or unavailability flag) to the agent
-  2. Proposal completion summary includes a catalog status line showing either `Catalog: enriched (N items)` or `Catalog: unavailable (reason)`
-  3. When catalog is unavailable, the full proposal pipeline still produces standard v1.2-quality proposals with no errors (graceful degradation verified end-to-end)
+  1. Verifier can run `query-catalog.py get <id> --layer model` to retrieve detection queries and verify correctness of a blueprint implementation against its specified detection logic
+  2. Verifier can query implementation details per domain layer and compare against what developers produced
+  3. verification.md names the specific blueprint that was not correctly implemented when a blueprint-related failure is detected
+  4. Backpropagator receives the blueprint failure signal from verifier and includes an instruction in the fix task for the developer to re-read the specific blueprint's implementation layer
+  5. The change summary produced by the summarizer contains a `## Blueprints Used` section listing blueprint IDs extracted from tasks.md, and the summary frontmatter includes a `blueprints-used:` list with blueprint IDs and their domains
 **Plans**: TBD
 
 ## Progress
@@ -135,6 +163,8 @@ See: `.planning/milestones/v1.2-ROADMAP.md` for full details.
 | 26. Research Incrementality | v1.2 | 2/2 | Complete | 2026-03-03 |
 | 27. Discuss Auto-Research | v1.2 | 2/2 | Complete | 2026-03-03 |
 | 28. External Developer | v1.2 | 2/2 | Complete | 2026-03-05 |
-| 29. Catalog Infrastructure | v2.0 | 0/? | Not started | - |
-| 30. Proposal-Writer Catalog Integration | v2.0 | 0/? | Not started | - |
-| 31. Command Integration & E2E | v2.0 | 0/? | Not started | - |
+| 29. Catalog Script Infrastructure | 1/1 | Complete    | 2026-03-10 | - |
+| 30. Blueprint Searcher Agent | v2.0 | 0/2 | Not started | - |
+| 31. Proposal-Writer Enhancement | v2.0 | 0/? | Not started | - |
+| 32. Developer Agent Enhancement | v2.0 | 0/? | Not started | - |
+| 33. Verifier, Backpropagator & Summary | v2.0 | 0/? | Not started | - |
