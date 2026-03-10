@@ -164,7 +164,7 @@ Plans:
 | 27. Discuss Auto-Research | v1.2 | 2/2 | Complete | 2026-03-03 |
 | 28. External Developer | v1.2 | 2/2 | Complete | 2026-03-05 |
 | 29. Catalog Script Infrastructure | 1/1 | Complete    | 2026-03-10 | - |
-| 30. Blueprint Searcher Agent | 2/2 | Complete   | 2026-03-10 | - |
+| 30. Blueprint Searcher Agent | 2/2 | Complete    | 2026-03-10 | - |
 | 31. Proposal-Writer Enhancement | v2.0 | 0/? | Not started | - |
 | 32. Developer Agent Enhancement | v2.0 | 0/? | Not started | - |
 | 33. Verifier, Backpropagator & Summary | v2.0 | 0/? | Not started | - |
