@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Domain Intelligence
 status: completed
-stopped_at: Completed 30-blueprint-searcher-agent 30-01-PLAN.md
-last_updated: "2026-03-10T10:07:16.282Z"
+stopped_at: Completed 30-blueprint-searcher-agent 30-02-PLAN.md
+last_updated: "2026-03-10T10:16:15.994Z"
 last_activity: 2026-03-10 -- Phase 29 Plan 01 complete (catalog script infrastructure)
 progress:
   total_phases: 5
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 3
-  completed_plans: 2
+  completed_plans: 3
 ---
 
 # Project State
@@ -73,6 +73,9 @@ v2.0 decisions (so far):
 - Graceful degradation on fetch failure: warning to stderr, return 0, never block generate-root
 - Cache wiped and re-fetched each generate-root (no incremental updates) -- simplicity over optimization
 - [Phase 30-blueprint-searcher-agent]: judo-blueprint-searcher agent registered at reasoning tier with fail-closed guard enforcing BLUEPRINT.md-only catalog access
+- [Phase 30-blueprint-searcher-agent]: Revise mode (Step 4-revise) left unchanged: revisions skip searcher per v2.0 design decision
+- [Phase 30-blueprint-searcher-agent]: BLUEPRINT_XML injected verbatim into proposal-writer Task prompt wrapped in <blueprint_context> tags with Phase 31 deferral note
+- [Phase 30-blueprint-searcher-agent]: Step 3a labeled per CONTEXT.md but executes after Step 3b: mode detection must precede searcher dispatch since searcher is create-mode only
 
 ### Pending Todos
 
@@ -90,8 +93,9 @@ None.
 | 11 | update settings script and agents to use judospec/config.json instead of settings.json | 2026-03-09 | 3ce1c0c | [11-update-settings-script-and-agents-to-use](./quick/11-update-settings-script-and-agents-to-use/) |
 | 12 | fix discuss command to stop re-asking answered questions | 2026-03-09 | d4e8607 | [12-fix-discuss-command-stop-re-asking-answe](./quick/12-fix-discuss-command-stop-re-asking-answe/) |
 | Phase 30-blueprint-searcher-agent P01 | 245 | 3 tasks | 5 files |
+| Phase 30-blueprint-searcher-agent P02 | 4 | 2 tasks | 1 files |
 
 ## Session Continuity
 
-Last session: 2026-03-10T10:07:16.275Z
-Stopped at: Completed 30-blueprint-searcher-agent 30-01-PLAN.md
+Last session: 2026-03-10T10:16:15.986Z
+Stopped at: Completed 30-blueprint-searcher-agent 30-02-PLAN.md

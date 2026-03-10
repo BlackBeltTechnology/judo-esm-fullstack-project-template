@@ -17,7 +17,7 @@ Requirements for wiring judo-blueprint catalog into the JUDOSPEC agent pipeline.
 ### Blueprint Searcher Agent
 
 - [x] **SEARCH-01**: New `judo-blueprint-searcher` agent registered in `resolve_tier.py` AGENT_TIERS
-- [ ] **SEARCH-02**: Proposal command dispatches blueprint-searcher before proposal-writer, XML output validated by PostToolUse hook
+- [x] **SEARCH-02**: Proposal command dispatches blueprint-searcher before proposal-writer, XML output validated by PostToolUse hook
 - [x] **SEARCH-03**: Searcher reads ONLY descriptions + scores from BLUEPRINT.md frontmatter and best-practice frontmatter (never implementation files)
 - [x] **SEARCH-04**: Searcher pattern-matches against change proposal to select relevant blueprints/best-practices, scores by relevance x catalog score
 - [x] **SEARCH-05**: Searcher returns selected blueprint names + descriptions + relevance scores via structured XML for the proposal command to pass to proposal-writer
@@ -81,7 +81,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SCRIPT-03 | Phase 29 | Complete |
 | SCRIPT-04 | Phase 29 | Complete |
 | SEARCH-01 | Phase 30 | Complete |
-| SEARCH-02 | Phase 30 | Pending |
+| SEARCH-02 | Phase 30 | Complete |
 | SEARCH-03 | Phase 30 | Complete |
 | SEARCH-04 | Phase 30 | Complete |
 | SEARCH-05 | Phase 30 | Complete |

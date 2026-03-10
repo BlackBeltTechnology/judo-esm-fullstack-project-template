@@ -64,7 +64,7 @@ See: `.planning/milestones/v1.2-ROADMAP.md` for full details.
 ### v2.0 Domain Intelligence
 
 - [x] **Phase 29: Catalog Script Infrastructure** -- Template-generated fetch script, sparse clone to judospec/.blueprint-cache/, gitignore entry, query-catalog.py with --base-dir and list/get commands (completed 2026-03-10)
-- [ ] **Phase 30: Blueprint Searcher Agent** -- New judo-blueprint-searcher agent, proposal command dispatch, description-only read, relevance scoring, XML output
+- [x] **Phase 30: Blueprint Searcher Agent** -- New judo-blueprint-searcher agent, proposal command dispatch, description-only read, relevance scoring, XML output (completed 2026-03-10)
 - [ ] **Phase 31: Proposal-Writer Enhancement** -- Wire blueprint names into model-designer tasks, best-practice names into developer tasks, no implementation details
 - [ ] **Phase 32: Developer Agent Enhancement** -- Model/backend/frontend developers query their domain layer via query-catalog.py, best-practices as pattern-matching reference
 - [ ] **Phase 33: Verifier, Backpropagator & Summary** -- Verifier queries detection + implementation layers, signals blueprint failures, backpropagator re-dispatches fix, summarizer extracts blueprint IDs for tracking
@@ -93,7 +93,7 @@ Plans:
   2. The proposal command dispatches blueprint-searcher before proposal-writer, and a PostToolUse hook validates the searcher's XML output fields
   3. The searcher reads only descriptions and scores from BLUEPRINT.md frontmatter and best-practice frontmatter — it never reads implementation layers (model.md, backend.md, frontend.md)
   4. The searcher's XML output contains selected blueprint names, descriptions, and relevance scores that the proposal command passes verbatim to proposal-writer
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 Plans:
 - [ ] 30-01-PLAN.md -- Agent template + guard hook + tier/context/yaml registrations
 - [ ] 30-02-PLAN.md -- Proposal command dispatch wiring + build verification
@@ -164,7 +164,7 @@ Plans:
 | 27. Discuss Auto-Research | v1.2 | 2/2 | Complete | 2026-03-03 |
 | 28. External Developer | v1.2 | 2/2 | Complete | 2026-03-05 |
 | 29. Catalog Script Infrastructure | 1/1 | Complete    | 2026-03-10 | - |
-| 30. Blueprint Searcher Agent | 1/2 | In Progress|  | - |
+| 30. Blueprint Searcher Agent | 2/2 | Complete   | 2026-03-10 | - |
 | 31. Proposal-Writer Enhancement | v2.0 | 0/? | Not started | - |
 | 32. Developer Agent Enhancement | v2.0 | 0/? | Not started | - |
 | 33. Verifier, Backpropagator & Summary | v2.0 | 0/? | Not started | - |
