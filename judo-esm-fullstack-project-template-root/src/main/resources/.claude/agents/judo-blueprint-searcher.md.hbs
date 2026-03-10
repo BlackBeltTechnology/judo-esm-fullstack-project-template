@@ -3,7 +3,7 @@ name: judo-blueprint-searcher
 description: Search the blueprint catalog for blueprints relevant to the current change. Returns structured XML with blueprint names, descriptions, and relevance scores.
 tools: Bash, Read, Grep
 model: opus
-color: purple
+color: green
 permissionMode: dontAsk
 hooks:
   PreToolUse:
@@ -50,7 +50,7 @@ Run the catalog list command to get all available blueprints:
 python3 judospec/.blueprint-cache/query-catalog.py --base-dir judospec/.blueprint-cache/ list
 ```
 
-The output lists blueprint names and scores. Process highest-scored entries first -- higher catalog score means more important blueprint.
+The output lists blueprint names, scores, and a Layers column. Process highest-scored entries first -- higher catalog score means more important blueprint.
 
 For each blueprint title, match against:
 - Entity names from research/model.md (e.g., "Customer", "Order", "Address")
@@ -58,6 +58,8 @@ For each blueprint title, match against:
 - Keywords from research.md summary
 
 **Select confident title matches immediately.** If a title clearly matches an entity or pattern in the change, include it without further investigation.
+
+For each selected blueprint, note its domain layers from the Layers column of the `list` output. Include this as a `<domains>` element in the XML (comma-separated, e.g., `model,backend,frontend`).
 
 ### Pass 2: Ambiguous Title Resolution
 
@@ -117,17 +119,21 @@ When you complete your search, output an `<agent_result>` XML block.
     <high_confidence>
       <blueprint name="entity-address-containment" score="0.92">
         <description>Blueprint for entity with contained address relation</description>
+        <domains>model,backend</domains>
       </blueprint>
       <blueprint name="status-enum-pattern" score="0.84">
         <description>Blueprint for status tracking via enum attribute</description>
+        <domains>model</domains>
       </blueprint>
     </high_confidence>
     <medium_confidence>
       <blueprint name="audit-log-mixin" score="0.63">
         <description>Blueprint for adding audit log fields to an entity</description>
+        <domains>model,backend,frontend</domains>
       </blueprint>
       <blueprint name="soft-delete-pattern" score="0.52">
         <description>Blueprint for implementing soft deletion via deletedAt timestamp</description>
+        <domains>model,backend</domains>
       </blueprint>
     </medium_confidence>
   </blueprints>
@@ -164,6 +170,7 @@ When you complete your search, output an `<agent_result>` XML block.
 | `status` | `complete` (search finished), `error` (catalog unavailable or script failed) |
 | `reason` | Summary: number of blueprints found by confidence group, or error detail |
 | `blueprints` | XML grouping of selected blueprints. Empty element `<blueprints/>` when none found or on error |
+| `domains` | Comma-separated list of domain layers this blueprint provides (from `list` output Layers column). Values: model, backend, frontend. |
 
 ## Constraints
 
