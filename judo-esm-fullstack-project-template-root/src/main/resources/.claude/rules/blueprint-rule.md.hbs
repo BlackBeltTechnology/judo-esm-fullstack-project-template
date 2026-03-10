@@ -1,0 +1,55 @@
+# Blueprint and Best-Practice Access
+
+This rule defines how developer agents (model-designer, backend-developer, frontend-developer)
+access the judo-blueprint catalog during task execution.
+
+## Access Overview
+
+| Agent | Blueprint layer | Best-practice domain |
+|-------|----------------|----------------------|
+| judo-model-designer | `--layer model` | `--domain model` |
+| judo-backend-developer | `--layer backend` | `--domain backend` |
+| judo-frontend-developer | `--layer frontend` | `--domain frontend` |
+
+## Workflow: Blueprint Lookup
+
+When your task contains a `blueprints:` list in tasks.md:
+
+1. **Read your task entry** from `@judospec/changes/<id>/tasks.md`
+2. **Extract blueprint IDs** from the `blueprints:` YAML list
+3. **For each blueprint ID**, query your domain layer:
+   ```bash
+   python3 judospec/.blueprint-cache/query-catalog.py \
+     --base-dir judospec/.blueprint-cache/ \
+     get <blueprint-id> --layer <your-domain>
+   ```
+4. **Read the output** -- it contains the full implementation layer content
+5. **If the layer is missing** (exit 1): skip that blueprint and continue with remaining ones
+6. **Apply the blueprint guidance** to your implementation
+
+## Workflow: Best-Practice Discovery
+
+At the START of every task, before writing any code:
+
+1. **List best-practices for your domain**:
+   ```bash
+   python3 judospec/.blueprint-cache/query-catalog.py \
+     --base-dir judospec/.blueprint-cache/ \
+     list --type best-practice --domain <your-domain>
+   ```
+2. **Match against your task context** -- entity names, patterns, operations from your task description, proposal.md, and description.md
+3. **For each matching best-practice**, retrieve full content:
+   ```bash
+   python3 judospec/.blueprint-cache/query-catalog.py \
+     --base-dir judospec/.blueprint-cache/ \
+     get <best-practice-id>
+   ```
+4. **Apply the best-practice guidance** as a reference pattern throughout your implementation
+
+## Important Notes
+
+- The `blueprints:` field in tasks.md is **optional**. If absent, skip blueprint lookup entirely.
+- Always include `--base-dir judospec/.blueprint-cache/` in every query-catalog.py call.
+- If `judospec/.blueprint-cache/` does not exist, the guard hook blocks with guidance to run `./judo.sh generate-root` first.
+- Blueprint listing (`query-catalog.py list` without `--type best-practice`) is the blueprint-searcher's responsibility -- developer agents must NOT use it.
+- Cross-layer access is blocked by guard hooks (e.g., backend-developer cannot query `--layer model`).
