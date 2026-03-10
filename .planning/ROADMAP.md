@@ -5,7 +5,7 @@
 - ✅ **v1.0 JUDOSPEC Execution Pipeline** -- Phases 1-5 (shipped 2026-02-11)
 - ✅ **v1.1 Structured Agent Intelligence** -- Phases 6-22 (shipped 2026-02-26)
 - ✅ **v1.2 Minor-Fixes** -- Phases 23-28 (shipped 2026-03-05)
-- [ ] **v2.0 Domain Intelligence** -- Phases 29-33
+- [ ] **v2.0 Domain Intelligence** -- Phases 29-34
 
 ## Phases
 
@@ -68,6 +68,7 @@ See: `.planning/milestones/v1.2-ROADMAP.md` for full details.
 - [x] **Phase 31: Proposal-Writer Enhancement** -- Searcher XML extended with domains, proposal-writer gains guarded Bash for query-catalog.py get, wires blueprint IDs into tasks.md via per-blueprint sequential workflow (PROP-02 deferred to Phase 32) (completed 2026-03-10)
 - [x] **Phase 32: Developer Agent Enhancement** -- Model/backend/frontend developers query their domain layer via query-catalog.py, best-practices as pattern-matching reference (completed 2026-03-10)
 - [x] **Phase 33: Verifier, Backpropagator & Summary** -- Verifier queries detection + implementation layers, signals blueprint failures, backpropagator re-dispatches fix, summarizer extracts blueprint IDs for tracking (completed 2026-03-10)
+- [ ] **Phase 34: Lazy Blueprint Cache Fetch Script** -- Revert judo.sh.hbs fetch_blueprint_cache to develop; create a lazy-fetch script in .claude/scripts/ that sparse-clones judo-blueprint on first use; agents/commands call this script when .blueprint-cache/ is missing
 
 ## Phase Details
 
@@ -141,6 +142,20 @@ Plans:
 - [ ] 33-01-PLAN.md -- Verifier guard whitelist + verifier Blueprint Verification section + backpropagator blueprint-aware fix tasks
 - [ ] 33-02-PLAN.md -- Summary generator blueprint extraction + frontmatter + build verification
 
+### Phase 34: Lazy Blueprint Cache Fetch Script
+**Goal**: Remove fetch_blueprint_cache from judo.sh.hbs (revert to develop), create a dedicated lazy-fetch script in .claude/scripts/ that sparse-clones judo-blueprint on first use, and update all agents/commands to call this script when .blueprint-cache/ is missing
+**Depends on**: Phase 29 (reverts its judo.sh changes), Phase 30-33 (agents reference .blueprint-cache/)
+**Requirements**: LAZY-01, LAZY-02, LAZY-03, LAZY-04
+**Success Criteria** (what must be TRUE):
+  1. judo.sh.hbs is reverted to the develop branch version — no fetch_blueprint_cache function, no blueprint-related code in generate-root
+  2. A new template-generated script in `.claude/scripts/` handles sparse-cloning judo-blueprint into `judospec/.blueprint-cache/` on first invocation (lazy fetch)
+  3. All agents and commands that use query-catalog.py call the fetch script (or check for its output) before querying — no agent fails due to missing cache without attempting to fetch first
+  4. The fetch script is idempotent: if `.blueprint-cache/` already exists, it does nothing (or optionally refreshes)
+**Plans:** 1 plan
+
+Plans:
+- [ ] 34-01-PLAN.md -- Revert judo.sh.hbs + create ensure_blueprint_cache.py.hbs + wire blueprint-rule.md and proposal.md
+
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
@@ -175,6 +190,7 @@ Plans:
 | 28. External Developer | v1.2 | 2/2 | Complete | 2026-03-05 |
 | 29. Catalog Script Infrastructure | v2.0 | 1/1 | Complete | 2026-03-10 |
 | 30. Blueprint Searcher Agent | v2.0 | 2/2 | Complete | 2026-03-10 |
-| 31. Proposal-Writer Enhancement | 2/2 | Complete    | 2026-03-10 | - |
-| 32. Developer Agent Enhancement | 2/2 | Complete    | 2026-03-10 | - |
-| 33. Verifier, Backpropagator & Summary | 2/2 | Complete    | 2026-03-10 | - |
+| 31. Proposal-Writer Enhancement | v2.0 | 2/2 | Complete | 2026-03-10 |
+| 32. Developer Agent Enhancement | v2.0 | 2/2 | Complete | 2026-03-10 |
+| 33. Verifier, Backpropagator & Summary | v2.0 | 2/2 | Complete | 2026-03-10 |
+| 34. Lazy Blueprint Cache Fetch Script | v2.0 | 0/1 | Planned | - |

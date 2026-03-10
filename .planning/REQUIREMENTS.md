@@ -1,6 +1,6 @@
 # Requirements: JUDOSPEC v2.0 Domain Intelligence
 
-**Defined:** 2026-03-05 (revised 2026-03-09)
+**Defined:** 2026-03-05 (revised 2026-03-10)
 **Core Value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection
 
 ## v2.0 Requirements
@@ -47,6 +47,13 @@ Requirements for wiring judo-blueprint catalog into the JUDOSPEC agent pipeline.
 - [x] **SUM-01**: Summarizer agent extracts blueprint identifiers referenced in tasks.md and includes a `## Blueprints Used` section in the change summary
 - [x] **SUM-02**: Summary frontmatter includes `blueprints-used:` list with blueprint IDs and their domains for traceability
 
+### Lazy Blueprint Cache Fetch
+
+- [ ] **LAZY-01**: `judo.sh.hbs` is reverted to the develop branch version — no `fetch_blueprint_cache` function, no blueprint-related code in generate-root (supersedes SCRIPT-01 eager fetch with lazy approach)
+- [ ] **LAZY-02**: A new `ensure_blueprint_cache.py.hbs` template in `.claude/scripts/` handles sparse-cloning judo-blueprint into `judospec/.blueprint-cache/` on first invocation (lazy fetch), registered in `fullstack-project.yaml` with `conditionExpression: "#shouldGenerateAgentCli()"`
+- [ ] **LAZY-03**: All agents and commands that use `query-catalog.py` call the ensure script before querying — blueprint-rule.md has a Cache Prerequisite section (covers developer agents + verifier), proposal.md Step 3a calls ensure before dispatching searcher
+- [ ] **LAZY-04**: The ensure script is idempotent: if `.blueprint-cache/` exists, exits 0 immediately (no network call); `--refresh` flag wipes and re-clones; clone failure exits non-zero with stderr warning
+
 ## v2.x Requirements
 
 Deferred to future release. Tracked but not in current roadmap.
@@ -76,7 +83,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SCRIPT-01 | Phase 29 | Complete |
+| SCRIPT-01 | Phase 29 | Complete (superseded by LAZY-01) |
 | SCRIPT-02 | Phase 29 | Complete |
 | SCRIPT-03 | Phase 29 | Complete |
 | SCRIPT-04 | Phase 29 | Complete |
@@ -98,12 +105,16 @@ Which phases cover which requirements. Updated during roadmap creation.
 | VER-04 | Phase 33 | Complete |
 | SUM-01 | Phase 33 | Complete |
 | SUM-02 | Phase 33 | Complete |
+| LAZY-01 | Phase 34 | Pending |
+| LAZY-02 | Phase 34 | Pending |
+| LAZY-03 | Phase 34 | Pending |
+| LAZY-04 | Phase 34 | Pending |
 
 **Coverage:**
-- v2.0 requirements: 17 total (SCRIPT: 4, SEARCH: 5, PROP: 3, DEV: 4, VER: 4, SUM: 2)
-- Mapped to phases: 17 (100%)
+- v2.0 requirements: 21 total (SCRIPT: 4, SEARCH: 5, PROP: 3, DEV: 4, VER: 4, SUM: 2, LAZY: 4)
+- Mapped to phases: 21 (100%)
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-05*
-*Last updated: 2026-03-09 after Phase 29 context discussion (simplified: inline judo.sh fetch, no index.json, no CI changes)*
+*Last updated: 2026-03-10 after Phase 34 planning (added LAZY-01 through LAZY-04 for lazy blueprint cache fetch)*
