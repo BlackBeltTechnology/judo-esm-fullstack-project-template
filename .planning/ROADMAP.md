@@ -65,7 +65,7 @@ See: `.planning/milestones/v1.2-ROADMAP.md` for full details.
 
 - [x] **Phase 29: Catalog Script Infrastructure** -- Template-generated fetch script, sparse clone to judospec/.blueprint-cache/, gitignore entry, query-catalog.py with --base-dir and list/get commands (completed 2026-03-10)
 - [x] **Phase 30: Blueprint Searcher Agent** -- New judo-blueprint-searcher agent, proposal command dispatch, description-only read, relevance scoring, XML output (completed 2026-03-10)
-- [ ] **Phase 31: Proposal-Writer Enhancement** -- Wire blueprint names into model-designer tasks, best-practice names into developer tasks, no implementation details
+- [ ] **Phase 31: Proposal-Writer Enhancement** -- Searcher XML extended with domains, proposal-writer gains guarded Bash for query-catalog.py get, wires blueprint IDs into tasks.md via per-blueprint sequential workflow (PROP-02 deferred to Phase 32)
 - [ ] **Phase 32: Developer Agent Enhancement** -- Model/backend/frontend developers query their domain layer via query-catalog.py, best-practices as pattern-matching reference
 - [ ] **Phase 33: Verifier, Backpropagator & Summary** -- Verifier queries detection + implementation layers, signals blueprint failures, backpropagator re-dispatches fix, summarizer extracts blueprint IDs for tracking
 
@@ -99,14 +99,18 @@ Plans:
 - [ ] 30-02-PLAN.md -- Proposal command dispatch wiring + build verification
 
 ### Phase 31: Proposal-Writer Enhancement
-**Goal**: Proposal-writer receives searcher output and wires blueprint and best-practice identifiers (names only) into the appropriate agent task descriptions
+**Goal**: Proposal-writer receives searcher output (extended with domain metadata) and wires blueprint identifiers into task descriptions via guarded query-catalog.py access; PROP-02 (best-practice wiring) deferred to Phase 32
 **Depends on**: Phase 30 (proposal-writer input now includes searcher XML)
 **Requirements**: PROP-01, PROP-02, PROP-03
 **Success Criteria** (what must be TRUE):
-  1. Model-designer task descriptions in tasks.md contain blueprint identifiers (names) sourced from the searcher's XML output
-  2. Backend-developer and frontend-developer task descriptions in tasks.md contain best-practice identifiers (names) sourced from the searcher's XML output
-  3. Proposal-writer does not call query-catalog.py or access any implementation files — it works only from the searcher XML it receives as input
-**Plans**: TBD
+  1. Searcher XML output includes `<domains>` element per blueprint entry (model, backend, frontend from Layers column)
+  2. Model-designer, backend-developer, and frontend-developer task descriptions in tasks.md contain blueprint identifiers (names) via optional `blueprints:` field sourced from the searcher's XML output
+  3. Proposal-writer can call `query-catalog.py get` (guarded Bash) for blueprints in the searcher XML; guard blocks `list` and all non-catalog Bash commands
+  4. Best-practice wiring (PROP-02) is NOT implemented in this phase -- deferred to Phase 32 DEV-04 (developer agents auto-detect at runtime)
+**Plans:** 2 plans
+Plans:
+- [ ] 31-01-PLAN.md -- Searcher XML domains extension + proposal command deferral note removal
+- [ ] 31-02-PLAN.md -- Proposal-writer agent Bash tool + Blueprint Wiring workflow + guard + validator
 
 ### Phase 32: Developer Agent Enhancement
 **Goal**: Model-designer, backend-developer, and frontend-developer can each query their domain-specific implementation layer for blueprints and best-practices mentioned in their tasks
@@ -169,8 +173,8 @@ Plans:
 | 26. Research Incrementality | v1.2 | 2/2 | Complete | 2026-03-03 |
 | 27. Discuss Auto-Research | v1.2 | 2/2 | Complete | 2026-03-03 |
 | 28. External Developer | v1.2 | 2/2 | Complete | 2026-03-05 |
-| 29. Catalog Script Infrastructure | 1/1 | Complete    | 2026-03-10 | - |
-| 30. Blueprint Searcher Agent | 2/2 | Complete    | 2026-03-10 | - |
-| 31. Proposal-Writer Enhancement | v2.0 | 0/? | Not started | - |
+| 29. Catalog Script Infrastructure | v2.0 | 1/1 | Complete | 2026-03-10 |
+| 30. Blueprint Searcher Agent | v2.0 | 2/2 | Complete | 2026-03-10 |
+| 31. Proposal-Writer Enhancement | v2.0 | 0/2 | Not started | - |
 | 32. Developer Agent Enhancement | v2.0 | 0/2 | Not started | - |
 | 33. Verifier, Backpropagator & Summary | v2.0 | 0/2 | Not started | - |
