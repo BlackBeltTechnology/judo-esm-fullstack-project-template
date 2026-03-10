@@ -1467,6 +1467,13 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  - name: .claude/scripts/ensure_blueprint_cache.py
+    pathExpression: "'.claude/scripts/ensure_blueprint_cache.py'"
+    templateName: .claude/scripts/ensure_blueprint_cache.py.hbs
+    permission: rwxrwx---
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   - name: .claude/scripts/update_task_status.py
     pathExpression: "'.claude/scripts/update_task_status.py'"
     templateName: .claude/scripts/update_task_status.py.hbs
