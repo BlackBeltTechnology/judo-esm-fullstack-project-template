@@ -154,7 +154,7 @@ Route based on the MODE parsed in Step 1:
 3. If `--change <id>` flag → destination is `judospec/changes/<id>/`. Update phase. Go to Step 3.
 4. If no flag → query the registry and prompt the user (see below).
 
-**Slug generation:** Convert topic to lowercase, replace spaces with hyphens, remove special characters, truncate to 50 chars. Example: "Customer Entity Relationships" → "customer-entity-relationships"
+**Slug generation:** Use the shared slugify script: `python3 .claude/scripts/slugify.py "<topic>"`. Example: "Customer Entity Relationships" → "customer-entity-relationships"
 
 #### No-flag destination prompt
 
@@ -271,7 +271,7 @@ options:
 5. **Parse user selection:**
    - Store selected domain researchers as `selected_domains`
    - Store selected web topics as `web_topics` (with slug generation as in Step 5b)
-   - If "Add another web topic" selected: prompt for custom topic text via a follow-up AskUserQuestion, then slugify and add to `web_topics`
+   - If "Add another web topic" selected: prompt for custom topic text via a follow-up AskUserQuestion, then generate a slug via `python3 .claude/scripts/slugify.py "<topic>"` and add to `web_topics`
    - If "Skip all" selected: proceed with empty selection (skip to Step 9 completion)
    - Set `step_3_5_ran = true` so Step 5b knows to skip
 
@@ -404,19 +404,9 @@ Parse the user's selection:
 - If "Skip web research" selected or no topics confirmed: set `web_topics = []`
 - If "Add another topic" selected: prompt for the custom topic text via a follow-up AskUserQuestion
 
-For each confirmed topic, generate a slug using the same slugify approach used elsewhere:
+For each confirmed topic, generate a slug:
 ```bash
-SLUG=$(python3 -c "
-import re
-topic = '<topic-text>'
-slug = topic.lower()
-slug = re.sub(r'[\s_]+', '-', slug)
-slug = re.sub(r'[^a-z0-9-]', '', slug)
-slug = re.sub(r'-+', '-', slug)
-slug = slug.strip('-')
-if len(slug) > 50: slug = slug[:50].rsplit('-', 1)[0]
-print(slug or 'web-research')
-")
+SLUG=$(python3 .claude/scripts/slugify.py "<topic-text>")
 ```
 
 **If no external topics detected:** silently skip -- set `web_topics = []` and proceed to Step 6.

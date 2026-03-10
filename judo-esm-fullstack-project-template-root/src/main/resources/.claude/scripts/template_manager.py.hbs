@@ -37,12 +37,13 @@ Project: {{model.name}}
 import argparse
 import json
 import os
-import re
 import shutil
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+sys.path.insert(0, os.path.join(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd()), ".claude", "scripts"))
+from slugify import slugify  # noqa: E402
 
 SECTION_SEPARATOR = b"\n\n---\n\n"
 TEMPLATES_DIR = Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())) / ".claude" / "templates"
@@ -204,18 +205,6 @@ VALID_COMMANDS = sorted(MANIFEST.keys())
 # ---------------------------------------------------------------------------
 # Utility functions
 # ---------------------------------------------------------------------------
-
-def slugify(text: str, max_length: int = 50) -> str:
-    """Convert text to a URL-safe slug."""
-    slug = text.lower()
-    slug = re.sub(r'[\s_]+', '-', slug)
-    slug = re.sub(r'[^a-z0-9-]', '', slug)
-    slug = re.sub(r'-+', '-', slug)
-    slug = slug.strip('-')
-    if len(slug) > max_length:
-        slug = slug[:max_length].rsplit('-', 1)[0]
-    return slug or 'research'
-
 
 def resolve_template(template_name: str) -> Path:
     """Resolve a template path from .claude/templates/ directory."""
