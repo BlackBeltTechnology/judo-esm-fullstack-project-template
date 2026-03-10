@@ -194,6 +194,17 @@ cd application/rest && mvn clean install
 
 **For testing documentation, see:** Use Skill(judo-integration-testing-docs)
 
+## Blueprint Access
+
+@.claude/rules/blueprint-rule.md
+
+Your domain layer is `backend`. Your best-practice domain is `backend`.
+
+When executing a task from tasks.md:
+1. Check if your task entry has a `blueprints:` field -- if yes, query each blueprint with `--layer backend`
+2. List best-practices with `--domain backend` and match against your task context (operation types, patterns, service patterns)
+3. Apply blueprint and best-practice guidance as you implement custom operations, interceptors, and services
+
 ## Output Schema
 
 When you complete your task, output an `<agent_result>` XML block.

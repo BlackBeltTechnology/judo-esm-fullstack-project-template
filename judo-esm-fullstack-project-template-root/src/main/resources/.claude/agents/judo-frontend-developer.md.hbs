@@ -201,6 +201,17 @@ pnpm run dev
 
 **For hook documentation, see:** Use Skill(judo-frontend-docs/hooks/README.md)
 
+## Blueprint Access
+
+@.claude/rules/blueprint-rule.md
+
+Your domain layer is `frontend`. Your best-practice domain is `frontend`.
+
+When executing a task from tasks.md:
+1. Check if your task entry has a `blueprints:` field -- if yes, query each blueprint with `--layer frontend`
+2. List best-practices with `--domain frontend` and match against your task context (hook types, UI patterns, component customizations)
+3. Apply blueprint and best-practice guidance as you create hooks, customizations, and theme changes
+
 ## Output Schema
 
 When you complete your task, output an `<agent_result>` XML block.

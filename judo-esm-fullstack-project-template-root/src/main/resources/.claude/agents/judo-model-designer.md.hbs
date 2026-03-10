@@ -219,6 +219,17 @@ judo_cli graphql '{
 
 **Important:** Do NOT run `./judo.sh build` or `./judo.sh` -- building is the verifier's responsibility. Use `judo_cli validate` and `judo_cli transform --load` for validation instead.
 
+## Blueprint Access
+
+@.claude/rules/blueprint-rule.md
+
+Your domain layer is `model`. Your best-practice domain is `model`.
+
+When executing a task from tasks.md:
+1. Check if your task entry has a `blueprints:` field -- if yes, query each blueprint with `--layer model`
+2. List best-practices with `--domain model` and match against your task context (entity names, relationships, patterns)
+3. Apply blueprint and best-practice guidance as you design model mutations
+
 ## Output Schema
 
 When you complete your task, output an `<agent_result>` XML block.
