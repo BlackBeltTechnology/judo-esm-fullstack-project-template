@@ -914,6 +914,46 @@ setup_sdkman () {
     sdk env
 }
 
+{{# if (shouldGenerateAgentCli) }}
+fetch_blueprint_cache () {
+    local BLUEPRINT_REPO="git@github.com:BlackBeltTechnology/judo-blueprint.git"
+    local BLUEPRINT_BRANCH="develop"
+    local BLUEPRINT_CACHE_DIR="${CURR_DIR}/judospec/.blueprint-cache"
+
+    # Always start fresh — remove existing cache
+    if [ -d "${BLUEPRINT_CACHE_DIR}" ]; then
+        rm -rf "${BLUEPRINT_CACHE_DIR}"
+    fi
+
+    local tmp_dir
+    tmp_dir=$(mktemp -d)
+
+    # Sparse-clone only the allowlisted paths from judo-blueprint
+    if ! git clone --no-checkout --depth 1 --filter=blob:none --branch "${BLUEPRINT_BRANCH}" "${BLUEPRINT_REPO}" "${tmp_dir}" 2>/dev/null; then
+        echo "WARNING: Failed to fetch blueprint catalog. Agents will not have blueprint access." >&2
+        rm -rf "${tmp_dir}"
+        return 0
+    fi
+
+    cd "${tmp_dir}"
+    git sparse-checkout init --no-cone
+    git sparse-checkout set /model-blueprints/ /best-practices/ /query-catalog.py
+    git checkout "${BLUEPRINT_BRANCH}" 2>/dev/null
+
+    # Copy allowlisted content into cache — mirror directory structure
+    mkdir -p "${BLUEPRINT_CACHE_DIR}"
+    cp -r model-blueprints "${BLUEPRINT_CACHE_DIR}/" 2>/dev/null || true
+    cp -r best-practices "${BLUEPRINT_CACHE_DIR}/" 2>/dev/null || true
+    cp query-catalog.py "${BLUEPRINT_CACHE_DIR}/" 2>/dev/null || true
+
+    # Return to original directory and clean up
+    cd "${CURR_DIR}"
+    rm -rf "${tmp_dir}"
+
+    echo "Blueprint catalog cached in ${BLUEPRINT_CACHE_DIR}"
+}
+{{/if}}
+
 ## #####################################
 ## Processing arguments
 ## #####################################
@@ -1103,7 +1143,12 @@ if [ $generateRoot -eq 1 ]; then
     if [ $ignoreGenerateChecksum -eq 1 ]; then
         mvnargs="$mvnargs -DvalidateChecksum=false"
     fi
-    mvnd clean compile $mvnargs -f ${MODEL_DIR} -U ; exit $?
+    mvnd clean compile $mvnargs -f ${MODEL_DIR} -U
+    generate_exit=$?
+{{# if (shouldGenerateAgentCli) }}
+    fetch_blueprint_cache
+{{/if}}
+    exit $generate_exit
 fi
 
 if [ $generate -eq 1 ]; then
