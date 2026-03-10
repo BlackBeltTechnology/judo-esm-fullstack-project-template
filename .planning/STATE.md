@@ -3,11 +3,11 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Domain Intelligence
 status: completed
-stopped_at: Completed 33-verifier-backpropagator-summary-01-PLAN.md
-last_updated: "2026-03-10T13:55:07.206Z"
+stopped_at: Phase 34 context gathered
+last_updated: "2026-03-10T14:42:30.879Z"
 last_activity: 2026-03-10 -- Phase 29 Plan 01 complete (catalog script infrastructure)
 progress:
-  total_phases: 5
+  total_phases: 6
   completed_phases: 5
   total_plans: 9
   completed_plans: 9
@@ -93,6 +93,10 @@ v2.0 decisions (so far):
 1. **Enforce custom operation file placement in backend developer agent docs** (area: tooling)
 2. **Make judospec commands check pending todos after resume** (area: judospec)
 
+### Roadmap Evolution
+
+- Phase 34 added: Lazy Blueprint Cache Fetch Script — revert judo.sh.hbs, create lazy-fetch script in .claude/scripts/, agents call it on first use
+
 ### Blockers/Concerns
 
 None.
@@ -114,5 +118,5 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-03-10T13:51:31.202Z
-Stopped at: Completed 33-verifier-backpropagator-summary-01-PLAN.md
+Last session: 2026-03-10T14:42:30.873Z
+Stopped at: Phase 34 context gathered
