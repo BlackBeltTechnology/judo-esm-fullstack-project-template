@@ -317,6 +317,21 @@
         </profile>
         {{/ if }}
 
+        {{# if shouldGenerateFrontendModule }}
+        <profile>
+            <id>build-frontend-runtime</id>
+            <activation>
+                <property>
+                    <name>!skipFrontendRuntime</name>
+                </property>
+            </activation>
+
+            <modules>
+                <module>frontend-runtime</module>
+            </modules>
+        </profile>
+        {{/ if }}
+
         {{# if shouldGenerateE2EModule }}
         <profile>
             <id>build-e2e</id>
