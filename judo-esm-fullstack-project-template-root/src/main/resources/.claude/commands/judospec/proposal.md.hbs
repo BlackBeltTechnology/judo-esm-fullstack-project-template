@@ -137,22 +137,22 @@ test -f "judospec/changes/<change-id>/proposal.md" && echo "exists" || echo "mis
 
 **Only execute this step in create mode** (proposal.md does not exist, determined in Step 3b).
 
-Check if the blueprint cache directory exists:
+Ensure the blueprint cache is populated before dispatching the searcher:
 
 ```bash
-test -d "judospec/.blueprint-cache/model-blueprints/" && echo "exists" || echo "missing"
+python3 .claude/scripts/ensure_blueprint_cache.py
 ```
 
-If **missing**: Output this warning to the user:
+- If **exit 0**: Proceed to dispatch the blueprint searcher below.
+- If **exit non-zero**: Output this warning to the user:
 
 ```
-Note: Blueprint cache not found. Run `./judo.sh generate-root` to populate.
-Proceeding without blueprint context.
+Note: Blueprint cache fetch failed. Proceeding without blueprint context.
 ```
 
 Set `BLUEPRINT_XML=""` (empty) and skip to Step 3c.
 
-If **exists**: Dispatch the blueprint searcher.
+Dispatch the blueprint searcher:
 
 Run `python3 .claude/scripts/context_files.py --change-id <change-id> --agent judo-blueprint-searcher` to get the research `@` references.
 

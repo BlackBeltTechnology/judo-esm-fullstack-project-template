@@ -1,3 +1,16 @@
+## Cache Prerequisite
+
+Before making any `query-catalog.py` call, ensure the blueprint cache is populated:
+
+```bash
+python3 .claude/scripts/ensure_blueprint_cache.py
+```
+
+- If the cache already exists: script exits 0 immediately (fast, no network call)
+- If clone succeeds: cache is populated, proceed to catalog queries
+- If clone fails: script emits WARNING to stderr and exits non-zero -- skip blueprint
+  queries and continue your task without blueprint context
+
 # Blueprint and Best-Practice Access
 
 This rule defines how developer agents (model-designer, backend-developer, frontend-developer)
@@ -50,6 +63,6 @@ At the START of every task, before writing any code:
 
 - The `blueprints:` field in tasks.md is **optional**. If absent, skip blueprint lookup entirely.
 - Always include `--base-dir judospec/.blueprint-cache/` in every query-catalog.py call.
-- If `judospec/.blueprint-cache/` does not exist, the guard hook blocks with guidance to run `./judo.sh generate-root` first.
+- If `judospec/.blueprint-cache/` does not exist, run `python3 .claude/scripts/ensure_blueprint_cache.py` first (see Cache Prerequisite above).
 - Blueprint listing (`query-catalog.py list` without `--type best-practice`) is the blueprint-searcher's responsibility -- developer agents must NOT use it.
 - Cross-layer access is blocked by guard hooks (e.g., backend-developer cannot query `--layer model`).
