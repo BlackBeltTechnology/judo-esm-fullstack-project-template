@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Domain Intelligence
 status: completed
-stopped_at: Phase 34 context gathered
-last_updated: "2026-03-10T15:01:00.503Z"
+stopped_at: Completed 34-lazy-blueprint-cache-fetch-script 34-01-PLAN.md
+last_updated: "2026-03-10T15:20:56.648Z"
 last_activity: 2026-03-10 -- Phase 29 Plan 01 complete (catalog script infrastructure)
 progress:
   total_phases: 6
-  completed_phases: 5
-  total_plans: 9
-  completed_plans: 9
+  completed_phases: 6
+  total_plans: 10
+  completed_plans: 10
 ---
 
 # Project State
@@ -87,6 +87,9 @@ v2.0 decisions (so far):
 - [Phase 33-verifier-backpropagator-summary]: Verifier guard allows query-catalog.py get --layer (all three domains), blocks list -- verifier queries specific IDs from tasks.md blueprints: field
 - [Phase 33-verifier-backpropagator-summary]: Blueprint column in verification.md uses 'blueprint-id (domain1,domain2)' format; N/A for non-blueprint checks
 - [Phase 33-verifier-backpropagator-summary]: Backpropagator fix task subject embeds full query-catalog.py get --layer command so developer agent knows exactly what to re-read
+- [Phase 34-lazy-blueprint-cache-fetch-script]: ensure_blueprint_cache.py is idempotent: exits 0 immediately if cache exists (no network cost on subsequent calls)
+- [Phase 34-lazy-blueprint-cache-fetch-script]: blueprint-rule.md Cache Prerequisite section covers all developer agents + verifier with single file change
+- [Phase 34-lazy-blueprint-cache-fetch-script]: ensure call stays at orchestrator level (proposal.md) only -- blueprint_searcher_guard blocks Bash from inside the searcher
 
 ### Pending Todos
 
@@ -115,8 +118,9 @@ None.
 | Phase 32-developer-agent-enhancement P02 | 2 | 2 tasks | 3 files |
 | Phase 33-verifier-backpropagator-summary P02 | 62 | 2 tasks | 1 files |
 | Phase 33-verifier-backpropagator-summary P01 | 15 | 3 tasks | 3 files |
+| Phase 34-lazy-blueprint-cache-fetch-script P01 | 3 | 2 tasks | 5 files |
 
 ## Session Continuity
 
-Last session: 2026-03-10T15:01:00.498Z
-Stopped at: Phase 34 context gathered
+Last session: 2026-03-10T15:20:56.641Z
+Stopped at: Completed 34-lazy-blueprint-cache-fetch-script 34-01-PLAN.md

@@ -68,7 +68,7 @@ See: `.planning/milestones/v1.2-ROADMAP.md` for full details.
 - [x] **Phase 31: Proposal-Writer Enhancement** -- Searcher XML extended with domains, proposal-writer gains guarded Bash for query-catalog.py get, wires blueprint IDs into tasks.md via per-blueprint sequential workflow (PROP-02 deferred to Phase 32) (completed 2026-03-10)
 - [x] **Phase 32: Developer Agent Enhancement** -- Model/backend/frontend developers query their domain layer via query-catalog.py, best-practices as pattern-matching reference (completed 2026-03-10)
 - [x] **Phase 33: Verifier, Backpropagator & Summary** -- Verifier queries detection + implementation layers, signals blueprint failures, backpropagator re-dispatches fix, summarizer extracts blueprint IDs for tracking (completed 2026-03-10)
-- [ ] **Phase 34: Lazy Blueprint Cache Fetch Script** -- Revert judo.sh.hbs fetch_blueprint_cache to develop; create a lazy-fetch script in .claude/scripts/ that sparse-clones judo-blueprint on first use; agents/commands call this script when .blueprint-cache/ is missing
+- [x] **Phase 34: Lazy Blueprint Cache Fetch Script** -- Revert judo.sh.hbs fetch_blueprint_cache to develop; create a lazy-fetch script in .claude/scripts/ that sparse-clones judo-blueprint on first use; agents/commands call this script when .blueprint-cache/ is missing (completed 2026-03-10)
 
 ## Phase Details
 
@@ -151,7 +151,7 @@ Plans:
   2. A new template-generated script in `.claude/scripts/` handles sparse-cloning judo-blueprint into `judospec/.blueprint-cache/` on first invocation (lazy fetch)
   3. All agents and commands that use query-catalog.py call the fetch script (or check for its output) before querying — no agent fails due to missing cache without attempting to fetch first
   4. The fetch script is idempotent: if `.blueprint-cache/` already exists, it does nothing (or optionally refreshes)
-**Plans:** 1 plan
+**Plans:** 1/1 plans complete
 
 Plans:
 - [ ] 34-01-PLAN.md -- Revert judo.sh.hbs + create ensure_blueprint_cache.py.hbs + wire blueprint-rule.md and proposal.md
@@ -193,4 +193,4 @@ Plans:
 | 31. Proposal-Writer Enhancement | v2.0 | 2/2 | Complete | 2026-03-10 |
 | 32. Developer Agent Enhancement | v2.0 | 2/2 | Complete | 2026-03-10 |
 | 33. Verifier, Backpropagator & Summary | v2.0 | 2/2 | Complete | 2026-03-10 |
-| 34. Lazy Blueprint Cache Fetch Script | v2.0 | 0/1 | Planned | - |
+| 34. Lazy Blueprint Cache Fetch Script | 1/1 | Complete   | 2026-03-10 | - |

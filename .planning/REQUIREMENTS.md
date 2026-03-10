@@ -49,10 +49,10 @@ Requirements for wiring judo-blueprint catalog into the JUDOSPEC agent pipeline.
 
 ### Lazy Blueprint Cache Fetch
 
-- [ ] **LAZY-01**: `judo.sh.hbs` is reverted to the develop branch version — no `fetch_blueprint_cache` function, no blueprint-related code in generate-root (supersedes SCRIPT-01 eager fetch with lazy approach)
-- [ ] **LAZY-02**: A new `ensure_blueprint_cache.py.hbs` template in `.claude/scripts/` handles sparse-cloning judo-blueprint into `judospec/.blueprint-cache/` on first invocation (lazy fetch), registered in `fullstack-project.yaml` with `conditionExpression: "#shouldGenerateAgentCli()"`
-- [ ] **LAZY-03**: All agents and commands that use `query-catalog.py` call the ensure script before querying — blueprint-rule.md has a Cache Prerequisite section (covers developer agents + verifier), proposal.md Step 3a calls ensure before dispatching searcher
-- [ ] **LAZY-04**: The ensure script is idempotent: if `.blueprint-cache/` exists, exits 0 immediately (no network call); `--refresh` flag wipes and re-clones; clone failure exits non-zero with stderr warning
+- [x] **LAZY-01**: `judo.sh.hbs` is reverted to the develop branch version — no `fetch_blueprint_cache` function, no blueprint-related code in generate-root (supersedes SCRIPT-01 eager fetch with lazy approach)
+- [x] **LAZY-02**: A new `ensure_blueprint_cache.py.hbs` template in `.claude/scripts/` handles sparse-cloning judo-blueprint into `judospec/.blueprint-cache/` on first invocation (lazy fetch), registered in `fullstack-project.yaml` with `conditionExpression: "#shouldGenerateAgentCli()"`
+- [x] **LAZY-03**: All agents and commands that use `query-catalog.py` call the ensure script before querying — blueprint-rule.md has a Cache Prerequisite section (covers developer agents + verifier), proposal.md Step 3a calls ensure before dispatching searcher
+- [x] **LAZY-04**: The ensure script is idempotent: if `.blueprint-cache/` exists, exits 0 immediately (no network call); `--refresh` flag wipes and re-clones; clone failure exits non-zero with stderr warning
 
 ## v2.x Requirements
 
@@ -105,10 +105,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | VER-04 | Phase 33 | Complete |
 | SUM-01 | Phase 33 | Complete |
 | SUM-02 | Phase 33 | Complete |
-| LAZY-01 | Phase 34 | Pending |
-| LAZY-02 | Phase 34 | Pending |
-| LAZY-03 | Phase 34 | Pending |
-| LAZY-04 | Phase 34 | Pending |
+| LAZY-01 | Phase 34 | Complete |
+| LAZY-02 | Phase 34 | Complete |
+| LAZY-03 | Phase 34 | Complete |
+| LAZY-04 | Phase 34 | Complete |
 
 **Coverage:**
 - v2.0 requirements: 21 total (SCRIPT: 4, SEARCH: 5, PROP: 3, DEV: 4, VER: 4, SUM: 2, LAZY: 4)
