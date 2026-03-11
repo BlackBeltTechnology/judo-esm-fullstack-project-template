@@ -5,7 +5,7 @@
 - ✅ **v1.0 JUDOSPEC Execution Pipeline** -- Phases 1-5 (shipped 2026-02-11)
 - ✅ **v1.1 Structured Agent Intelligence** -- Phases 6-22 (shipped 2026-02-26)
 - ✅ **v1.2 Minor-Fixes** -- Phases 23-28 (shipped 2026-03-05)
-- [ ] **v2.0 Domain Intelligence** -- Phases 29-34
+- [ ] **v2.0 Domain Intelligence** -- Phases 29-35
 
 ## Phases
 
@@ -69,6 +69,7 @@ See: `.planning/milestones/v1.2-ROADMAP.md` for full details.
 - [x] **Phase 32: Developer Agent Enhancement** -- Model/backend/frontend developers query their domain layer via query-catalog.py, best-practices as pattern-matching reference (completed 2026-03-10)
 - [x] **Phase 33: Verifier, Backpropagator & Summary** -- Verifier queries detection + implementation layers, signals blueprint failures, backpropagator re-dispatches fix, summarizer extracts blueprint IDs for tracking (completed 2026-03-10)
 - [x] **Phase 34: Lazy Blueprint Cache Fetch Script** -- Revert judo.sh.hbs fetch_blueprint_cache to develop; create a lazy-fetch script in .claude/scripts/ that sparse-clones judo-blueprint on first use; agents/commands call this script when .blueprint-cache/ is missing (completed 2026-03-10)
+- [ ] **Phase 35: Restrict Agent Blueprint File Access** -- Zero-direct-file-access model: add describe/search commands to query-catalog.py, shared guard functions in guard_common.py, update all 16 guards + agent definitions
 
 ## Phase Details
 
@@ -156,6 +157,25 @@ Plans:
 Plans:
 - [ ] 34-01-PLAN.md -- Revert judo.sh.hbs + create ensure_blueprint_cache.py.hbs + wire blueprint-rule.md and proposal.md
 
+### Phase 35: Restrict Agent Blueprint File Access
+**Goal**: Lock down .blueprint-cache/ Read/Grep/Glob access across ALL agents so the layered access model is enforced end-to-end via shared guard functions and new query-catalog.py commands (describe, search)
+**Depends on**: Phase 34 (agents reference .blueprint-cache/)
+**Requirements**: ACCESS-01, ACCESS-02, ACCESS-03, ACCESS-04, ACCESS-05, ACCESS-06, ACCESS-07, ACCESS-08
+**Success Criteria** (what must be TRUE):
+  1. `query-catalog.py` has `describe <id>` and `search <pattern>` subcommands that replace direct BLUEPRINT.md Read/Grep access
+  2. `guard_common.py.hbs` provides `check_blueprint_cache_access` and `check_catalog_bash_access` shared functions
+  3. All 16 per-agent guard hooks call the shared functions with per-agent parameters matching the access tier table
+  4. No agent can Read, Grep, or Glob files under `.blueprint-cache/` -- enforcement is universal
+  5. Blueprint-searcher agent uses describe/search commands instead of direct Read/Grep, Grep tool removed
+  6. External developer agent has blueprint integration (backend+frontend tier)
+  7. Full Maven build passes after all changes
+**Plans:** 3 plans
+
+Plans:
+- [ ] 35-01-PLAN.md -- Upstream query-catalog.py: add describe + search subcommands
+- [ ] 35-02-PLAN.md -- guard_common.py shared functions + all 16 guard hook updates
+- [ ] 35-03-PLAN.md -- Agent definition updates (searcher, external-dev) + proposal.md + build verification
+
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
@@ -193,4 +213,5 @@ Plans:
 | 31. Proposal-Writer Enhancement | v2.0 | 2/2 | Complete | 2026-03-10 |
 | 32. Developer Agent Enhancement | v2.0 | 2/2 | Complete | 2026-03-10 |
 | 33. Verifier, Backpropagator & Summary | v2.0 | 2/2 | Complete | 2026-03-10 |
-| 34. Lazy Blueprint Cache Fetch Script | 1/1 | Complete    | 2026-03-10 | - |
+| 34. Lazy Blueprint Cache Fetch Script | v2.0 | 1/1 | Complete | 2026-03-10 |
+| 35. Restrict Agent Blueprint File Access | v2.0 | 0/3 | Planning | - |

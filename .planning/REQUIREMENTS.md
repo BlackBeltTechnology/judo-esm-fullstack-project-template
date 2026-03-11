@@ -1,6 +1,6 @@
 # Requirements: JUDOSPEC v2.0 Domain Intelligence
 
-**Defined:** 2026-03-05 (revised 2026-03-10)
+**Defined:** 2026-03-05 (revised 2026-03-11)
 **Core Value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection
 
 ## v2.0 Requirements
@@ -53,6 +53,17 @@ Requirements for wiring judo-blueprint catalog into the JUDOSPEC agent pipeline.
 - [x] **LAZY-02**: A new `ensure_blueprint_cache.py.hbs` template in `.claude/scripts/` handles sparse-cloning judo-blueprint into `judospec/.blueprint-cache/` on first invocation (lazy fetch), registered in `fullstack-project.yaml` with `conditionExpression: "#shouldGenerateAgentCli()"`
 - [x] **LAZY-03**: All agents and commands that use `query-catalog.py` call the ensure script before querying — blueprint-rule.md has a Cache Prerequisite section (covers developer agents + verifier), proposal.md Step 3a calls ensure before dispatching searcher
 - [x] **LAZY-04**: The ensure script is idempotent: if `.blueprint-cache/` exists, exits 0 immediately (no network call); `--refresh` flag wipes and re-clones; clone failure exits non-zero with stderr warning
+
+### Zero-Direct-Access Enforcement
+
+- [ ] **ACCESS-01**: `query-catalog.py` has a `describe <id>` subcommand that returns BLUEPRINT.md frontmatter + body text for one or more blueprints (no layer files) -- replaces searcher's direct BLUEPRINT.md Read
+- [ ] **ACCESS-02**: `query-catalog.py` has a `search <pattern>` subcommand that greps across all BLUEPRINT.md files for a case-insensitive regex pattern, returning matching blueprint IDs with context snippets -- replaces searcher's direct Grep
+- [ ] **ACCESS-03**: `guard_common.py.hbs` provides `check_blueprint_cache_access(tool_name, tool_input)` shared function that blocks Read, Grep, and Glob of any path containing `.blueprint-cache/`, called by every guard before allowing these tools
+- [ ] **ACCESS-04**: `guard_common.py.hbs` provides `check_catalog_bash_access(command, allowed_subcommands, allowed_layers, agent_name)` shared function that validates `query-catalog.py` Bash commands against per-agent policy -- replaces duplicated `validate_catalog_command` functions across guards
+- [ ] **ACCESS-05**: All 16 per-agent guard hooks call the two shared functions with per-agent parameters matching the access tier table: searcher (list/describe/search), developers (get+list per domain), verifier/proposal-writer (get all layers), researchers/testing/backpropagator (zero access)
+- [ ] **ACCESS-06**: Blueprint-searcher agent definition has Grep removed from tools and hook matcher, 3-pass strategy uses `describe` and `search` commands instead of direct Read/Grep
+- [ ] **ACCESS-07**: External developer agent definition has `## Blueprint Access` section with backend+frontend tier, `@.claude/rules/blueprint-rule.md` reference, and guard hook matcher updated to include Grep and Glob
+- [ ] **ACCESS-08**: Proposal command searcher dispatch prompt references `describe` and `search` instead of Read BLUEPRINT.md and Grep
 
 ## v2.x Requirements
 
@@ -109,12 +120,20 @@ Which phases cover which requirements. Updated during roadmap creation.
 | LAZY-02 | Phase 34 | Complete |
 | LAZY-03 | Phase 34 | Complete |
 | LAZY-04 | Phase 34 | Complete |
+| ACCESS-01 | Phase 35 | Pending |
+| ACCESS-02 | Phase 35 | Pending |
+| ACCESS-03 | Phase 35 | Pending |
+| ACCESS-04 | Phase 35 | Pending |
+| ACCESS-05 | Phase 35 | Pending |
+| ACCESS-06 | Phase 35 | Pending |
+| ACCESS-07 | Phase 35 | Pending |
+| ACCESS-08 | Phase 35 | Pending |
 
 **Coverage:**
-- v2.0 requirements: 21 total (SCRIPT: 4, SEARCH: 5, PROP: 3, DEV: 4, VER: 4, SUM: 2, LAZY: 4)
-- Mapped to phases: 21 (100%)
+- v2.0 requirements: 29 total (SCRIPT: 4, SEARCH: 5, PROP: 3, DEV: 4, VER: 4, SUM: 2, LAZY: 4, ACCESS: 8)
+- Mapped to phases: 29 (100%)
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-05*
-*Last updated: 2026-03-10 after Phase 34 planning (added LAZY-01 through LAZY-04 for lazy blueprint cache fetch)*
+*Last updated: 2026-03-11 after Phase 35 planning (added ACCESS-01 through ACCESS-08 for zero-direct-access enforcement)*
