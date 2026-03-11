@@ -23,6 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from guard_common import (
     block_response, allow_response, parse_hook_input, validate_required_fields,
     check_model_file_access, reject_shell_metacharacters,
+    check_blueprint_cache_access, check_catalog_bash_access,
 )
 
 AGENT_NAME = "judo-proposal-writer"
@@ -35,7 +36,7 @@ GUIDANCE = "Write your proposal and task plan to the designated output files (pr
 
 
 def validate_bash_command(command: str) -> None:
-    """Allow only: python3 .../query-catalog.py --base-dir ... get <id> --layer <domain>
+    """Allow only: python3 .../query-catalog.py --base-dir ... get <id>
 
     Blocks:
     - query-catalog.py list (independent searching is the searcher's job)
@@ -43,17 +44,14 @@ def validate_bash_command(command: str) -> None:
     """
     reject_shell_metacharacters(command, AGENT_NAME)
 
-    if "query-catalog.py" in command:
-        parts = command.split()
-        if "get" in parts and "list" not in parts:
-            allow_response()
-        block_response(
-            f"query-catalog.py: only the 'get' subcommand is allowed for {AGENT_NAME}. "
-            "The 'list' subcommand performs catalog searching which is the blueprint-searcher's role. "
-            "Use: python3 judospec/.blueprint-cache/query-catalog.py "
-            "--base-dir judospec/.blueprint-cache/ get <blueprint-id> --layer <domain>"
-        )
+    check_catalog_bash_access(
+        command,
+        allowed_subcommands=['get'],
+        allowed_layers=['model', 'backend', 'frontend'],
+        agent_name=AGENT_NAME
+    )
 
+    # Not a catalog command -- block all other Bash
     block_response(
         f"Bash blocked for {AGENT_NAME}: only 'python3 ... query-catalog.py ... get ...' is permitted. "
         "No other Bash commands are allowed. "
@@ -65,7 +63,10 @@ def main():
     input_data = parse_hook_input()
     tool_name, tool_input = validate_required_fields(input_data)
 
-    # Glob is always safe (returns paths only)
+    # Block .blueprint-cache/ access for all file tools (Read, Grep, Glob)
+    check_blueprint_cache_access(tool_name, tool_input)
+
+    # Glob is safe after blueprint cache check (returns paths only)
     if tool_name == "Glob":
         allow_response()
 
@@ -76,7 +77,7 @@ def main():
     # Protect .model files from content access (Read, Grep, Write)
     check_model_file_access(tool_name, tool_input)
 
-    # Quick exit for read-only tools (after .model check)
+    # Quick exit for read-only tools (after .model and blueprint cache checks)
     if tool_name in ("Read", "Grep"):
         allow_response()
 

@@ -24,6 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from guard_common import (
     block_response, allow_response, parse_hook_input, validate_required_fields,
     check_model_file_access, reject_shell_metacharacters, check_bash_model_access,
+    check_blueprint_cache_access, check_catalog_bash_access,
 )
 
 AGENT_NAME = "judo-verifier"
@@ -55,54 +56,6 @@ ALLOWED_CLI_JAR = "judo-cli.jar"
 
 # Approval flag file for -i builds (created by agent after user approves via AskUserQuestion)
 CHECKSUM_APPROVAL_FLAG = ".judo-checksum-override-approved"
-
-
-def validate_query_catalog_command(command: str) -> None:
-    """Allow only: python3 .../query-catalog.py --base-dir ... get <id> --layer <domain>
-
-    Rules:
-    - ALLOW: query-catalog.py get <id> --layer model/backend/frontend with --base-dir
-    - BLOCK: query-catalog.py list (verifier queries specific IDs from tasks.md, not the full catalog)
-    - BLOCK: query-catalog.py get without --layer flag
-    - BLOCK: query-catalog.py get with invalid --layer value
-    - BLOCK: query-catalog.py without --base-dir flag
-    """
-    parts = command.split()
-
-    # Must have 'get' subcommand (block 'list')
-    if "get" not in parts:
-        block_response(
-            "query-catalog.py: only the 'get' subcommand is allowed for judo-verifier. "
-            "The 'list' subcommand fetches the full catalog which is not needed -- "
-            "judo-verifier queries specific blueprint IDs from tasks.md blueprints: field. "
-            f"Use: python3 judospec/.blueprint-cache/query-catalog.py --base-dir judospec/.blueprint-cache/ get <blueprint-id> --layer <{'|'.join(ALLOWED_CATALOG_LAYERS)}>"
-        )
-
-    # Must have --layer flag with valid domain
-    if "--layer" not in parts:
-        block_response(
-            "query-catalog.py get requires --layer <domain> flag for judo-verifier. "
-            f"Allowed domains: {', '.join(ALLOWED_CATALOG_LAYERS)}. "
-            f"Use: python3 judospec/.blueprint-cache/query-catalog.py --base-dir judospec/.blueprint-cache/ get <blueprint-id> --layer <{'|'.join(ALLOWED_CATALOG_LAYERS)}>"
-        )
-
-    layer_idx = parts.index("--layer")
-    if layer_idx + 1 >= len(parts) or parts[layer_idx + 1] not in ALLOWED_CATALOG_LAYERS:
-        actual = parts[layer_idx + 1] if layer_idx + 1 < len(parts) else "(missing)"
-        block_response(
-            f"query-catalog.py: --layer must be one of: {', '.join(ALLOWED_CATALOG_LAYERS)}. "
-            f"Got: '{actual}'. "
-            "judo-verifier verifies blueprint implementation across all three domain layers."
-        )
-
-    # Must have --base-dir flag
-    if "--base-dir" not in parts:
-        block_response(
-            "query-catalog.py: --base-dir judospec/.blueprint-cache/ is required. "
-            f"Use: python3 judospec/.blueprint-cache/query-catalog.py --base-dir judospec/.blueprint-cache/ get <blueprint-id> --layer <{'|'.join(ALLOWED_CATALOG_LAYERS)}>"
-        )
-
-    allow_response()
 
 
 def validate_build_command(command: str) -> None:
@@ -164,8 +117,7 @@ def validate_bash_command(command: str) -> None:
     validate_build_command(command)
 
     # Catalog access control (before generic python3 whitelist)
-    if "query-catalog.py" in command:
-        validate_query_catalog_command(command)
+    check_catalog_bash_access(command, allowed_subcommands=['get'], allowed_layers=['model', 'backend', 'frontend'], agent_name=AGENT_NAME)
 
     # Split on pipe and check first command segment
     pipe_segments = command.split("|")
@@ -197,14 +149,17 @@ def main():
     input_data = parse_hook_input()
     tool_name, tool_input = validate_required_fields(input_data)
 
-    # Glob is always safe (returns paths only)
+    # Block .blueprint-cache/ access for all file tools (Read, Grep, Glob)
+    check_blueprint_cache_access(tool_name, tool_input)
+
+    # Glob is safe after blueprint cache check (returns paths only)
     if tool_name == "Glob":
         allow_response()
 
     # Protect .model files from content access (Read, Grep, Write)
     check_model_file_access(tool_name, tool_input)
 
-    # Quick exit for read-only tools (after .model check)
+    # Quick exit for read-only tools (after .model and blueprint cache checks)
     if tool_name in ("Read", "Grep"):
         allow_response()
 

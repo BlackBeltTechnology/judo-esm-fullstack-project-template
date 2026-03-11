@@ -23,6 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from guard_common import (
     block_response, allow_response, parse_hook_input, validate_required_fields,
     check_model_file_access, reject_shell_metacharacters, check_bash_model_access,
+    check_blueprint_cache_access, check_catalog_bash_access,
 )
 
 AGENT_NAME = "judo-backend-researcher"
@@ -54,6 +55,9 @@ def validate_bash_command(command: str) -> None:
 
     # Reject shell metacharacters
     reject_shell_metacharacters(command, AGENT_NAME)
+
+    # Block any query-catalog.py attempt (zero access)
+    check_catalog_bash_access(command, allowed_subcommands=[], allowed_layers=[], agent_name=AGENT_NAME)
 
     # Block Bash commands that read .model file content
     check_bash_model_access(command)
@@ -92,14 +96,17 @@ def main():
     input_data = parse_hook_input()
     tool_name, tool_input = validate_required_fields(input_data)
 
-    # Glob is always safe (returns paths only)
+    # Block .blueprint-cache/ access for all file tools (Read, Grep, Glob)
+    check_blueprint_cache_access(tool_name, tool_input)
+
+    # Glob is safe after blueprint cache check (returns paths only)
     if tool_name == "Glob":
         allow_response()
 
     # Protect .model files from content access (Read, Grep, Write)
     check_model_file_access(tool_name, tool_input)
 
-    # Quick exit for read-only tools (after .model check)
+    # Quick exit for read-only tools (after .model and blueprint cache checks)
     if tool_name in ("Read", "Grep"):
         allow_response()
 

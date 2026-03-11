@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from guard_common import (
     block_response, allow_response, parse_hook_input, validate_required_fields,
     check_model_file_access,
+    check_blueprint_cache_access, check_catalog_bash_access,
 )
 
 AGENT_NAME = "judo-summarizer"
@@ -58,6 +59,9 @@ def validate_bash(tool_input: dict) -> None:
     if not command:
         block_response(f"Empty Bash command not allowed for {AGENT_NAME}. {GUIDANCE}")
 
+    # Block any query-catalog.py attempt (zero access)
+    check_catalog_bash_access(command, allowed_subcommands=[], allowed_layers=[], agent_name=AGENT_NAME)
+
     # Strip path prefix to get the command name
     first_word = command.split()[0] if command else ""
     first_word = first_word.rsplit("/", 1)[-1]
@@ -75,14 +79,17 @@ def main():
     input_data = parse_hook_input()
     tool_name, tool_input = validate_required_fields(input_data)
 
-    # Glob is always safe (returns paths only)
+    # Block .blueprint-cache/ access for all file tools (Read, Grep, Glob)
+    check_blueprint_cache_access(tool_name, tool_input)
+
+    # Glob is safe after blueprint cache check (returns paths only)
     if tool_name == "Glob":
         allow_response()
 
     # Protect .model files from content access
     check_model_file_access(tool_name, tool_input)
 
-    # Read: restrict to judospec/ .md files
+    # Read: restrict to judospec/ .md files (after blueprint cache check)
     if tool_name == "Read":
         validate_read(tool_input)
 
