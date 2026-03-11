@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Domain Intelligence
-status: in-progress
-stopped_at: Completed 35-01-PLAN.md
-last_updated: "2026-03-11T11:27:29.913Z"
-last_activity: "2026-03-11 - Completed Phase 35 Plan 01: upstream query-catalog.py describe and search subcommands"
+status: completed
+stopped_at: Completed 35-02-PLAN.md
+last_updated: "2026-03-11T11:33:02.857Z"
+last_activity: "2026-03-11 - Completed Phase 35 Plan 02: guard hook blueprint access control"
 progress:
   total_phases: 7
   completed_phases: 6
   total_plans: 13
-  completed_plans: 11
+  completed_plans: 12
 ---
 
 # Project State
@@ -24,27 +24,27 @@ See: .planning/PROJECT.md (updated 2026-03-09)
 
 ## Current Position
 
-Phase: 35 - Restrict Agent Blueprint File Access (plan 01 complete)
-Plan: 01 of 3
-Status: Plan 01 complete -- describe and search subcommands added to upstream query-catalog.py
-Last activity: 2026-03-11 - Completed Phase 35 Plan 01: upstream query-catalog.py describe and search subcommands
+Phase: 35 - Restrict Agent Blueprint File Access (plan 02 complete)
+Plan: 02 of 3
+Status: Plan 02 complete -- shared blueprint access functions added, all 15 guards updated
+Last activity: 2026-03-11 - Completed Phase 35 Plan 02: guard hook blueprint access control
 
 Progress:
 - v1.0: 5 phases, 14 plans (shipped 2026-02-11)
 - v1.1: 17 phases, 65 plans, 116 tasks (shipped 2026-02-26)
 - v1.2: 6 phases, 12 plans, 21 tasks (shipped 2026-03-05)
-- v2.0: 7 phases, 12 plans (in progress)
-- Total: 33 phases, 93 plans completed
+- v2.0: 7 phases, 13 plans (in progress)
+- Total: 33 phases, 94 plans completed
 
 ```
-v2.0 [█████████░] 85% Phase 35
+v2.0 [█████████░] 92% Phase 35
      Phase 29 [x] Catalog Script Infrastructure (1/1 plans)
      Phase 30 [x] Blueprint Searcher Agent (2/2 plans)
      Phase 31 [x] Proposal-Writer Enhancement (2/2 plans)
      Phase 32 [x] Developer Agent Enhancement (2/2 plans)
      Phase 33 [x] Verifier, Backpropagator & Summary (2/2 plans)
      Phase 34 [x] Lazy Blueprint Cache Fetch Script (1/1 plans)
-     Phase 35 [~] Restrict Agent Blueprint File Access (1/3 plans)
+     Phase 35 [~] Restrict Agent Blueprint File Access (2/3 plans)
 ```
 
 ## Performance Metrics
@@ -94,6 +94,10 @@ v2.0 decisions (so far):
 - [Phase 34-lazy-blueprint-cache-fetch-script]: ensure call stays at orchestrator level (proposal.md) only -- blueprint_searcher_guard blocks Bash from inside the searcher
 - [Phase 35]: [Phase 35-restrict-agent-blueprint-access]: describe returns full BLUEPRINT.md content (frontmatter + body) not just frontmatter fields -- matches what searcher currently reads via direct Read
 - [Phase 35]: [Phase 35-restrict-agent-blueprint-access]: search scans both model-blueprints and best-practices directories for comprehensive catalog coverage
+- [Phase 35-02]: Shared check_blueprint_cache_access placed FIRST in every guard main() before any allow_response() for Glob/Read/Grep
+- [Phase 35-02]: check_catalog_bash_access uses allowed_layers emptiness to distinguish searcher (bare list OK) from developers (list requires --type best-practice --domain)
+- [Phase 35-02]: Archiver/summarizer guards need blueprint cache blocking because their judospec/ .md Read allow would match judospec/.blueprint-cache/ paths
+- [Phase 35-02]: Duplicated validate_catalog_command removed from 3 developer guards + validate_query_catalog_command from verifier, replaced by shared parameterized function
 
 ### Pending Todos
 
@@ -126,8 +130,9 @@ None.
 | Phase 33-verifier-backpropagator-summary P01 | 15 | 3 tasks | 3 files |
 | Phase 34-lazy-blueprint-cache-fetch-script P01 | 3 | 2 tasks | 5 files |
 | Phase 35 P01 | 3 | 2 tasks | 1 files |
+| Phase 35 P02 | 7 | 2 tasks | 16 files |
 
 ## Session Continuity
 
-Last session: 2026-03-11T11:27:28.987Z
-Stopped at: Completed 35-01-PLAN.md
+Last session: 2026-03-11T11:33:02.849Z
+Stopped at: Completed 35-02-PLAN.md
