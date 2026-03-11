@@ -169,7 +169,7 @@ Plans:
   5. Blueprint-searcher agent uses describe/search commands instead of direct Read/Grep, Grep tool removed
   6. External developer agent has blueprint integration (backend+frontend tier)
   7. Full Maven build passes after all changes
-**Plans:** 3 plans
+**Plans:** 1/3 plans executed
 
 Plans:
 - [ ] 35-01-PLAN.md -- Upstream query-catalog.py: add describe + search subcommands
@@ -214,4 +214,4 @@ Plans:
 | 32. Developer Agent Enhancement | v2.0 | 2/2 | Complete | 2026-03-10 |
 | 33. Verifier, Backpropagator & Summary | v2.0 | 2/2 | Complete | 2026-03-10 |
 | 34. Lazy Blueprint Cache Fetch Script | v2.0 | 1/1 | Complete | 2026-03-10 |
-| 35. Restrict Agent Blueprint File Access | v2.0 | 0/3 | Planning | - |
+| 35. Restrict Agent Blueprint File Access | 1/3 | In Progress|  | - |

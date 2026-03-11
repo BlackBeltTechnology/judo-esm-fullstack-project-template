@@ -56,8 +56,8 @@ Requirements for wiring judo-blueprint catalog into the JUDOSPEC agent pipeline.
 
 ### Zero-Direct-Access Enforcement
 
-- [ ] **ACCESS-01**: `query-catalog.py` has a `describe <id>` subcommand that returns BLUEPRINT.md frontmatter + body text for one or more blueprints (no layer files) -- replaces searcher's direct BLUEPRINT.md Read
-- [ ] **ACCESS-02**: `query-catalog.py` has a `search <pattern>` subcommand that greps across all BLUEPRINT.md files for a case-insensitive regex pattern, returning matching blueprint IDs with context snippets -- replaces searcher's direct Grep
+- [x] **ACCESS-01**: `query-catalog.py` has a `describe <id>` subcommand that returns BLUEPRINT.md frontmatter + body text for one or more blueprints (no layer files) -- replaces searcher's direct BLUEPRINT.md Read
+- [x] **ACCESS-02**: `query-catalog.py` has a `search <pattern>` subcommand that greps across all BLUEPRINT.md files for a case-insensitive regex pattern, returning matching blueprint IDs with context snippets -- replaces searcher's direct Grep
 - [ ] **ACCESS-03**: `guard_common.py.hbs` provides `check_blueprint_cache_access(tool_name, tool_input)` shared function that blocks Read, Grep, and Glob of any path containing `.blueprint-cache/`, called by every guard before allowing these tools
 - [ ] **ACCESS-04**: `guard_common.py.hbs` provides `check_catalog_bash_access(command, allowed_subcommands, allowed_layers, agent_name)` shared function that validates `query-catalog.py` Bash commands against per-agent policy -- replaces duplicated `validate_catalog_command` functions across guards
 - [ ] **ACCESS-05**: All 16 per-agent guard hooks call the two shared functions with per-agent parameters matching the access tier table: searcher (list/describe/search), developers (get+list per domain), verifier/proposal-writer (get all layers), researchers/testing/backpropagator (zero access)
@@ -120,8 +120,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | LAZY-02 | Phase 34 | Complete |
 | LAZY-03 | Phase 34 | Complete |
 | LAZY-04 | Phase 34 | Complete |
-| ACCESS-01 | Phase 35 | Pending |
-| ACCESS-02 | Phase 35 | Pending |
+| ACCESS-01 | Phase 35 | Complete |
+| ACCESS-02 | Phase 35 | Complete |
 | ACCESS-03 | Phase 35 | Pending |
 | ACCESS-04 | Phase 35 | Pending |
 | ACCESS-05 | Phase 35 | Pending |
