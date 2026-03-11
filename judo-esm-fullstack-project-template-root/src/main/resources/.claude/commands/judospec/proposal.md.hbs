@@ -169,8 +169,8 @@ to get all blueprints sorted by score.
 
 Apply three-pass search:
 1. Match blueprint titles/names against entity names, patterns and keywords from the research. Select confident matches immediately. Process highest-scored entries first.
-2. For uncertain title matches, Read the BLUEPRINT.md file to confirm via description.
-3. Grep across judospec/.blueprint-cache/model-blueprints/ with glob **/BLUEPRINT.md for keywords from the research that don't obviously appear in titles.
+2. For uncertain title matches, run: python3 judospec/.blueprint-cache/query-catalog.py --base-dir judospec/.blueprint-cache/ describe <blueprint-id> to confirm via description.
+3. Run: python3 judospec/.blueprint-cache/query-catalog.py --base-dir judospec/.blueprint-cache/ search <keyword> for keywords from the research that don't obviously appear in titles.
 
 For each selected blueprint, compute combined_score = catalog_score x relevance_score (0.0-1.0).
 Group results: high_confidence (combined_score >= 0.7) vs medium_confidence (combined_score < 0.7).
