@@ -61,9 +61,9 @@ Requirements for wiring judo-blueprint catalog into the JUDOSPEC agent pipeline.
 - [x] **ACCESS-03**: `guard_common.py.hbs` provides `check_blueprint_cache_access(tool_name, tool_input)` shared function that blocks Read, Grep, and Glob of any path containing `.blueprint-cache/`, called by every guard before allowing these tools
 - [x] **ACCESS-04**: `guard_common.py.hbs` provides `check_catalog_bash_access(command, allowed_subcommands, allowed_layers, agent_name)` shared function that validates `query-catalog.py` Bash commands against per-agent policy -- replaces duplicated `validate_catalog_command` functions across guards
 - [x] **ACCESS-05**: All 16 per-agent guard hooks call the two shared functions with per-agent parameters matching the access tier table: searcher (list/describe/search), developers (get+list per domain), verifier/proposal-writer (get all layers), researchers/testing/backpropagator (zero access)
-- [ ] **ACCESS-06**: Blueprint-searcher agent definition has Grep removed from tools and hook matcher, 3-pass strategy uses `describe` and `search` commands instead of direct Read/Grep
-- [ ] **ACCESS-07**: External developer agent definition has `## Blueprint Access` section with backend+frontend tier, `@.claude/rules/blueprint-rule.md` reference, and guard hook matcher updated to include Grep and Glob
-- [ ] **ACCESS-08**: Proposal command searcher dispatch prompt references `describe` and `search` instead of Read BLUEPRINT.md and Grep
+- [x] **ACCESS-06**: Blueprint-searcher agent definition has Grep removed from tools and hook matcher, 3-pass strategy uses `describe` and `search` commands instead of direct Read/Grep
+- [x] **ACCESS-07**: External developer agent definition has `## Blueprint Access` section with backend+frontend tier, `@.claude/rules/blueprint-rule.md` reference, and guard hook matcher updated to include Grep and Glob
+- [x] **ACCESS-08**: Proposal command searcher dispatch prompt references `describe` and `search` instead of Read BLUEPRINT.md and Grep
 
 ## v2.x Requirements
 
@@ -125,9 +125,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ACCESS-03 | Phase 35 | Complete |
 | ACCESS-04 | Phase 35 | Complete |
 | ACCESS-05 | Phase 35 | Complete |
-| ACCESS-06 | Phase 35 | Pending |
-| ACCESS-07 | Phase 35 | Pending |
-| ACCESS-08 | Phase 35 | Pending |
+| ACCESS-06 | Phase 35 | Complete |
+| ACCESS-07 | Phase 35 | Complete |
+| ACCESS-08 | Phase 35 | Complete |
 
 **Coverage:**
 - v2.0 requirements: 29 total (SCRIPT: 4, SEARCH: 5, PROP: 3, DEV: 4, VER: 4, SUM: 2, LAZY: 4, ACCESS: 8)

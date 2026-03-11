@@ -69,7 +69,7 @@ See: `.planning/milestones/v1.2-ROADMAP.md` for full details.
 - [x] **Phase 32: Developer Agent Enhancement** -- Model/backend/frontend developers query their domain layer via query-catalog.py, best-practices as pattern-matching reference (completed 2026-03-10)
 - [x] **Phase 33: Verifier, Backpropagator & Summary** -- Verifier queries detection + implementation layers, signals blueprint failures, backpropagator re-dispatches fix, summarizer extracts blueprint IDs for tracking (completed 2026-03-10)
 - [x] **Phase 34: Lazy Blueprint Cache Fetch Script** -- Revert judo.sh.hbs fetch_blueprint_cache to develop; create a lazy-fetch script in .claude/scripts/ that sparse-clones judo-blueprint on first use; agents/commands call this script when .blueprint-cache/ is missing (completed 2026-03-10)
-- [ ] **Phase 35: Restrict Agent Blueprint File Access** -- Zero-direct-file-access model: add describe/search commands to query-catalog.py, shared guard functions in guard_common.py, update all 16 guards + agent definitions
+- [x] **Phase 35: Restrict Agent Blueprint File Access** -- Zero-direct-file-access model: add describe/search commands to query-catalog.py, shared guard functions in guard_common.py, update all 16 guards + agent definitions (completed 2026-03-11)
 
 ## Phase Details
 
@@ -169,7 +169,7 @@ Plans:
   5. Blueprint-searcher agent uses describe/search commands instead of direct Read/Grep, Grep tool removed
   6. External developer agent has blueprint integration (backend+frontend tier)
   7. Full Maven build passes after all changes
-**Plans:** 2/3 plans executed
+**Plans:** 3/3 plans complete
 
 Plans:
 - [ ] 35-01-PLAN.md -- Upstream query-catalog.py: add describe + search subcommands
@@ -214,4 +214,4 @@ Plans:
 | 32. Developer Agent Enhancement | v2.0 | 2/2 | Complete | 2026-03-10 |
 | 33. Verifier, Backpropagator & Summary | v2.0 | 2/2 | Complete | 2026-03-10 |
 | 34. Lazy Blueprint Cache Fetch Script | v2.0 | 1/1 | Complete | 2026-03-10 |
-| 35. Restrict Agent Blueprint File Access | 2/3 | In Progress|  | - |
+| 35. Restrict Agent Blueprint File Access | 3/3 | Complete   | 2026-03-11 | - |
