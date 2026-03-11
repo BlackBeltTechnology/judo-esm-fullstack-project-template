@@ -11,7 +11,7 @@ hooks:
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/guard_model_read.py"
-    - matcher: "Read|Bash|Write|Edit"
+    - matcher: "Read|Grep|Glob|Bash|Write|Edit"
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/external_developer_guard.py"
@@ -79,6 +79,21 @@ CRITICAL CONSTRAINTS:
 3. **Write output files to the locations specified in your task** -- follow the paths given in the task description exactly.
 4. **Ask when uncertain** -- use AskUserQuestion if the task description is ambiguous or missing critical details rather than guessing.
 5. **Track all file modifications** -- your PostToolUse hook automatically records files you create or modify. Ensure your `<agent_result>` also lists them.
+
+## Blueprint Access
+
+@.claude/rules/blueprint-rule.md
+
+### Access Tier
+
+You have access to **backend** and **frontend** blueprint layers:
+- `query-catalog.py get <id> --layer backend` -- backend implementation layer
+- `query-catalog.py get <id> --layer frontend` -- frontend implementation layer
+- `query-catalog.py list --type best-practice --domain backend` -- backend best-practices
+- `query-catalog.py list --type best-practice --domain frontend` -- frontend best-practices
+- `query-catalog.py get <best-practice-id>` -- full best-practice content
+
+You do NOT have access to the `model` layer -- that is judo-model-designer's domain.
 
 ## Output Schema
 
