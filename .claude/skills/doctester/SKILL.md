@@ -4,7 +4,6 @@ description: Generates the judo-esm-fullstack template and runs file link valida
 argument-hint: [target-project-path]
 user-invocable: true
 model: sonnet
-context: fork
 agent: general-purpose
 ---
 
