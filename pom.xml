@@ -46,10 +46,10 @@
         <slf4j-version>2.0.16</slf4j-version>
         <log4j.configuration>log4j.properties</log4j.configuration>
 
-        <judo-generator-commons-version>1.0.0.20260219_192724_142f7c92_develop</judo-generator-commons-version>
-        <judo-meta-esm-version>1.2.0.20260223_185643_f32ee076_develop</judo-meta-esm-version>
-        <judo-tatami-version>1.1.0.20260224_050033_1f79d3c3_develop</judo-tatami-version>
-		<judo-version-updater-maven-plugin-version>1.0.0.20251018_144638_43e5ded4_develop</judo-version-updater-maven-plugin-version>
+        <judo-generator-commons-version>1.0.0.20260311_095819_caeda009_develop</judo-generator-commons-version>
+        <judo-meta-esm-version>1.2.0.20260312_045422_f9c8e2fa_develop</judo-meta-esm-version>
+        <judo-tatami-version>1.1.0.20260312_052236_79bcd24a_develop</judo-tatami-version>
+		<judo-version-updater-maven-plugin-version>1.0.0.20260311_102218_9249f043_develop</judo-version-updater-maven-plugin-version>
 
         <surefire-version>3.5.1</surefire-version>
         <!--suppress UnresolvedMavenProperty -->
