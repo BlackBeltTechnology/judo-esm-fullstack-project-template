@@ -28,16 +28,24 @@ LOCATION_ONLY_COMMANDS = frozenset({
     "ls", "find", "stat", "file", "wc", "test", "echo", "diff",
 })
 
-# Shell metacharacters that can bypass first-word validation
-SHELL_METACHAR_PATTERN = re.compile(
-    r'[;]'           # semicolons
-    r'|&&'           # logical AND
-    r'|\|\|'         # logical OR
-    r'|\$\('         # command substitution $(...)
-    r'|`'            # backtick substitution
-    r'|\bsh\s+-c\b'  # sh -c
-    r'|\bbash\s+-c\b'  # bash -c
+# Intent-hiding patterns — always blocked (can bypass any first-word validation)
+INTENT_HIDING_PATTERN = re.compile(
+    r'\$\('             # command substitution $(...)
+    r'|`'               # backtick substitution
+    r'|\bsh\s+-c\b'     # sh -c
+    r'|\bbash\s+-c\b'   # bash -c
 )
+
+# Chaining operators — blocked only when allow_chaining=False
+CHAINING_PATTERN = re.compile(
+    r'[;]'              # semicolons
+    r'|&&'              # logical AND
+    r'|\|\|'            # logical OR
+)
+
+# Pattern for splitting compound commands on ||, &&, ;, |
+# Order matters: || before | to avoid partial matches
+_CHAIN_SPLIT_PATTERN = re.compile(r'\|\||&&|;|\|')
 
 # Redirect pattern targeting .model files
 MODEL_REDIRECT_PATTERN = re.compile(
@@ -136,15 +144,26 @@ def check_write_model_file(tool_input: dict) -> None:
         )
 
 
-def reject_shell_metacharacters(command: str, agent_name: str = "this agent") -> None:
-    """Block Bash commands containing shell metacharacters that bypass first-word validation.
+def reject_shell_metacharacters(command: str, agent_name: str = "this agent",
+                                 allow_chaining: bool = False) -> None:
+    """Block Bash commands containing dangerous shell patterns.
 
-    Rejects: semicolons, &&, ||, $(), backticks, bash -c, sh -c.
-    Also rejects redirects (> / >>) targeting .model files.
+    Always blocks: $(), backticks, bash -c, sh -c, .model redirects.
+    When allow_chaining=False (default): also blocks ||, &&, ;
+    When allow_chaining=True: allows ||, &&, ; — caller must validate each
+    segment via split_command_chain() + validate_all_segments() or equivalent.
     """
-    if SHELL_METACHAR_PATTERN.search(command):
+    # Always block intent-hiding patterns (can bypass any validation)
+    if INTENT_HIDING_PATTERN.search(command):
         block_response(
-            f"Command contains shell metacharacters (;, &&, ||, $(), backticks, or sh/bash -c) "
+            f"Command contains dangerous shell patterns ($(), backticks, or sh/bash -c) "
+            f"which are not allowed for {agent_name}."
+        )
+
+    # Block chaining operators unless explicitly allowed
+    if not allow_chaining and CHAINING_PATTERN.search(command):
+        block_response(
+            f"Command contains shell chaining operators (;, &&, ||) "
             f"which are not allowed for {agent_name}. "
             f"Use simple single commands only."
         )
@@ -166,12 +185,8 @@ def check_bash_model_access(command: str) -> None:
     if not command:
         return
 
-    # Check all pipe segments for .model content access
-    pipe_segments = command.split("|")
-    for segment in pipe_segments:
-        segment = segment.strip()
-        if not segment:
-            continue
+    # Check all command segments (pipes, ||, &&, ;) for .model content access
+    for segment in split_command_chain(command):
         parts = segment.split()
         if not parts:
             continue
@@ -201,6 +216,62 @@ def check_bash_model_access(command: str) -> None:
                         f"Use judo-cli.jar to query model content. "
                         f"Use the Grep tool with output_mode 'files_with_matches' for location queries."
                     )
+
+
+def split_command_chain(command: str) -> list:
+    """Split a compound command on ||, &&, ;, | into segments.
+
+    Returns list of stripped, non-empty command segments.
+    Order of split: || before | to avoid partial matches.
+    """
+    segments = _CHAIN_SPLIT_PATTERN.split(command)
+    return [s.strip() for s in segments if s.strip()]
+
+
+def get_first_word(segment: str) -> str:
+    """Extract the first command word from a segment, stripping path prefixes.
+
+    E.g., '/usr/bin/python3 script.py' -> 'python3'
+    """
+    if not segment:
+        return ""
+    parts = segment.split()
+    if not parts:
+        return ""
+    return parts[0].rsplit("/", 1)[-1]
+
+
+def validate_all_segments(command: str, allowed_prefixes: tuple, agent_name: str,
+                           extra_check=None, guidance: str = "") -> None:
+    """Validate that all segments of a compound command use allowed commands.
+
+    Splits command on ||, &&, ;, | and checks each segment's first word
+    against allowed_prefixes. Blocks if any segment uses a disallowed command.
+
+    Args:
+        command: The full Bash command string
+        allowed_prefixes: Tuple of allowed first-word command names
+        agent_name: Agent name for error messages
+        extra_check: Optional callable(segment: str, first_word: str) -> bool.
+                     Return True to allow the segment. Called only when first_word
+                     is not in allowed_prefixes.
+        guidance: Additional guidance text appended to error messages
+    """
+    for segment in split_command_chain(command):
+        first_word = get_first_word(segment)
+        if not first_word:
+            continue
+        if first_word in allowed_prefixes:
+            continue
+        if extra_check and extra_check(segment, first_word):
+            continue
+        msg = (
+            f"Bash command '{first_word}' not allowed for {agent_name}. "
+            f"Permitted: {', '.join(allowed_prefixes)}"
+        )
+        if guidance:
+            msg += f". {guidance}"
+        block_response(msg)
 
 
 def is_in_generator_ignore(file_path: str) -> bool:

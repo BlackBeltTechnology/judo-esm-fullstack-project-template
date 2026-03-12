@@ -23,6 +23,7 @@ from guard_common import (
     block_response, allow_response, parse_hook_input, validate_required_fields,
     check_model_file_access, reject_shell_metacharacters, check_bash_model_access,
     check_blueprint_cache_access, check_catalog_bash_access,
+    split_command_chain, get_first_word, validate_all_segments,
 )
 
 AGENT_NAME = "judo-external-developer"
@@ -51,13 +52,24 @@ WHITELIST_GUIDANCE = (
 )
 
 
+def _check_judo_blocklist(segment: str, first_word: str) -> None:
+    """Check a single segment against the JUDO blocklist. Blocks if matched."""
+    for blocked in JUDO_BLOCKLIST:
+        if " " in blocked:
+            if blocked in segment:
+                block_response(f"'{blocked}' is not allowed for {AGENT_NAME}. {JUDO_GUIDANCE}")
+        else:
+            if first_word == blocked or segment.startswith(blocked):
+                block_response(f"'{blocked}' is not allowed for {AGENT_NAME}. {JUDO_GUIDANCE}")
+
+
 def validate_bash_command(command):
     """Validate Bash commands for external-developer."""
     if not command:
         return  # empty commands handled elsewhere
 
-    # Reject shell metacharacters
-    reject_shell_metacharacters(command, AGENT_NAME)
+    # Reject dangerous shell patterns (allow ||, &&, ; for compound commands)
+    reject_shell_metacharacters(command, AGENT_NAME, allow_chaining=True)
 
     # Block .model file content access
     check_bash_model_access(command)
@@ -70,30 +82,14 @@ def validate_bash_command(command):
         agent_name=AGENT_NAME
     )
 
-    # Extract first word (command name), stripping path prefix
-    parts = command.split()
-    if not parts:
-        return
-    cmd_word = parts[0].rsplit("/", 1)[-1]
+    # Check JUDO blocklist in every segment
+    for segment in split_command_chain(command):
+        seg_word = get_first_word(segment)
+        _check_judo_blocklist(segment, seg_word)
 
-    # Check JUDO blocklist -- block if the command matches any blocked pattern
-    for blocked in JUDO_BLOCKLIST:
-        # Handle multi-word patterns like "java -jar"
-        if " " in blocked:
-            if blocked in command:
-                block_response(f"'{blocked}' is not allowed for {AGENT_NAME}. {JUDO_GUIDANCE}")
-        else:
-            if cmd_word == blocked or command.strip().startswith(blocked):
-                block_response(f"'{blocked}' is not allowed for {AGENT_NAME}. {JUDO_GUIDANCE}")
-
-    # Check whitelist -- allow if first word is in the whitelist
-    if cmd_word in BASH_WHITELIST:
-        allow_response()
-
-    # Block all other commands
-    block_response(
-        f"Command '{cmd_word}' is not in the allowed list for {AGENT_NAME}. {WHITELIST_GUIDANCE}"
-    )
+    # Validate all segments against whitelist
+    validate_all_segments(command, BASH_WHITELIST, AGENT_NAME, guidance=WHITELIST_GUIDANCE)
+    allow_response()
 
 
 def main():

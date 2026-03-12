@@ -24,6 +24,7 @@ from guard_common import (
     check_model_file_access, reject_shell_metacharacters, check_bash_model_access,
     is_in_generator_ignore,
     check_blueprint_cache_access, check_catalog_bash_access,
+    split_command_chain,
 )
 
 AGENT_NAME = "judo-backend-developer"
@@ -82,20 +83,20 @@ def validate_bash_command(command):
     if not command:
         return  # empty commands handled elsewhere
 
-    # Reject shell metacharacters
-    reject_shell_metacharacters(command, AGENT_NAME)
+    # Reject dangerous shell patterns (allow ||, &&, ; for compound commands)
+    reject_shell_metacharacters(command, AGENT_NAME, allow_chaining=True)
 
     # Block .model file content access
     check_bash_model_access(command)
 
-    # Block full project builds
-    if is_judo_sh_build(command):
-        block_response(f"./judo.sh build is not allowed for {AGENT_NAME}. {BUILD_GUIDANCE}")
-
-    if is_root_mvn_build(command):
-        block_response(
-            f"Root-level mvn install (without -pl) is not allowed for {AGENT_NAME}. {BUILD_GUIDANCE}"
-        )
+    # Block full project builds in any segment
+    for segment in split_command_chain(command):
+        if is_judo_sh_build(segment):
+            block_response(f"./judo.sh build is not allowed for {AGENT_NAME}. {BUILD_GUIDANCE}")
+        if is_root_mvn_build(segment):
+            block_response(
+                f"Root-level mvn install (without -pl) is not allowed for {AGENT_NAME}. {BUILD_GUIDANCE}"
+            )
 
     # Validate catalog commands before allowing everything else
     check_catalog_bash_access(command, allowed_subcommands=['get', 'list'], allowed_layers=['backend'], agent_name=AGENT_NAME)

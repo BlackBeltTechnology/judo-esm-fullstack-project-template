@@ -24,6 +24,7 @@ from guard_common import (
     block_response, allow_response, parse_hook_input, validate_required_fields,
     check_model_file_access, reject_shell_metacharacters, check_bash_model_access,
     check_blueprint_cache_access, check_catalog_bash_access,
+    split_command_chain,
 )
 
 AGENT_NAME = "judo-integration-testing"
@@ -96,8 +97,8 @@ def validate_bash_command(command):
     if not command:
         return
 
-    # Reject shell metacharacters
-    reject_shell_metacharacters(command, AGENT_NAME)
+    # Reject dangerous shell patterns (allow ||, &&, ; for compound commands)
+    reject_shell_metacharacters(command, AGENT_NAME, allow_chaining=True)
 
     # Block .model file content access
     check_bash_model_access(command)
@@ -105,17 +106,15 @@ def validate_bash_command(command):
     # Block any query-catalog.py attempt (zero access)
     check_catalog_bash_access(command, allowed_subcommands=[], allowed_layers=[], agent_name=AGENT_NAME)
 
-    # Block full project builds
-    if is_judo_sh_build(command):
-        block_response(f"./judo.sh build is not allowed for {AGENT_NAME}. {BUILD_GUIDANCE}")
-
-    if is_root_mvn_build(command):
-        block_response(
-            f"Root-level mvn install (without -pl) is not allowed for {AGENT_NAME}. {BUILD_GUIDANCE}"
-        )
-
-    # Enforce test output logging
-    validate_mvn_test_logging(command)
+    # Check build commands and test logging per segment
+    for segment in split_command_chain(command):
+        if is_judo_sh_build(segment):
+            block_response(f"./judo.sh build is not allowed for {AGENT_NAME}. {BUILD_GUIDANCE}")
+        if is_root_mvn_build(segment):
+            block_response(
+                f"Root-level mvn install (without -pl) is not allowed for {AGENT_NAME}. {BUILD_GUIDANCE}"
+            )
+        validate_mvn_test_logging(segment)
 
     # All other Bash allowed (mvn test, mvn -pl, ./judo.sh status, java -jar judo-cli.jar)
     allow_response()

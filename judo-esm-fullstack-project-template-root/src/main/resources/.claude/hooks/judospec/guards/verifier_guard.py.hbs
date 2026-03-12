@@ -25,6 +25,7 @@ from guard_common import (
     block_response, allow_response, parse_hook_input, validate_required_fields,
     check_model_file_access, reject_shell_metacharacters, check_bash_model_access,
     check_blueprint_cache_access, check_catalog_bash_access,
+    split_command_chain, get_first_word, validate_all_segments,
 )
 
 AGENT_NAME = "judo-verifier"
@@ -102,47 +103,40 @@ def validate_build_command(command: str) -> None:
         )
 
 
+def _extra_bash_check(segment: str, first_word: str) -> bool:
+    """Domain-specific check: allow judo-cli.jar and ./judo.sh commands."""
+    if first_word == "java" and ALLOWED_CLI_JAR in segment:
+        return True
+    if any(segment.startswith(prefix) for prefix in ALLOWED_SCRIPT_PREFIXES):
+        return True
+    return False
+
+
 def validate_bash_command(command: str) -> None:
     """Validate a Bash command against the verifier whitelist."""
     if not command:
         block_response(f"Empty Bash command not allowed. {GUIDANCE}")
 
-    # Reject shell metacharacters
-    reject_shell_metacharacters(command, AGENT_NAME)
+    # Reject dangerous shell patterns (allow ||, &&, ; for compound commands)
+    reject_shell_metacharacters(command, AGENT_NAME, allow_chaining=True)
 
     # Block Bash commands that read .model file content
     check_bash_model_access(command)
 
-    # Enforce build-once protocol (must log, no -i without approval)
-    validate_build_command(command)
+    # Enforce build-once protocol per segment (must log, no -i without approval)
+    for segment in split_command_chain(command):
+        validate_build_command(segment)
 
     # Catalog access control (before generic python3 whitelist)
     check_catalog_bash_access(command, allowed_subcommands=['get'], allowed_layers=['model', 'backend', 'frontend'], agent_name=AGENT_NAME)
 
-    # Split on pipe and check first command segment
-    pipe_segments = command.split("|")
-    first_segment = pipe_segments[0].strip()
-    first_word = first_segment.split()[0] if first_segment else ""
-    # Strip path prefix (e.g., /usr/bin/python3 -> python3)
-    first_word = first_word.rsplit("/", 1)[-1]
-
-    # Allow judo-cli.jar commands (full java -jar invocation)
-    if first_word == "java" and ALLOWED_CLI_JAR in first_segment:
-        allow_response()
-
-    # Allow ./judo.sh commands
-    if any(first_segment.startswith(prefix) for prefix in ALLOWED_SCRIPT_PREFIXES):
-        allow_response()
-
-    # Standard whitelist check (includes mvn, judo_cli alias)
-    if first_word in ALLOWED_BASH_PREFIXES:
-        allow_response()
-
-    block_response(
-        f"Bash command '{first_word}' not allowed. "
-        f"Permitted: {', '.join(ALLOWED_BASH_PREFIXES)}, "
-        f"java -jar ...{ALLOWED_CLI_JAR}, or ./judo.sh. {GUIDANCE}"
+    # Validate all segments against whitelist (with judo-cli.jar + ./judo.sh extra checks)
+    validate_all_segments(
+        command, ALLOWED_BASH_PREFIXES, AGENT_NAME,
+        extra_check=_extra_bash_check,
+        guidance=f"java -jar ...{ALLOWED_CLI_JAR}, or ./judo.sh. {GUIDANCE}"
     )
+    allow_response()
 
 
 def main():
