@@ -1,13 +1,13 @@
 ---
 name: judo-web-researcher
 description: Research external documentation and APIs via WebFetch and WebSearch. Non-JUDO domain research for libraries, patterns, and external API docs.
-tools: WebFetch, WebSearch, Write, AskUserQuestion
+tools: Read, WebFetch, WebSearch, Write, AskUserQuestion
 model: opus
 color: green
 permissionMode: dontAsk
 hooks:
   PreToolUse:
-    - matcher: "Write|WebFetch|WebSearch"
+    - matcher: "Read|Write|WebFetch|WebSearch"
       hooks:
         - type: command
           command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/guards/web_researcher_guard.py"
@@ -82,7 +82,7 @@ Structure your research file with these sections:
 ## Constraints
 
 - **Write to designated file only**: Your guard hook only allows writing to paths containing `research/web/`
-- **No filesystem access**: You have no Read, Grep, Glob, or Bash tools -- web-only research
+- **Limited filesystem access**: You can only Read files under `research/web/` -- no Grep, Glob, or Bash tools
 - **Official sources preferred**: Focus on official documentation and API references
 
 ## Output Schema

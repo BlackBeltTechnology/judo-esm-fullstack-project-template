@@ -101,6 +101,7 @@ When dispatched by `/judospec:discuss` with **MODE: Category gap analysis.**, yo
 1. Read all research artifacts (`@research.md`, `@research/model.md`, `@research/backend.md`, `@research/frontend.md`) and any existing `design.md`
 2. If the dispatch prompt specifies a **category filter**, focus ONLY on that category
 3. If the dispatch includes **accumulated answers**, treat those as settled decisions -- do NOT re-ask them
+3b. If `design.md` contains existing `#### Decision:` entries, treat those as settled too -- do NOT re-ask them
 4. Identify design decisions that need to be made, grouped by category
 5. For each gap:
    - Write a concrete question with 2-4 suggested options

@@ -3,10 +3,11 @@
 Command-Level File Guard Hook
 
 PreToolUse hook for all JUDOSPEC commands (orchestrators).
-- Blocks Read tool (commands must not read files directly; delegate to subagents)
-- Blocks Write tool (commands must not write files directly; delegate to subagents)
-- Blocks Edit tool (commands must not edit files directly; delegate to subagents)
+- Blocks Read/Write/Edit to implementation paths (application/, model/, src/, target/)
+- Blocks Write/Edit entirely (delegate to subagents)
 - Blocks Bash calls containing judo.sh (builds must go through judo-verifier agent)
+- Blocks Bash file-reading commands (cat, head, tail, etc.) targeting implementation paths
+- Allows Read for non-implementation paths (judospec/, specs, user files)
 - Allows all other tools (Task, Glob, Grep, AskUserQuestion, etc.)
 
 Generated from judo-esm-fullstack-project-template.
@@ -24,18 +25,33 @@ from guard_common import (
     block_response, allow_response, parse_hook_input, validate_required_fields,
 )
 
-BLOCKED_TOOLS = frozenset({"Read", "Write", "Edit"})
+# Write and Edit are always blocked -- orchestrators delegate these to subagents
+WRITE_TOOLS = frozenset({"Write", "Edit"})
 
-FILE_GUIDANCE = (
-    "JUDOSPEC commands are orchestrators and must not access files directly. "
-    "Delegate file operations to subagents via the Task tool, or use Bash "
-    "to run Python scripts (e.g., python3 .claude/scripts/...)."
+WRITE_GUIDANCE = (
+    "JUDOSPEC commands are orchestrators and must not write files directly. "
+    "Delegate file operations to subagents via the Task tool."
+)
+
+# Implementation paths that orchestrators must not read directly
+IMPLEMENTATION_PREFIXES = (
+    "application/",
+    "model/",
+    "src/",
+    "target/",
+)
+
+IMPL_READ_GUIDANCE = (
+    "JUDOSPEC commands must not read implementation files directly. "
+    "Delegate to the appropriate researcher or developer agent via the Task tool."
 )
 
 JUDO_SH_GUIDANCE = (
     "JUDOSPEC commands must not call judo.sh directly. "
     "Delegate builds to judo-verifier via the Task tool."
 )
+
+FILE_READ_COMMANDS = frozenset({"cat", "head", "tail", "less", "more", "tac", "bat", "batcat", "sed", "awk"})
 
 
 def has_judo_sh(command):
@@ -47,19 +63,60 @@ def has_judo_sh(command):
     return False
 
 
+def bash_reads_implementation(command):
+    """Check if a Bash command reads implementation file contents."""
+    parts = command.split()
+    if not parts:
+        return False
+    if parts[0] not in FILE_READ_COMMANDS:
+        return False
+    # Check if any argument targets an implementation path
+    for arg in parts[1:]:
+        if arg.startswith("-"):
+            continue
+        if is_implementation_path(arg):
+            return True
+    return False
+
+
+def is_implementation_path(file_path):
+    """Check if a path points to implementation code."""
+    # Normalize: strip leading ./ and resolve to relative
+    normalized = file_path.lstrip("./")
+    # Also check the basename path after the project dir
+    for prefix in IMPLEMENTATION_PREFIXES:
+        if normalized.startswith(prefix) or ("/" + prefix) in file_path:
+            return True
+    return False
+
+
 def main():
     input_data = parse_hook_input()
     tool_name, tool_input = validate_required_fields(input_data)
 
-    if tool_name in BLOCKED_TOOLS:
+    # Write and Edit: always blocked
+    if tool_name in WRITE_TOOLS:
         block_response(
-            f"{tool_name} is not permitted for JUDOSPEC commands. {FILE_GUIDANCE}"
+            f"{tool_name} is not permitted for JUDOSPEC commands. {WRITE_GUIDANCE}"
         )
+
+    # Read: block only for implementation paths
+    if tool_name == "Read":
+        file_path = tool_input.get("file_path", "")
+        if is_implementation_path(file_path):
+            block_response(
+                f"Read blocked: cannot read implementation path '{file_path}'. {IMPL_READ_GUIDANCE}"
+            )
+        allow_response()
 
     if tool_name == "Bash":
         command = tool_input.get("command", "").strip()
         if has_judo_sh(command):
             block_response(JUDO_SH_GUIDANCE)
+        if bash_reads_implementation(command):
+            block_response(
+                f"Bash blocked: cannot read implementation files. {IMPL_READ_GUIDANCE}"
+            )
 
     allow_response()
 
