@@ -1,5 +1,37 @@
 # Milestones
 
+## v2.0 Domain Intelligence (Shipped: 2026-03-12)
+
+**Phases completed:** 7 phases (29-35), 13 plans, ~28 tasks
+**Timeline:** 2 days (2026-03-10 → 2026-03-11)
+**Feat commits:** 21
+**Files:** 84 modified, +11,918 / -161 lines
+**Templates:** 193 .hbs files, 56,058 LOC
+**Git range:** feat(29-01)..feat(35-03)
+**Requirements:** 29 total (28 complete, 1 deferred by design)
+
+**Delivered:** Domain intelligence pipeline — judo-blueprint catalog integration with layered access model, blueprint searcher agent, proposal-writer wiring, developer-specific querying, verification tracking, and zero-direct-file-access enforcement across all 16 guards.
+
+**Key accomplishments:**
+- Blueprint catalog infrastructure — sparse-clone fetch via `ensure_blueprint_cache.py` lazy-fetch script, `query-catalog.py` with list/get/describe/search commands, `.blueprint-cache/` gitignored (Phases 29, 34)
+- Blueprint searcher agent — `judo-blueprint-searcher` with 3-pass strategy (list → describe → search), proposal command dispatch, structured XML output with per-blueprint `<domains>` element (Phase 30)
+- Proposal-writer blueprint wiring — guarded Bash for `query-catalog.py get`, sequential per-blueprint wiring workflow, optional `blueprints:` field in tasks.md YAML (Phase 31)
+- Developer agent blueprint access — model/backend/frontend developers query their domain-specific layer, best-practices auto-discovery via `list --type best-practice --domain`, shared `blueprint-rule.md` (Phase 32)
+- Verifier + summary blueprint tracking — 5-column verification table with Blueprint column, backpropagator embeds re-read commands, `generate_summary.py` extracts blueprint IDs into frontmatter + `## Blueprints Used` section (Phase 33)
+- Zero-direct-file-access enforcement — shared `check_blueprint_cache_access` and `check_catalog_bash_access` in `guard_common.py`, all 16 guards updated, searcher uses describe/search instead of Read/Grep (Phase 35)
+
+### Known Gaps
+- **PROP-02**: "Proposal-writer wires best-practice identifiers into backend/frontend developer task descriptions" — deferred by design, functionally covered by DEV-04 (developer agents auto-query at runtime)
+- **Audit coverage**: Phases 34-35 not included in milestone audit (added after audit completed 2026-03-10); requirements all checked off in REQUIREMENTS.md
+
+**Tech debt carried forward:**
+- DOC-MISMATCH-01: blueprint-rule.md claims guards check cache existence (they don't)
+- GAP-01: proposal_writer_guard missing --base-dir enforcement in allow path
+- VALIDATOR-GAP-01: proposal_writer_validator blueprints: regex only handles inline list format
+- Nyquist validation: 0/5 audited phases compliant (expected for template project)
+
+---
+
 ## v1.2 Minor-Fixes (Shipped: 2026-03-05)
 
 **Phases completed:** 6 phases (23-28), 12 plans, 21 tasks

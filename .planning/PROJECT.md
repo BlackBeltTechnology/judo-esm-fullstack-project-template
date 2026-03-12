@@ -4,7 +4,7 @@
 
 A Claude Code agent orchestration system ("JUDOSPEC") for JUDO ESM fullstack projects. It provides a structured pipeline — research, proposal, apply, verify, archive — where sandboxed orchestrator commands coordinate specialized subagents (researchers, developers, testers) with guard hooks, context injection, file tracking, and XML-validated output. The system is embedded as Handlebars templates (`.hbs`) in the JUDO ESM Fullstack Project Template and generated into consumer projects.
 
-As of v1.2, agents are self-describing via per-agent XML schemas with `--output-fields` validation, orchestrators parse structured XML instead of pattern-matching text, and an intelligent meta-agent (AGENTS.md) routes requests by scope — mini-apply for small changes, full pipeline for large. The system includes 8 commands (`research`, `proposal`, `apply`, `resume`, `archive`, `config`, `discuss`, `help`), 19 pipeline agents (including web researcher and external developer), and a consolidated registry.db backend with no file-based state. Research supports incremental append mode with delta tracking, and the discuss command uses priority-based question flow with single finalization dispatch.
+As of v2.0, agents are self-describing via per-agent XML schemas with `--output-fields` validation, orchestrators parse structured XML instead of pattern-matching text, and an intelligent meta-agent (AGENTS.md) routes requests by scope — mini-apply for small changes, full pipeline for large. The system includes 8 commands (`research`, `proposal`, `apply`, `resume`, `archive`, `config`, `discuss`, `help`), 20 pipeline agents (including blueprint searcher, web researcher, and external developer), and a consolidated registry.db backend with no file-based state. Research supports incremental append mode with delta tracking, the discuss command uses priority-based question flow with single finalization dispatch, and the full blueprint catalog pipeline provides domain intelligence with layered access control.
 
 ## Core Value
 
@@ -62,18 +62,14 @@ Structured, safe agent orchestration — sandboxed commands coordinate domain-sp
 - ✓ Research incrementality — append-only mode with delta script (files_touched + git changes), targeted domain selection via multiSelect, ## Files Analyzed in all researchers — v1.2
 - ✓ Discuss auto-research — priority-based question flow (high/low), single finalization dispatch with proposal-writer self-answers, Source attribution, override gate — v1.2
 - ✓ External developer agent — judo-external-developer with Bash whitelist guard, JUDO blocklist, context_files.py directory suffix glob, pipeline integration (proposal-writer gate rule, backpropagator mapping, YAML registry) — v1.2
+- ✓ Blueprint catalog infrastructure — sparse-clone fetch via ensure_blueprint_cache.py lazy-fetch, query-catalog.py with list/get/describe/search, .blueprint-cache/ gitignored — v2.0
+- ✓ Blueprint searcher agent — judo-blueprint-searcher with 3-pass strategy, proposal command dispatch, structured XML with per-blueprint domains — v2.0
+- ✓ Proposal-writer blueprint wiring — guarded Bash for query-catalog.py get, per-blueprint sequential workflow, optional blueprints: field in tasks.md — v2.0
+- ✓ Developer blueprint access — domain-specific layer querying (model/backend/frontend), best-practices auto-discovery, shared blueprint-rule.md — v2.0
+- ✓ Verifier + summary blueprint tracking — 5-column verification table, backpropagator re-read commands, generate_summary.py blueprint extraction into frontmatter — v2.0
+- ✓ Zero-direct-file-access enforcement — shared guard functions in guard_common.py, all 16 guards enforce .blueprint-cache/ block, describe/search replace Read/Grep — v2.0
 
 ### Active
-
-## Current Milestone: v2.0 Domain Intelligence
-
-**Goal:** Wire judo-blueprint catalog (model blueprints + best practices) into the developer workflow so the proposal-writer queries, selects, and embeds domain knowledge directly into proposals — developers receive enriched plans with no JIT queries needed.
-
-**Target features:**
-- Blueprint catalog access — git clone judo-blueprint to `.claude/judo-blueprint/`, query script shipped as template
-- Proposal-writer extension — list-then-get catalog querying, relevance matching, content embedding into proposals
-- Model blueprint integration — creation mutations, detection queries, entity naming baked into model-designer tasks
-- Best-practice integration — backend/frontend/model conventions embedded into developer task descriptions
 
 ### Out of Scope
 
@@ -90,19 +86,20 @@ Structured, safe agent orchestration — sandboxed commands coordinate domain-sp
 
 ## Context
 
-Shipped v1.2 with 21 feat commits across 81 files (+8,554 / -1,770 lines).
+Shipped v2.0 with 21 feat commits across 84 files (+11,918 / -161 lines).
 Tech stack: Handlebars templates (.hbs), Python hooks/scripts, YAML configuration (fullstack-project.yaml).
 All implementation under `judo-esm-fullstack-project-template-root/src/main/resources/.claude/`.
 
-**Agent inventory (v1.2):**
-- 19 pipeline agents: 3 domain researchers + 1 web researcher, summarizer, model-designer, backend-developer, frontend-developer, external-developer, integration-testing, e2e-testing, proposal-writer, verifier, backpropagator, git-manager, summarizer (archive), archiver
+**Agent inventory (v2.0):**
+- 20 pipeline agents: 3 domain researchers + 1 web researcher, summarizer, model-designer, backend-developer, frontend-developer, external-developer, blueprint-searcher, integration-testing, e2e-testing, proposal-writer, verifier, backpropagator, git-manager, summarizer (archive), archiver
 - 8 orchestrator commands: research, proposal, apply, resume, archive, config, discuss, help
-- 18+ guard hooks (fail-closed), generic XML validator (fail-open), context injection, file tracking
+- 16 per-agent guard hooks (fail-closed) with shared guard_common.py functions, generic XML validator (fail-open), context injection, file tracking
 - Consolidated registry.db backend (no meta.json, no state.md)
-- Shared rule files: task-protocol.md, xml-rule.md (agent dispatch protocol), templating-rule.md
+- Shared rule files: task-protocol.md, xml-rule.md (agent dispatch protocol), templating-rule.md, blueprint-rule.md
 - Template lifecycle: template_manager.py with MANIFEST, validate/scaffold/probe, FILL markers
 - Research delta tracking: research_delta.py with prefix-based domain classification
 - Context injection: context_files.py with directory suffix glob convention for dynamic file sets
+- Blueprint catalog: query-catalog.py (list/get/describe/search), ensure_blueprint_cache.py (lazy sparse-clone), layered access model enforced by guards
 
 **Known tech debt:**
 - TIER-03: Task tool model parameter workaround (build-time frontmatter instead of runtime override)
@@ -153,6 +150,12 @@ All implementation under `judo-esm-fullstack-project-template-root/src/main/reso
 | Directory suffix glob convention | context_files.py entries ending with `/` glob `*.md` at runtime | ✓ Good — dynamic file sets without hardcoded names |
 | External developer gate rule | Proposal-writer only assigns judo-external-developer when research/web/ exists | ✓ Good — autonomous dispatch, no user confirmation at task creation |
 | SDD alternative subtext at research time only | Research command web options show /opsx and /gsd alternatives; no repeat at proposal/apply | ✓ Good — early guidance without nagging during execution |
+| Layered access model for blueprints | Planners see descriptions, developers see domain layer, verifiers see detection+implementation | ✓ Good — information asymmetry by design prevents context overflow |
+| Blueprint-searcher as separate agent | Clean separation: searcher selects, proposal-writer wires, developers implement | ✓ Good — each agent has a focused responsibility |
+| Lazy-fetch via ensure_blueprint_cache.py | Idempotent Python script replaces judo.sh bash function; no network cost if cache exists | ✓ Good — decoupled from build system, agents call when needed |
+| Zero-direct-file-access for .blueprint-cache/ | Shared guard functions block Read/Grep/Glob; agents use query-catalog.py commands | ✓ Good — universal enforcement across all 16 guards |
+| PROP-02 deferred to DEV-04 runtime discovery | Developers auto-query best-practices instead of proposal-writer pre-wiring | ✓ Good — simpler proposal, developers discover relevant practices in context |
+| SSH URL hardcoded for judo-blueprint fetch | No HTTPS fallback; developers have SSH keys configured | — Pending — may need HTTPS for CI environments |
 
 ---
-*Last updated: 2026-03-05 after v2.0 milestone started*
+*Last updated: 2026-03-12 after v2.0 milestone shipped*
