@@ -43,7 +43,6 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-
 SECTION_SEPARATOR = b"\n\n---\n\n"
 TEMPLATES_DIR = Path(os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())) / ".claude" / "templates"
 
@@ -207,11 +206,9 @@ VALID_COMMANDS = sorted(MANIFEST.keys())
 
 def slugify(text: str, max_length: int = 50) -> str:
     """Convert text to a URL-safe slug."""
-    slug = text.lower()
-    slug = re.sub(r'[\s_]+', '-', slug)
+    slug = re.sub(r'[\s_]+', '-', text.lower())
     slug = re.sub(r'[^a-z0-9-]', '', slug)
-    slug = re.sub(r'-+', '-', slug)
-    slug = slug.strip('-')
+    slug = re.sub(r'-+', '-', slug).strip('-')
     if len(slug) > max_length:
         slug = slug[:max_length].rsplit('-', 1)[0]
     return slug or 'research'

@@ -4,7 +4,7 @@ Web Researcher Guard Hook
 
 PreToolUse hook for judo-web-researcher agent.
 - Allows WebFetch, WebSearch, and AskUserQuestion unconditionally
-- Allows Write only to paths containing research/web/
+- Allows Read and Write only to paths containing research/web/
 - Blocks all other tools
 
 Generated from judo-esm-fullstack-project-template.
@@ -39,19 +39,19 @@ def main():
     if tool_name in ("WebFetch", "WebSearch", "AskUserQuestion"):
         allow_response()
 
-    # Write: only to paths containing research/web/
-    if tool_name == "Write":
+    # Read and Write: only to paths containing research/web/
+    if tool_name in ("Read", "Write"):
         file_path = tool_input.get("file_path", "")
         if ALLOWED_PATH_PREFIX in file_path:
             allow_response()
         block_response(
-            f"Write blocked: {AGENT_NAME} can only write to paths containing {ALLOWED_PATH_PREFIX}. {GUIDANCE}"
+            f"{tool_name} blocked: {AGENT_NAME} can only access paths containing {ALLOWED_PATH_PREFIX}. {GUIDANCE}"
         )
 
     # All other tools: block
     block_response(
         f"Tool '{tool_name}' not allowed for {AGENT_NAME}. "
-        f"Only WebFetch, WebSearch, AskUserQuestion, and Write (to {ALLOWED_PATH_PREFIX}) are permitted."
+        f"Only WebFetch, WebSearch, AskUserQuestion, Read and Write (to {ALLOWED_PATH_PREFIX}) are permitted."
     )
 
 

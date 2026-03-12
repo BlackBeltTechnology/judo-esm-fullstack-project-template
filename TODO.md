@@ -1,0 +1,58 @@
+### MAJOR
+- [X] **Running judo.sh build delegates to user** 
+	- Instructions to other agents to can't build delegate to judo-verifier WHICH CAN BUILD!
+	- Only judo-verifier should be able to build after each wave to check progress!
+	- The orchestartor(apply command) should know this!
+	- The guard that blocks judo.sh commands should not be applied to verifier(check this)
+- [x] **Discuss has too much questions** 
+	- discuss can call research agents(any) to fill gaps if user does not want to fill them!
+	- when the user selects categories after a few questions it should ask the user to go on or fill the gaps using research
+	- when a user does not select a category that the gaps are in the discuss should autoresearch those!
+- [x] **Research too verbose**
+	- Append don't reresearch the whole, research based on suggestion ONLY
+	- The research orchestartor(command) should only decide the resaerch domains if global is selected!
+		- If not global, then ask user the doamins(AskUserQuestion multiple choice!)
+	- Touched files, reresearch based on updated files only, don't reread already resaerched files, track resaerched files and comapare them whether they have changed or not
+- [ ] **BOTH SKILL AND AGENTS SHOULD NOT HAVE INJECT+ STRIP**
+	- Only the agent should have it!
+### MODERATE
+- [X] **Config multiple choice**
+	- Force config to have the settings that are in question in a multiple choice question tool call
+	- Maximum 2 question tool calls one is which ones to set the other is what to set to(one go)
+- [x] **Can't develop view page** 
+	- Fix and research Best Practice!
+	- Instructions for agents to create the view page as a step for apply orchestration
+	- View page development should be part of the workflow
+	- The view page development shoudl be noted
+- [ ] **Discuss after proposal**
+	- Already answered are not coming through to proposal! 
+	-  Design should be checked before re-question! 
+	- New questions ALWAYS! 
+	- Devalue low and high priority definition:
+		- High priority: Impact on the project: big impact: high-priority low-impact: low-priority 
+### MINOR
+- [X] **Autodetect missing cli** 
+	- When running judo-model-developer detect misisng judo_cli.jar and deleagte to user with the instructions to run judo.sh to generate it inside the application/model/target/judo_cli.jar
+- [x] **WebResearcher agent**
+	- Delegate this researcher as well only when the domain is not judo related
+	- Dispatch this agent that uses primarily Fetch and WebSearch tools 
+- [x] **Non-Judo feature developer for WebResearcher!**
+	- Need a developer agent that matches the WebResearcher
+	- The developer should have access to all files BUT only dispatch if the user specifically requested it
+	- SHOULD NOT HAVE ACCESS to judo-cli.jar
+	- Should be powerfull and have access to all judo related documentation
+	- Should have the web-research findings as it's files (the judo-esm-fullstack-project-template-root/src/main/resources/.claude/scripts/context_files.py.hbs script should return those)
+	- Proposal writer should know to only dispatch this if the web research context(non-judo related feature) NEEDS it!
+	- The web research should always be optional, also suggest the user to use other SSD(spec driven development) agent tools to develop non judo-related work
+		- Should suggest to use web as domain but ALWAYS suggest the alternative and let the user decide whether the best is to use the judosepc web researcher and developer to develop non-judo or to use other agent tools!
+- [ ] **Wire judo-blueprint blueprint and best practice query into the judo-esm-fullstack**
+	- Proposal writer should have blueprints
+		- Should query the blueprints based on score and select the one that matches with the proposal to read them
+		- Then should contemplate based on score how much that blueprint matters
+		- Wire the blueprint name into the proposal so the developer can use the implementation part of it!
+	- Developer agents should have best-practices
+		- Have the full list as a skill and command map
+		- If it sees that what it would do is matched as a best-practice pattern name it would query it!
+	- Developers also should query the mentioned implementation logic for the blueprints
+		- Based on the proposal's wired blueprint identifiers(names) it should be  able to query the concrete implementaion
+			- Model queries queries, backend the backend logic and frontend the frontend logic
