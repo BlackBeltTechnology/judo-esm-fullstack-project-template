@@ -1,239 +1,207 @@
 # Project Research Summary
 
-**Project:** JUDOSPEC v1.1 XML Schema Additions & Agent Intelligence
-**Domain:** Claude Code agent orchestration with structured XML output schemas
-**Researched:** 2026-02-12
+**Project:** JUDOSPEC v2.0 -- Blueprint Catalog Integration (Domain Intelligence Milestone)
+**Domain:** AI agent pipeline enrichment -- wiring a curated domain knowledge catalog into an existing code-generation planning pipeline
+**Researched:** 2026-03-05
 **Confidence:** HIGH
 
 ## Executive Summary
 
-The v1.1 milestone adds structured XML output schemas across 14 JUDOSPEC agents, transforming the execution pipeline from convention-based communication to schema-validated machine-readable data exchange. The recommended approach uses a single schema registry (`agent-schemas.json`) as the single source of truth, with the `format-agent-decision.py` SubagentStop hook serving as the central validation enforcement point. This architecture preserves the existing 4-layer structure (Commands > Agents > Hooks > Infrastructure) while making three critical improvements: (1) agents produce self-describing XML with role-specific fields, (2) orchestrator commands parse structured data instead of pattern-matching text, and (3) model tier propagation enables cost/quality tradeoffs across the agent roster.
+This milestone adds blueprint catalog access to the JUDOSPEC proposal pipeline by wiring the existing judo-blueprint repository (78 model blueprints + 222 best practices across model/backend/frontend domains) into the proposal-writer agent's workflow. The integration follows a clone-query-embed data flow: the proposal command ensures the catalog is locally available via a shallow git clone to `.claude/judo-blueprint/`, the proposal-writer queries it selectively using a shipped `query_catalog.py` script (list-then-get pattern), and embeds relevant blueprint creation mutations and best-practice conventions directly into proposal.md and tasks.md. No new agents, commands, or pipeline layers are required -- the integration is purely additive modifications to existing components. The catalog already exists in judo-blueprint. The pipeline already exists in JUDOSPEC. The work is the bridge.
 
-The primary risk is schema-agent XML mismatch, where three independent layers (agent templates, validation hooks, orchestrator parsing) define XML expectations that diverge over time. Prevention requires treating these three layers as a single atomic unit: when adding a new XML field, all three must be updated in the same commit. The second major risk is dual XML writer conflict (agent produces XML, hook produces XML), which can be eliminated by making agents the sole XML source and converting the hook to pure validation.
+The recommended implementation uses an orchestrator-pre-fetch architecture (Option A): the proposal command runs `ensure_blueprint_catalog.sh` to ensure catalog availability, then passes the catalog path in the proposal-writer's dispatch prompt. The proposal-writer queries the catalog directly via Bash using a shipped `query_catalog.py` script with a narrow guard whitelist. This preserves the clean separation between infrastructure concerns (orchestrator ensures catalog is present) and domain knowledge work (agent selects and embeds relevant content). An alternative where the orchestrator pre-fetches and injects catalog content directly into the Task prompt (Option A strict) avoids any guard changes but reduces the proposal-writer's ability to do iterative relevance selection.
 
-Based on the combined research, the optimal implementation order is: (1) schema foundation with two blocking agents first (verifier for `<gaps>`, model-designer for `<task_id>` and `<build>`), (2) hook intelligence upgrade for schema-aware validation, (3) remaining 12 agents in dependency order, (4) orchestrator schema awareness to consume structured fields. This sequence unblocks the apply pipeline's critical verification and task-tracking capabilities immediately, then scales to full schema coverage incrementally.
+The highest risk is context window overflow in the proposal-writer, which already handles the most complex context in the pipeline (6 research files plus multi-mode dispatch logic). The two-phase list-then-get query pattern with a max-entries cap (default 8 full items) is the primary mitigation -- the compact list is ~48KB, full content of 8-10 selected items adds ~20-40KB, well within budget. The second critical risk is silent clone failure causing proposals to be generated without catalog enrichment with no visible signal. Requiring explicit catalog-status reporting in the proposal completion summary and a non-fatal degradation path that produces standard v1.2-quality proposals addresses this.
+
+---
 
 ## Key Findings
 
 ### Recommended Stack
 
-The v1.1 stack adds five new components to the existing v1.0 foundation: per-agent XML schemas, schema-aware validation, meta-agent routing, model tier propagation, and E2E testing integration.
+The integration requires zero new external dependencies. All technologies are already present in consumer projects: git (for shallow clone), bash (for the clone script, matching the existing judo.sh pattern), python3 (for the query script, matching all existing JUDOSPEC hook and infrastructure scripts), and Python stdlib only (os, re, sys, argparse -- no pip installs). The query script is shipped as a `.hbs` template into the consumer project, following the established pattern of 11 existing `.py.hbs` scripts.
 
 **Core technologies:**
-- **Python `xml.etree.ElementTree` (stdlib)**: XML parsing and validation in hooks — zero external dependencies, avoids `lxml` complexity that would require pip installation in Java/Maven projects
-- **Custom schema registry (`agent-schemas.json`)**: Per-agent field definitions with types, required flags, and allowed values — single source of truth consumed by format-agent-decision.py and orchestrator documentation
-- **Model tier propagation via `settings.json`**: Centralized quality/budget profiles (reasoning=opus, implementation=sonnet, utility=haiku) — enables cost optimization without sacrificing quality on critical agents like verifier and proposal-writer
-- **Agent frontmatter `model:` field**: Per-agent model selection (official Claude Code v1.0.57+) — supports aliases (opus, sonnet, haiku, inherit) and full model names
-- **SubagentStop hook input `agent_type` field**: Identifies which agent stopped — enables per-agent validation without passing CLI arguments
-
-**Critical version compatibility:**
-- `model:` in agent frontmatter requires Claude Code v1.0.57+
-- `Task(agent_type)` restriction requires Claude Code v2.1+ (Jan 2026)
-- All Python code uses stdlib only (xml.etree.ElementTree, json, pathlib) — no pip dependencies
+- `git clone --depth 1 --sparse` (git 2.25+): Shallow sparse clone of judo-blueprint repo -- avoids 95MB judo-cli.jar and full git history, fetches only the ~2MB catalog content from `best-practices/` and `model-blueprints/`
+- `ensure_blueprint_catalog.sh` (bash shell script): Idempotent clone/update orchestration delivered as `.hbs` template -- follows the existing judo.sh pattern, runs from orchestrator Bash calls before proposal-writer dispatch, returns exit code 0 on success / 1 on failure
+- `query_catalog.py` (Python 3.11+, stdlib only): List/get interface for catalog entries with `--base-dir`, `--type`, `--domain`, `--category` flags -- based on the existing judo-blueprint script with minimal modifications for consumer-side use
+- `.catalog-version` (plain text SHA tracking): Single-line commit SHA file for freshness checks and reproducibility -- enables fast no-op path on subsequent runs
+- `fullstack-project.yaml` registrations: Both new scripts gated on `#shouldGenerateAgentCli()`, with `permission: rwxrwx---`, following all 11 existing script registration entries
 
 ### Expected Features
 
+All 7 table-stakes features (TS-1 through TS-7) are required for v2.0. The dependency chain is strictly sequential: TS-1 (infrastructure) must precede TS-2 (querying) which must precede TS-3 (relevance matching) which enables TS-4/TS-5 (embedding) and TS-7 (transparency). TS-6 (empty handling) is designed in parallel with TS-1 as the fallback path.
+
 **Must have (table stakes):**
-- **Per-agent XML schemas for 14 agents** — without customized output fields, orchestrator parses agent responses by hope and convention. Verifier cannot output `<gaps>`, backpropagator cannot output `<new_tasks>`, implementation agents have zero XML. Apply pipeline's wave loop is currently broken.
-- **format-agent-decision.py `--output-fields` validation** — per-agent schemas are useless without validation. Hook must expand from 4 researcher agents to all 14 agents and validate against declared field lists.
+- TS-1: Catalog access infrastructure -- `query_catalog.py` as template + judo-blueprint shallow clone at `.claude/judo-blueprint/`; the foundation dependency that everything else requires
+- TS-2: List-then-get querying -- orchestrator ensures catalog availability and provides path; proposal-writer queries via Bash using compact list then selective get
+- TS-3: Relevance matching -- domain filtering (model/backend/frontend) + score-based top-N ranking + LLM semantic selection from filtered compact list; avoids loading 300-entry catalog into context
+- TS-4: Model blueprint embedding -- creation mutations and entity descriptions embedded in model-designer task descriptions as `## Blueprint Reference` sections; gives model-designer concrete CLI mutation sequences
+- TS-5: Best-practice embedding -- code patterns and conventions embedded in developer task descriptions as `## Conventions` sections; 2-4 practices per task to avoid information overload
+- TS-6: Empty catalog handling -- graceful degradation when catalog unavailable or no matches found; produces standard v1.2-quality proposals without breaking existing workflows; backward compatibility is mandatory
+- TS-7: Catalog reference transparency -- `## Catalog References` table in proposal.md listing all used items with IDs, scores, and selection rationale; required for user trust and proposal auditability
 
-**Should have (competitive):**
-- **Model tier propagation from settings.json** — currently all agents inherit parent model (usually opus). Wastes budget on utility agents (git-manager, researchers) and under-serves reasoning agents (verifier, backpropagator). Tiered assignment saves 40-60% token cost per pipeline run.
-- **Orchestrator schema awareness** — commands formulate agent requests with knowledge of what fields agents return. Enables precise XML parsing instead of regex-and-hope.
-- **E2E testing integration** — wires the orphaned judo-e2e-testing agent into apply command's wave execution. Proposals can now include E2E test tasks.
-- **Rich status display in `/judospec:resume`** — per-change dashboard showing phase, task progress X/Y, files touched, recent decisions, active blockers. Eliminates need for separate status command.
+**Should have (deferred to v2.x):**
+- DF-1: Two-phase dispatch -- proposal-writer reads compact list, outputs selected IDs in XML, orchestrator fetches full content and re-dispatches; improves relevance accuracy over coarse filtering; implement only if coarse domain filtering proves insufficient
+- DF-4: Category-aware grouping -- groups multiple related best practices into single conventions block; reduces task description bloat when many practices match one category
+- DF-5: Discuss integration for catalog override -- review and modify selected catalog items before finalization; requires TS-7 transparency features as prerequisite
 
-**Defer (v2+):**
-- **AGENTS.md.hbs meta-agent** — intelligent entry point that scope-checks requests and routes to full pipeline vs mini-apply. Adds value but pipeline works without it. Complexity is high due to scope detection heuristics.
-- **Full E2E schema extensions** — design document identifies 10 additional fields (assertion_type, screenshots, browser metadata, API traces). Core `<test_results>` and `<failures>` are sufficient for v1.1.
-- **Backpropagator extensions** — 5 gaps identified (retry metadata, gap-to-fix mapping, dependency validation, fix confidence, model change detection). Implement core `<new_tasks>` only; defer extensions until backpropagator is battle-tested.
-- **Pipeline cleanup** — remove judo-deployment dead agent, settings consumption audit, lifecycle hook standardization. Improves maintainability but not blocking.
+**Defer (v3+):**
+- DF-2: Detection query pre-check (verifies entity not already present before embedding blueprint); complex, requires model CLI from orchestrator context
+- DF-3: Usage feedback loop (records which catalog items produced successful implementations); requires archiver extension and registry schema changes
 
 ### Architecture Approach
 
-The v1.1 architecture preserves the existing 4-layer structure (Commands > Agents > Hooks > Infrastructure) because changes are primarily data-shape changes (what XML agents produce) and hook intelligence changes (what format-agent-decision.py validates), not structural changes to pipeline topology.
+The integration is a pure extension of the existing 4-layer architecture (Command > Agent > Hook > Infrastructure) with no topology changes. Two new infrastructure scripts land in Layer 4, three existing components receive targeted modifications, and the `fullstack-project.yaml` registration file is updated. The apply command and all developer agents are unchanged -- enriched task descriptions flow through naturally because the apply command already passes full task content to agents regardless of schema additions.
 
 **Major components:**
-1. **Schema Registry (Infrastructure layer)** — `.claude/hooks/judospec/schemas/agent-schemas.json.hbs` consolidates field definitions and per-agent allowlists. Single source of truth consumed by hooks and referenced by orchestrator instructions.
-2. **Enhanced format-agent-decision.py (Hook layer)** — upgrades from convention-based artifact mapper to schema-aware XML validator. Reads agent_type from SubagentStop input, loads schema registry, validates XML structure, generates fallback for missing fields. Fails open (exit 0) with warnings, never blocks (exit 2).
-3. **Schema-extended agents (Agent layer)** — 14 agent templates add XML output examples matching their field lists. Agents are sole XML source; hooks validate but never generate.
-4. **Schema-aware orchestrators (Command layer)** — apply.md.hbs, research.md.hbs, proposal.md.hbs update parsing instructions to extract structured fields (task_id, files_modified, gaps, new_tasks, build, test_results, commit).
+1. `ensure_blueprint_catalog.sh` (NEW, Layer 4 Infrastructure) -- idempotent git sparse clone/pull of judo-blueprint to `.claude/judo-blueprint/`; exit 0 on success with `.catalog-version` SHA file written; exit 1 on failure with structured error to stderr; called by proposal command before dispatch
+2. `query_catalog.py` (NEW, Layer 4 Infrastructure) -- list/get interface to the cloned catalog; `list` returns compact table (id + title + score/usage_count), `get` returns full markdown content; `--base-dir` flag points to `.claude/judo-blueprint/`; called by proposal-writer via Bash
+3. `judo-proposal-writer.md.hbs` (MODIFIED, Layer 2 Agent) -- gains Bash tool + `## Blueprint Catalog Integration` instructions; queries catalog via list-then-get; writes enriched proposal.md with `## Catalog References` section and enriched tasks.md with `## Blueprint Reference` and `## Conventions` blocks in task descriptions
+4. `proposal.md.hbs` (MODIFIED, Layer 1 Command) -- gains Step 2.5 (ensure catalog via `ensure_blueprint_catalog.sh`) between research validation and revise-mode detection; passes catalog path or unavailability flag to proposal-writer dispatch prompt
+5. `proposal_writer_guard.py` (MODIFIED, Layer 3 Hook) -- adds Bash matcher with narrow whitelist restricted to `python3 .claude/scripts/query_catalog.py` invocations; follows the `external_developer_guard.py` Bash whitelist pattern
 
-**Key architectural decisions:**
-- **Single Python module for schema definitions** — one `agent-schemas.json` file contains both field definitions and per-agent allowlists. Follows the `judospec_registry.py` precedent for shared infrastructure modules.
-- **Static model assignment over dynamic resolution** — agent `model:` field is hardcoded at template generation time, not resolved at runtime. Runtime override available via `CLAUDE_CODE_SUBAGENT_MODEL` env var for budget mode.
-- **xml.etree.ElementTree over lxml/xmlschema** — use Python stdlib to avoid external dependencies in Java/Maven consumer projects. Custom validation logic more maintainable than XSD files.
-- **Agents as sole XML source** — convert format-agent-decision.py from generator to pure validator. Eliminates dual XML writer conflict. Agents produce complete XML; hook validates and exits 0 or 2.
+**Build order is dependency-driven:**
+- Phase A: Catalog infrastructure (`ensure_blueprint_catalog.sh.hbs` + `query_catalog.py.hbs` + YAML registration + gitignore update)
+- Phase B: Proposal-writer extension (agent template + guard Bash whitelist + parse_tasks.py description field handling)
+- Phase C: Proposal command integration (Step 2.5 + dispatch prompt enrichment + apply command verification)
 
 ### Critical Pitfalls
 
-1. **Schema-Agent XML Mismatch (Validation vs Generation Asymmetry)** — three independent layers (agent templates, validation hooks, orchestrator parsing) define XML expectations that diverge. Prevention: treat as atomic unit, update all three in same commit. Create schema registry first as single source of truth.
+1. **Context window overflow in proposal-writer** -- The proposal-writer already handles the heaviest context load in the pipeline (6 research files + multi-mode dispatch logic). Adding catalog content without capping risks silent output failures: dropped T-VERIFY-MODEL wiring, vague task descriptions, Gap Marker Protocol violations. Prevention: two-phase list-then-get with hard `--max-entries 8` cap; catalog content positioned AFTER research context and BEFORE output format rules; test with worst-case 5+ entity change spanning all three domains.
 
-2. **Dual XML Writer Problem (Agent + SubagentStop Hook Both Produce XML)** — both agent and format-agent-decision.py produce `<agent_result>` XML. Orchestrator receives duplicate blocks and may parse the wrong one. Prevention: choose ONE strategy (agents are sole XML source), convert hook to pure validator that exits 2 with feedback when XML is malformed.
+2. **Guard blocks proposal-writer Bash -- catalog queries silently fail** -- The proposal-writer guard is fail-closed and currently has no Bash handling; any Bash call hits the final `block_response("Unknown tool 'Bash'...")` path. Prevention: explicitly add Bash to proposal-writer tools list AND update `proposal_writer_guard.py` with Bash matcher and `python3.*query_catalog\.py` whitelist pattern; every guard change must be tested with a non-whitelisted Bash command to verify it is still blocked.
 
-3. **Handlebars Double-Escaping in Python Hook Templates** — Python hooks use `{}` for dicts/f-strings/JSON, Handlebars interprets as template expressions. Adding `FIELD_SCHEMA` dict to format-agent-decision.py risks escaping hell. Prevention: define schema as JSON file loaded at runtime, never as Python literal in .hbs template. Use json.dumps() for all dict construction, never string templates with literal braces.
+3. **Silent clone failure causes undetected quality regression** -- If catalog clone fails silently, proposals are generated without blueprint enrichment and nobody notices until implementations lack domain-specific patterns. Prevention: explicit `Catalog: enriched (12 items)` vs `Catalog: unavailable` status line in proposal completion summary; structured error categories in clone script (network failure, SSH auth, disk full, git missing); `.catalog-version` marker file required before querying; clone runs before proposal-time not during.
 
-4. **Context Window Exhaustion from @-Path Injection Scaling** — inject-change-context.py auto-injects ALL context files into every Task prompt. V1.1 adds verification.md, grows to 1600+ lines per Task. Prevention: add agent-type filtering so agents receive only role-relevant files (backpropagator gets verification.md, model-designer does not).
+4. **Template registration gap** -- New `.hbs` files created but not registered in `fullstack-project.yaml` causes runtime `FileNotFoundError` in consumer projects while `mvn clean install` succeeds. Prevention: explicit YAML registration checklist in every implementation plan; consider recreating `validate-claude-entries.py` to cross-reference `.hbs` files against YAML entries.
 
-5. **Breaking Changes to Downstream Consumers via Template Regeneration** — this is a template repository. Changes to settings.json schema, format-agent-decision.py behavior, agent templates break consumers who regenerate without update. Prevention: schema evolution must be backward-compatible, new fields have defaults, use `.get("field", default)` never `["field"]`, test with consumer project after each change.
+5. **Stale catalog data from point-in-time clone** -- The cloned catalog persists across sessions without updates; upstream judo-blueprint adds new blueprints and fixes mutation sequences; proposals reference outdated patterns. Prevention: `git pull --ff-only` best-effort before each query session; freshness marker with 24h/7d thresholds; `.claude/judo-blueprint/` explicitly added to `.gitignore.hbs` template to prevent accidental commits of the entire catalog to consumer repos.
 
-**Existing v1.0 pitfalls still critical:**
-- Wave execution zombie tasks on partial failure (add cascade-fail logic)
-- Model finalize sequence runs too early or skips (explicit gate task after ALL model tasks)
-- Verification loop becomes infinite retry spiral (track attempt history, progressive escalation)
-- Parallel agents create file conflicts (partition file ownership by agent type)
+---
 
 ## Implications for Roadmap
 
-Based on research, the optimal implementation order follows a dependency-driven build sequence starting with the schema foundation, then hook intelligence, then critical blocking agents, finally orchestrator updates.
+Based on combined research, the dependency chain (infrastructure -> agent extension -> command integration) maps directly to a 3-phase implementation structure. Each phase has a clean test checkpoint where correctness can be verified independently of downstream phases. The architectural Option A vs Option B decision (orchestrator pre-fetches vs agent queries) must be locked before Phase 2 begins.
 
-### Phase 1: Schema Foundation & Hook Intelligence
-**Rationale:** Schema registry must exist before any agent XML can be validated. The format-agent-decision.py upgrade must happen before agent templates are modified, because the hook needs to handle both old (v1.0 core-only) and new (v1.1 extended) XML gracefully during transition.
+### Phase 1: Catalog Infrastructure Foundation
 
-**Delivers:**
-- Schema registry file (`agent-schemas.json.hbs`) with field definitions and per-agent allowlists
-- Enhanced `format-agent-decision.py` that reads schema registry, validates per-agent, and fails open with warnings
-- Updated `xml-rule.md.hbs` documenting extension fields
-- Build-time validation (py_compile check on generated hooks)
+**Rationale:** TS-1 is the hard foundation dependency -- nothing else in the integration works without the catalog scripts being present in consumer projects. This phase has zero dependencies on other v2.0 work and can be built and verified independently. All four of the pitfalls that manifest at the infrastructure layer (clone failure, stale data, gitignore conflict, registration gap) must be addressed here before any agent-level work begins.
 
-**Addresses:** Pitfall #5 (schema-agent XML mismatch), Pitfall #6 (dual XML writer), Pitfall #7 (Handlebars escaping)
+**Delivers:** Two new template files (`ensure_blueprint_catalog.sh.hbs` and `query_catalog.py.hbs`), YAML registrations in `fullstack-project.yaml`, `.gitignore.hbs` update adding `.claude/judo-blueprint/`, and a standalone verification procedure (run clone script, confirm `.catalog-version` written, run `list` query, confirm compact output, run `get` for one entry, confirm full content).
 
-**Research flag:** Standard pattern. Schema definition format specified in design.md lines 402-440. Hook validation pattern follows existing validator hooks.
+**Addresses:** TS-1 (catalog access infrastructure), TS-6 (graceful degradation path designed at this layer -- the fallback when catalog is unavailable)
 
-### Phase 2: Critical Blocker Agents
-**Rationale:** Two agents are identified in design documents as CRITICAL blockers preventing apply pipeline from functioning: judo-verifier (missing `<gaps>` breaks verification step) and judo-model-designer (zero XML output breaks wave loop task tracking and finalize).
+**Avoids:**
+- Pitfall 3 (silent clone failure) -- explicit error categories, `.catalog-version` marker file, structured exit codes
+- Pitfall 4 (stale catalog) -- pull-before-query pattern with freshness tracking
+- Pitfall 7 (registration gap) -- explicit YAML registration checklist task in plan
+- Pitfall 8 (gitignore conflict) -- `.claude/judo-blueprint/` added to gitignore template
 
-**Delivers:**
-- `judo-verifier.md.hbs` with `<gaps>` and `<verification_results>` XML output
-- `judo-model-designer.md.hbs` with `<task_id>`, `<files_modified>`, `<build>`, `<affected_models>` XML output
-- Both agents validated by format-agent-decision.py schema registry
+**Research flag:** Standard patterns -- git sparse clone, shell script delivery via .hbs template, YAML registration with `#shouldGenerateAgentCli()` and `permission: rwxrwx---`. No phase-level research needed; implementation follows existing patterns exactly (11 existing script templates as models).
 
-**Addresses:** FEATURES.md TS-1 (per-agent XML schemas) for the two highest-priority agents
+---
 
-**Avoids:** Pitfall #2 (model finalize timing), Pitfall #3 (verification infinite retry)
+### Phase 2: Proposal-Writer Catalog Integration
 
-**Research flag:** Medium research needed for model-designer build output parsing. Verifier gap extraction from verification.md is straightforward.
+**Rationale:** Depends on Phase 1 (scripts must exist in consumer project before agent can call them). This is the core intelligence phase where the proposal-writer gains the ability to discover and select relevant catalog content. The Option A vs Option B architectural decision must be locked at the start of this phase. Pitfalls 1, 2, and 5 are primarily in this phase.
 
-### Phase 3: High-Impact Pipeline Agents
-**Rationale:** Wave loop needs task_id and files_modified from implementation agents. Backpropagator needs `<new_tasks>` for fix task creation. These are high-impact but not as critical as Phase 2 blockers.
+**Delivers:** Modified `judo-proposal-writer.md.hbs` with Bash tool added, `## Blueprint Catalog Integration` section with list-then-get protocol, and enriched output format (`## Blueprint Reference` in model tasks, `## Conventions` in developer tasks, `## Catalog References` in proposal.md); modified `proposal_writer_guard.py` with Bash matcher and `query_catalog.py` whitelist; `parse_tasks.py` updated to handle optional `description` field in task YAML; concrete output format specification for proposal.md and tasks.md enrichment.
 
-**Delivers:**
-- `judo-backend-developer.md.hbs` and `judo-frontend-developer.md.hbs` with task_id and files_modified XML
-- `judo-change-backpropagator.md.hbs` with `<new_tasks>` XML
-- Wave loop can now track all task completions and aggregate files for commit
+**Addresses:** TS-2 (list-then-get querying), TS-3 (relevance matching via domain filter + score rank + LLM semantic selection), TS-4 (model blueprint embedding with creation mutations), TS-5 (best-practice embedding with code examples), TS-7 (catalog reference transparency via `## Catalog References` table in proposal.md)
 
-**Addresses:** FEATURES.md TS-1 continuation
+**Avoids:**
+- Pitfall 1 (context overflow) -- two-phase query, max-entries cap, content ordering (research first, catalog second, format rules last)
+- Pitfall 2 (guard blocks Bash) -- explicit Bash matcher + `query_catalog.py`-only whitelist in `proposal_writer_guard.py`
+- Pitfall 5 (proposal-writer complexity explosion) -- catalog instructions isolated in single `## Blueprint Catalog Integration` section; no new modes; template must stay under 600 lines; catalog querying happens only in create mode
+- Pitfall 9 (XML schema extension) -- minimize new XML output fields; embed catalog metadata in existing `<reason>` field text rather than adding new XML elements
 
-**Avoids:** Pitfall #1 (zombie tasks), Pitfall #4 (file conflicts with ownership tracking)
+**Research flag:** Needs phase-level research. Specifically: (a) measure current proposal-writer template line count and realistic context budget with typical research files to establish the headroom available for catalog content, (b) verify exactly how `apply.md.hbs` passes task content to agents to confirm whether the new optional `description` field flows through automatically, (c) read `parse_tasks.py` fully to assess what changes the optional `description` field requires, (d) confirm whether Option A (orchestrator pre-fetches) or Option B (agent Bash) is the better fit given current orchestrator prompt construction patterns.
 
-**Research flag:** Standard pattern. Task_id and files_modified are straightforward string/list fields.
+---
 
-### Phase 4: Remaining Agents & Orchestrator Updates
-**Rationale:** Once critical path is unblocked, remaining agents can be updated in parallel. Orchestrator updates depend on all agent XML being available.
+### Phase 3: Proposal Command Integration and End-to-End Verification
 
-**Delivers:**
-- 9 remaining agent templates with XML output (proposal-writer, researchers, summarizer, testing agents, git-manager, deployment)
-- `apply.md.hbs` Steps 5-10 updated for structured XML parsing
-- `research.md.hbs` and `proposal.md.hbs` using domain/proposal fields
-- Context injection filtering (agent-type aware)
+**Rationale:** Depends on Phase 2 (the proposal-writer must be capable of consuming catalog content before command-level integration is testable end-to-end). This phase wires the orchestrator entry point, updates the apply command if the `description` field needs explicit passthrough handling, and validates the complete pipeline on real changes.
 
-**Addresses:** FEATURES.md D-3 (orchestrator schema awareness), D-5 (E2E testing integration)
+**Delivers:** Modified `proposal.md.hbs` with Step 2.5 (`bash .claude/scripts/ensure_blueprint_catalog.sh`) and catalog path injection in the proposal-writer dispatch prompt; updated completion summary with catalog-status line; `apply.md.hbs` updates if task `description` field passthrough requires explicit handling (may be a no-op if the field flows through automatically); end-to-end test results on at least one real change with enriched proposal.md and tasks.md; verified graceful degradation test (catalog clone blocked, proposal still succeeds as v1.2-quality).
 
-**Avoids:** Pitfall #10 (context exhaustion), Pitfall #11 (orchestrator prompt bloat)
+**Addresses:** Completes the full TS-1 through TS-7 chain by connecting orchestrator infrastructure to agent capabilities; produces validated enriched proposals with visible catalog attribution; TS-6 fallback tested end-to-end.
 
-**Research flag:** Low. All patterns established in earlier phases.
+**Avoids:**
+- Pitfall 3 mitigation surfaced at command layer: catalog-status reporting (`Catalog: enriched (N items)` vs `Catalog: unavailable (reason)`) in proposal completion summary
+- Pitfall 6 (zero matches) -- orchestrator-side domain pre-filtering via `--domain` flag before dispatch reduces the miss rate; proposal-writer handles no-match gracefully
 
-### Phase 5: Model Tier Propagation & Polish
-**Rationale:** Model tier propagation is independent of XML schema work and can proceed in parallel or after core schema work completes. Resume enhancement and pipeline cleanup are polish items.
+**Research flag:** Mostly standard patterns. One specific verification needed: read `apply.md.hbs` lines 425-474 to confirm how task content (subject, description) is passed to agent dispatch prompts; determines whether Phase 3 is a simple proposal command update or also requires an apply command change.
 
-**Delivers:**
-- `settings.json.hbs` with `agents.model_tiers` section
-- Agent frontmatter `model:` fields set appropriately (opus for reasoning, sonnet for implementation, haiku for utility)
-- Enhanced `/judospec:resume` with rich status display
-- Pipeline cleanup (remove judo-deployment, settings audit, lifecycle standardization)
-
-**Addresses:** FEATURES.md D-2 (model tier propagation), D-4 (resume enhancement), D-6 (pipeline cleanup)
-
-**Avoids:** Cost overruns (estimated 40-60% savings per pipeline run with tiered models)
-
-**Research flag:** None. Model tier assignments specified in design documents. Resume is UI enhancement only.
+---
 
 ### Phase Ordering Rationale
 
-- **Schema foundation first** prevents all schema-agent XML mismatch issues. Cannot add XML to agents until validation exists.
-- **Critical blockers immediately after** unblocks apply pipeline's most broken components (verification and task tracking).
-- **High-impact agents before others** maximizes value per implementation effort. Backend/frontend developers and backpropagator are used in every apply run.
-- **Orchestrator updates last** ensures commands never reference fields agents don't yet produce. Prevents "expecting structured XML, receiving text" failures.
-- **Model tier propagation independent** can run parallel to schema work or after, doesn't interact with XML changes.
+- Infrastructure before agent because the scripts must be physically present in the consumer project before the agent can execute them -- this is a hard dependency, not a preference. Building the agent extension before Phase 1 scripts are registered would produce an agent that calls scripts that do not exist.
+- Agent before command because the orchestrator's Step 2.5 is only meaningful if the proposal-writer it dispatches can actually use the catalog path it receives. Building the command entry point before the agent is ready would create dead infrastructure that silently passes a catalog path no one uses.
+- Graceful degradation (TS-6) is designed in Phase 1 at the infrastructure level and tested end-to-end in Phase 3 -- at every phase boundary, the pipeline should produce standard v1.2-quality proposals when the catalog is unavailable.
+- The Option A vs Option B decision (orchestrator queries vs agent queries via Bash) must be made before Phase 2 begins because it determines whether `proposal_writer_guard.py` needs Bash handling, which is one of the more risky guard modifications (fail-closed guard, any mistake silently blocks the agent). Research recommends Option B (agent queries with narrow guard whitelist) as the right balance -- it preserves the planning-only principle by having the agent do intelligent catalog selection while keeping side effects in the orchestrator.
 
 ### Research Flags
 
-**Phases likely needing deeper research during planning:**
-- **Phase 2 (model-designer):** Complex interaction between ESM validation output, build log parsing, and affected_models detection. Design document specifies fields but extraction logic needs validation.
-- **Phase 4 (E2E testing):** Backend lifecycle management (start/stop around E2E tasks) is novel in orchestrator context. Needs validation that `./judo.sh start` is reliable enough for automated test execution.
+Phases needing deeper research during planning:
+- **Phase 2 (Proposal-Writer Integration):** Requires concrete analysis of the existing proposal-writer template's actual context budget (line count + typical research file sizes), `parse_tasks.py` optional field handling, and `apply.md.hbs` task dispatch mechanics. These are internal codebase details that shape the Phase 2 implementation scope significantly -- specifically whether the optional `description` field in tasks.md requires any apply command changes.
 
-**Phases with standard patterns (skip research-phase):**
-- **Phase 1:** Schema format directly from design.md FIELD_SCHEMA specification. Validation pattern matches existing validator hooks.
-- **Phase 3:** task_id and files_modified are simple string/list fields with established patterns in track_files.py and wave loop.
-- **Phase 4 (researchers/summarizer):** Trivial one-line XML additions (domain field).
-- **Phase 5:** Model assignments fully specified. Resume is UI enhancement only.
+Phases with standard patterns (skip research-phase):
+- **Phase 1 (Catalog Infrastructure):** Git sparse clone, bash script delivery via .hbs, YAML registration with established patterns, gitignore template update -- all follow documented existing patterns with zero novel decisions.
+- **Phase 3 (Command Integration):** Proposal command step addition follows existing step patterns; the main unknown (apply command task passthrough) is resolvable with a targeted read of 50 lines in `apply.md.hbs`, not a full research phase.
+
+---
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | HIGH | All technologies verified against official Claude Code docs + codebase analysis. Python stdlib approach avoids external dependency hell. Model tier propagation confirmed via frontmatter `model:` field documentation. |
-| Features | HIGH | All 8 features have complete design documents in openspec/changes/xml-schema-additions/. Table stakes vs differentiators clear from gap analysis showing 2 critical blockers (verifier, model-designer). |
-| Architecture | HIGH | Direct examination of existing 14 agent templates, 3 command templates, format-agent-decision.py, inject-change-context.py. Schema registry pattern follows judospec_registry.py precedent. 4-layer structure preserved. |
-| Pitfalls | HIGH | 7 new v1.1 pitfalls identified from codebase evidence (dual XML writer, Handlebars escaping, context exhaustion). 4 v1.0 critical pitfalls remain valid. All have concrete prevention strategies from design documents and hook-conventions.md. |
+| Stack | HIGH | Direct filesystem analysis of judo-blueprint repo; verified catalog sizes (best-practices=1.2MB, model-blueprints=688KB); confirmed all technologies already present in consumer projects; git 2.25+ version not verified per individual consumer but broadly available since 2020 |
+| Features | HIGH | Verified against judo-blueprint query-catalog.py source (254 lines), sample model blueprint (audit-log-entity.md), sample best practice (action-delegation-workflow.md), and existing pipeline contracts (proposal-writer output format, apply dispatch, parse_tasks.py) |
+| Architecture | HIGH | Based on direct examination of all 6 integration points: judo-proposal-writer.md.hbs (509 lines), proposal.md.hbs (302 lines), context_files.py.hbs (233 lines), external_developer_guard.py Bash whitelist pattern, fullstack-project.yaml registration patterns, apply.md.hbs lines 425-474 |
+| Pitfalls | HIGH | All 12 pitfalls are grounded in codebase analysis of the actual v1.2 implementation -- not speculation; codebase evidence from 20+ source files cited in PITFALLS.md |
 
 **Overall confidence:** HIGH
 
 ### Gaps to Address
 
-**Schema validation implementation details:**
-- format-agent-decision.py enhancement requires reading agent transcript to find XML output (SubagentStop input includes `agent_transcript_path`). Pattern exists in verifier-validator.py but needs adaptation for XML extraction vs markdown parsing.
-- Decision on fail-open vs fail-closed for schema validation: recommendation is fail-open (exit 0 with warnings) to avoid blocking agents on validation bugs, but needs validation during implementation.
+- **Option A vs Option B architectural decision:** Research documents both paths but recommends Option B (agent queries catalog via Bash with narrow guard whitelist). This must be formally confirmed before Phase 2 planning begins. If Option A (orchestrator pre-fetches) is chosen instead, `proposal_writer_guard.py` needs no changes but the orchestrator must implement the coarse filtering and relevance selection logic the FEATURES research suggests is better done by the LLM agent.
 
-**Model tier propagation mechanism:**
-- Handlebars templates are processed at Maven build time, but `model:` field in agent frontmatter is read at Claude Code session start. Investigated passing via Task tool's `model` parameter (orchestrator runtime override) vs build-time Handlebars conditionals. Both are valid; recommendation is build-time defaults with CLAUDE_CODE_SUBAGENT_MODEL env var for runtime budget mode.
-- Exact model tier assignments may need tuning based on real-world token usage. Design documents specify reasoning=opus, implementation=sonnet, utility=haiku based on agent complexity analysis, but actual performance should inform final assignments.
+- **apply.md.hbs task description passthrough:** FEATURES.md identifies that `apply.md.hbs` may need updates to pass the new optional `description` field from tasks.md to agent prompts. Lines 425-474 must be read during Phase 2 planning to confirm whether the field flows through automatically (no change needed) or requires explicit `description` field extraction and injection.
 
-**E2E testing prerequisites:**
-- Backend must be running for E2E tests. Design suggests `./judo.sh start` before E2E tasks and `./judo.sh stop` after. Needs validation that this is reliable enough for automated execution or if health-check retry logic is needed.
-- E2E test failures produce Playwright output (test_results, failures with assertion types). Design specifies 10 optional extension fields (screenshots, video paths, browser metadata). Phase 1 implements core fields only; extensions validated during Phase 4 E2E integration if needed.
+- **parse_tasks.py optional field handling:** The `description` field in tasks.md is new and optional. Current parsing handles `id`, `subject`, `agent`, `blockedBy`, `generator_ignore`. Whether adding `description` requires code changes or is handled by existing YAML parsing (e.g., if the field is passed through as-is) needs verification in Phase 2 planning.
 
-**Template regeneration impact:**
-- This is a template repository. Every .hbs change affects all consumer projects on next `mvn clean install`. Backward compatibility is critical but hard to test without real consumer projects. Recommendation: maintain a test consumer project in CI that regenerates after every template change.
+- **Proposal-writer context budget headroom:** The current template is 509 lines. The max-entries cap of 8 and the 600-line template ceiling are estimates. Phase 2 planning should measure the actual token count of a typical proposal-writer dispatch (research files + agent template) to validate these ceilings. If headroom is tighter than expected, the max-entries cap should be reduced or catalog content should be summarized before injection.
+
+- **Two-phase dispatch (DF-1) trigger threshold:** FEATURES.md recommends starting with orchestrator coarse filtering (domain + top-N by score) and adding DF-1 two-phase dispatch only if coarse filtering proves insufficient during consumer testing. Phase 3 should capture data on how often the coarse-filtered list contains irrelevant items versus relevant items to inform whether DF-1 is worth the added round-trip cost.
+
+---
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- [Claude Code Subagents Documentation](https://code.claude.com/docs/en/sub-agents) — official docs on `model:` field, `tools`, `skills`, `hooks`, `memory`, `permissionMode`, `maxTurns` frontmatter fields
-- [Claude Code Model Configuration](https://code.claude.com/docs/en/model-config) — official docs on model aliases (opus, sonnet, haiku, opusplan), CLAUDE_CODE_SUBAGENT_MODEL env var, effort levels
-- [Claude Code Hooks Reference](https://code.claude.com/docs/en/hooks) — official documentation for hook events, SubagentStop behavior, exit code semantics, agent_type in input JSON
-- [Python xml.etree.ElementTree Documentation](https://docs.python.org/3/library/xml.etree.elementtree.html) — official stdlib XML parsing API
-- Repository design documents:
-  - `openspec/changes/xml-schema-additions/design.md` — master schema catalog with FIELD_SCHEMA dict (lines 402-440), AGENT_FIELDS mapping (lines 381-399), per-agent gap analysis
-  - 14 per-agent design documents in `openspec/changes/xml-schema-additions/judo-*-design.md` — detailed gap analysis per agent, orchestrator consumption points, recommended XML extensions
-  - `openspec/state.md` — WIP items, agent tool matrix, command graph, hook registry, architecture principles
-- Existing codebase templates:
-  - 14 agent templates in `.claude/agents/*.md.hbs`
-  - 3 command templates in `.claude/commands/judospec/*.md.hbs`
-  - format-agent-decision.py.hbs, inject-change-context.py.hbs, all guard/validator hooks
-  - xml-rule.md.hbs, hook-conventions.md.hbs, settings.json.hbs
+
+- **judo-blueprint repository** (`/home/botond/judo-blueprint/`) -- direct filesystem analysis: directory structure, catalog sizes, `query-catalog.py` source (254 lines), YAML frontmatter schema, blueprint format (`## Description`, `## Detection Query`, `## Creation Mutations`), best-practice format (`## Description`, `## Structure`, `## Examples`), CONVENTIONS.md
+- **judo-proposal-writer.md.hbs** -- direct read: 509 lines, 4 modes (create/revise/gap-analysis/finalization), 6 context files via context_files.py, current tool list (Read, Write, Grep, Glob, AskUserQuestion)
+- **proposal.md.hbs** -- direct read: 302 lines, 4 steps, Task delegation pattern, revise-mode detection
+- **context_files.py.hbs** -- direct read: 233 lines, AGENT_CONTEXT mapping, directory suffix glob pattern
+- **external_developer_guard.py** -- direct read: Bash whitelist pattern (14-command allowlist + blocklist, fail-closed default)
+- **proposal_writer_guard.py.hbs** -- direct read: fail-closed, no Bash handling, current matcher is `Read|Write|Grep`
+- **fullstack-project.yaml** -- direct read: template registration patterns with conditionExpression, permission, pathExpression
+- **apply.md.hbs** -- direct read: wave execution, task dispatch format (lines 425-474)
+- **PROJECT.md** -- direct read: v2.0 milestone definition, constraints (no new agents, no new commands), key decisions
 
 ### Secondary (MEDIUM confidence)
-- [Model Selection in Slash Command Frontmatter (Issue #7795)](https://github.com/anthropics/claude-code/issues/7795) — feature confirmed implemented in v1.0.57
-- [Claude Code Settings Reference](https://claudefa.st/blog/guide/settings-reference) — settings hierarchy, merge behavior (community source verified against official docs)
-- [Claude Code Release Notes (Feb 2026)](https://releasebot.io/updates/anthropic/claude-code) — Task(agent_type) restriction, memory field support
-- [Claude Code Hook Production Patterns](https://www.marc0.dev/en/blog/claude-code-hooks-production-patterns-async-setup-guide-1770480024093) — SubagentStop limitations
-- [Multi-agent orchestration for Claude Code](https://shipyard.build/blog/claude-code-multi-agent/) — orchestrator pattern pitfalls
-- [Claude Code Agentic Loop Detection](https://github.com/anthropics/claude-code/issues/4277) — infinite loop detection patterns
+
+- **Git sparse-checkout (git 2.25+)** -- available since January 2020; consumer projects broadly meet this requirement but individual git version not verified per-consumer
+- **Catalog entry counts** -- verified via directory listing: 78 blueprints, 71 model practices, 74 backend practices, 77 frontend practices as of 2026-03-05; counts may increase as judo-blueprint is updated
 
 ### Tertiary (LOW confidence)
-- [Sub-agents Model Inheritance Bug (Issue #5456)](https://github.com/anthropics/claude-code/issues/5456) — known issue about subagents defaulting to Sonnet instead of inheriting. Workaround: set model explicitly in frontmatter.
+
+- **Two-phase dispatch effectiveness (DF-1)** -- research recommends starting with coarse domain filtering and adding two-phase dispatch only if needed; no empirical data on whether coarse domain filtering plus score ranking provides sufficient relevance accuracy for this catalog; validated only through analysis, not testing
 
 ---
-*Research completed: 2026-02-12*
+*Research completed: 2026-03-05*
 *Ready for roadmap: yes*

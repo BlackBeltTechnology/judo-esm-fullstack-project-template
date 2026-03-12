@@ -21,6 +21,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from guard_common import (
     block_response, allow_response, parse_hook_input, validate_required_fields,
     reject_shell_metacharacters, check_cli_jar_exists,
+    check_blueprint_cache_access, check_catalog_bash_access,
+    split_command_chain, get_first_word,
 )
 
 AGENT_NAME = "judo-model-designer"
@@ -36,29 +38,33 @@ def validate_bash_command(command: str) -> None:
     """Validate Bash commands for model-designer.
 
     judo-cli.jar commands are always allowed.
-    Shell metacharacters are rejected.
+    Dangerous shell patterns are rejected.
     """
     if not command:
         block_response("Empty Bash command not allowed for judo-model-designer.")
 
     stripped = command.strip()
 
-    # Always allow judo-cli.jar commands (the sanctioned model access method)
+    # Reject dangerous shell patterns (allow ||, &&, ; for compound commands)
+    reject_shell_metacharacters(stripped, "judo-model-designer", allow_chaining=True)
+
+    # Block build commands in any segment (before judo-cli.jar check)
+    for segment in split_command_chain(stripped):
+        seg_word = get_first_word(segment)
+        if seg_word in BUILD_COMMANDS or "judo.sh" in segment:
+            block_response(
+                "Build commands are not allowed for judo-model-designer. "
+                "Use judo_cli validate for model validation. "
+                "Building is the responsibility of judo-verifier."
+            )
+
+    # Allow judo-cli.jar commands (the sanctioned model access method)
     if ALLOWED_CLI_JAR in stripped:
         check_cli_jar_exists()  # blocks with guidance if jar missing
         allow_response()
 
-    # Reject shell metacharacters that bypass first-word validation
-    reject_shell_metacharacters(stripped, "judo-model-designer")
-
-    # Block build commands explicitly
-    first_token = stripped.split()[0].rsplit("/", 1)[-1] if stripped.split() else ""
-    if first_token in BUILD_COMMANDS or "judo.sh" in stripped:
-        block_response(
-            "Build commands are not allowed for judo-model-designer. "
-            "Use judo_cli validate for model validation. "
-            "Building is the responsibility of judo-verifier."
-        )
+    # Validate catalog commands before allowing everything else
+    check_catalog_bash_access(stripped, allowed_subcommands=['get', 'list'], allowed_layers=['model'], agent_name=AGENT_NAME)
 
     # All other Bash commands are allowed for model-designer
     allow_response()
@@ -68,7 +74,10 @@ def main():
     input_data = parse_hook_input()
     tool_name, tool_input = validate_required_fields(input_data)
 
-    # Glob is always safe (returns paths only)
+    # Block .blueprint-cache/ access for all file tools (Read, Grep, Glob)
+    check_blueprint_cache_access(tool_name, tool_input)
+
+    # Glob is safe after blueprint cache check (returns paths only)
     if tool_name == "Glob":
         allow_response()
 

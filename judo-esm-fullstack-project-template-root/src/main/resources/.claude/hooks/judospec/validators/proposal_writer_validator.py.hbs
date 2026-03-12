@@ -104,6 +104,27 @@ def validate_tasks_yaml(content):
         if "blockedBy:" not in block:
             errors.append(f"Task {task_id}: missing required field 'blockedBy'")
 
+    # Validate optional 'blueprints:' field when present
+    for block in task_blocks:
+        if not block.strip():
+            continue
+        id_match = re.search(r'- id:\s*"?([^"\s]+)"?', block)
+        if not id_match:
+            continue
+        task_id = id_match.group(1)
+
+        # Check blueprints field only if present
+        blueprints_match = re.search(r'blueprints:\s*\[([^\]]*)\]', block)
+        if blueprints_match:
+            entries_str = blueprints_match.group(1)
+            entries = [e.strip().strip('"').strip("'") for e in entries_str.split(',') if e.strip()]
+            for entry in entries:
+                if not entry:
+                    errors.append(
+                        f"Task {task_id}: 'blueprints' list contains empty entry. "
+                        "Each blueprint ID must be a non-empty string."
+                    )
+
     # Validate T-VERIFY-MODEL wiring if model tasks exist
     has_model_tasks = bool(re.search(r'agent:\s*judo-model-designer', yaml_text))
     has_verify_model = "T-VERIFY-MODEL" in yaml_text

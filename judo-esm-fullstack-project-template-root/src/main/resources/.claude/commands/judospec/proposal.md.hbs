@@ -4,6 +4,7 @@ argument-hint: "[change-id]"
 disable-model-invocation: true
 user-invocable: true
 allowed-tools:
+  - Task(judo-blueprint-searcher)
   - Task(judo-proposal-writer)
   - Bash
   - AskUserQuestion
@@ -46,16 +47,20 @@ TaskCreate calls (execute sequentially):
    description: "Check that research.md exists. Then check if proposal.md exists — if yes, enter revise mode; if no, enter create mode."
    activeForm: "Validating and detecting mode"
 
-3. subject: "Spawn proposal writer"
-   description: "Create mode: spawn judo-proposal-writer to create proposal.md + tasks.md. Revise mode: ask user what to change, spawn proposal-writer to insert GAP markers."
+3. subject: "Search blueprint catalog"
+   description: "Create mode only: check if .blueprint-cache/ exists; if missing warn and skip; if exists, dispatch judo-blueprint-searcher with research context. Parse <blueprints> from result for injection into proposal-writer prompt."
+   activeForm: "Searching blueprint catalog"
+
+4. subject: "Spawn proposal writer"
+   description: "Create mode: spawn judo-proposal-writer to create proposal.md + tasks.md with blueprint context if available. Revise mode: ask user what to change, spawn proposal-writer to insert GAP markers."
    activeForm: "Spawning proposal writer"
 
-4. subject: "Display completion summary"
+5. subject: "Display completion summary"
    description: "Output formatted summary showing proposal files created/revised, and next steps."
    activeForm: "Displaying summary"
 ```
 
-**Concurrency note:** This workflow spawns exactly 1 subagent (proposal-writer). No parallel spawning needed.
+**Concurrency note:** This workflow spawns up to 2 subagents (searcher + proposal-writer), dispatched sequentially — not in parallel.
 
 The `<PHASE>` placeholder in the shared protocol is `proposal` for this command.
 
@@ -114,7 +119,7 @@ PREREQ=$(python3 .claude/scripts/template_manager.py --command proposal --change
 ```
 
 Parse the JSON output:
-- If `"status": "pass"` — research exists, proceed to Step 4.
+- If `"status": "pass"` — research exists, proceed to Step 3b.
 - If `"status": "fail"` — display `first_missing.error_message` to the user and **STOP**.
 
 ### Step 3b: Detect Revise Mode
@@ -125,8 +130,64 @@ Check if a proposal already exists for this change **before scaffolding**:
 test -f "judospec/changes/<change-id>/proposal.md" && echo "exists" || echo "missing"
 ```
 
-- If **proposal.md exists** → this is a **revise** invocation. Skip Step 3c and proceed to **Step 4-revise**.
-- If **proposal.md is missing** → this is a **create** invocation. Proceed to **Step 3c** to scaffold, then **Step 4**.
+- If **proposal.md exists** → this is a **revise** invocation. Skip Step 3a, skip Step 3c, and proceed to **Step 4-revise**.
+- If **proposal.md is missing** → this is a **create** invocation. Proceed to **Step 3a** (blueprint search), then **Step 3c** (scaffold), then **Step 4**.
+
+### Step 3a: Search Blueprint Catalog (Create Mode Only)
+
+**Only execute this step in create mode** (proposal.md does not exist, determined in Step 3b).
+
+Ensure the blueprint cache is populated before dispatching the searcher:
+
+```bash
+python3 .claude/scripts/ensure_blueprint_cache.py
+```
+
+- If **exit 0**: Proceed to dispatch the blueprint searcher below.
+- If **exit non-zero**: Output this warning to the user:
+
+```
+Note: Blueprint cache fetch failed. Proceeding without blueprint context.
+```
+
+Set `BLUEPRINT_XML=""` (empty) and skip to Step 3c.
+
+Dispatch the blueprint searcher:
+
+Run `python3 .claude/scripts/context_files.py --change-id <change-id> --agent judo-blueprint-searcher` to get the research `@` references.
+
+**Task prompt to send to judo-blueprint-searcher:**
+
+```
+Research context for change <change-id>:
+
+[@ references from context_files.py output]
+
+Search the blueprint catalog for model blueprints relevant to this change.
+Run: python3 judospec/.blueprint-cache/query-catalog.py --base-dir judospec/.blueprint-cache/ list
+to get all blueprints sorted by score.
+
+Apply three-pass search:
+1. Match blueprint titles/names against entity names, patterns and keywords from the research. Select confident matches immediately. Process highest-scored entries first.
+2. For uncertain title matches, run: python3 judospec/.blueprint-cache/query-catalog.py --base-dir judospec/.blueprint-cache/ describe <blueprint-id> to confirm via description.
+3. Run: python3 judospec/.blueprint-cache/query-catalog.py --base-dir judospec/.blueprint-cache/ search <keyword> for keywords from the research that don't obviously appear in titles.
+
+For each selected blueprint, compute combined_score = catalog_score x relevance_score (0.0-1.0).
+Group results: high_confidence (combined_score >= 0.7) vs medium_confidence (combined_score < 0.7).
+If no blueprints match, return an empty <blueprints/> element.
+```
+
+Wait for the searcher to complete. Parse `<agent_result>` from the searcher:
+- Extract `<status>`: must be `complete`, `error`, or `blocked`
+- If status is `complete`:
+  - Extract the `<blueprints>` element
+  - If `<blueprints/>` (self-closing/empty): set `BLUEPRINT_XML=""` (no relevant blueprints found -- this is normal, proceed)
+  - If `<blueprints>` has child elements: set `BLUEPRINT_XML` to the full `<blueprints>...</blueprints>` block
+- If status is `error` or `blocked`:
+  - **First failure: retry once** -- re-dispatch the same Task prompt
+  - **Second failure:** set `BLUEPRINT_XML=""` and proceed without blueprints. Output a note: "Blueprint search failed. Proceeding without blueprint context."
+
+Pass `BLUEPRINT_XML` to Step 4 for injection into the proposal-writer prompt.
 
 ### Step 3c: Scaffold Proposal Output Files (Create Mode Only)
 
@@ -228,6 +289,20 @@ Research context has been included in this prompt above.
 
 Follow your agent instructions for proposal format and tasks.md YAML schema.
 ```
+
+If `BLUEPRINT_XML` from Step 3a is non-empty, append to the Task prompt:
+
+```
+Blueprint catalog selections (from judo-blueprint-searcher):
+
+<blueprint_context>
+[BLUEPRINT_XML content here]
+</blueprint_context>
+
+The blueprint selections above are provided for your planning context.
+```
+
+If `BLUEPRINT_XML` is empty, do not add any blueprint context to the prompt.
 
 Wait for the proposal-writer to complete. Parse `<agent_result>` from the proposal-writer:
   - Extract `<status>`: must be `complete`, `error`, or `blocked`

@@ -1,750 +1,653 @@
-# Architecture Patterns
+# Architecture: Blueprint Catalog Integration into JUDOSPEC Pipeline
 
-**Domain:** JUDOSPEC v1.1 -- Structured Agent Intelligence (XML Schema Additions)
-**Researched:** 2026-02-12
-**Confidence:** HIGH (based on direct examination of existing source templates and design documents)
+**Domain:** JUDOSPEC v2.0 -- Domain Intelligence (Blueprint Catalog Access + Proposal Enrichment)
+**Researched:** 2026-03-05
+**Confidence:** HIGH (based on direct examination of judo-blueprint repo structure, existing JUDOSPEC components, and all integration points)
 
 ## Executive Summary
 
-The v1.1 milestone introduces structured XML output schemas across 14 agents, a schema-aware validation hook (`format-agent-decision.py`), model tier propagation from settings, and orchestrator schema awareness. All 6 architectural concerns integrate cleanly into the existing 4-layer architecture (Command > Agent > Hook > Infrastructure) because the changes are primarily **data-shape changes** (what XML agents produce) and **hook intelligence changes** (what `format-agent-decision.py` validates), not structural changes to the pipeline topology.
+The v2.0 milestone wires the judo-blueprint catalog (300 entries across model-blueprints, best-practices/model, best-practices/backend, best-practices/frontend) into the existing JUDOSPEC proposal pipeline. The integration follows a **clone-query-embed** data flow: a new `ensure_blueprint_catalog.py` script clones/updates the judo-blueprint repo into `.claude/judo-blueprint/`, a shipped `query_catalog.py` script provides list/get access to catalog entries, and the `judo-proposal-writer` agent uses these tools during proposal creation to match change requirements against catalog patterns and embed relevant blueprints directly into proposal.md and tasks.md.
 
-The single most important architectural insight: **`format-agent-decision.py` becomes the central schema enforcement point**. Today it is a simple convention-based artifact mapper that only handles 7 agents via `AGENT_ARTIFACTS`. After v1.1 it becomes a per-agent XML schema validator that reads field lists from a new schema registry. This is the keystone component -- everything else (agent templates, orchestrator parsing, model tier propagation) depends on it working correctly.
+The key architectural insight is that **no new agents or commands are needed**. The entire integration happens through three modifications: (1) a new infrastructure script for catalog access, (2) proposal-writer agent template extended with catalog querying instructions and Bash tool access, and (3) model-designer task descriptions enriched with blueprint creation mutations. The 4-layer architecture (Command > Agent > Hook > Infrastructure) is preserved. The proposal command gains a catalog-availability check step. The apply command is unchanged -- it already dispatches tasks from tasks.md regardless of whether they contain blueprint content.
+
+The build order is dependency-driven: catalog infrastructure first (clone script + query script), then proposal-writer extension (depends on both scripts being available), then downstream enrichment patterns (model-designer mutations, developer best-practice references). This mirrors the data flow and ensures each layer can be tested independently.
 
 ---
 
-## Current 4-Layer Architecture (unchanged topology)
+## Current Architecture (v1.2 Baseline)
 
 ```
 Layer 1: COMMANDS (orchestrator sandboxes)
-   apply.md.hbs, research.md.hbs, proposal.md.hbs
-   - Never read/write directly, only spawn via Task
+   research.md.hbs, proposal.md.hbs, apply.md.hbs, discuss.md.hbs, ...
+   - Delegate via Task tool, never read/write directly
    - Parse <agent_result> XML from subagent responses
-   - Use TaskCreate/TaskUpdate for wave execution
+   - Use TaskCreate/TaskUpdate for dependency-driven execution
 
 Layer 2: AGENTS (domain specialists)
-   14 agents with frontmatter: name, model, tools, hooks, skills
-   - Output <agent_result> XML to stdout
-   - Constrained by guards and validators
+   19 agents: 3 domain researchers, 1 web researcher, summarizer,
+   model-designer, backend-developer, frontend-developer,
+   external-developer, integration-testing, e2e-testing,
+   proposal-writer, verifier, backpropagator, git-manager,
+   archiver, summarizer (archive)
+   - Output <agent_result> XML validated by SubagentStop hook
+   - Constrained by guards (fail-closed) and validators (fail-open)
 
 Layer 3: HOOKS (behavioral enforcement)
-   Guards (PreToolUse, exit 2) - fail-closed blockers
-   Validators (PostToolUse, exit 0) - fail-open feedback
-   Decisions (SubagentStop) - format-agent-decision.py
-   Context (PreToolUse on Task) - inject-change-context.py
+   Guards (PreToolUse, exit 2): command_file_guard, model_designer_guard,
+     proposal_writer_guard, external_developer_guard, ...
+   Validators (PostToolUse, exit 0): proposal_writer_validator, ...
+   Decisions (SubagentStop): format_agent_decision.py --output-fields
+   Context (PreToolUse): context_files.py (@ reference injection)
+   Registry: track_files.py, register_change.py
 
 Layer 4: INFRASTRUCTURE (shared services)
-   Scripts: judospec_registry.py, add-spec.py, get_tasks.py
-   Rules: xml-rule.md.hbs
-   Config: settings.json.hbs
+   Scripts: judospec_registry.py, template_manager.py, context_files.py,
+     research_delta.py, parse_tasks.py, resolve_tier.py, ...
+   Rules: xml-rule.md, task-protocol.md, templating-rule.md
+   Config: settings.json
    Registry: fullstack-project.yaml
 ```
 
-**v1.1 does NOT change this topology.** Every new component fits into an existing layer. No new layers or communication patterns are introduced.
+**v2.0 does NOT change this topology.** Every new component fits into an existing layer.
 
 ---
 
-## Concern-by-Concern Integration Analysis
+## Integration Points
 
-### Concern 1: Per-Agent XML Schemas
+### Integration Point 1: Catalog Clone/Update (Infrastructure Layer)
 
-**Where schema definitions live:**
-New file at Layer 4 (Infrastructure): `.claude/hooks/judospec/schemas/agent-schemas.json.hbs`
+**What:** A new script `ensure_blueprint_catalog.py` clones or pulls the judo-blueprint repository to `.claude/judo-blueprint/` in the consumer project. This directory is gitignored and persistent across sessions.
 
-This single JSON file consolidates the `FIELD_SCHEMA` dict and per-agent `--output-fields` mappings from design.md into a machine-readable registry. It is the single source of truth for what fields each agent should output.
+**Where it fits:** Layer 4 (Infrastructure Scripts), alongside `judospec_registry.py` and `template_manager.py`.
 
-```json
-{
-  "field_definitions": {
-    "agent":           { "type": "string", "required": true },
-    "status":          { "type": "enum", "required": true, "values": ["complete","blocked","error"] },
-    "reason":          { "type": "string", "required": true },
-    "task_id":         { "type": "string" },
-    "files_modified":  { "type": "list", "child": "file", "attrs": ["action"] },
-    "build":           { "type": "container", "children": ["phase","exit_code","log_tail","log_path"] },
-    "gaps":            { "type": "list", "child": "gap", "attrs": ["criterion","severity"] },
-    "new_tasks":       { "type": "list", "child": "task", "attrs": ["id","agent","blockedBy"] },
-    "test_results":    { "type": "container", "children": ["total","passed","failed","skipped"] },
-    "failures":        { "type": "list", "child": "failure", "attrs": ["type","test"] },
-    "commit":          { "type": "container", "children": ["hash","branch","files_committed","message"] },
-    "proposal":        { "type": "container", "children": ["approach","task_count","has_finalize","domains"] },
-    "domain":          { "type": "enum", "values": ["model","backend","frontend"] },
-    "domains_synthesized": { "type": "string" },
-    "affected_models": { "type": "list", "child": "model", "attrs": ["name","action"] },
-    "verification_results": { "type": "container", "children": ["total","passed","failed"] }
-  },
-  "agent_fields": {
-    "judo-model-designer":        ["agent","status","task_id","artifacts","files_modified","reason","build","affected_models"],
-    "judo-backend-developer":     ["agent","status","task_id","artifacts","files_modified","reason"],
-    "judo-frontend-developer":    ["agent","status","task_id","artifacts","files_modified","reason"],
-    "judo-verifier":              ["agent","status","artifacts","reason","gaps","verification_results"],
-    "judo-change-backpropagator": ["agent","status","artifacts","reason","new_tasks"],
-    "judo-proposal-writer":       ["agent","status","artifacts","reason","proposal"],
-    "judo-model-researcher":      ["agent","status","artifacts","reason","domain"],
-    "judo-backend-researcher":    ["agent","status","artifacts","reason","domain"],
-    "judo-frontend-researcher":   ["agent","status","artifacts","reason","domain"],
-    "judo-research-summarizer":   ["agent","status","artifacts","reason","domains_synthesized"],
-    "judo-integration-testing":   ["agent","status","artifacts","reason","test_results","failures"],
-    "judo-e2e-testing":           ["agent","status","artifacts","reason","test_results","failures"],
-    "judo-git-manager":           ["agent","status","reason","commit"],
-    "judo-deployment":            ["agent","status","reason","build"]
-  }
-}
-```
-
-**How agents reference their schemas:**
-Agents do NOT reference schemas directly. The schema enforcement is external -- the `format-agent-decision.py` SubagentStop hook loads the schema registry, looks up the agent name from the `agent_type` field in the SubagentStop input JSON, finds the expected field list, and validates. This keeps agent templates clean and validation logic centralized.
-
-**Components affected:**
-- NEW: `.claude/hooks/judospec/schemas/agent-schemas.json.hbs`
-- MODIFIED: `format-agent-decision.py.hbs` (reads schema registry, validates per-agent)
-- MODIFIED: Each of 14 agent `.md.hbs` files (add XML output examples matching their field list)
-- MODIFIED: `xml-rule.md.hbs` (document extension fields alongside core fields)
-- MODIFIED: `fullstack-project.yaml` (register schema registry file)
-
----
-
-### Concern 2: format-agent-decision.py and `--output-fields`
-
-**How frontmatter passes per-agent field lists to the hook:**
-
-It does NOT use `--output-fields` as a CLI flag passed from frontmatter. Claude Code hook commands are fixed strings in frontmatter -- there is no per-invocation parameterization mechanism. The hook discovers which agent it is validating via the SubagentStop input JSON.
-
-**Verified via Claude Code documentation:** The SubagentStop input JSON includes:
-
-```json
-{
-  "agent_type": "judo-verifier",
-  "agent_id": "def456",
-  "agent_transcript_path": "~/.claude/projects/.../subagents/agent-def456.jsonl"
-}
-```
-
-The `agent_type` field identifies which agent stopped. The hook uses this to look up the expected fields from the schema registry.
+**Who calls it:** The proposal command orchestrator (proposal.md.hbs) calls it in a new step before dispatching the proposal-writer. The research command may optionally call it to make catalog available during research.
 
 **Data flow:**
-
 ```
-Agent completes execution
+proposal.md.hbs (Step 2.5: Ensure catalog)
   |
   v
-SubagentStop fires
-  | stdin JSON includes: { "agent_type": "judo-verifier", ... }
+Bash: python3 .claude/scripts/ensure_blueprint_catalog.py
+  |-- Check: does .claude/judo-blueprint/ exist?
+  |-- If missing: git clone --depth 1 git@github.com:BlackBeltTechnology/judo-blueprint.git .claude/judo-blueprint/
+  |-- If exists: git -C .claude/judo-blueprint/ pull --ff-only (best-effort, non-blocking on failure)
+  |-- stdout: JSON { "status": "ready"|"cloned"|"error", "path": ".claude/judo-blueprint/", "entry_count": N }
   |
   v
-format-agent-decision.py
-  |-- reads agent_type from stdin JSON
-  |-- loads .claude/hooks/judospec/schemas/agent-schemas.json
-  |-- looks up agent_fields["judo-verifier"]
-  |     --> ["agent","status","artifacts","reason","gaps","verification_results"]
-  |-- reads agent transcript to find <agent_result> XML in agent output
-  |-- validates: required fields present? types correct?
-  |-- if agent didn't output XML: generates fallback from AGENT_ARTIFACTS + field defaults
-  |-- prints validated/generated XML to stdout
-  |
-  v
-Orchestrator (apply.md.hbs) receives response containing XML
+Orchestrator stores CATALOG_AVAILABLE=true/false
+  |-- If error: warn user, proceed without catalog (graceful degradation)
+  |-- If ready: pass catalog path to proposal-writer prompt
 ```
 
-**Why NOT use CLI args like `--output-fields "agent,status,gaps"`:**
-1. Claude Code hook `command` field is a static string -- no per-invocation parameterization
-2. Would duplicate the schema (once in every frontmatter, once in registry)
-3. `agent_type` in SubagentStop input already identifies the agent
-4. Single source of truth remains in `agent-schemas.json`
+**Why this approach:**
+- Single script, not a command -- no new orchestrator needed
+- Persistent clone avoids repeated SSH auth on every `/judospec:proposal` run
+- `--depth 1` keeps clone fast (catalog is ~300 files, no deep history needed)
+- Pull is best-effort -- stale catalog is better than no catalog
+- JSON output follows established script output patterns (template_manager.py, research_delta.py)
 
-**Optional debug override:** The `--output-fields` parameter CAN be supported as an optional CLI override for manual testing:
+### Integration Point 2: Catalog Query Script (Infrastructure Layer)
+
+**What:** A `query_catalog.py` script shipped as a template into the consumer project. Provides `list` and `get` subcommands with `--base-dir`, `--type`, `--domain`, `--category` flags. The script is a near-copy of the one in judo-blueprint repo, adapted for consumer-side use with a `--base-dir` flag pointing to `.claude/judo-blueprint/`.
+
+**Where it fits:** Layer 4 (Infrastructure Scripts), registered in fullstack-project.yaml.
+
+**Who calls it:** The proposal-writer agent calls it via Bash during proposal creation (list-then-get workflow). Potentially called by researchers during research phase.
+
+**Data flow:**
+```
+judo-proposal-writer (via Bash tool)
+  |
+  v
+python3 .claude/scripts/query_catalog.py list --base-dir .claude/judo-blueprint/ --type blueprint
+  |-- Scans model-blueprints/ directory
+  |-- Parses YAML frontmatter from each .md file
+  |-- stdout: compact listing (id, title, usage_count)
+  |
+  v
+Proposal-writer selects relevant IDs based on change requirements
+  |
+  v
+python3 .claude/scripts/query_catalog.py get audit-log-entity active-inactive-status-enum --base-dir .claude/judo-blueprint/
+  |-- Reads full content of specified files
+  |-- stdout: full markdown content with frontmatter
+  |
+  v
+Proposal-writer embeds creation mutations into model-designer task descriptions
+Proposal-writer embeds best-practice references into developer task descriptions
+```
+
+**Why shipped as template (not read from clone):**
+- The query script is a stable interface -- its API doesn't change with catalog content updates
+- Shipping as template means it's available even if clone fails
+- Template version is tested with `mvn clean install` as part of the build cycle
+- The clone provides the data; the template provides the access logic
+
+### Integration Point 3: Proposal-Writer Extension (Agent Layer)
+
+**What:** The `judo-proposal-writer.md.hbs` agent gains catalog querying capability. It receives the catalog path in its dispatch prompt, lists relevant entries, fetches matching blueprints/practices, and embeds their content directly into proposal.md and tasks.md.
+
+**What changes in the agent:**
+1. **Tool addition:** Add `Bash` to `tools:` list (currently: Read, Write, Grep, Glob, AskUserQuestion). Bash is needed to invoke `query_catalog.py`.
+2. **Guard update:** The `proposal_writer_guard.py` must allow Bash execution of `query_catalog.py` specifically (whitelist pattern).
+3. **New instructions section:** `## Blueprint Catalog Integration` describing the list-then-get workflow.
+4. **Enriched task output:** Model-designer tasks include `## Blueprint Reference` with creation mutations. Developer tasks include `## Best Practices` with relevant patterns.
+
+**Data flow through proposal-writer:**
+
+```
+Orchestrator dispatches judo-proposal-writer with prompt:
+  "...
+   Blueprint catalog available: .claude/judo-blueprint/
+   ..."
+  |
+  v
+Proposal-writer reads research artifacts (existing flow)
+  |
+  v
+NEW: Catalog query phase
+  |-- Bash: python3 .claude/scripts/query_catalog.py list --base-dir .claude/judo-blueprint/ --type blueprint
+  |-- Analyze: which blueprints match entities/patterns in the change?
+  |-- Bash: python3 .claude/scripts/query_catalog.py get <matched-ids> --base-dir .claude/judo-blueprint/
+  |-- Bash: python3 .claude/scripts/query_catalog.py list --base-dir .claude/judo-blueprint/ --type best-practice --domain model
+  |-- Bash: python3 .claude/scripts/query_catalog.py list --base-dir .claude/judo-blueprint/ --type best-practice --domain backend
+  |-- Bash: python3 .claude/scripts/query_catalog.py list --base-dir .claude/judo-blueprint/ --type best-practice --domain frontend
+  |-- Analyze: which best practices are relevant to this change?
+  |-- Bash: python3 .claude/scripts/query_catalog.py get <matched-practice-ids> --base-dir .claude/judo-blueprint/
+  |
+  v
+Write enriched proposal.md (existing flow + blueprint references)
+Write enriched tasks.md (existing flow + mutations/practices in task descriptions)
+```
+
+**Why Bash instead of Read for catalog access:**
+- `query_catalog.py list` returns compact output (id + title + score) -- much cheaper than reading 300 files via Read tool
+- `query_catalog.py get` returns only relevant entries -- selective rather than exhaustive
+- The list-then-get pattern minimizes context window usage
+- Read would require the agent to know catalog directory structure; query_catalog.py abstracts it
+
+### Integration Point 4: Proposal Command Extension (Command Layer)
+
+**What:** The `proposal.md.hbs` command gains a catalog-availability step between research validation and proposal-writer dispatch.
+
+**Where:** New Step 2.5 between current Step 2 (Validate Research) and Step 3b (Detect Revise Mode).
+
+**What changes:**
+```
+### Step 2.5: Ensure Blueprint Catalog
+
+Check if the blueprint catalog is available:
+
+\```bash
+CATALOG_STATUS=$(python3 .claude/scripts/ensure_blueprint_catalog.py)
+\```
+
+Parse JSON output:
+- If "status": "ready" or "cloned": CATALOG_AVAILABLE=true, CATALOG_PATH from output
+- If "status": "error": CATALOG_AVAILABLE=false, log warning, proceed without catalog
+
+Include catalog availability in proposal-writer dispatch prompt (Step 4):
+- If CATALOG_AVAILABLE: add "Blueprint catalog available: <CATALOG_PATH>" to Task prompt
+- If not available: add "Blueprint catalog unavailable -- proceed without catalog enrichment"
+```
+
+**Why a command step (not an agent concern):**
+- Clone/pull is a side effect (network I/O, filesystem mutation) -- commands own side effects
+- Graceful degradation (proceed without catalog) is an orchestration decision
+- The proposal-writer should not be responsible for infrastructure provisioning
+
+### Integration Point 5: Context Files Extension (Hook Layer)
+
+**What:** The `context_files.py` AGENT_CONTEXT mapping for `judo-proposal-writer` gains an entry for the catalog directory, enabling future @ reference injection if needed.
+
+**Current mapping:**
+```python
+"judo-proposal-writer": [
+    "description.md",
+    "research.md",
+    "research/model.md",
+    "research/backend.md",
+    "research/frontend.md",
+    "design.md",
+],
+```
+
+**Assessment:** No change needed for v2.0. The proposal-writer accesses the catalog via Bash (query_catalog.py), not via @ file references. The catalog lives in `.claude/judo-blueprint/`, which is outside the `judospec/changes/<id>/` directory that context_files.py manages. Adding catalog @ references would inject 300 files -- exactly what the list-then-get pattern avoids.
+
+**If future phases need catalog context injection** (e.g., researcher agents), a separate mechanism would be warranted -- perhaps an `--include-catalog` flag on query_catalog.py that dumps relevant entries based on domain.
+
+### Integration Point 6: Guard Update for Proposal-Writer (Hook Layer)
+
+**What:** The `proposal_writer_guard.py` currently restricts the proposal-writer's file access. With the addition of Bash to the tool list, the guard must allow `python3 .claude/scripts/query_catalog.py` invocations while blocking other Bash usage.
+
+**Approach:** Add Bash whitelist entries to `proposal_writer_guard.py` following the pattern established by `external_developer_guard.py` (14-command whitelist + blocklist). For the proposal-writer, the whitelist is narrow:
 
 ```python
-# format-agent-decision.py (pseudocode for backward-compatible upgrade)
-import argparse
-parser = argparse.ArgumentParser()
-parser.add_argument('--output-fields', help='Override: comma-separated field list')
-args, _ = parser.parse_known_args()
-
-if args.output_fields:
-    expected_fields = args.output_fields.split(',')
-else:
-    agent_name = input_data.get('agent_type') or os.environ.get('CLAUDE_AGENT_NAME')
-    schema = load_schema_registry()
-    expected_fields = schema['agent_fields'].get(agent_name, [])
+# Allowed Bash commands for proposal-writer
+BASH_WHITELIST = [
+    r"python3\s+.*query_catalog\.py",           # Catalog queries
+    r"python3\s+.*ensure_blueprint_catalog\.py", # Catalog availability (if agent calls it)
+]
 ```
 
-**Components affected:**
-- MODIFIED: `format-agent-decision.py.hbs` (add schema lookup, field validation, transcript reading)
-- Reads: `agent-schemas.json` (from Concern 1)
+**Why not rely on the existing guard:**
+- The current `proposal_writer_guard.py` does not handle Bash at all (matcher is `Read|Write|Grep`)
+- Adding Bash to the tool list without a guard update would give the proposal-writer unrestricted shell access
+- Fail-closed principle: new capabilities must be explicitly whitelisted
 
 ---
 
-### Concern 3: AGENTS.md.hbs Meta-Agent
+## New vs Modified Components
 
-**Recommendation: Do NOT create a standalone meta-agent.** The existing command orchestrators (apply.md.hbs, research.md.hbs, proposal.md.hbs) already serve as the "meta" layer. They parse `<agent_result>` XML from subagents and make routing decisions. A separate meta-agent would violate the architectural principle that commands are the orchestration layer and agents are the execution layer.
+### NEW Components (2 files + 1 YAML registration)
 
-**What "schema awareness" means for orchestrators:**
-The orchestrator commands learn about schema fields through their **natural language instructions** -- the step-by-step markdown body of each command. When apply.md.hbs Step 7 says "Check for `<gaps>` element presence to determine pass/fail," that IS schema awareness. It doesn't need to load the JSON schema file.
+| Component | Layer | Template Path | Consumer Path | Purpose |
+|-----------|-------|---------------|---------------|---------|
+| `ensure_blueprint_catalog.py` | Infrastructure | `.claude/scripts/ensure_blueprint_catalog.py.hbs` | `.claude/scripts/ensure_blueprint_catalog.py` | Clone/update judo-blueprint to `.claude/judo-blueprint/` |
+| `query_catalog.py` | Infrastructure | `.claude/scripts/query_catalog.py.hbs` | `.claude/scripts/query_catalog.py` | List/get catalog entries with `--base-dir` flag |
 
-**The schema registry (agent-schemas.json) serves the HOOK layer, not the COMMAND layer.** Commands describe parsing in prose. Hooks validate structure in code. This is the correct separation:
+### MODIFIED Components (3 files)
 
-```
-apply.md.hbs (prose):
-  "Parse <agent_result>. If <gaps> present, verification FAILED."
+| Component | Layer | Template Path | What Changes |
+|-----------|-------|---------------|-------------|
+| `judo-proposal-writer.md.hbs` | Agent | `.claude/agents/judo-proposal-writer.md.hbs` | Add Bash to tools, add `## Blueprint Catalog Integration` section, enrich task output format with blueprint/practice references |
+| `proposal.md.hbs` | Command | `.claude/commands/judospec/proposal.md.hbs` | Add Step 2.5 (ensure catalog), pass catalog path to proposal-writer dispatch |
+| `proposal_writer_guard.py` | Hook (Guard) | `.claude/hooks/judospec/guards/proposal_writer_guard.py` | Add Bash matcher, whitelist `query_catalog.py` invocations |
 
-format-agent-decision.py (code):
-  if "gaps" in expected_fields and "gaps" not in found_fields:
-      log.warning("judo-verifier missing required <gaps> element")
-```
+### REGISTRATION (1 file modified)
 
-**If a scope-check utility IS needed** (e.g., "does this change touch model? backend? frontend?"), it should be a script in Layer 4, not a meta-agent:
-
-```python
-# .claude/scripts/scope-check.py (Layer 4: Infrastructure)
-# Reads tasks.md, determines which domains are affected
-# Returns JSON: {"model": true, "backend": true, "frontend": false, "has_finalize": true}
-```
-
-The apply orchestrator can call this via Bash in Step 4 (Parse tasks.md), which already uses inline Python to extract task data.
-
-**Components affected:**
-- MODIFIED: `apply.md.hbs` (update XML parsing instructions in Steps 5-10)
-- MODIFIED: `research.md.hbs` (use `<domain>` field for researcher completion tracking)
-- MODIFIED: `proposal.md.hbs` (use `<proposal>` field for summary display)
-- NO NEW meta-agent
-
----
-
-### Concern 4: Model Tier Propagation
-
-**Current state of model assignments:**
-
-| Agent | Current `model:` | Category |
-|-------|------------------|----------|
-| judo-model-designer | `inherit` | Developer (needs capability) |
-| judo-backend-developer | `inherit` | Developer |
-| judo-frontend-developer | `inherit` | Developer |
-| judo-e2e-testing | `inherit` | Developer |
-| judo-integration-testing | `inherit` | Developer |
-| judo-verifier | `sonnet` | Analyst |
-| judo-proposal-writer | `sonnet` | Analyst |
-| judo-model-researcher | `sonnet` | Researcher |
-| judo-backend-researcher | `sonnet` | Researcher |
-| judo-frontend-researcher | `sonnet` | Researcher |
-| judo-research-summarizer | `sonnet` | Analyst |
-| judo-change-backpropagator | `sonnet` | Analyst |
-| judo-deployment | `sonnet` | Utility |
-| judo-git-manager | `haiku` | Utility |
-
-**The key constraint:** Agent frontmatter `model:` is a static YAML field parsed at session start. It cannot read from settings.json at runtime. Handlebars templates are processed at Maven build time, not at Claude Code runtime.
-
-**Recommended approach: Two-tier propagation.**
-
-**Tier 1 (build-time defaults via Handlebars):**
-Agent templates already use `.hbs` extension. The `model:` field can use a Handlebars expression for generation-time configuration:
-
-```yaml
-model: {{ agentModelTier 'researcher' }}
-```
-
-This requires a new helper in `EsmProjectHelper.java` that reads from a template variable or `generator-parameter.properties`:
-
-```properties
-# generator-parameter.properties
-agentModel.researcher=sonnet
-agentModel.developer=inherit
-agentModel.analyst=sonnet
-agentModel.utility=haiku
-```
-
-**Tier 2 (runtime override via Task tool):**
-The apply orchestrator (apply.md.hbs) reads model tier settings from settings.json in Step 3, then passes the `model` field when dispatching agents in Step 5:
-
-```json
-// settings.json addition
-{
-  "agents": {
-    "model_tiers": {
-      "researcher": "sonnet",
-      "developer": "inherit",
-      "analyst": "sonnet",
-      "utility": "haiku"
-    }
-  }
-}
-```
-
-The Task tool accepts a `model` parameter (confirmed via Claude Code docs: `tool_input` for Task includes optional `model` field). The orchestrator can pass this override:
-
-```
-Task { prompt: "...", subagent_type: "judo-verifier", model: "sonnet" }
-```
-
-The agent frontmatter `model:` serves as the DEFAULT. The orchestrator Task `model:` serves as the RUNTIME OVERRIDE.
-
-**Components affected:**
-- MODIFIED: `settings.json.hbs` (add `agents.model_tiers` section)
-- MODIFIED: `apply.md.hbs` (read model tiers in Step 3, pass to Task dispatches in Step 5)
-- OPTIONALLY MODIFIED: `EsmProjectHelper.java` (add `agentModelTier` helper for build-time defaults)
-- OPTIONALLY MODIFIED: Agent `.md.hbs` files (use Handlebars for generation-time defaults)
-
----
-
-### Concern 5: Orchestrator Schema Awareness
-
-**How commands learn schema definitions for @-path formulation:**
-
-Commands do NOT need to "learn" schemas. The existing patterns already handle this:
-
-1. **@-path injection:** The `inject-change-context.py` hook discovers files on disk and injects `@path` references. This is file-based, not schema-based. No changes needed.
-
-2. **XML parsing in commands:** The orchestrator instructions in apply.md.hbs describe XML fields in natural language prose. The v1.1 change makes these instructions more specific:
-
-**Before (v1.0 apply.md.hbs Step 5):**
-```
-Parse <agent_result> from the agent response
-On SUCCESS: TaskUpdate(taskId: <id>, status: "completed")
-```
-
-**After (v1.1 apply.md.hbs Step 5):**
-```
-Parse <agent_result> from the agent response:
-  - Extract <task_id> to match against mapping table
-  - Extract <files_modified> for git commit aggregation in Step 9
-  - If <build> present and exit_code != 0: treat as failure, include <log_tail> in cascade-fail reason
-  - Accumulate all <files_modified> across wave tasks for Step 9 commit
-On SUCCESS: TaskUpdate(taskId: mapping[<task_id>], status: "completed")
-```
-
-**Step-by-step parsing updates needed in apply.md.hbs:**
-
-| Step | Current Parsing | v1.1 Enhanced Parsing |
-|------|----------------|----------------------|
-| Step 5 (wave loop) | Generic `<agent_result>` with status | + `<task_id>` for mapping, `<files_modified>` accumulation |
-| Step 6 (T-FINALIZE) | Build success/failure from text | + `<build>` element with `exit_code`, `log_tail`, `log_path`; + `<affected_models>` for selective retry |
-| Step 7 (verification) | Status pass/fail from text | + `<gaps>` presence/absence for pass/fail decision; + `<verification_results>` for summary counts |
-| Step 8 (backpropagation) | Parse new tasks from text | + `<new_tasks>` XML with structured id/agent/blockedBy attributes |
-| Step 9 (git commit) | Registry files_touched | + Aggregated `<files_modified>` from all agents; `<commit>` from git-manager |
-| Step 10 (summary) | Basic counts | + Structured data from all above for rich summary |
-
-**For research.md.hbs:**
-| Step | Current | v1.1 |
-|------|---------|------|
-| Step 7 (researcher completion) | Parse generic `<agent_result>` | + `<domain>` field tracks which domains completed |
-| Step 8 (summarizer) | Only include researchers that ran | + Use `<domains_synthesized>` for completion display |
-
-**Components affected:**
-- MODIFIED: `apply.md.hbs` (Steps 5-10 instruction updates)
-- MODIFIED: `research.md.hbs` (Steps 7-9 instruction updates)
-- MODIFIED: `proposal.md.hbs` (Step 5 summary instruction updates)
-- NO new components
-
----
-
-### Concern 6: E2E Testing Integration
-
-**Where in the apply pipeline judo-e2e-testing fits:**
-
-E2E testing already has a slot. The `judo-e2e-testing` agent is listed as a valid `agent:` assignment in the proposal-writer's documentation (judo-proposal-writer.md.hbs line 130). The wave execution loop (Step 5) dispatches it like any other agent.
-
-**Pipeline position:**
-
-```
-Wave 1: T1, T2 (judo-model-designer)          -- model changes
-Wave 2: T-FINALIZE (judo-model-designer)       -- validate + build
-Wave 3: T3 (judo-backend-developer), T4 (judo-frontend-developer)  -- code
-Wave 4: T5 (judo-integration-testing), T6 (judo-e2e-testing)       -- tests
-```
-
-**E2E testing requires:**
-1. Backend running (`./judo.sh start`)
-2. Full build completed (`./judo.sh build`)
-3. E2E generation enabled (`generateE2eModule=true` in generator-parameter.properties)
-
-**These prerequisites are satisfied by task dependencies:** E2E tasks `blockedBy` T-FINALIZE (which includes the build step) and all code tasks. The proposal-writer already documents this wiring pattern.
-
-**Current gap:** The judo-e2e-testing agent lacks a SubagentStop hook. All other pipeline agents (researchers, summarizer, proposal-writer, verifier, backpropagator) have one. The e2e-testing agent needs this added to its frontmatter:
-
-```yaml
-hooks:
-  PostToolUse:
-    - matcher: "Write|Edit"
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/registry/track_files.py"
-  SubagentStop:    # NEW: missing from current template
-    - hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py"
-```
-
-**v1.1 XML additions for E2E:**
-The `<test_results>` and `<failures>` elements give the orchestrator structured test output. Per the design documents, the extended failure attributes (`assertion_type`, `is_flaky`, `retry_count`) would help the backpropagator route fixes, but these are optional enhancements (the core test_results/failures structure is sufficient for Phase 1).
-
-**Backend pre-flight check:** The apply orchestrator should verify backend is running before dispatching E2E tasks. This can be handled by either:
-- A check in the apply command's wave dispatch logic (recommended: simple `./judo.sh status` before spawning)
-- A new guard hook for judo-e2e-testing (more complex, less necessary)
-
-**Components affected:**
-- MODIFIED: `judo-e2e-testing.md.hbs` (add SubagentStop hook + XML output section)
-- MODIFIED: `judo-integration-testing.md.hbs` (add SubagentStop hook + XML output section)
-- MODIFIED: `format-agent-decision.py.hbs` (add both testing agents to AGENT_ARTIFACTS)
-- MODIFIED: `apply.md.hbs` (add E2E-specific parsing in Step 5, optional backend pre-flight)
-
----
-
-## Component Boundaries Summary
-
-### NEW Components (1 file)
-
-| Component | Layer | Path | Purpose |
-|-----------|-------|------|---------|
-| Schema Registry | Infrastructure | `.claude/hooks/judospec/schemas/agent-schemas.json.hbs` | Single source of truth for per-agent XML field lists and type definitions |
-
-### MODIFIED Components (22 files)
-
-| Component | Layer | What Changes |
-|-----------|-------|-------------|
-| `format-agent-decision.py.hbs` | Hook (Decision) | Load schema registry, validate per-agent fields, read agent transcripts |
-| `xml-rule.md.hbs` | Infrastructure (Rules) | Document all extension fields alongside core fields |
-| `settings.json.hbs` | Infrastructure (Config) | Add `agents.model_tiers` section |
-| `fullstack-project.yaml` | Infrastructure (Registry) | Register schema registry file |
-| `apply.md.hbs` | Command | Update Steps 5-10 parsing instructions for new XML fields |
-| `research.md.hbs` | Command | Use `<domain>` field for researcher completion tracking |
-| `proposal.md.hbs` | Command | Use `<proposal>` field for summary display |
-| `judo-model-designer.md.hbs` | Agent | Add XML output (task_id, build, affected_models, files_modified) |
-| `judo-backend-developer.md.hbs` | Agent | Add XML output (task_id, files_modified) |
-| `judo-frontend-developer.md.hbs` | Agent | Add XML output (task_id, files_modified) |
-| `judo-verifier.md.hbs` | Agent | Add `<gaps>` and `<verification_results>` to XML |
-| `judo-change-backpropagator.md.hbs` | Agent | Add `<new_tasks>` to XML |
-| `judo-proposal-writer.md.hbs` | Agent | Add `<proposal>` to XML |
-| `judo-model-researcher.md.hbs` | Agent | Add `<domain>model</domain>` to XML |
-| `judo-backend-researcher.md.hbs` | Agent | Add `<domain>backend</domain>` to XML |
-| `judo-frontend-researcher.md.hbs` | Agent | Add `<domain>frontend</domain>` to XML |
-| `judo-research-summarizer.md.hbs` | Agent | Add `<domains_synthesized>` to XML |
-| `judo-integration-testing.md.hbs` | Agent | Add SubagentStop hook + XML output (test_results, failures) |
-| `judo-e2e-testing.md.hbs` | Agent | Add SubagentStop hook + XML output (test_results, failures) |
-| `judo-git-manager.md.hbs` | Agent | Add `<commit>` to XML output |
-| `judo-deployment.md.hbs` | Agent | Add `<build>` to XML output |
+| Component | What Changes |
+|-----------|-------------|
+| `fullstack-project.yaml` | Register `ensure_blueprint_catalog.py.hbs` and `query_catalog.py.hbs` with `conditionExpression: "#shouldGenerateAgentCli()"` |
 
 ### UNCHANGED Components
 
 | Component | Why Unchanged |
 |-----------|--------------|
-| Guard hooks (8 files) | Guards enforce tool access, not XML structure -- orthogonal |
-| Validator hooks (5 files) | Validators check markdown output, not XML -- orthogonal |
-| `inject-change-context.py` | Context injection is file-based (@paths), not XML-based |
-| `track_files.py` | Supplemented by `<files_modified>` XML, not replaced |
-| `judospec_registry.py` | SQLite registry unchanged |
-| `add-spec.py`, `get_tasks.py` | Scaffolding/task parsing unchanged |
+| `apply.md.hbs` | Already dispatches tasks from tasks.md regardless of content -- enriched tasks flow through without changes |
+| `research.md.hbs` | Research pipeline is independent; catalog access during research is a future enhancement |
+| `discuss.md.hbs` | Discuss operates on proposal.md GAP markers -- enriched content is transparent |
+| All developer agents | Receive enriched task descriptions via tasks.md -- no agent changes needed to consume blueprint content |
+| `context_files.py` | Catalog accessed via Bash, not @ references |
+| `format_agent_decision.py` | No new XML fields -- proposal-writer `--output-fields` unchanged |
+| `template_manager.py` | No new MANIFEST entries needed for catalog files |
+| All guard hooks (except proposal_writer_guard) | Orthogonal to catalog access |
+| `judospec_registry.py` | No schema changes |
 
 ---
 
-## Data Flow: Schema Propagation (Definition to Validation to Consumption)
+## Data Flow: Clone -> Query -> Embed -> Task Output
+
+### End-to-End Flow
 
 ```
-DEFINITION (build time):
-  agent-schemas.json.hbs ----[Maven build]----> .claude/hooks/judospec/schemas/agent-schemas.json
-                                                  |
-                                                  | Contains:
-                                                  | - field_definitions: type schema for each XML element
-                                                  | - agent_fields: per-agent expected field lists
-                                                  |
-VALIDATION (runtime, SubagentStop event):         |
-  Agent outputs <agent_result> XML to stdout      |
-    |                                             |
-    v                                             |
-  format-agent-decision.py fires                  |
-    |                                             |
-    +-- reads agent_type from SubagentStop JSON   |
-    +-- loads agent-schemas.json <-----------------+
-    +-- looks up expected fields for this agent
-    +-- reads agent_transcript_path to find agent's XML output
-    +-- validates XML: required fields present? types correct?
-    +-- if agent didn't output XML: generates fallback from AGENT_ARTIFACTS + field defaults
-    +-- prints validated/generated XML to stdout (visible to orchestrator)
-    |
-CONSUMPTION (runtime, orchestrator parses response):
-  Command (apply.md.hbs) receives subagent response
-    |
-    +-- Step 5: Parses <task_id> for TaskUpdate mapping
-    +-- Step 5: Accumulates <files_modified> for Step 9
-    +-- Step 6: Reads <build> exit_code for T-FINALIZE pass/fail
-    +-- Step 6: Reads <affected_models> for selective retry optimization
-    +-- Step 7: Checks <gaps> presence for verification pass/fail
-    +-- Step 7: Reads <verification_results> for summary counts
-    +-- Step 8: Parses <new_tasks> for fix task creation (TaskCreate + blockedBy)
-    +-- Step 9: Aggregates file lists for git commit; reads <commit> from git-manager
-    +-- Step 10: Uses all structured fields for completion summary
+USER: /judospec:proposal my-change
+  |
+  v
+proposal.md.hbs (Command Layer)
+  |
+  |-- Step 1: Resolve change ID
+  |-- Step 2: Validate research artifacts exist
+  |
+  |-- Step 2.5 [NEW]: Ensure blueprint catalog
+  |     |
+  |     v
+  |   Bash: python3 .claude/scripts/ensure_blueprint_catalog.py
+  |     |-- git clone/pull judo-blueprint to .claude/judo-blueprint/
+  |     |-- stdout: { "status": "ready", "path": "...", "entry_count": 300 }
+  |     |
+  |   Store: CATALOG_AVAILABLE=true, CATALOG_PATH=".claude/judo-blueprint/"
+  |
+  |-- Step 3b: Detect mode (create/revise)
+  |-- Step 3c: Scaffold (create mode only)
+  |
+  |-- Step 4: Dispatch judo-proposal-writer
+  |     |
+  |     v
+  |   Task prompt includes:
+  |     - @research.md, @research/model.md, @research/backend.md, @research/frontend.md (existing)
+  |     - "Blueprint catalog available: .claude/judo-blueprint/" [NEW]
+  |
+  v
+judo-proposal-writer (Agent Layer)
+  |
+  |-- Phase 1: Read research artifacts (existing)
+  |
+  |-- Phase 2 [NEW]: Catalog query
+  |     |
+  |     |-- Bash: query_catalog.py list --type blueprint --base-dir ...
+  |     |     stdout: id=audit-log-entity, title="Audit Log Entity", usage=1
+  |     |             id=active-inactive-status-enum, title="...", usage=5
+  |     |             ... (78 blueprints)
+  |     |
+  |     |-- MATCH: Compare blueprint titles against entities in research
+  |     |   Example: Research mentions "AuditLog entity" -> matches "audit-log-entity"
+  |     |
+  |     |-- Bash: query_catalog.py get audit-log-entity --base-dir ...
+  |     |     stdout: Full blueprint with detection queries + creation mutations
+  |     |
+  |     |-- Bash: query_catalog.py list --type best-practice --domain model --base-dir ...
+  |     |     stdout: id=audit-event-entity, title="...", score=110
+  |     |             id=collection-lower-bound-zero, title="...", score=85
+  |     |             ... (71 model practices)
+  |     |
+  |     |-- MATCH: Compare practice titles against patterns in research
+  |     |
+  |     |-- Bash: query_catalog.py get <matched-practice-ids> --base-dir ...
+  |     |     stdout: Full practice content with structure/examples
+  |     |
+  |     |-- Repeat for --domain backend (74 practices) and --domain frontend (77 practices)
+  |
+  |-- Phase 3: Write enriched proposal.md
+  |     |-- Existing sections (Approach, Model Requirements, Acceptance Criteria)
+  |     |-- NEW: ## Blueprint References section listing matched blueprints
+  |     |-- NEW: ## Applicable Best Practices section listing matched practices
+  |
+  |-- Phase 4: Write enriched tasks.md
+  |     |
+  |     |-- Model tasks include:
+  |     |   ```yaml
+  |     |   - id: T1
+  |     |     subject: "Create AuditLog entity with timestamp and action type"
+  |     |     agent: judo-model-designer
+  |     |     blockedBy: []
+  |     |     blueprint: audit-log-entity          # NEW field
+  |     |     mutations: |                          # NEW field
+  |     |       mutation { create(input: { entityType: { ... } }) { success fqn } }
+  |     |       mutation { create(input: { dataMember: { ... } }) { success fqn } }
+  |     |   ```
+  |     |
+  |     |-- Developer tasks include:
+  |     |   ```yaml
+  |     |   - id: T3
+  |     |     subject: "Implement audit event creation interceptors"
+  |     |     agent: judo-backend-developer
+  |     |     blockedBy: [T-VERIFY-MODEL]
+  |     |     practices: [audit-event-trail, custom-operation-osgi-component]  # NEW field
+  |     |   ```
+  |
+  |-- Phase 5: Return <agent_result> XML (unchanged format)
+  |
+  v
+proposal.md.hbs (Command Layer)
+  |-- Step 5: Display completion summary (existing, no changes)
 ```
 
-### Model Tier Propagation Flow
+### Graceful Degradation Flow
 
 ```
-BUILD TIME:
-  settings.json.hbs ---[Maven build]---> .claude/settings.json
-    {
-      "agents": {
-        "model_tiers": {
-          "researcher": "sonnet",
-          "developer": "inherit",
-          "analyst": "sonnet",
-          "utility": "haiku"
-        }
-      }
-    }
-
-  Agent frontmatter model: field = build-time default
-    (e.g., model: sonnet for researchers, model: inherit for developers)
-
-RUNTIME (apply orchestrator):
-  Step 3: Read settings.json via Bash inline Python
-    |-- Extract agents.model_tiers
-    |
-  Step 5: Dispatch agents via Task tool
-    |-- For each task, look up agent category in model_tiers
-    |-- Pass model override in Task invocation:
-    |     Task { prompt: "...", subagent_type: "judo-verifier", model: "sonnet" }
-    |
-  Agent frontmatter model: = DEFAULT
-  Orchestrator Task model: = RUNTIME OVERRIDE (takes precedence)
+Catalog unavailable (clone fails, repo unreachable):
+  |
+  proposal.md.hbs Step 2.5:
+  |-- ensure_blueprint_catalog.py returns { "status": "error", "reason": "SSH auth failed" }
+  |-- CATALOG_AVAILABLE=false
+  |
+  proposal.md.hbs Step 4:
+  |-- Task prompt includes: "Blueprint catalog unavailable -- proceed without catalog enrichment"
+  |
+  judo-proposal-writer:
+  |-- Skips Phase 2 (catalog query)
+  |-- Produces standard proposal.md and tasks.md (no blueprint/practice fields)
+  |-- Pipeline continues normally (identical to v1.2 behavior)
 ```
 
 ---
 
 ## Patterns to Follow
 
-### Pattern 1: Schema-Validated Agent Output
+### Pattern 1: List-Then-Get Catalog Access
 
-**What:** Every agent outputs `<agent_result>` XML with fields specific to its role. The SubagentStop hook validates against the schema registry before the orchestrator sees the result.
+**What:** Always list catalog entries first (compact: id + title + score), select relevant IDs, then get full content for only those IDs. Never read the entire catalog.
 
-**When:** Every agent completion in the JUDOSPEC pipeline.
+**When:** Any agent or script accessing the blueprint catalog.
 
-**Example (judo-verifier with v1.1 schema):**
+**Why:** The catalog has 300 entries totaling ~600KB. Loading everything into context wastes tokens. The list output is compact (~30KB for all entries) and enables intelligent selection before full content retrieval.
 
-```xml
-<agent_result>
-  <agent>judo-verifier</agent>
-  <status>complete</status>
-  <artifacts>
-    <artifact>verification.md</artifact>
-  </artifacts>
-  <reason>Verification complete: 3/5 criteria passed, 2 gaps found</reason>
-  <verification_results>
-    <total>5</total>
-    <passed>3</passed>
-    <failed>2</failed>
-  </verification_results>
-  <gaps>
-    <gap criterion="Customer entity exists" severity="high">
-      GraphQL query returned totalCount: 0. Entity not found in ESM.
-    </gap>
-  </gaps>
-</agent_result>
+**Example:**
+```bash
+# Step 1: List (compact, ~30KB)
+python3 .claude/scripts/query_catalog.py list --type blueprint --base-dir .claude/judo-blueprint/
+
+# Step 2: Select relevant IDs based on research context
+# (agent reasoning, not script logic)
+
+# Step 3: Get (full content, only selected entries)
+python3 .claude/scripts/query_catalog.py get audit-log-entity notification-entity --base-dir .claude/judo-blueprint/
 ```
 
-### Pattern 2: Additive Extension (Never Remove Core Fields)
+### Pattern 2: Infrastructure Script with JSON Output
 
-**What:** Extension fields are ALWAYS optional additions to the core `<agent_result>` format defined in xml-rule.md. Core fields (`agent`, `status`, `reason`) are never modified or removed. Orchestrators handle absent extension fields gracefully.
+**What:** New scripts return JSON to stdout with a `status` field. Orchestrators parse the JSON and branch on status. Follows `template_manager.py` and `research_delta.py` patterns.
 
-**When:** Adding any new XML element to an agent's output schema.
+**When:** Adding any new infrastructure script that orchestrators call.
 
-**Example (graceful handling in apply.md.hbs):**
-```
-For each agent result:
-  - ALWAYS parse: agent, status, reason (required core fields)
-  - IF task_id present: use for TaskUpdate mapping
-  - IF files_modified present: accumulate for Step 9
-  - IF build present: check exit_code for pass/fail
-  - IF absent: fall back to convention (AGENT_ARTIFACTS dict)
-```
-
-### Pattern 3: Fail-Open Validation in Decision Hook
-
-**What:** `format-agent-decision.py` validates XML structure but NEVER blocks agent completion (exit 2). It always exits 0, logs warnings for missing/invalid fields, and generates best-effort XML.
-
-**When:** Every SubagentStop event for a JUDOSPEC agent.
-
-**Why:** SubagentStop with exit 2 prevents the subagent from stopping, which would force the agent to continue looping -- the wrong behavior for malformed XML. The orchestrator should receive the best available data and make its own decisions.
-
+**Example:**
 ```python
-# format-agent-decision.py validation approach
-def validate_agent_output(agent_name, xml_output, schema):
-    expected = schema['agent_fields'].get(agent_name, [])
-    warnings = []
-
-    for field_name in expected:
-        field_def = schema['field_definitions'].get(field_name, {})
-        if field_def.get('required') and field_name not in found_fields:
-            warnings.append(f"Missing required field: {field_name}")
-
-    if warnings:
-        for w in warnings:
-            logging.warning(w)
-
-    # Always exit 0, never exit 2
-    # Print best-effort XML to stdout
-    sys.exit(0)
+# ensure_blueprint_catalog.py output contract
+import json
+result = {
+    "status": "ready",        # "ready" | "cloned" | "updated" | "error"
+    "path": ".claude/judo-blueprint/",
+    "entry_count": 300,
+    "reason": ""               # populated on error
+}
+print(json.dumps(result))
 ```
+
+### Pattern 3: Agent Tool Extension with Guard Whitelist
+
+**What:** When adding a new tool to an agent, the guard hook must be updated to whitelist the specific commands that tool is allowed to run. Never add a tool without updating the guard.
+
+**When:** Any agent tool list change.
+
+**Example (proposal-writer gaining Bash):**
+1. Add `Bash` to `tools:` in frontmatter
+2. Add `matcher: "Bash"` to guard hook in frontmatter
+3. Update `proposal_writer_guard.py` with Bash whitelist
+4. Test: verify Bash commands outside whitelist are blocked
+
+### Pattern 4: Enriched Task Fields (Additive, Optional)
+
+**What:** New fields in tasks.md YAML (`blueprint`, `mutations`, `practices`) are optional -- the apply command and developer agents process them if present, ignore if absent. This ensures backward compatibility with existing proposals.
+
+**When:** Adding domain knowledge to task descriptions.
+
+**Why:** Existing proposals (pre-v2.0) have no blueprint fields. The apply command's wave execution dispatches tasks based on `id`, `agent`, `blockedBy` -- it passes the full task `subject` and description to agents. Adding optional fields to YAML is transparent to the dispatcher.
 
 ---
 
 ## Anti-Patterns to Avoid
 
-### Anti-Pattern 1: Schema Definition in Each Agent Frontmatter
+### Anti-Pattern 1: Catalog Access via @ References
 
-**What:** Defining the expected XML field list inside each agent's frontmatter YAML.
-**Why bad:** Duplicates the schema across 14 agents. Changes require updating 14 files. The hook cannot read frontmatter at runtime (it only receives SubagentStop JSON).
-**Instead:** Single schema registry file that the hook reads.
+**What:** Adding `.claude/judo-blueprint/` entries to context_files.py so catalog files get injected via @ references.
+**Why bad:** Injects 300 files into agent context, exhausting context window. The list-then-get pattern exists specifically to avoid this.
+**Instead:** Use `query_catalog.py` via Bash for selective access.
 
-### Anti-Pattern 2: Orchestrator Reads Schema Registry
+### Anti-Pattern 2: New Agent for Catalog Queries
 
-**What:** Having apply.md.hbs read the agent-schemas.json file to understand what XML to expect.
-**Why bad:** Commands are orchestrator sandboxes that NEVER read/write directly. Adding file reads violates the architectural boundary.
-**Instead:** Orchestrator instructions describe XML fields in natural language prose. Validation happens in the hook layer.
+**What:** Creating a `judo-catalog-researcher` agent that queries the catalog and passes results to the proposal-writer.
+**Why bad:** Agents cannot communicate directly (orchestrator sandbox principle). Adding an intermediate agent doubles the dispatch overhead and complicates the data flow for marginal benefit.
+**Instead:** Give the proposal-writer Bash access to query_catalog.py directly.
 
-### Anti-Pattern 3: Runtime Model Field in Agent Templates
+### Anti-Pattern 3: Embedding Full Catalog in Proposal-Writer Prompt
 
-**What:** Using JavaScript or Handlebars logic inside `.md.hbs` agent files to read settings.json at runtime and set the `model:` field.
-**Why bad:** Handlebars templates are processed at Maven build time, not at Claude Code session startup. The `model:` YAML field is static once rendered.
-**Instead:** Use the Task tool's `model` parameter from the orchestrator, which CAN vary at runtime.
+**What:** Having the orchestrator read the entire catalog and paste it into the proposal-writer's Task prompt.
+**Why bad:** 300 entries at ~2KB each = ~600KB. Exceeds reasonable prompt size. Most entries are irrelevant to any given change.
+**Instead:** Pass only the catalog path. The agent queries selectively.
 
-### Anti-Pattern 4: SubagentStop Blocking (exit 2) for XML Validation
+### Anti-Pattern 4: Cloning Blueprint Repo Inside Agent Execution
 
-**What:** Making format-agent-decision.py exit with code 2 to block agent completion when XML is malformed.
-**Why bad:** SubagentStop exit 2 prevents the subagent from stopping, forcing it to continue indefinitely trying to produce correct XML. This creates infinite loops.
-**Instead:** Always exit 0, log warnings, generate fallback XML.
+**What:** Having the proposal-writer clone judo-blueprint via Bash during its execution.
+**Why bad:** Clone is a side effect that belongs in the orchestrator layer. Clone failures should be handled by the command (graceful degradation), not by the agent (which would error out).
+**Instead:** Command ensures catalog availability; agent assumes it's present.
 
-### Anti-Pattern 5: Creating a Meta-Agent for Schema Dispatch
+### Anti-Pattern 5: Modifying Apply Command for Blueprint Awareness
 
-**What:** Creating a new agent (.md.hbs) that reads schemas and dispatches other agents.
-**Why bad:** Agents cannot spawn other agents (Claude Code constraint: subagents cannot use Task). Only commands can dispatch agents. A "meta-agent" that needs to dispatch would need to be a command, not an agent.
-**Instead:** Enhance existing commands with richer XML parsing instructions.
+**What:** Adding blueprint-specific logic to apply.md.hbs (e.g., "if task has mutations field, pass mutations to model-designer").
+**Why bad:** Apply already passes full task descriptions to agents. Enriched descriptions flow through naturally. Adding apply-side logic couples the apply command to proposal format changes.
+**Instead:** Enrichment happens at proposal time. Apply is transparent.
+
+---
+
+## Component Boundaries
+
+| Component | Responsibility | Communicates With |
+|-----------|---------------|-------------------|
+| `ensure_blueprint_catalog.py` | Clone/update judo-blueprint repo, report status | Called by proposal.md.hbs; reads/writes `.claude/judo-blueprint/` |
+| `query_catalog.py` | List/get catalog entries with filtering | Called by judo-proposal-writer (Bash); reads `.claude/judo-blueprint/` |
+| `judo-proposal-writer.md.hbs` (modified) | Query catalog, embed blueprints/practices into proposals | Calls query_catalog.py via Bash; writes proposal.md, tasks.md |
+| `proposal.md.hbs` (modified) | Ensure catalog availability before dispatch | Calls ensure_blueprint_catalog.py; passes catalog path to proposal-writer |
+| `proposal_writer_guard.py` (modified) | Whitelist Bash commands for catalog access | Reads Bash command from PreToolUse input; allows/blocks |
+| `fullstack-project.yaml` (modified) | Register new template files | Read by Maven build; generates consumer project files |
 
 ---
 
 ## Build Order (Dependency-Driven)
 
-### Phase 1: Foundation (no dependencies)
+### Phase A: Catalog Infrastructure (no dependencies)
 
-| # | Component | Type | Path |
-|---|-----------|------|------|
-| 1 | Schema Registry | NEW | `.claude/hooks/judospec/schemas/agent-schemas.json.hbs` |
-| 2 | XML Rule Documentation | MODIFY | `.claude/rules/xml-rule.md.hbs` |
+| # | Component | Type | Path | Rationale |
+|---|-----------|------|------|-----------|
+| 1 | `ensure_blueprint_catalog.py.hbs` | NEW | `.claude/scripts/` | Must exist before any catalog access |
+| 2 | `query_catalog.py.hbs` | NEW | `.claude/scripts/` | Must exist before proposal-writer can query |
+| 3 | `fullstack-project.yaml` | MODIFY | Root | Register both new scripts |
 
-**Rationale:** The schema registry is the single source of truth that everything else reads. xml-rule.md documents the fields agents must know about. Neither depends on other v1.1 changes.
+**Test checkpoint:** Build with `mvn clean install`. Verify scripts appear in consumer project. Run `ensure_blueprint_catalog.py` manually to confirm clone. Run `query_catalog.py list` to confirm catalog access.
 
-### Phase 2: Hook Intelligence (depends on Phase 1)
+### Phase B: Proposal-Writer Extension (depends on Phase A)
 
-| # | Component | Type | Path |
-|---|-----------|------|------|
-| 3 | format-agent-decision.py | MODIFY | `.claude/hooks/judospec/decisions/format-agent-decision.py.hbs` |
+| # | Component | Type | Path | Rationale |
+|---|-----------|------|------|-----------|
+| 4 | `judo-proposal-writer.md.hbs` | MODIFY | `.claude/agents/` | Add Bash tool, catalog query instructions, enriched task format |
+| 5 | `proposal_writer_guard.py` | MODIFY | `.claude/hooks/judospec/guards/` | Whitelist query_catalog.py for Bash |
 
-**Rationale:** The decision hook must be upgraded before agent templates are modified, because the hook needs to handle BOTH old (v1.0 core-only XML) and new (v1.1 extended XML) output gracefully during the transition period. It reads from the schema registry (Phase 1).
+**Test checkpoint:** Deploy to consumer project. Run `/judospec:proposal` on a change with research. Verify proposal-writer queries catalog and produces enriched output. Verify non-whitelisted Bash commands are blocked by guard.
 
-**Backward compatibility requirement:** When an agent outputs v1.0 XML (core fields only, no extensions), the hook must validate core fields and skip extension validation.
+### Phase C: Proposal Command Integration (depends on Phase B)
 
-### Phase 3A: Critical Blocker Agents (depends on Phase 2)
+| # | Component | Type | Path | Rationale |
+|---|-----------|------|------|-----------|
+| 6 | `proposal.md.hbs` | MODIFY | `.claude/commands/judospec/` | Add Step 2.5 (ensure catalog), pass path to dispatch |
 
-| # | Component | Type | Severity | Reason |
-|---|-----------|------|----------|--------|
-| 4 | judo-model-designer.md.hbs | MODIFY | CRITICAL | Has ZERO XML output -- wave loop cannot track task completion |
-| 5 | judo-verifier.md.hbs | MODIFY | CRITICAL | Missing `<gaps>` -- verification/backpropagation loop broken |
-
-**Rationale:** These are the two critical blockers identified in design.md. The apply pipeline cannot function correctly without them.
-
-### Phase 3B: High-Impact Agents (depends on Phase 2, parallel with 3A)
-
-| # | Component | Type | Impact |
-|---|-----------|------|--------|
-| 6 | judo-backend-developer.md.hbs | MODIFY | HIGH -- wave loop needs task_id + files_modified |
-| 7 | judo-frontend-developer.md.hbs | MODIFY | HIGH -- wave loop needs task_id + files_modified |
-| 8 | judo-change-backpropagator.md.hbs | MODIFY | HIGH -- backpropagation needs `<new_tasks>` |
-
-### Phase 3C: Pipeline Agents (depends on Phase 2, parallel with 3A/3B)
-
-| # | Component | Type | Impact |
-|---|-----------|------|--------|
-| 9 | judo-proposal-writer.md.hbs | MODIFY | LOW -- adds `<proposal>` summary metadata |
-| 10 | judo-model-researcher.md.hbs | MODIFY | LOW -- adds `<domain>model</domain>` (one line) |
-| 11 | judo-backend-researcher.md.hbs | MODIFY | LOW -- adds `<domain>backend</domain>` |
-| 12 | judo-frontend-researcher.md.hbs | MODIFY | LOW -- adds `<domain>frontend</domain>` |
-| 13 | judo-research-summarizer.md.hbs | MODIFY | LOW -- adds `<domains_synthesized>` |
-| 14 | judo-git-manager.md.hbs | MODIFY | LOW -- adds `<commit>` |
-| 15 | judo-deployment.md.hbs | MODIFY | LOW -- adds `<build>` |
-
-### Phase 3D: Testing Agents (depends on Phase 2, parallel with 3A/3B/3C)
-
-| # | Component | Type | Notes |
-|---|-----------|------|-------|
-| 16 | judo-integration-testing.md.hbs | MODIFY | Add SubagentStop hook + test_results/failures XML |
-| 17 | judo-e2e-testing.md.hbs | MODIFY | Add SubagentStop hook + test_results/failures XML |
-
-### Phase 4: Orchestrator Updates (depends on ALL Phase 3)
-
-| # | Component | Type | Notes |
-|---|-----------|------|-------|
-| 18 | apply.md.hbs | MODIFY | Update Steps 5-10 for structured XML parsing |
-| 19 | research.md.hbs | MODIFY | Use `<domain>` for completion tracking |
-| 20 | proposal.md.hbs | MODIFY | Use `<proposal>` for summary display |
-
-**Rationale:** Commands must be updated AFTER agents, because command instructions reference the new XML fields. If commands are updated before agents, the orchestrator would expect fields agents don't yet produce.
-
-### Phase 5: Configuration (depends on Phase 4)
-
-| # | Component | Type | Notes |
-|---|-----------|------|-------|
-| 21 | settings.json.hbs | MODIFY | Add `agents.model_tiers` |
-| 22 | fullstack-project.yaml | MODIFY | Register schema registry file |
+**Test checkpoint:** Run `/judospec:proposal` end-to-end. Verify catalog is cloned on first run, pulled on subsequent runs. Verify graceful degradation when catalog unavailable.
 
 ### Dependency Graph
 
 ```
-Phase 1: Schema Registry + xml-rule.md
-    |
-    v
-Phase 2: format-agent-decision.py (schema-aware)
-    |
-    +-------+--------+--------+
-    |       |        |        |
-    v       v        v        v
-Phase 3A  3B       3C       3D
-Critical  High     Pipeline  Testing
-(2)       (3)      (7)       (2)
-    |       |        |        |
-    +-------+--------+--------+
-    |
-    v
-Phase 4: Orchestrator Commands (3)
-    |
-    v
-Phase 5: Configuration (2)
+Phase A: Catalog Infrastructure
+  |-- ensure_blueprint_catalog.py (NEW)
+  |-- query_catalog.py (NEW)
+  |-- fullstack-project.yaml (register)
+  |
+  v
+Phase B: Proposal-Writer Extension
+  |-- judo-proposal-writer.md.hbs (add Bash + catalog instructions)
+  |-- proposal_writer_guard.py (Bash whitelist)
+  |
+  v
+Phase C: Proposal Command Integration
+  |-- proposal.md.hbs (Step 2.5 + dispatch enrichment)
 ```
 
-**Total: 1 NEW + 21 MODIFIED = 22 files**
+**Total: 2 NEW + 4 MODIFIED = 6 files**
+
+---
+
+## Enrichment Content Strategy
+
+### Model Blueprint Embedding
+
+When the proposal-writer finds a matching blueprint (e.g., "audit-log-entity" matches the change's need for audit logging):
+
+**In proposal.md:**
+```markdown
+## Blueprint References
+
+### AuditLog Entity (audit-log-entity)
+Based on the `audit-log-entity` blueprint (usage: 1 project), this entity follows the
+immutable audit record pattern with non-CRUD flags and denormalized user fields.
+Detection query and creation mutations are included in model task T1.
+```
+
+**In tasks.md:**
+```yaml
+- id: T1
+  subject: "Create AuditLog entity with timestamp, actionType, and user relation"
+  agent: judo-model-designer
+  blockedBy: []
+  blueprint: audit-log-entity
+  mutations: |
+    mutation { create(input: { entityType: {
+      container: "{{NAMESPACE}}", name: "AuditLog",
+      createable: false, updateable: false, deleteable: false
+    } }) { success fqn } }
+    mutation { create(input: { dataMember: {
+      container: "{{NAMESPACE}}::AuditLog", name: "timestamp"
+    } }) { success fqn } }
+    ...
+```
+
+The model-designer receives these mutations in its task context and uses them as the starting point for CLI execution, substituting `{{NAMESPACE}}` with the project's actual namespace.
+
+### Best Practice Embedding
+
+When the proposal-writer finds matching best practices:
+
+**In proposal.md:**
+```markdown
+## Applicable Best Practices
+
+### Backend
+- **audit-event-trail** (score: 110, 7 projects): Immutable event entity for state tracking
+- **custom-operation-osgi-component** (score: 85, 5 projects): OSGi service registration pattern
+
+### Model
+- **collection-lower-bound-zero** (score: 90, 6 projects): Always use lower=0 for collection relations
+```
+
+**In tasks.md (task description):**
+```yaml
+- id: T3
+  subject: "Implement audit event creation in order interceptors"
+  agent: judo-backend-developer
+  blockedBy: [T-VERIFY-MODEL]
+  practices: [audit-event-trail, custom-operation-osgi-component]
+```
+
+The developer agent receives these practice IDs in its task context. Since developers already have skills (`judo-backend-docs`, `judo-model-docs`) with comprehensive implementation guidance, the practice references serve as naming/pattern hints rather than full implementation guides.
 
 ---
 
 ## Scalability Considerations
 
-| Concern | At 14 agents (current) | At 25 agents | At 50 agents |
-|---------|------------------------|--------------|--------------|
-| Schema registry size | ~80 lines JSON | ~130 lines | ~300 lines -- still single file |
-| Hook validation | Load schema + validate ~7 fields per agent | Same pattern | May benefit from caching loaded schema |
-| Orchestrator parsing | Inline instructions in command MD | Same pattern | May need extracted inline Python helpers |
-| Model tier config | 4 categories | Same 4 categories | May need per-agent override table |
+| Concern | At 300 entries (current) | At 500 entries | At 1000 entries |
+|---------|--------------------------|----------------|-----------------|
+| Clone time | ~2s (shallow, SSH) | ~3s | ~5s (still shallow) |
+| List query | ~1s (scan + frontmatter parse) | ~2s | ~3s -- may benefit from index caching |
+| Get query | ~0.1s per entry | Same | Same |
+| Proposal-writer context | ~50KB for matched entries | Same (selective) | Same (selective) |
+| Catalog freshness | Pull on each proposal run | Same | Consider TTL-based freshness check |
 
 The architecture scales well because:
-1. Schema registry is declarative (add entries for new agents)
-2. Hook validation is generic (one hook serves all agents via lookup)
-3. Orchestrator parsing is instruction-based (update prose, not code)
-4. Model tiers use categories, not per-agent lists
+1. List-then-get prevents full catalog loading regardless of size
+2. Shallow clone scales linearly with file count, not history depth
+3. Pull is incremental (only new commits)
+4. Selection is agent-driven (intelligence scales with model capability, not data size)
 
 ---
 
 ## Sources
 
-- [Claude Code subagent documentation](https://code.claude.com/docs/en/sub-agents) -- frontmatter fields, model options, Task tool parameters
-- [Claude Code hooks reference](https://code.claude.com/docs/en/hooks) -- SubagentStop input schema (`agent_type`, `agent_id`, `agent_transcript_path`), exit codes, JSON output format
-- Direct examination of 14 agent templates in `judo-esm-fullstack-project-template-root/src/main/resources/.claude/agents/`
-- Direct examination of commands in `.claude/commands/judospec/` (apply, research, proposal)
-- Direct examination of hooks in `.claude/hooks/judospec/` (format-agent-decision.py, inject-change-context.py)
-- Design documents: `openspec/changes/xml-schema-additions/design.md` (master schema catalog)
-- Per-agent design analyses: `openspec/changes/xml-schema-additions/judo-*-design.md` (14 documents)
-- `fullstack-project.yaml` template registry for registration patterns
-- `settings.json.hbs` for configuration structure
+- **judo-blueprint repository** -- direct examination of `README.md`, `model-blueprints/`, `best-practices/`, `.claude/scripts/query-catalog.py` at `/home/botond/judo-blueprint/`
+- **Existing JUDOSPEC components** -- direct examination of:
+  - `judo-proposal-writer.md.hbs` (agent template, 509 lines)
+  - `proposal.md.hbs` (command template, 302 lines)
+  - `context_files.py.hbs` (hook script, 233 lines)
+  - `external_developer_guard.py` pattern (Bash whitelist approach)
+  - `fullstack-project.yaml` (template registration patterns)
+- **Blueprint catalog structure** -- YAML frontmatter with `id`, `title`, `usage_count`, `score`, `domain`, `category` fields
+- **Model blueprint format** -- `## Description`, `## Detection Query`, `## Creation Mutations` (GraphQL), `## Examples`
+- **Best practice format** -- `## Description`, `## Structure`, `## Examples` with scored rankings
+- **CONVENTIONS.md** -- mutation ordering rules, placeholder conventions (`{{NAMESPACE}}`, `{{ENTITY_NAME}}`)
+- **PROJECT.md** -- v2.0 milestone definition, constraints, key decisions

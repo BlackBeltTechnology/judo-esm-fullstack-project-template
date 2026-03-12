@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""
+Single source of truth for slug generation in the JUDOSPEC pipeline.
+
+Usage:
+    python3 .claude/scripts/slugify.py "Customer Entity Relationships"
+    # Prints: customer-entity-relationships
+
+    python3 .claude/scripts/slugify.py "Some Topic" --max-length 30
+
+Project: {{model.name}}
+"""
+
+import re
+import sys
+
+
+def slugify(text: str, max_length: int = 50) -> str:
+    """Convert text to a URL-safe slug."""
+    slug = text.lower()
+    slug = re.sub(r'[\s_]+', '-', slug)
+    slug = re.sub(r'[^a-z0-9-]', '', slug)
+    slug = re.sub(r'-+', '-', slug)
+    slug = slug.strip('-')
+    if len(slug) > max_length:
+        slug = slug[:max_length].rsplit('-', 1)[0]
+    return slug or 'research'
+
+
+if __name__ == '__main__':
+    if len(sys.argv) < 2:
+        print("Usage: python3 slugify.py <text> [--max-length N]", file=sys.stderr)
+        sys.exit(1)
+
+    text_arg = sys.argv[1]
+    max_length_arg = 50
+
+    i = 2
+    while i < len(sys.argv):
+        if sys.argv[i] == '--max-length' and i + 1 < len(sys.argv):
+            try:
+                max_length_arg = int(sys.argv[i + 1])
+            except ValueError:
+                print(f"Error: --max-length must be an integer, got: {sys.argv[i + 1]}", file=sys.stderr)
+                sys.exit(1)
+            i += 2
+        else:
+            i += 1
+
+    print(slugify(text_arg, max_length_arg))

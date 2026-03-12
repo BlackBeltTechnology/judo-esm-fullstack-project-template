@@ -23,7 +23,7 @@ When your command is invoked, your **FIRST ACTION** must be to create tasks for 
 
 ## Settings-Driven Limits
 
-**Concurrency:** Spawn at most `max_concurrent` agents (default: 3) from `.claude/settings.json` when dispatching agents in parallel. Read settings via:
+**Concurrency:** Spawn at most `max_concurrent` agents (default: 3) from `judospec/config.json` when dispatching agents in parallel. Read settings via:
 
 ```bash
 SETTINGS=$(python3 .claude/scripts/update_settings.py --read)

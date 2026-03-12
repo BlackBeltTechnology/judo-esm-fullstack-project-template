@@ -2,16 +2,6 @@
 name: judo-model-cli-readonly
 description: Read-only JUDO Model CLI for querying, transforming, and tracing models. Use for model introspection, transformation validation, and cross-model debugging WITHOUT model mutations.
 hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/inject.py"
-  PostToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/mermaid/strip.py"
   Stop:
     - hooks:
         - type: command
@@ -38,14 +28,14 @@ Command-line interface for JUDO model querying, transformation, and tracing. Thi
 
 ## CLI Invocation
 
-**JAR Location:** `application/model/target/judo-cli.jar`
+**JAR Location:** `target/judo-cli.jar`
 **Model Path:** `model/{{ model.name }}.model`
 
 ```bash
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model <command> [options]
+java -jar target/judo-cli.jar -m model/{{ model.name }}.model <command> [options]
 ```
 
-For help: `java -jar application/model/target/judo-cli.jar --help` or `java -jar application/model/target/judo-cli.jar <command> --help`
+For help: `java -jar target/judo-cli.jar --help` or `java -jar target/judo-cli.jar <command> --help`
 
 ## Global Options
 
@@ -67,13 +57,13 @@ For help: `java -jar application/model/target/judo-cli.jar --help` or `java -jar
 
 ```bash
 # Check server status
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -v server status
+java -jar target/judo-cli.jar -m model/{{ model.name }}.model -v server status
 
 # Reset derived models to official Maven build
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force
+java -jar target/judo-cli.jar -m model/{{ model.name }}.model discard --derived --force
 
 # Stop server
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model server stop --force
+java -jar target/judo-cli.jar -m model/{{ model.name }}.model server stop --force
 ```
 
 ## Using jq with Query Output
@@ -81,7 +71,7 @@ java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model 
 Use `-q` (quiet) flag and redirect stderr when piping to jq:
 
 ```bash
-java -jar application/model/target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes(limit: 50) { items { fqn name } totalCount } } }' 2>/dev/null \
+java -jar target/judo-cli.jar -m model/{{ model.name }}.model -q graphql '{ esm { entitytypes(limit: 50) { items { fqn name } totalCount } } }' 2>/dev/null \
   | jq '.data.esm.entitytypes.items'
 ```
 

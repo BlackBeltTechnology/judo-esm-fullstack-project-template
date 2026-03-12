@@ -28,16 +28,24 @@ LOCATION_ONLY_COMMANDS = frozenset({
     "ls", "find", "stat", "file", "wc", "test", "echo", "diff",
 })
 
-# Shell metacharacters that can bypass first-word validation
-SHELL_METACHAR_PATTERN = re.compile(
-    r'[;]'           # semicolons
-    r'|&&'           # logical AND
-    r'|\|\|'         # logical OR
-    r'|\$\('         # command substitution $(...)
-    r'|`'            # backtick substitution
-    r'|\bsh\s+-c\b'  # sh -c
-    r'|\bbash\s+-c\b'  # bash -c
+# Intent-hiding patterns — always blocked (can bypass any first-word validation)
+INTENT_HIDING_PATTERN = re.compile(
+    r'\$\('             # command substitution $(...)
+    r'|`'               # backtick substitution
+    r'|\bsh\s+-c\b'     # sh -c
+    r'|\bbash\s+-c\b'   # bash -c
 )
+
+# Chaining operators — blocked only when allow_chaining=False
+CHAINING_PATTERN = re.compile(
+    r'[;]'              # semicolons
+    r'|&&'              # logical AND
+    r'|\|\|'            # logical OR
+)
+
+# Pattern for splitting compound commands on ||, &&, ;, |
+# Order matters: || before | to avoid partial matches
+_CHAIN_SPLIT_PATTERN = re.compile(r'\|\||&&|;|\|')
 
 # Redirect pattern targeting .model files
 MODEL_REDIRECT_PATTERN = re.compile(
@@ -136,15 +144,26 @@ def check_write_model_file(tool_input: dict) -> None:
         )
 
 
-def reject_shell_metacharacters(command: str, agent_name: str = "this agent") -> None:
-    """Block Bash commands containing shell metacharacters that bypass first-word validation.
+def reject_shell_metacharacters(command: str, agent_name: str = "this agent",
+                                 allow_chaining: bool = False) -> None:
+    """Block Bash commands containing dangerous shell patterns.
 
-    Rejects: semicolons, &&, ||, $(), backticks, bash -c, sh -c.
-    Also rejects redirects (> / >>) targeting .model files.
+    Always blocks: $(), backticks, bash -c, sh -c, .model redirects.
+    When allow_chaining=False (default): also blocks ||, &&, ;
+    When allow_chaining=True: allows ||, &&, ; — caller must validate each
+    segment via split_command_chain() + validate_all_segments() or equivalent.
     """
-    if SHELL_METACHAR_PATTERN.search(command):
+    # Always block intent-hiding patterns (can bypass any validation)
+    if INTENT_HIDING_PATTERN.search(command):
         block_response(
-            f"Command contains shell metacharacters (;, &&, ||, $(), backticks, or sh/bash -c) "
+            f"Command contains dangerous shell patterns ($(), backticks, or sh/bash -c) "
+            f"which are not allowed for {agent_name}."
+        )
+
+    # Block chaining operators unless explicitly allowed
+    if not allow_chaining and CHAINING_PATTERN.search(command):
+        block_response(
+            f"Command contains shell chaining operators (;, &&, ||) "
             f"which are not allowed for {agent_name}. "
             f"Use simple single commands only."
         )
@@ -166,12 +185,8 @@ def check_bash_model_access(command: str) -> None:
     if not command:
         return
 
-    # Check all pipe segments for .model content access
-    pipe_segments = command.split("|")
-    for segment in pipe_segments:
-        segment = segment.strip()
-        if not segment:
-            continue
+    # Check all command segments (pipes, ||, &&, ;) for .model content access
+    for segment in split_command_chain(command):
         parts = segment.split()
         if not parts:
             continue
@@ -201,6 +216,62 @@ def check_bash_model_access(command: str) -> None:
                         f"Use judo-cli.jar to query model content. "
                         f"Use the Grep tool with output_mode 'files_with_matches' for location queries."
                     )
+
+
+def split_command_chain(command: str) -> list:
+    """Split a compound command on ||, &&, ;, | into segments.
+
+    Returns list of stripped, non-empty command segments.
+    Order of split: || before | to avoid partial matches.
+    """
+    segments = _CHAIN_SPLIT_PATTERN.split(command)
+    return [s.strip() for s in segments if s.strip()]
+
+
+def get_first_word(segment: str) -> str:
+    """Extract the first command word from a segment, stripping path prefixes.
+
+    E.g., '/usr/bin/python3 script.py' -> 'python3'
+    """
+    if not segment:
+        return ""
+    parts = segment.split()
+    if not parts:
+        return ""
+    return parts[0].rsplit("/", 1)[-1]
+
+
+def validate_all_segments(command: str, allowed_prefixes: tuple, agent_name: str,
+                           extra_check=None, guidance: str = "") -> None:
+    """Validate that all segments of a compound command use allowed commands.
+
+    Splits command on ||, &&, ;, | and checks each segment's first word
+    against allowed_prefixes. Blocks if any segment uses a disallowed command.
+
+    Args:
+        command: The full Bash command string
+        allowed_prefixes: Tuple of allowed first-word command names
+        agent_name: Agent name for error messages
+        extra_check: Optional callable(segment: str, first_word: str) -> bool.
+                     Return True to allow the segment. Called only when first_word
+                     is not in allowed_prefixes.
+        guidance: Additional guidance text appended to error messages
+    """
+    for segment in split_command_chain(command):
+        first_word = get_first_word(segment)
+        if not first_word:
+            continue
+        if first_word in allowed_prefixes:
+            continue
+        if extra_check and extra_check(segment, first_word):
+            continue
+        msg = (
+            f"Bash command '{first_word}' not allowed for {agent_name}. "
+            f"Permitted: {', '.join(allowed_prefixes)}"
+        )
+        if guidance:
+            msg += f". {guidance}"
+        block_response(msg)
 
 
 def is_in_generator_ignore(file_path: str) -> bool:
@@ -285,7 +356,119 @@ def check_model_file_access(tool_name: str, tool_input: dict) -> None:
         check_write_model_file(tool_input)
 
 
-JAR_RELATIVE_PATH = "application/model/target/judo-cli.jar"
+def check_blueprint_cache_access(tool_name: str, tool_input: dict) -> None:
+    """Block Read, Grep, and Glob access to .blueprint-cache/ paths.
+
+    Enforces zero-direct-file-access model: all blueprint content must be
+    accessed through query-catalog.py commands, not direct file reads.
+
+    Call this from every guard before allow_response() for Read, Grep, and Glob.
+    Returns None if no .blueprint-cache/ path detected (caller continues).
+    Calls block_response() and exits if .blueprint-cache/ path detected.
+    """
+    if tool_name == "Read":
+        path = tool_input.get("file_path", "").replace("\\", "/")
+        if ".blueprint-cache/" in path:
+            block_response(
+                "Direct file access to .blueprint-cache/ is not permitted. "
+                "Use query-catalog.py describe or get to access blueprint content."
+            )
+    elif tool_name == "Grep":
+        path = tool_input.get("path", "").replace("\\", "/")
+        glob_val = tool_input.get("glob", "")
+        if ".blueprint-cache/" in path or ".blueprint-cache/" in glob_val:
+            block_response(
+                "Grep access to .blueprint-cache/ is not permitted. "
+                "Use 'query-catalog.py search <pattern>' to search blueprint content."
+            )
+    elif tool_name == "Glob":
+        path = tool_input.get("path", "").replace("\\", "/")
+        pattern = tool_input.get("pattern", "")
+        if ".blueprint-cache/" in path or ".blueprint-cache/" in pattern:
+            block_response(
+                "Glob access to .blueprint-cache/ is not permitted. "
+                "Use 'query-catalog.py list' to discover available blueprints."
+            )
+
+
+def check_catalog_bash_access(command: str, allowed_subcommands: list,
+                               allowed_layers: list, agent_name: str) -> None:
+    """Validate query-catalog.py Bash commands against per-agent policy.
+
+    Returns None if command is not a query-catalog.py command (caller continues).
+    Calls allow_response() for valid commands.
+    Calls block_response() for invalid commands.
+
+    Args:
+        command: The Bash command string
+        allowed_subcommands: List of allowed subcommands (e.g., ['list', 'get']).
+                            Empty list means all catalog access is blocked.
+        allowed_layers: List of allowed --layer values (e.g., ['model']).
+                       Empty list means no layer restriction (searcher) or no
+                       layer-specific commands allowed (zero-access agents).
+        agent_name: Agent name for error messages
+    """
+    if "query-catalog.py" not in command:
+        return  # Not a catalog command -- fall through
+
+    parts = command.split()
+
+    # Empty whitelist: block everything
+    if not allowed_subcommands:
+        block_response(
+            f"query-catalog.py access is not permitted for {agent_name}. "
+            "This agent does not have blueprint catalog access."
+        )
+
+    # Must have --base-dir
+    if "--base-dir" not in parts:
+        block_response(
+            f"query-catalog.py requires --base-dir judospec/.blueprint-cache/ "
+            f"for {agent_name}."
+        )
+
+    # Check which subcommand is being used
+    for subcmd in ('list', 'get', 'describe', 'search'):
+        if subcmd in parts:
+            if subcmd not in allowed_subcommands:
+                block_response(
+                    f"query-catalog.py '{subcmd}' is not allowed for {agent_name}. "
+                    f"Allowed subcommands: {', '.join(allowed_subcommands)}."
+                )
+
+            # For 'list' with layer-restricted agents: enforce --type best-practice --domain
+            if subcmd == 'list' and allowed_layers:
+                if ("--type" in parts and "best-practice" in parts
+                        and "--domain" in parts):
+                    domain_idx = parts.index("--domain") + 1
+                    if domain_idx < len(parts) and parts[domain_idx] in allowed_layers:
+                        allow_response()
+                block_response(
+                    f"query-catalog.py list is only allowed with "
+                    f"--type best-practice --domain {'/'.join(allowed_layers)} for {agent_name}. "
+                    "Blueprint listing is the blueprint-searcher's responsibility."
+                )
+
+            # For 'get' with --layer: validate the layer value
+            if subcmd == 'get' and '--layer' in parts and allowed_layers:
+                layer_idx = parts.index('--layer') + 1
+                if layer_idx < len(parts) and parts[layer_idx] not in allowed_layers:
+                    block_response(
+                        f"query-catalog.py get --layer {parts[layer_idx]} is not allowed for "
+                        f"{agent_name}. Allowed layers: {', '.join(allowed_layers)}."
+                    )
+
+            # Subcommand is allowed and passes layer checks
+            allow_response()
+
+    # No recognized subcommand found
+    block_response(
+        f"query-catalog.py subcommand not recognized for {agent_name}. "
+        f"Allowed: {', '.join(allowed_subcommands)}."
+    )
+
+
+JAR_RELATIVE_PATH = "target/judo-cli.jar"
 
 
 def check_cli_jar_exists() -> None:
@@ -298,7 +481,7 @@ def check_cli_jar_exists() -> None:
     jar_path = os.path.join(project_dir, JAR_RELATIVE_PATH)
     if not os.path.exists(jar_path):
         block_response(
-            "judo-cli.jar not found at application/model/target/judo-cli.jar. "
+            "judo-cli.jar not found at target/judo-cli.jar. "
             "Make sure you are running Claude Code from the project root directory. "
             "If the jar has not been generated yet, run: ./judo.sh generate-root "
             "with a fullstack version that includes the judo CLI."
