@@ -60,8 +60,8 @@ app.*.map.json
 # Maven
 .flattened-pom.xml
 
-# JUDO Model CLI (downloaded on demand)
-tools/judo-cli.jar
-
 # Profiler
 .profiler
+
+# Blueprint catalog cache (fetched on demand)
+judospec/.blueprint-cache/

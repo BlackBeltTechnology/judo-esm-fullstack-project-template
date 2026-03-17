@@ -1,37 +1,39 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.2
-milestone_name: Minor-Fixes
-status: unknown
-last_updated: "2026-03-03T14:25:55.013Z"
+milestone: v2.0
+milestone_name: Domain Intelligence
+status: completed
+stopped_at: Completed 35-03-PLAN.md (Phase 35 complete, v2.0 milestone complete)
+last_updated: "2026-03-12T10:18:20.098Z"
+last_activity: "2026-03-11 - Completed Phase 35 Plan 03: agent definition updates"
 progress:
-  total_phases: 5
-  completed_phases: 5
-  total_plans: 10
-  completed_plans: 10
+  total_phases: 7
+  completed_phases: 7
+  total_plans: 13
+  completed_plans: 13
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-03-03)
+See: .planning/PROJECT.md (updated 2026-03-12)
 
 **Core value:** Structured, safe agent orchestration -- sandboxed commands coordinate domain-specific agents with guard hooks, output validators, and context injection.
-**Current focus:** v1.2 Minor-Fixes complete -- all 5 phases shipped
+**Current focus:** Planning next milestone
 
 ## Current Position
 
-Phase: 27 of 27 (Discuss Auto-Research)
-Plan: 27-02 complete -- Phase 27 complete, v1.2 milestone complete
-Status: Complete
-Last activity: 2026-03-03 -- Plan 27-02 complete (discuss command priority-based flow restructure)
+Milestone: v2.0 Domain Intelligence -- SHIPPED 2026-03-12
+Status: Milestone complete -- all 7 phases, 13 plans shipped
+Last activity: 2026-03-12 - Completed v2.0 milestone archival
 
 Progress:
 - v1.0: 5 phases, 14 plans (shipped 2026-02-11)
 - v1.1: 17 phases, 65 plans, 116 tasks (shipped 2026-02-26)
-- v1.2: Phase 23 complete (2/2 plans, 4 tasks), Phase 24 complete (2/2 plans, 3 tasks), Phase 25 complete (2/2 plans, 4 tasks), Phase 26 complete (2/2 plans, 3 tasks), Phase 27 complete (2/2 plans, 3 tasks)
-- Total: 27 phases, 91 plans completed
+- v1.2: 6 phases, 12 plans, 21 tasks (shipped 2026-03-05)
+- v2.0: 7 phases, 13 plans, ~28 tasks (shipped 2026-03-12)
+- Total: 35 phases, 104 plans completed
 
 ## Performance Metrics
 
@@ -42,55 +44,20 @@ Progress:
 - Plans: 65 | Tasks: 116 | Timeline: 12 days (2026-02-13 -> 2026-02-24)
 - Commits: 156 (+ 18 quick tasks) | Files: 465 | Lines: +86,867 / -23,605
 
+**v1.2 Velocity:**
+- Plans: 12 | Tasks: 21 | Timeline: 3 days (2026-03-03 -> 2026-03-05)
+- Feat commits: 21 | Files: 81 | Lines: +8,554 / -1,770
+
+**v2.0 Velocity:**
+- Plans: 13 | Tasks: ~28 | Timeline: 2 days (2026-03-10 -> 2026-03-11)
+- Feat commits: 21 | Files: 84 | Lines: +11,918 / -161
+
 ## Accumulated Context
 
 ### Decisions
 
-All v1.0 and v1.1 decisions archived in PROJECT.md Key Decisions table.
-Full decision log preserved in `.planning/milestones/v1.1-ROADMAP.md`.
-
-**v1.2 Phase 23:**
-- Build Delegation section uses ### heading inside Orchestrator Instructions (consistent with other subsections)
-- Guard matrix uses markdown table format referencing actual guard file names
-- Step 5b build preflight uses T-E2E-BUILD task ID for verifier dispatch
-- E2E BUILD_GUIDANCE says 'use ./judo.sh start' instead of backend's 'use module-level builds' -- E2E agents never do module builds
-
-**v1.2 Phase 24:**
-- Config command uses 2-call flow: Call 1 multiSelect for setting selection, Call 2 multi-question for values
-- Model tiers grouped as single "Model profile" with quality/balanced/budget presets
-- Custom tier input parsed via slash-separated, key:value pairs, or single-model fallback
-- No loop after changes -- command stops after updated dashboard display
-- CLI jar block message: primary emphasis on "run from project root", secondary on "./judo.sh generate-root"
-- Shared check_cli_jar_exists() utility in guard_common.py.hbs for reuse by other guards
-
-**v1.2 Phase 25:**
-- Web topic auto-detection uses AskUserQuestion with multiSelect for user confirmation before dispatching
-- Probe function skips web MANIFEST entries and uses glob for dynamic slug-based web research files
-- One scaffold call per topic with --slug flag to set the slug path variable for web research files
-- Validator uses prefix check ('research/web/' in file_path) before existing endswith loop for dynamic topic slugs
-- Guard blocks all tools except WebFetch, WebSearch, AskUserQuestion (unconditional), and Write to research/web/ paths
-
-**v1.2 Phase 26:**
-- research_delta.py computes per-domain delta by combining registry files_touched (absolute paths normalized to project-relative) and git log --since + git diff --name-only HEAD
-- Delta script uses prefix-based domain classification: model/, application/, frontend/src/
-- ## Files Analyzed section added to all 4 researcher agents and 8 scaffold templates (## for replace, ### for append)
-- Researcher validator warns (exit 0 + stderr) on missing Files Analyzed -- separate code path from required sections (exit 2)
-- Step 3.5 (domain selection) runs BEFORE scaffold (Step 4) to avoid empty scaffolds on Cancel
-- Unified AskUserQuestion merges domain researchers (with delta hints) and Phase 25 web topics into a single multiSelect prompt
-- Step 3.6 no-delta: Force sets force_full=true (full source file lists), Switch changes research_mode to merge, Cancel exits
-- Step 5b conditionally skips when Step 3.5 already handled web topics (step_3_5_ran flag)
-
-**v1.2 Phase 27:**
-- Priority element added as sibling of <text>, <options>, <context>, <domain> in existing <question> schema -- minimal XML change
-- Self-Answer Mode section placed after Convergence, before Custom Implementation Boundary in proposal-writer
-- Source field is last in Decision Template (after Domain) -- least disruptive to existing structure
-- DISC-01 through DISC-04 rewritten for priority-based question flow (no researcher spawning from discuss)
-- Removed category selection step entirely -- questions sorted by priority not grouped by category
-- High-priority questions batched up to 4 per AskUserQuestion grouped by category name
-- Single expand deeper round after high-priority (not repeated after expansion)
-- Low-priority multiSelect for user to pick which to answer; rest auto-delegated
-- Single finalization dispatch replaces per-category iteration (2 total vs N+1)
-- Override gate with multiSelect on Claude's decisions and re-dispatch on override
+All v1.0, v1.1, v1.2, and v2.0 decisions archived in PROJECT.md Key Decisions table.
+Full decision logs preserved in `.planning/milestones/v2.0-ROADMAP.md`.
 
 ### Pending Todos
 
@@ -103,6 +70,5 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-03-03
-Stopped at: Phase 27 complete, v1.2 milestone complete -- ready for /gsd:complete-milestone v1.2
-Resume file: None
+Last session: 2026-03-12
+Stopped at: v2.0 milestone archived

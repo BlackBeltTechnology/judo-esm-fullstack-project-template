@@ -1,616 +1,338 @@
-# Pitfalls Research
+# Domain Pitfalls: v2.0 Blueprint Catalog Integration
 
-**Domain:** Claude Code agent orchestration -- execution pipeline for JUDOSPEC workflow system
-**Researched:** 2026-02-12 (v1.1 update; original v1.0 research: 2026-02-10)
-**Confidence:** HIGH (codebase evidence + official Claude Code hook documentation + community patterns)
+**Domain:** Adding judo-blueprint catalog access (model blueprints + best practices) to an existing JUDOSPEC agent pipeline
+**Researched:** 2026-03-05
+**Confidence:** HIGH (codebase evidence from 20+ source files, existing guard/hook patterns, pipeline architecture analysis)
 
-> **Scope of v1.1 update:** This document now covers pitfalls for ADDING per-agent XML schemas, format-agent-decision.py --output-fields, AGENTS.md.hbs meta-agent, model tier propagation, orchestrator schema awareness, E2E testing integration, and pipeline cleanup to the existing v1.0 pipeline. The v1.0 pitfalls (wave deadlock, model finalize timing, verify-fix spirals, parallel file conflicts) remain valid and are preserved below.
+> **Scope:** This document covers pitfalls specific to ADDING blueprint catalog integration to the existing v1.2 pipeline. The v1.0/v1.1/v1.2 pitfalls (wave deadlock, model finalize timing, verify-fix spirals, guard gaps, XML schema drift) remain valid in the existing PITFALLS archive. This document focuses exclusively on new risks introduced by v2.0.
 
 ---
 
 ## Critical Pitfalls
 
-### Pitfall 1: Wave Execution Creates Zombie Tasks on Partial Failure
+Mistakes that cause pipeline failures, context window exhaustion, or broken guard enforcement.
 
-*[Retained from v1.0 -- still critical for apply command body]*
-
-**What goes wrong:**
-The apply orchestrator creates all tasks from `tasks.md` via `TaskCreate` upfront with `blockedBy` dependencies. If a mid-wave task fails (e.g., model-designer cannot create an entity), downstream tasks remain permanently `pending` because their `blockedBy` dependency is never satisfied. The orchestrator has no mechanism to detect this deadlock: it waits for unblocked tasks, but none will ever unblock.
-
-**Why it happens:**
-Claude Code's native task system auto-unblocks tasks when dependencies complete, but has no concept of "dependency failed" propagation. The `blockedBy` mechanism only checks if a blocker is `completed`, not if it is `error` or `stuck`. The WIP #4 spec describes creating all tasks upfront (state.md lines 521-531), which front-loads this risk. Additionally, the `max_iterations` limit (default: 20 from settings.json) may be exhausted polling tasks that will never unblock.
-
-**How to avoid:**
-1. Implement failure propagation: when a task fails, the orchestrator must cascade-fail all tasks that transitively depend on it via `blockedBy`. Mark them as `blocked` with a reason referencing the root failure.
-2. Use wave-based task creation instead of upfront: create only the current wave's tasks, wait for completion, then create the next wave. This prevents phantom tasks that can never run.
-3. Add a deadlock detector: if `TaskList` returns the same set of `pending` tasks across 3 consecutive wave-loop iterations, declare deadlock and escalate to user.
-4. Track per-task retry count. If a task fails and is retried 2 times, mark it as `failed` and cascade.
-
-**Warning signs:**
-- Orchestrator logs show "No unblocked tasks" repeatedly
-- `TaskList` returns tasks stuck in `pending` for multiple iterations
-- `max_iterations` limit hit without all tasks completing
-- User sees "apply command stopped" with tasks still pending
-
-**Phase to address:**
-Apply command implementation (WIP #4) -- must be part of the wave execution loop design, not bolted on afterward.
-
----
-
-### Pitfall 2: Model Finalize Sequence Runs Too Early or Skips Entirely
-
-*[Retained from v1.0 -- still critical for apply command body]*
+### Pitfall 1: Context Window Overflow from Catalog Content Injection
 
 **What goes wrong:**
-The model finalize sequence (validate -> transform -> validate derived -> save -> build) must run exactly once after ALL model-phase tasks complete but BEFORE code-phase tasks begin. Two failure modes: (a) it runs after each individual model task, wasting 5-10 minutes per redundant build cycle, or (b) the orchestrator misidentifies when "all model tasks" are done and starts code tasks before the build, causing code-gen agents to work against stale generated code.
+The proposal-writer receives blueprint and best-practice content embedded in its Task prompt. With 78 model blueprints and 222 best practices (300 entries total), listing all entries is approximately 15KB. But when the proposal-writer fetches 10+ full entries (each 2-5KB with creation mutations, detection queries, naming conventions, code examples), the injected content alone reaches 30-50KB. Combined with the existing context the proposal-writer already receives (description.md, research.md, research/model.md, research/backend.md, research/frontend.md, design.md -- often 20-40KB total), the agent's effective context consumption approaches or exceeds the point where output quality degrades. The proposal-writer starts truncating task descriptions, dropping acceptance criteria scenarios, or losing track of its own Gap Marker Protocol.
 
 **Why it happens:**
-The `tasks.md` format uses `agent: judo-model-designer` to identify model tasks, but the orchestrator must aggregate across waves to know when the last model task completes. If model tasks span multiple waves (e.g., T1: create enum, T2: create entity that depends on enum), the orchestrator sees model tasks completing in wave 1 and might trigger finalize prematurely -- before T2 even starts. The WIP #20 spec (state.md lines 813-838) describes the sequence but not the trigger condition.
-
-**How to avoid:**
-1. Explicitly partition `tasks.md` into model-phase and code-phase groups. The orchestrator processes ALL model-phase tasks to completion before running finalize, then ALL code-phase tasks.
-2. Add a sentinel task: `TaskCreate subject: "Model finalize gate" blockedBy: [all model task IDs]`. When this task unblocks, run finalize. Code tasks have `blockedBy` on the finalize gate.
-3. Never trigger finalize from a PostToolUse or individual task completion hook -- only from the orchestrator's wave loop when it confirms zero pending model tasks.
-
-**Warning signs:**
-- Build failures in code-phase tasks referencing "class not found" or "symbol not found" (stale generated code)
-- Multiple validate/transform/build cycles in logs when only one was needed
-- Frontend developer agent fails because SDK types don't match model state
-
-**Phase to address:**
-Apply command implementation (WIP #4) and model finalize spec (WIP #20) -- these must be designed together.
-
----
-
-### Pitfall 3: Verification Loop Becomes Infinite Retry Spiral
-
-*[Retained from v1.0 -- now compounded by v1.1 backpropagator retry context gaps]*
-
-**What goes wrong:**
-The verifier finds gaps, backpropagator creates fix tasks, apply re-executes, verifier finds the SAME gaps (because the fix was wrong or the verification criteria are impossible to satisfy with the current model state), backpropagator creates more fix tasks. The 3-retry limit (WIP #19 spec) prevents literal infinite loops, but 3 full cycles of (fix tasks -> model finalize -> verify) could consume 30+ minutes and enormous context window -- and still fail.
-
-**Why it happens:**
-The backpropagator (WIP #19) creates fix tasks based on verification gap descriptions, but it has no memory of what was already tried. If the gap description says "Customer entity missing field X" and the fix attempt creates field X with wrong type, the next verification will report the same gap with the same description. The backpropagator will generate an identical fix task. Additionally, the `stop_hook_active` field in Stop hooks (documented at code.claude.com/docs/en/hooks) warns about exactly this pattern -- hooks continuing execution without checking if they're in a retry loop.
-
-**v1.1 amplification:** The new `<new_tasks>` XML extension for the backpropagator lacks retry metadata (see design.md judo-change-backpropagator-design.md: 2 HIGH-priority gaps). Without `<retry_context attempt="2" previous_tasks="T6,T7"/>`, the orchestrator cannot detect that the same fix is being attempted repeatedly. The backpropagator has no programmatic signal to alter its strategy across retries.
-
-**How to avoid:**
-1. Track fix attempt history: each backpropagation attempt must record what was tried (the exact task description + agent + result) and the backpropagator must receive ALL previous attempts as context to avoid repeating the same fix.
-2. Implement progressive escalation: attempt 1 is autonomous fix, attempt 2 forces `supervision_level: 2` (user approval before fix), attempt 3 presents the full gap + attempt history and asks the user what to do.
-3. Check `stop_hook_active` in the apply command's Stop hook -- if the hook fires while already in a retry from a previous hook, abort the retry cycle.
-4. Require that backpropagator fix tasks are structurally different from the original failed tasks (at minimum, different description or different approach).
-5. **v1.1 addition:** Add `<retry_context>` to backpropagator XML schema and pass previous attempt task IDs + gap criteria in the backpropagator prompt. Implement a circuit breaker: if the same `gap@criterion` appears in consecutive retries, escalate immediately.
-
-**Warning signs:**
-- Same gap appearing in consecutive `verification.md` files
-- Context window compaction happening during apply command (sign of exhaustion)
-- Fix tasks with identical descriptions to previously failed tasks
-- User waiting 20+ minutes with no visible progress
-
-**Phase to address:**
-Verifier agent (WIP #3) and backpropagator agent (WIP #19) -- both need attempt-history tracking from initial design. The v1.1 XML schema additions should include retry metadata from Phase 1.
-
----
-
-### Pitfall 4: Parallel Agents Create File Conflicts During Apply
-
-*[Retained from v1.0 -- still critical]*
-
-**What goes wrong:**
-Wave 3 in the apply execution might spawn `judo-backend-developer` and `judo-frontend-developer` in parallel. Both agents can Write/Edit files. If both try to modify the same file (e.g., a shared configuration, a routing file, or a model file that both need to reference), one agent's Write will overwrite the other's. The `track_files.py` hook records both writes, but the second write silently destroys the first write's content.
-
-**Why it happens:**
-Claude Code spawns parallel Task agents in separate execution threads that share the filesystem but have no file-level locking. The `track_files.py` hook is a PostToolUse hook -- it fires AFTER the write, so it cannot prevent conflicts. There is no pre-write conflict detection in the current architecture. The existing `disallowedTools` and guard hooks control WHICH tools agents can use, not WHICH files they can touch (except for researchers, which are path-restricted).
-
-**How to avoid:**
-1. Partition file ownership by agent type in `tasks.md`: backend-developer owns `application/app/`, frontend-developer owns `frontend/`, model-designer owns `model/`. Enforce via guard hooks on Write/Edit paths.
-2. Add a file-lock table to the registry: when an agent starts a task, register its expected file paths. If another agent's task overlaps, force sequential execution (remove from parallel wave).
-3. At minimum, add a conflict detection check AFTER each wave: `git diff --name-only` before and after the wave, flag files modified by multiple agents.
-4. For shared files (like pom.xml or configuration), designate a single "owner" agent per wave and pass the shared file as a sequential dependency.
-
-**Warning signs:**
-- Git diff shows unexpected file content (lines that should exist are missing)
-- Build failures from missing imports or incomplete configurations
-- `track_files.py` records multiple writes to the same file in the same wave
-- Agent results show "wrote file X" but the file doesn't contain that agent's changes
-
-**Phase to address:**
-Apply command implementation (WIP #4) -- file ownership rules must be established when parsing `tasks.md` into waves. Guard hooks for developer agents should enforce path constraints.
-
----
-
-### NEW Pitfall 5: Schema-Agent XML Mismatch (Validation vs Generation Asymmetry)
-
-**What goes wrong:** The design.md defines XML fields (e.g., `<gaps>`, `<task_id>`, `<files_modified>`, `<build>`, `<affected_models>`) that orchestrator commands parse, but agents produce XML that does not match these schemas. The orchestrator silently misroutes because it checks for XML elements that the agent never emits.
-
-**Why it happens:** Three separate layers generate or consume XML independently:
-1. Agent templates (`.md.hbs`) contain inline XML examples that agents follow when producing output
-2. `format-agent-decision.py` SubagentStop hook provides fallback XML generation from its `AGENT_ARTIFACTS` mapping
-3. Orchestrator commands (`apply.md.hbs`, `research.md.hbs`) parse XML expecting specific elements
-
-These three layers are written at different times. When design.md adds `<gaps>` to the verifier schema, the agent template still shows the old XML block (lines 122-132 of `judo-verifier.md.hbs` -- no `<gaps>` element), and `format-agent-decision.py` does not know about `<gaps>` either.
-
-**Concrete evidence from codebase:**
-- `judo-verifier.md.hbs` lines 122-132: outputs `<agent_result>` with NO `<gaps>` element
-- `apply.md.hbs` Step 7 (line 517): expects `<gaps>` presence to determine pass/fail
-- `judo-model-designer.md.hbs`: has ZERO XML output definition -- no `<agent_result>` block at all
-- `apply.md.hbs` Step 5: expects `<task_id>` from model-designer for wave loop task tracking
-- `format-agent-decision.py` lines 35-44: `AGENT_ARTIFACTS` has entries for 7 pipeline agents, but maps ONLY to artifact file paths -- no field-level schema awareness
+The proposal-writer is already the most context-heavy agent in the pipeline. It reads 6 context files via `context_files.py`, follows complex multi-mode dispatch logic (create/revise/gap-analysis/finalization), and produces structured YAML tasks with precise dependency wiring. Adding catalog content on top of this creates a "context budget collision" -- the catalog knowledge competes with existing research artifacts for the same finite attention window. Unlike RAG systems that retrieve-then-discard, the proposal-writer needs ALL its context simultaneously: research findings (to know what entities exist), catalog blueprints (to know how to create them), best practices (to know conventions), AND its own output format rules (to produce valid YAML tasks).
 
 **Consequences:**
-- `apply.md.hbs` Step 7 finds no `<gaps>` element, interprets every verification as PASSED
-- `apply.md.hbs` Step 5 cannot map model-designer results back to TaskUpdate calls (missing `<task_id>`)
-- The orchestrator makes wrong routing decisions silently (no error, just wrong behavior)
-- `<build>` element from T-FINALIZE is never produced, so build failures are silently swallowed
+- Proposal-writer silently drops acceptance criteria or omits T-VERIFY-MODEL sentinel wiring
+- Task descriptions become vague ("implement the entity" instead of concrete mutation sequences)
+- Gap Marker Protocol violations: the agent assumes instead of inserting `<!-- GAP: -->` markers because it "forgot" the protocol under context pressure
+- Backpropagation loops increase because vague tasks produce incomplete implementations
 
 **Prevention:**
-1. Create an XML field registry (Python dict in `format-agent-decision.py` or a separate YAML file) that is the single source of truth for per-agent output fields. The design.md already provides this as `FIELD_SCHEMA` (lines 403-440) and per-agent `--output-fields` mapping (lines 381-398).
-2. Update `format-agent-decision.py` to use `CLAUDE_AGENT_NAME` environment variable (available in SubagentStop input as `agent_type`) to look up expected fields, rather than just the `AGENT_ARTIFACTS` dict.
-3. When adding a new XML field: update all three layers in the same commit (agent template XML example, format-agent-decision.py field mapping, orchestrator parsing logic).
-4. Add a PostToolUse validator hook or extend the existing validators to check XML structure against the schema registry.
+1. **Two-phase catalog query: list-then-get.** First call lists relevant blueprint/practice IDs + one-line summaries (compact, ~15KB max). Proposal-writer selects specific entries. Second call retrieves only selected entries (3-8 entries, ~10-20KB). Never load the full catalog into a single prompt.
+2. **Token budget ceiling.** The query script should accept a `--max-entries N` flag (default: 8) that hard-caps how many full entries are returned. If more than N match, return the top N by relevance with a note about omitted matches.
+3. **Catalog content goes AFTER research context, BEFORE output rules.** Position matters: if the agent truncates internally, better to lose a low-relevance blueprint than the YAML task schema or Gap Marker Protocol.
+4. **Test with a worst-case change.** A change touching 5+ entities across model/backend/frontend, where each entity maps to a different blueprint, is the stress test. If the proposal-writer produces valid tasks.md with correct T-VERIFY-MODEL wiring in this scenario, the context budget is adequate.
 
 **Detection:**
-- Orchestrator always reports "verification passed" even when gaps exist
-- Wave loop stalls because TaskUpdate never fires (missing `<task_id>` match)
-- Build failures silently swallowed (missing `<build>` element in agent output)
-- `format-agent-decision.py` silently ignores agents not in `AGENT_ARTIFACTS`
+- Proposal-writer output missing `T-VERIFY-MODEL` sentinel when model tasks exist (most reliable indicator of context overflow)
+- Tasks.md with `blockedBy: []` on code tasks that should depend on T-VERIFY-MODEL
+- Acceptance criteria with zero `#### Scenario:` blocks (format degradation)
+- Backpropagation count exceeding 2 iterations on changes where catalog content was injected
 
-**Phase to address:** Phase 1 (schema registry and format-agent-decision.py enhancement) -- must be done BEFORE any agent XML extension work. This is the foundational pitfall that gates all other v1.1 work.
+**Phase recommendation:** Address in the catalog query script design phase. The script's `--max-entries` ceiling and two-phase flow are the primary defense. The proposal-writer template changes should be minimal (just "query the catalog" instructions) -- the script does the heavy lifting.
 
 ---
 
-### NEW Pitfall 6: Dual XML Writer Problem (Agent + SubagentStop Hook Both Produce XML)
+### Pitfall 2: Proposal-Writer Guard Does Not Allow Bash -- Catalog Queries Blocked
 
-**What goes wrong:** The `format-agent-decision.py` SubagentStop hook produces XML, and the agent itself also produces XML in its conversational output. The orchestrator receives BOTH XML blocks and may parse the wrong one.
+**What goes wrong:**
+The proposal-writer agent needs to run Bash commands to query the judo-blueprint catalog (e.g., `python3 .claude/scripts/query_blueprint.py --list --domain model`). But the proposal-writer's `allowed-tools` list is `Read, Write, Grep, Glob, AskUserQuestion` -- Bash is NOT included. Even if Bash were added to the tools list, the proposal-writer guard (`proposal_writer_guard.py`) has a fail-closed default that blocks all unknown tools. The guard only handles Read, Grep, Write, and Glob explicitly. Any Bash call would hit the final `block_response("Unknown tool '{tool_name}'...")` line.
 
-**Why it happens:** Per the official Claude Code documentation (code.claude.com/docs/en/hooks, SubagentStop section): SubagentStop hooks fire after the subagent finishes responding. The hook can inject content via stdout, but the agent's conversational output has already been captured. The hook's output is APPENDED to the agent's response, not a replacement.
-
-**Concrete evidence:**
-- `xml-rule.md.hbs` lines 98-107: "Agents MUST output `<agent_result>` XML themselves upon completion. The SubagentStop hook provides a backup signal, but agents should not depend on it."
-- All v1.0 agent templates include inline XML examples instructing the agent to produce `<agent_result>` directly
-- `format-agent-decision.py` also produces `<agent_result>` XML via stdout on line 169
-- Result: orchestrator receives two `<agent_result>` blocks in the response
+**Why it happens:**
+The proposal-writer was designed as a "planning-only" agent that reads research artifacts and writes proposals. It explicitly does NOT execute commands -- that is the orchestrator's job. The guard enforces this boundary. Adding catalog queries breaks this assumption because the catalog is a local data source that requires script execution to query.
 
 **Consequences:**
-- Orchestrator's simple regex/string parsing grabs the FIRST `<agent_result>` (from the agent), which lacks v1.1 fields like `<supervision>` that only the hook produces
-- Or orchestrator grabs the LAST one (from the hook), which uses hardcoded `AGENT_ARTIFACTS` and lacks agent-specific fields like `<gaps>` or `<build>`
-- The v1.1 design adds MORE fields per agent, making the divergence between agent XML and hook XML larger
+- If Bash is added to proposal-writer tools without updating the guard: every Bash call is blocked with `Unknown tool 'Bash' not allowed for judo-proposal-writer`
+- If Bash is added to the guard with a whitelist: the guard must validate the specific Python script being called, not just "allow all Bash"
+- If the guard allows arbitrary Bash: the proposal-writer's sandbox is compromised -- it could read .model files via `cat`, write arbitrary files, or run builds
 
 **Prevention:**
-1. **Choose ONE XML generation strategy. Option A (recommended):** Agent templates are the sole XML source. Convert `format-agent-decision.py` from a generator to a pure validator that exits 2 with stderr feedback when XML is malformed or missing required fields. This aligns with xml-rule.md's stated intent.
-2. If Option A: update `format-agent-decision.py` to parse the agent's output (from the SubagentStop input's transcript), validate it against the schema registry, and exit 0 silently if valid or exit 2 with feedback if invalid. Remove all XML generation code from the hook.
-3. Update xml-rule.md to be unambiguous: "The agent MUST produce the complete `<agent_result>` XML. The SubagentStop hook VALIDATES it but NEVER generates it."
-4. If the hook must still generate XML (e.g., for agents that crash without producing any output), use a DIFFERENT root element (e.g., `<hook_fallback_result>`) to avoid collision.
+Two viable approaches, choose one:
+
+**Option A (Preferred): Orchestrator queries catalog, injects results into Task prompt.**
+The proposal command (`proposal.md.hbs`) runs the catalog query script via Bash (which the command-level guard already allows), then includes the results in the Task prompt sent to the proposal-writer. This preserves the proposal-writer's "no Bash" boundary entirely. The proposal-writer receives catalog content as text in its prompt, like it receives research artifacts today.
+
+**Option B: Add Bash to proposal-writer with strict whitelist guard.**
+Add `Bash` to the proposal-writer's tools list. Update `proposal_writer_guard.py` to handle Bash with a whitelist restricted to catalog query commands only (e.g., `python3 .claude/scripts/query_blueprint.py`). Reject all other Bash commands. This is more complex and creates a new attack surface.
 
 **Detection:**
-- Search orchestrator responses for duplicate `<agent_result>` blocks
-- Inconsistent field sets between the two XML blocks in the same response
-- Agent's XML lacks `<supervision>` element that the hook adds; orchestrator behavior differs based on which XML block it parses first
+- Test the proposal command with a change that has relevant blueprints. If the proposal contains no blueprint references, the query is being silently blocked.
+- Check for `<denial>` XML in proposal command output logs -- indicates a guard blocked a tool call.
 
-**Phase to address:** Phase 1 -- decide the XML generation strategy before implementing any agent XML extensions. This is a prerequisite for Pitfall 5 prevention.
+**Phase recommendation:** Design decision required in Phase 1 (architecture). Option A is simpler and preserves existing security boundaries. Option B is only justified if the orchestrator cannot determine relevance (i.e., the proposal-writer must iterate on catalog queries based on its own analysis).
 
 ---
 
-### NEW Pitfall 7: Handlebars Double-Escaping in Python Hook Templates
+### Pitfall 3: Git Clone Fails Silently in CI/Local -- Pipeline Proceeds Without Catalog
 
-**What goes wrong:** Python hooks are generated from `.hbs` templates. When the template contains Python string literals with curly braces (JSON, f-strings, dict literals), Handlebars interprets `{` and `}` as template expressions. The generated Python code has mangled string content or silent template errors.
+**What goes wrong:**
+The `git clone` of judo-blueprint to `.claude/judo-blueprint/` fails (network timeout, SSH key missing, repository access denied, disk full, git not installed in CI container), but the pipeline continues without catalog data. The proposal-writer produces proposals without blueprint knowledge, and nobody notices until the implementations lack domain-specific mutations, naming conventions, or best practices.
 
-**Why it happens:** Handlebars `.hbs` templates use `{{ }}` for variable interpolation. Python uses `{}` for f-strings, dict literals, `.format()` calls, and JSON construction. In the existing codebase, hooks carefully avoid this -- existing hooks use `%s` formatting or explicit concatenation. But v1.1 hooks (especially `format-agent-decision.py` with schema-driven XML generation) will need more complex string construction involving XML element names derived from configuration dicts.
+**Why it happens:**
+The clone is a "nice to have" enhancement -- the pipeline worked without it for v1.0-v1.2. If the clone step fails and the error is caught but treated as non-fatal ("catalog unavailable, continuing without blueprints"), the proposal-writer simply does not get catalog context. Since the proposal-writer already produces valid proposals without catalog data, the output looks correct -- just suboptimal. There is no explicit signal that catalog enrichment was skipped.
 
-**Concrete evidence of current mitigation:**
-- `format-agent-decision.py.hbs`: Uses `f"` f-strings but ONLY with simple variables like `{agent}`, `{status}` -- never with dict access or nested expressions. This works because Handlebars sees `{agent}` as a single-level expression that resolves to empty (the Python variable, not a Handlebars variable).
-- `inject-change-context.py.hbs`: Avoids f-strings entirely; uses string concatenation and `Path()` operations.
-- `register_change.py.hbs`: Uses `json.dumps()` for all JSON construction, avoiding literal braces.
-
-**Why v1.1 is higher risk:**
-- Adding `FIELD_SCHEMA` dict to `format-agent-decision.py` requires dict literals with nested dicts: `{"type": "list", "child": "gap", "attrs": ["criterion", "severity"]}` -- Handlebars will try to resolve `"criterion", "severity"` as expressions.
-- Adding dynamic XML generation from schema requires f-strings with dict access: `f"<{field_name}>{value}</{field_name}>"` -- the `<` and `>` may interact with Handlebars helpers.
+**Consequences:**
+- Proposals missing model creation mutations that blueprints would have provided
+- Developer agents implementing entities from scratch instead of following established patterns
+- Best practices (naming conventions, interceptor patterns, frontend component structures) not embedded in task descriptions
+- Silent quality regression that is only visible in code review, not in pipeline status
 
 **Prevention:**
-1. **Convention:** All Python hooks MUST use `json.dumps()` for dict/JSON construction, NEVER string templates with literal `{}`. All XML construction MUST use string concatenation or `%s` formatting, never f-strings.
-2. For the `FIELD_SCHEMA` dict: define it as a JSON file loaded at runtime (`schema.json`), not as a Python literal in the `.hbs` template.
-3. If a Python dict literal is unavoidable in `.hbs`: use Handlebars raw blocks `\{{` and `\}}` to escape, or use `{{{{raw}}}}...{{{{/raw}}}}` block.
-4. Add a build-time validation: after `mvn clean install`, run `python3 -m py_compile` on all generated `.py` files in `target/classes/`.
-5. Assign `judo-agent-documenter` skill to the agent that maintains hook templates (WIP #17).
+1. **Clone must happen BEFORE the pipeline entry point, not during it.** The research command or a dedicated `/judospec:config` step should ensure the catalog is present. Do not clone during `/judospec:proposal` execution -- too late, too many failure modes.
+2. **Explicit catalog-available flag.** After successful clone, write a marker file (e.g., `.claude/judo-blueprint/.catalog-ready`). The query script checks for this marker before querying. If missing, it returns a structured error (not empty results).
+3. **Clone error categories and recovery:**
+   - Network failure: retry once with 30s timeout, then warn user
+   - SSH key missing: detect `Permission denied (publickey)` and suggest HTTPS alternative
+   - Repository not found: detect `Repository not found` and suggest checking the URL in settings
+   - Disk space: detect `No space left on device` and report
+   - Git not installed: detect `command not found` and report
+4. **Proposal command should report catalog status in its completion summary.** Add a line: `Catalog: enriched (12 blueprints matched)` or `Catalog: unavailable (clone failed -- see /judospec:config)`. This makes the absence visible.
 
 **Detection:**
-- `mvn clean install` succeeds but consumer project's Python hooks have `SyntaxError`
-- Generated hook produces empty strings where field names should be
-- Handlebars build warnings about "unknown helper" for Python variable names
+- Proposal.md missing `## Blueprint References` section (if that section is part of the v2.0 proposal format)
+- Task descriptions without creation mutation details (e.g., "Create Customer entity" without specifying the judo-cli command sequence)
+- `/judospec:config` showing catalog status as "not cloned" or "stale"
 
-**Phase to address:** Every phase that modifies `.hbs` files containing Python. Enforce as a development convention from Phase 1.
-
----
-
-### Pitfall 8 (was v1.0 #5): Git Manager Agent Operates Without Branch Context
-
-*[Retained from v1.0 -- renamed for consistency]*
-
-**What goes wrong:**
-The `judo-git-manager` agent (WIP #14) receives a file list and constructs a commit. But it must also validate branch policy before committing. The planned guard hook blocks commits to `develop`/`main`, but there are edge cases: (a) user is on a detached HEAD (no branch name), (b) branch was switched between task execution and git commit, (c) multiple apply sessions running simultaneously on different branches.
-
-**How to avoid:**
-1. Capture the branch name at apply-command start and pass it as context to git-manager.
-2. Replace `git add -A` with explicit `git add <specific-files>` using the `files_touched` list.
-3. Add pre-commit sanity check: staged files must only contain `files_touched` entries.
-4. Handle detached HEAD: refuse to commit and ask user to checkout a branch.
-
-**Phase to address:**
-Git manager agent (WIP #14) implementation.
+**Phase recommendation:** Clone automation should be in Phase 1 (foundation). The query script and proposal-writer integration should assume the catalog is present and error clearly when it is not.
 
 ---
 
-### Pitfall 9 (was v1.0 #6): Guard Hook Bypass via JSON Parse Failure
-
-*[Retained from v1.0 -- still critical. Now applies to 7 guard hooks instead of 3.]*
+### Pitfall 4: Stale Catalog Data -- Blueprint Repository Updates Not Reflected
 
 **What goes wrong:**
-All guard hooks contain fail-open JSON parsing: `except json.JSONDecodeError: allow_response()`. If the hook receives malformed JSON, it silently ALLOWS the tool call instead of blocking it. v1.1 adds 4 new guard hooks (model-designer-guard, git-manager-guard, proposal-writer-guard, backpropagator-guard, verifier-guard) that are already in the codebase -- all must be verified for fail-closed behavior.
+The judo-blueprint repository is cloned once to `.claude/judo-blueprint/` and persists across sessions, changes, and potentially weeks. The upstream repository adds new blueprints, updates best practices, or fixes incorrect mutation sequences. The local clone has stale data. Proposals reference blueprints that no longer exist, use deprecated naming conventions, or miss new entity patterns added since the clone.
 
-**Concrete evidence:**
-- `model-researcher-guard.py.hbs`: fail-open pattern exists
-- `verifier-guard.py.hbs`, `proposal-writer-guard.py.hbs`, `backpropagator-guard.py.hbs`: already generated in the template -- must verify their error handling
-- `hook-conventions.md.hbs` lines 9-26: explicitly states guards MUST fail closed -- "Guard hooks MUST fail closed. Any error during input parsing or validation MUST result in blocking the tool call."
+**Why it happens:**
+Git clone creates a point-in-time snapshot. Unlike `context_files.py` which reads live files on every dispatch, the cloned catalog is static. There is no mechanism to detect that the upstream has changed. The `.claude/judo-blueprint/` directory is not in the project's `.gitignore` (or is it?), so it might even get committed accidentally, creating a stale frozen snapshot in the repository itself.
 
-**How to avoid:**
-1. Guards must fail closed: `except JSONDecodeError: block_response("Guard received malformed input")`.
-2. Audit ALL existing and new guard hooks against the convention in `hook-conventions.md.hbs`.
-3. Use the `hook-conventions.md.hbs` document as the authoritative reference for all new hook development.
+**Consequences:**
+- Model creation mutations that fail because the CLI API changed in a newer judo-blueprint version
+- Naming conventions that contradict updated best practices
+- Missing blueprints for newly supported entity types
+- False confidence -- the proposal says "following blueprint pattern X" but the actual implementation uses an outdated version of pattern X
 
-**Phase to address:**
-Guard hook hardening -- should be addressed BEFORE deploying new guards. Every phase that adds a new guard.
+**Prevention:**
+1. **`git pull` before every query session, not just clone-if-missing.** The query script or a wrapper should run `git -C .claude/judo-blueprint/ pull --ff-only` before returning results. If the pull fails (network), use the existing clone but log a warning.
+2. **Freshness marker.** After successful pull, write a timestamp to `.claude/judo-blueprint/.last-updated`. The query script checks this: if older than 24 hours, attempt a pull. If older than 7 days, emit a warning in the query response.
+3. **Add `.claude/judo-blueprint/` to `.gitignore`** (or `.generator-ignore` in JUDO context). This directory must NEVER be committed. It is a local cache, not project source.
+4. **Version pinning option in settings.json.** Allow `blueprint_version: "v1.2.0"` to pin to a specific tag. When set, the clone checks out that tag instead of main/HEAD. This gives deterministic results at the cost of freshness.
+
+**Detection:**
+- `.claude/judo-blueprint/.last-updated` timestamp older than 7 days
+- Proposals referencing blueprint names that do not exist in the current judo-blueprint repository
+- Build failures caused by CLI mutations that worked in an older catalog version
+
+**Phase recommendation:** Freshness strategy should be designed in Phase 1 alongside the clone automation. The pull-before-query approach is simplest. Version pinning is a future enhancement.
 
 ---
 
 ## Moderate Pitfalls
 
-### NEW Pitfall 10: Context Window Exhaustion from @-Path Injection Scaling
+Mistakes that cause rework or degraded quality but do not break the pipeline.
 
-**What goes wrong:** The `inject-change-context.py` hook auto-injects `@path` references for ALL existing change context files into every Task prompt. As v1.1 adds more artifacts (verification.md, updated tasks.md with fix entries, build logs), the injected context grows beyond what subagents can process effectively.
+### Pitfall 5: Proposal-Writer Complexity Explosion -- Too Many Modes
 
-**Why it happens:** The context injection hook (`inject-change-context.py` lines 25-34) has a hardcoded `CONTEXT_FILES` list that injects ALL existing files without filtering by agent role. The list currently has 8 entries. v1.1 must add `verification.md` (needed by backpropagator). Each `@path` reference causes Claude Code to read the entire file into the subagent's context.
+**What goes wrong:**
+The proposal-writer already has 4 distinct modes: create, revise, category-gap-analysis, and finalization-with-self-answers. Adding catalog query logic introduces a 5th dimension of complexity: "should I query the catalog for this task?" The agent's template (already 509 lines of markdown) grows to 600+ lines. The agent starts confusing its modes -- querying the catalog during gap analysis (wasting tokens), embedding blueprints during finalization (context collision with self-answer logic), or ignoring blueprints during create mode because it ran out of attention.
 
-**Concrete scale calculation:**
-- 8 context files averaging 200 lines each = 1,600 lines of injected context per Task spawn
-- Apply command with 10 tasks = 16,000 lines of context injection overhead
-- With 3 retry cycles (each spawning verifier + backpropagator + fix tasks) = 30,000+ lines
-- Subagent context window is shared with its own prompt, skill docs, and file reads
+**Why it happens:**
+The proposal-writer is the most complex agent in the pipeline. Its template includes: Gap Marker Protocol (21 rules), Custom Implementation Boundary (table + rules), Proposal Format (structured sections), Tasks Format (YAML schema), Task Chaining Rules (sequential chains, T-VERIFY-MODEL wiring), External Developer Tasks (gate rule), Category Gap Analysis Mode (with deep-dive, convergence, self-answer), and Output Schema (6 different XML examples). Adding catalog integration means adding: when to query, how to interpret results, how to embed in proposals, how to embed in tasks. Each "how" interacts with every existing mode.
 
 **Prevention:**
-1. Add agent-type filtering to `inject-change-context.py` using `CLAUDE_AGENT_NAME` or parsing the Task prompt for agent name:
-   ```python
-   AGENT_CONTEXT = {
-       "judo-model-researcher": ["description.md"],
-       "judo-verifier": ["proposal.md", "tasks.md"],
-       "judo-change-backpropagator": ["verification.md", "proposal.md", "tasks.md"],
-       "judo-model-designer": ["proposal.md"],
-       "judo-backend-developer": ["proposal.md"],
-       "judo-frontend-developer": ["proposal.md"],
-   }
+1. **Catalog integration should be invisible to the proposal-writer's mode logic.** The proposal-writer should receive catalog content as pre-resolved context in its prompt (injected by the orchestrator), not as a tool it calls. This way, create/revise/gap-analysis/finalization modes all just "see" enriched research context -- they do not need new conditional logic.
+2. **If the proposal-writer must call a catalog tool:** isolate the catalog instructions in a single, clearly delimited section ("## Blueprint Catalog" with its own subsection). Do NOT interleave catalog logic into existing mode sections.
+3. **Cap the template growth.** If the proposal-writer template exceeds 600 lines after catalog integration, extract shared rules to a separate `.claude/rules/catalog-rule.md` and include via `@` reference. This keeps the template scannable and reduces context competition with the agent's core instructions.
+4. **No new modes.** Catalog integration should NOT create a new mode. It should be an enrichment step within the existing create mode only. Gap analysis and finalization do not need catalog access.
+
+**Detection:**
+- Proposal-writer template exceeding 600 lines
+- New `**MODE: Catalog**` or similar mode marker appearing in the template
+- Catalog queries happening during gap-analysis or finalization dispatches (visible in TaskList output)
+
+---
+
+### Pitfall 6: Query Script Returns Zero Matches -- Proposal Writer Gets Useless Empty Block
+
+**What goes wrong:**
+The catalog query script is called with a change description, but the matching logic is too strict (exact keyword match, case-sensitive, no fuzzy matching). It returns zero blueprints and zero best practices. The proposal-writer receives an empty catalog block: `## Blueprint Context\n\nNo relevant blueprints found.` This is worse than no catalog block at all -- it consumes prompt space and signals "nothing relevant" when the real problem is poor matching.
+
+**Why it happens:**
+The catalog has specific entry names ("CustomerTransferObject", "OrderLineItem", "MasterDetailLayout") while the change description uses natural language ("customer management with orders"). Simple substring or keyword matching fails because the vocabulary does not overlap. The query script needs semantic matching (entity name extraction, domain keyword expansion) or it will miss obvious matches.
+
+**Prevention:**
+1. **Match on multiple fields.** Each catalog entry should have: name, tags/keywords, description, domain. The query script should match against ALL of these, not just the entry name.
+2. **Case-insensitive, stemmed matching.** "customer" should match "Customer", "customers", "CustomerEntity".
+3. **Domain-based pre-filtering.** If the change has research/model.md mentioning "Customer" and "Order" entities, use those entity names as query terms (not just the change description text).
+4. **Fallback to domain-level matches.** If exact entity matching returns 0 results, fall back to domain-level matches ("model blueprints for entity creation", "backend best practices for interceptors"). Some generic guidance is better than nothing.
+5. **Return match confidence.** Each returned entry should have a relevance score. The proposal-writer can then weight high-confidence matches heavily and treat low-confidence matches as "consider if relevant."
+
+**Detection:**
+- Catalog query returning 0 results for changes that obviously involve model entities
+- Proposal-writer consistently ignoring the catalog section (treating "no results" as normal)
+
+---
+
+### Pitfall 7: Template Registration Gap -- New .hbs Files Not in fullstack-project.yaml
+
+**What goes wrong:**
+New template files are created (e.g., `query_blueprint.py.hbs`, `catalog-rule.md.hbs`) but not registered in `fullstack-project.yaml`. The `mvn clean install` build succeeds (Handlebars does not validate the registry), but the consumer project's generated output is missing the new files. The JUDOSPEC pipeline tries to call `python3 .claude/scripts/query_blueprint.py` but the script does not exist in the generated project. The command fails with `FileNotFoundError`, which the command-level guard does not catch (it only checks for judo.sh in Bash commands).
+
+**Why it happens:**
+The fullstack-project.yaml registration is a manual step that is easy to forget. Unlike agents and hooks (which are referenced by file path in the YAML and break visibly if missing), scripts and rules are referenced indirectly via Bash commands or `@` references in agent templates. A missing script only fails at runtime in the consumer project, not during template build.
+
+**Consequences:**
+- Consumer project builds successfully but JUDOSPEC commands fail at runtime
+- Error message is a Python traceback (`FileNotFoundError`), not a helpful guard denial
+- Difficult to debug because the template builds fine and all existing tests pass
+
+**Prevention:**
+1. **Checklist in implementation plans.** Every plan that creates a new `.hbs` file must explicitly include a task to register it in `fullstack-project.yaml`.
+2. **Template validation script.** Extend `validate-claude-entries.py` (which was deleted but could be recreated) to cross-reference all `.hbs` files under `src/main/resources/.claude/` against `fullstack-project.yaml` entries. Any unregistered `.hbs` file is an error.
+3. **Registration pattern.** All new templates for v2.0 must follow the established pattern:
+   ```yaml
+   - name: .claude/scripts/query_blueprint.py
+     pathExpression: "'.claude/scripts/query_blueprint.py'"
+     templateName: .claude/scripts/query_blueprint.py.hbs
+     actorTypeBased: false
+     conditionExpression: "#shouldGenerateAgentCli()"
+     permission: rwxrwx---
    ```
-2. Add a file size check: skip injection of files larger than 20KB with a warning to stderr.
-3. Do NOT add `verification.md` to the global list -- add it only to the backpropagator's filtered context.
-4. Never inject build logs via `@path` -- they are too large. Agents that need them use Read directly.
+   Note the `conditionExpression` and `permission` for executable scripts.
 
 **Detection:**
-- Agents produce lower-quality output (reasoning degraded by irrelevant context)
-- Auto-compaction triggers during apply orchestrator execution
-- Cost spikes from larger context windows per agent spawn
-
-**Phase to address:** Phase 2 (when implementing apply orchestrator body). Must be addressed before the wave loop spawns many agents.
+- `mvn clean install` succeeds but consumer project's JUDOSPEC commands fail
+- `find .claude/scripts/ -name "*.py" | wc -l` in template source vs generated output -- count mismatch
 
 ---
 
-### NEW Pitfall 11: Orchestrator Prompt Bloat from XML Schema Documentation
+### Pitfall 8: Clone Target Conflicts with .gitignore and Generator-Ignore
 
-**What goes wrong:** The apply command (`apply.md.hbs`) is already 735 lines. Adding per-agent XML parsing instructions for 10+ extensions (`<gaps>`, `<build>`, `<affected_models>`, `<new_tasks>`, `<test_results>`, `<commit>`, `<task_id>`, `<files_modified>`, `<proposal>`, `<domain>`) pushes it well over 1000 lines, degrading instruction-following accuracy.
+**What goes wrong:**
+The judo-blueprint clone target `.claude/judo-blueprint/` is inside the `.claude/` directory tree. The existing `.gitignore` or `.generator-ignore` patterns may or may not cover this path. If `.claude/` is not fully gitignored, the cloned repository (with its own `.git/` directory) creates a nested git repository situation. If `.generator-ignore` does not cover it, the JUDO generator might try to process files inside it. If `template_manager.py` discovers files there, it might treat them as change artifacts.
 
-**Why it happens:** The orchestrator sandbox pattern requires ALL routing logic as natural language instructions in the command prompt. Each XML extension adds schema documentation, parsing instructions, routing logic, and error handling. With 14 agents and 10+ XML extensions, the combinatorial documentation is massive.
+**Why it happens:**
+The `.claude/` directory serves dual purposes: it contains generated JUDOSPEC infrastructure (agents, hooks, scripts, commands) AND runtime data (settings.json, potentially the blueprint cache). The generated files are tracked in `.generator-ignore` to prevent the JUDO generator from overwriting customizations. But the blueprint clone is neither generated nor customized -- it is a third category (cached external data) that does not fit the existing file lifecycle model.
 
 **Prevention:**
-1. **Extract schema documentation into a rule file** (`xml-schema-rule.md.hbs`) and reference it via `@.claude/rules/xml-schema-rule.md`. The rule is injected once, not duplicated across commands.
-2. **Normalize agent output via the hook** so the orchestrator only needs to understand ONE format. Instead of each agent producing unique XML, the hook normalizes into a standard envelope. The orchestrator parses the envelope, not agent-specific formats.
-3. **Keep apply.md.hbs under 500 lines** of actual instructions. Move step-specific details into referenced rules or skills.
-4. **Reduce XML parsing burden:** Have agents produce a simple status line (`STATUS: complete TASK_ID: T3 GAPS: 0`) alongside verbose XML. Orchestrator routes on the status line; detailed XML is for downstream consumers (verifier, backpropagator).
+1. **Explicit `.gitignore` entry.** Add `.claude/judo-blueprint/` to the project's `.gitignore.hbs` template. This must be in the template, not just the consumer project, so every generated project gets it.
+2. **Explicit `.generator-ignore` entry.** Add `.claude/judo-blueprint/` to prevent the generator from touching it.
+3. **Consider an alternative clone location.** `.cache/judo-blueprint/` or `target/judo-blueprint/` (in Maven target, auto-cleaned) might be safer. But `target/` is cleaned by `mvn clean`, which loses the cache. `.cache/` does not exist in the JUDO project convention.
+4. **The `.claude/judo-blueprint/` path is fine** as long as both ignore files are updated. It is the natural "Claude Code infrastructure" location.
 
 **Detection:**
-- Orchestrator misroutes agent results (treats failure as success)
-- Orchestrator follows early-prompt instructions correctly but degrades for later steps
-- Apply command hits max turns due to excessive prompt processing overhead
-
-**Phase to address:** Phase 2 (when building apply command body). Structure from the start to be concise.
+- `git status` showing hundreds of untracked files under `.claude/judo-blueprint/`
+- Generator errors referencing files inside the blueprint directory
+- `template_manager.py` listing blueprint files as "unregistered"
 
 ---
 
-### NEW Pitfall 12: Hook Argument Passing for Per-Agent --output-fields
+### Pitfall 9: Proposal-Writer XML Schema Extension Breaks Existing Validators
 
-**What goes wrong:** The plan to add `--output-fields` to `format-agent-decision.py` requires passing a per-agent field list. But Claude Code hook commands are simple shell strings defined in agent frontmatter -- the same command runs for all agents that register it.
+**What goes wrong:**
+The proposal-writer's `<agent_result>` XML is extended with new fields (e.g., `<blueprints_used>`, `<catalog_version>`) to report which blueprints were embedded. The `format_agent_decision.py` validator, which runs as a SubagentStop hook with `--output-fields "agent,status,artifacts,reason,proposal,gap_questions"`, does not know about the new fields. Depending on the validator's behavior:
+- If it requires exact field match: the new fields cause validation failure
+- If it ignores unknown fields: the orchestrator does not parse the new fields (they are invisible)
+- If the orchestrator expects the new fields but the validator strips them: silent data loss
 
-**Why it happens:** Agent frontmatter defines hooks as fixed command strings:
-```yaml
-SubagentStop:
-  - hooks:
-      - type: command
-        command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/judospec/decisions/format-agent-decision.py"
-```
-To pass `--output-fields "agent,status,gaps"` per agent, the command would need to differ per agent. Currently ALL agents use the SAME hook command.
+**Why it happens:**
+The `--output-fields` mechanism is the validator's contract. Adding fields to the agent's XML without updating the `--output-fields` list in the agent's frontmatter creates a schema mismatch. The validator was designed in v1.1 to be the single source of truth for each agent's output schema. Changing the schema requires coordinated updates in three places: the agent template (XML examples), the frontmatter (`--output-fields`), and the orchestrator command (XML parsing logic).
 
-**Prevention (recommended approach):**
-Use the `agent_type` field from SubagentStop hook input JSON (confirmed in official docs: SubagentStop receives `agent_id` and `agent_type`) to look up per-agent fields inside the hook:
-```python
-agent_name = input_data.get("agent_type", "unknown")
-output_fields = AGENT_OUTPUT_FIELDS.get(agent_name, DEFAULT_FIELDS)
-```
-This avoids needing to pass arguments via the command string. The field registry lives inside the hook script or in a loaded JSON/YAML file.
-
-**Alternative:** Generate per-agent hook commands using Handlebars conditionals. This is fragile and creates N separate command strings instead of one.
+**Prevention:**
+1. **Triple-update rule.** Any new XML field requires changes in exactly three places:
+   - Agent template: `## Output Schema` section XML examples
+   - Agent frontmatter: `--output-fields` list in the SubagentStop hook command
+   - Orchestrator command: parsing logic for the new field
+2. **Minimize new fields.** Catalog metadata (which blueprints were used) is informational, not functional. Consider embedding it in the existing `<reason>` field text rather than adding new XML elements. Example: `<reason>Proposal complete: 5 tasks, enriched with 3 model blueprints (Customer, Order, Address)</reason>`.
+3. **If new fields are added:** make them optional. The orchestrator should parse them if present but not fail if absent. This allows backward compatibility during incremental rollout.
 
 **Detection:**
-- All agents produce identical XML fields regardless of role
-- Hook ignores `--output-fields` because it was never passed
-- `agent_type` in SubagentStop input does not match `AGENT_OUTPUT_FIELDS` keys
-
-**Phase to address:** Phase 1 (when enhancing format-agent-decision.py).
-
----
-
-### NEW Pitfall 13: Stale @-Path References After Artifact Structure Changes
-
-**What goes wrong:** The context injection hook constructs `@path` references from a hardcoded `CONTEXT_FILES` list. When v1.1 adds new artifacts (verification.md) or changes paths, the hook injects references to files that do not exist, or misses files the agent needs.
-
-**Why it happens:** `inject-change-context.py` lines 25-34 has a static list:
-```python
-CONTEXT_FILES = [
-    "description.md", "research.md", "research/model.md",
-    "research/backend.md", "research/frontend.md",
-    "proposal.md", "tasks.md", "spec.md",
-]
-```
-There is no `verification.md` (needed by backpropagator). Adding it requires updating this list AND implementing the agent-type filtering from Pitfall 10.
-
-**Prevention:**
-1. Add `verification.md` to `CONTEXT_FILES` but only inject it for agents that need it (Pitfall 10 filtering).
-2. When changing artifact paths, update BOTH the producing agent's guard hook and the context injection hook in the same commit.
-3. Never add build logs (`logs/build.log`) to context injection -- too large.
-4. The hook already checks `full_path.exists() and full_path.stat().st_size > 0` (line 109) before injecting, so missing files are silently skipped. But this means the backpropagator silently receives no verification context if verification.md is not listed.
-
-**Phase to address:** Phase 2 (when verification.md becomes a real artifact).
-
----
-
-### NEW Pitfall 14: Model Tier Propagation is a Build-Time Decision, Not Runtime
-
-**What goes wrong:** The plan to propagate model tiers from `settings.json` into agent frontmatter (e.g., `model: opus` for critical agents) cannot work at runtime. Agent frontmatter `model:` field is set at template generation time (Maven build), while settings.json is a runtime file in the consumer project.
-
-**Why it happens:** Agent `.md.hbs` templates generate agent definition files. The `model:` field in YAML frontmatter is static:
-```yaml
-model: sonnet   # hardcoded in judo-verifier.md.hbs
-model: inherit  # hardcoded in judo-model-designer.md.hbs
-model: haiku    # hardcoded in judo-git-manager.md.hbs
-```
-Settings.json model tier preferences exist only at runtime. No hook mechanism can change the `model:` field after agent spawning -- SubagentStart hooks can add `additionalContext` but cannot modify the model parameter.
-
-**Prevention:**
-1. **Accept model tiers as build-time decisions.** Document that changing agent models requires modifying templates and rebuilding.
-2. **Alternative:** Use Handlebars conditionals with build-time variables:
-   ```handlebars
-   model: {{#if modelTierCritical}}{{modelTierCritical}}{{else}}sonnet{{/if}}
-   ```
-   This requires Maven build configuration to pass model tier variables.
-3. Do NOT build runtime model tier switching infrastructure -- the ROI is poor and the mechanism does not exist in Claude Code's agent system.
-
-**Detection:**
-- `settings.json` has model tier overrides but `claude --debug` shows agents running with hardcoded models
-- No error or warning -- purely silent mismatch
-
-**Phase to address:** Phase 4 or later. Document the limitation clearly. This is not a blocker.
-
----
-
-### NEW Pitfall 15: Breaking Changes to Downstream Consumers via Template Regeneration
-
-**What goes wrong:** This is a template repository. Changes to `.hbs` files affect ALL consumer projects on regeneration. v1.1 changes to settings.json schema, format-agent-decision.py, agent templates, and guard hooks can break consumers who have not updated.
-
-**Why it happens:** Template regeneration overwrites generated files:
-- `settings.json.hbs` changes (new fields) cause hooks expecting old schema to fail
-- `format-agent-decision.py.hbs` changes (new behavior) alter XML output for existing workflows
-- Agent `.md.hbs` changes (new XML fields) cause orchestrators to parse unexpected elements
-- New template registrations in `fullstack-project.yaml` generate files that did not exist before
-
-**Prevention:**
-1. **Schema evolution rule:** settings.json changes MUST be backward-compatible. New fields MUST have defaults. Access via `.get("field", default)`, never `["field"]`.
-2. **Additive-only XML changes:** New XML fields MUST be optional. Orchestrator parsing MUST handle their absence gracefully (check element existence before accessing).
-3. **Version header:** Add `schema_version` to settings.json so hooks can detect mismatches.
-4. **Test with consumer project:** After modifying templates, regenerate a real consumer and verify it works without manual intervention.
-5. Load settings with defaults merged in `load_settings()` (in `judospec_registry.py`), not raw JSON.
-
-**Detection:**
-- Consumer CI breaks after template version update
-- `json.JSONDecodeError` or `KeyError` in hooks after regeneration
-- New agent files appear in consumer project that are not registered in their workflow
-
-**Phase to address:** Every phase. Cross-cutting concern.
-
----
-
-### Pitfall 16: Parallel File Conflict Between Backpropagator and Tasks.md
-
-**What goes wrong:** The backpropagator writes to `tasks.md` (adding fix tasks) while the orchestrator also updates `tasks.md` via inline Python (adding `status: completed` lines). If these happen in rapid succession, one write stomps the other.
-
-**Why it happens:** The apply orchestrator's dual-write pattern (Step 5e) and the backpropagator (Step 8) both read-modify-write the entire `tasks.md` file. No locking mechanism exists.
-
-**Prevention:**
-1. **Temporal separation:** The backpropagator runs AFTER the wave loop completes and BEFORE the next wave starts. Ensure the orchestrator does NOT update tasks.md during backpropagation.
-2. **Better approach:** Move task status tracking to the SQLite registry. Tasks.md becomes read-only after proposal phase. Status lives in registry only.
-3. The backpropagator should APPEND to tasks.md (not read-modify-write), using `open(file, 'a')`.
-
-**Phase to address:** Phase 3 (when implementing verify + fix loop).
-
----
-
-### NEW Pitfall 17: Guard Hook Write Path Drift with New Agents
-
-**What goes wrong:** Each agent has a guard hook restricting Write to specific paths. When v1.1 adds new writable artifacts or renames paths, guards block the write and agents fail.
-
-**Why it happens:** Guard hooks enforce path suffixes. Example from `verifier-guard.py`: `if not file_path.endswith("verification.md"): block_response(...)`. If a v1.1 change introduces a new file (e.g., `fix-log.md` for retry tracking), the guard blocks it.
-
-**Prevention:**
-1. Guard hook + agent template MUST be updated together in the same commit.
-2. Use pattern-based matching where possible: `endswith("proposal.md") or endswith("tasks.md") or "/specs/" in file_path`.
-3. Document allowed write paths in the agent template itself (already done for most agents -- verify for new agents).
-
-**Phase to address:** Every phase that adds new agents or changes agent artifacts.
+- SubagentStop validator emitting warnings about unknown fields
+- Orchestrator `<agent_result>` parsing code referencing field names that do not appear in `--output-fields`
+- Proposal command completion summary missing catalog enrichment information
 
 ---
 
 ## Minor Pitfalls
 
-### NEW Pitfall 18: AGENTS.md.hbs Meta-Agent Scope Creep
+Issues that cause minor friction or technical debt but do not affect correctness.
 
-**What goes wrong:** Making AGENTS.md.hbs a "meta-agent entry point" risks it becoming a catch-all prompt for routing, documentation, constraints, and workflow guidance.
+### Pitfall 10: Catalog Query Script Becomes a Second "Research" Phase
 
-**Prevention:**
-1. Keep AGENTS.md focused on delegation routing: "When you need X, use agent Y."
-2. Move workflow guidance to `judospec:help` command.
-3. Move constraint enforcement to guard hooks.
-4. Add v1.1 agents to the delegation table but do NOT embed XML schema docs.
-
-**Phase to address:** Phase 4 (when updating AGENTS.md.hbs).
-
----
-
-### NEW Pitfall 19: Hook Execution Order When Multiple PostToolUse Hooks Fire
-
-**What goes wrong:** Per official Claude Code docs, "All matching hooks run in parallel." When an agent writes a file, multiple PostToolUse hooks fire simultaneously: `track_files.py`, domain-specific validator, and potentially a new XML validator. Exit 2 from a validator does NOT prevent tracking from recording the intermediate write.
+**What goes wrong:**
+The catalog query script grows from "lookup matching entries" to "analyze the change, extract entity names, determine domains, run semantic matching, aggregate results, format for injection." It becomes a mini-research system that duplicates logic already in the research command and research_delta.py. The proposal command now has two research-like phases: "check that research exists" and "query the catalog" -- each with its own error handling, status reporting, and conditional logic.
 
 **Prevention:**
-1. Accept that tracking hooks record intermediate writes. The registry's `files_touched` handles duplicates.
-2. Validators should not depend on tracking hooks having run first.
-3. If a validator rejects output (exit 2), the agent rewrites, triggering PostToolUse again with correct content.
-
-**Phase to address:** Not a blocker. Document for future hook developers.
+1. **Keep the query script dumb.** It takes explicit inputs (entity names, domain keywords) and returns matching catalog entries. It does NOT analyze the change description, extract entity names, or determine relevance. The orchestrator (or proposal-writer) determines what to query; the script just executes the query.
+2. **Inputs come from research artifacts.** The orchestrator reads entity names from research/model.md (via Bash + grep/python), domain from the change description, and passes these as explicit query parameters. The query script is a lookup tool, not an analysis tool.
+3. **No caching logic in the query script.** Query results are ephemeral. They are injected into the Task prompt and not stored. The script has no state, no session tracking, no delta computation.
 
 ---
 
-### NEW Pitfall 20: E2E Testing Timing Issues in CI
+### Pitfall 11: Hardcoded Blueprint Repository URL in Template
 
-**What goes wrong:** The `judo-e2e-testing` agent spawns Playwright tests against a running application. In CI, the application may not be started, causing flaky failures.
+**What goes wrong:**
+The judo-blueprint repository URL is hardcoded in the clone script template (e.g., `git clone git@github.com:BlackBeltTechnology/judo-blueprint.git`). When a consumer project uses a fork, a different hosting provider, or an internal mirror, the hardcoded URL fails. SSH URLs fail in CI environments that only have HTTPS credentials.
 
 **Prevention:**
-1. Add health check wait loop before test execution.
-2. Include `<environment>` metadata in e2e test result XML.
-3. Keep e2e testing as a Phase 5+ feature.
-
-**Phase to address:** Phase 5.
+1. **Store the blueprint repository URL in `.claude/settings.json`.** Add a `blueprint_repo` setting with a sensible default. The clone script reads from settings, not from a hardcoded value.
+2. **Support both SSH and HTTPS.** Default to HTTPS (more CI-friendly): `https://github.com/BlackBeltTechnology/judo-blueprint.git`. Allow SSH override in settings for developers who prefer it.
+3. **The `/judospec:config` command should manage this setting.** Users can change the repo URL without editing JSON files.
 
 ---
 
-## Technical Debt Patterns
+### Pitfall 12: Catalog Content Format Drift Between judo-blueprint and Query Script
 
-| Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
-|----------|-------------------|----------------|-----------------|
-| Creating all tasks upfront via TaskCreate | Simpler orchestrator loop | Zombie tasks on failure, context exhaustion | Only for <5 tasks with no dependency chains |
-| Using `git add -A` in auto-commit | No file tracking needed | Commits unrelated files, secrets, IDE configs | Never |
-| Same context injection for all agents | One hook serves all | Context bloat, irrelevant data in agent window | Only during research phase |
-| Failing open on JSON parse in guards | Agents never blocked by infra | Security bypass on corrupted input | Only for non-security hooks |
-| Both agent AND hook generating XML | Redundancy as safety net | Dual-writer conflict, unpredictable parsing | Never -- choose one strategy |
-| Embedding FIELD_SCHEMA as Python dict in .hbs | No external file dependency | Handlebars escaping hell for nested dicts | Never -- load from JSON at runtime |
-| Adding all v1.1 XML fields to every agent at once | "Complete" schema from day 1 | 14 agents x 3 layers = 42 coordinated changes | Never -- add fields agent-by-agent, starting with blockers (verifier, model-designer) |
+**What goes wrong:**
+The judo-blueprint repository changes its file structure (e.g., renames `blueprints/model/` to `blueprints/entities/`, changes YAML frontmatter keys, adds new required fields). The query script in the consumer project (generated from the template) expects the old structure. The script either crashes (KeyError on missing YAML field) or returns empty results (directory not found).
 
-## Integration Gotchas
-
-| Integration | Common Mistake | Correct Approach |
-|-------------|----------------|------------------|
-| Task tool + context injection hook | Assuming injection always finds active change | Orchestrator must verify injection via `INJECTION_MARKER`; if missing, manually construct `@` refs |
-| Subagent + guard hook | Guard matcher `"Write"` misses `Edit` tool | Matcher must be `"Write\|Edit"` for write-restriction guards |
-| TaskCreate + blockedBy | Using tasks.md IDs directly as blockedBy | Maintain ID remapping table: tasks.md IDs -> TaskCreate-returned IDs |
-| SubagentStop + format-agent-decision | Adding new agent but not to `AGENT_ARTIFACTS` | Every new agent must be registered in the hook's registry |
-| Stop hook + retry prevention | Using `decision: "block"` without checking `stop_hook_active` | Always check `stop_hook_active` to prevent infinite loops |
-| Agent XML + hook XML | Both producing `<agent_result>` independently | Choose one XML generation strategy (agent OR hook, not both) |
-| Per-agent --output-fields + hook command | Trying to pass fields via command-line args | Use `agent_type` from SubagentStop input to look up fields internally |
-| v1.1 XML extensions + orchestrator parsing | Adding XML field to design.md but not to agent template | All three layers (agent template, hook registry, orchestrator parsing) must be updated together |
-| settings.json new fields + consumer hooks | Adding required field without default | Always use `.get("field", default_value)` for backward compatibility |
-| Handlebars .hbs + Python curly braces | Using f-strings or dict literals in .hbs | Use json.dumps(), %s formatting, or string concatenation; never literal {} |
-
-## Performance Traps
-
-| Trap | Symptoms | Prevention | When It Breaks |
-|------|----------|------------|----------------|
-| SQLite registry with parallel writes | "database is locked" warnings | Limit concurrent writers; use WAL mode | >5 simultaneous write-tracking hooks |
-| Auto-injecting all context files | Context compaction during apply | Selective injection by agent type | >5 files totaling >2000 lines; or >8 Task spawns |
-| Running model finalize per task | 5-10 min per cycle, 30+ min total | Single finalize after ALL model tasks | Always -- even 2 cycles is 10 min wasted |
-| Accumulating XML in orchestrator | Context fills, loses earlier state | Agent results <10 lines; discard verbose output | >8 agent results in single apply session |
-| track_files.py opening DB per write | 50ms overhead per connection | Connection pooling or batch mode | >20 writes in rapid succession |
-| Adding 10+ XML fields to every agent | Schema bloat, agent token overhead | Start with 2 blocking agents (verifier, model-designer), defer rest | Always -- incremental addition is safer |
-
-## Security Mistakes
-
-| Mistake | Risk | Prevention |
-|---------|------|------------|
-| Guard hooks fail open on JSON parse | Agent bypasses restrictions | Fail closed per hook-conventions.md |
-| `change_id` accepted without validation | Shell injection, SQL injection | Validate against `^[a-zA-Z0-9][a-zA-Z0-9_-]{0,49}$` |
-| `git add -A` stages secrets | `.env`, credentials committed | Explicit `git add <files>` from `files_touched` |
-| Subagent inherits filesystem access | Agents write outside their domain | Guard hooks enforce path restrictions |
-| PreToolUse cannot block @-injection | Malicious content in subagent prompts | Validate injected paths within `judospec/` |
-
-## "Looks Done But Isn't" Checklist
-
-- [ ] **XML schema registry exists:** AGENT_ARTIFACTS dict is updated but there is no single source of truth for per-agent OUTPUT FIELDS. Verify: each agent's template XML matches the orchestrator's parsing expectations AND the hook's field registry.
-- [ ] **format-agent-decision.py validates, not generates:** The hook still generates XML on its own. Verify: comment out the hook and confirm agents still produce correct XML independently.
-- [ ] **Context injection is agent-aware:** inject-change-context.py injects ALL files for ALL agents. Verify: model-designer does NOT receive frontend research files.
-- [ ] **Verifier produces `<gaps>` XML:** Agent template still shows the old XML block without `<gaps>`. Verify: verification failure produces parseable `<gaps>` elements in orchestrator output.
-- [ ] **Model-designer produces `<task_id>` XML:** Agent template has zero XML output defined. Verify: wave loop receives `<task_id>` and maps it to TaskUpdate correctly.
-- [ ] **Guard hooks fail closed:** All guards tested with malformed JSON input. Verify: send truncated JSON and confirm blocking.
-- [ ] **Settings.json is backward-compatible:** New fields have defaults. Verify: run v1.1 hooks against v1.0 settings.json without errors.
-- [ ] **Python hooks compile after generation:** Generated `.py` files pass `python3 -m py_compile`. Verify: build includes compilation check.
-
-## Recovery Strategies
-
-| Pitfall | Recovery Cost | Recovery Steps |
-|---------|---------------|----------------|
-| Zombie tasks (wave deadlock) | LOW | TaskList + TaskUpdate to unblock; or /judospec:resume |
-| Model finalize ran too early | MEDIUM | judo_cli discard --force; re-execute model tasks |
-| Verification infinite retry | LOW | Set supervision_level: 3; fix manually |
-| File conflicts from parallel agents | HIGH | git diff + manual merge |
-| Schema-agent XML mismatch | MEDIUM | Update agent template XML to match orchestrator expectations; rebuild template; regenerate consumer |
-| Dual XML writer confusion | LOW | Decide strategy (agent-only or hook-only); update the loser to match |
-| Handlebars escaping error | LOW | Fix .hbs source; mvn clean install; regenerate |
-| Context exhaustion | MEDIUM | /compact; reduce artifacts; /judospec:resume |
-| Consumer project broken after regen | MEDIUM | Check settings.json defaults; verify hook error handling; rollback to previous template version |
-
-## Pitfall-to-Phase Mapping
-
-| Pitfall | Prevention Phase | Verification |
-|---------|------------------|--------------|
-| #5 Schema-agent XML mismatch | Phase 1 (schema registry) | Each agent template XML matches orchestrator parsing |
-| #6 Dual XML writer | Phase 1 (strategy decision) | Only one XML source per agent response |
-| #7 Handlebars escaping | Every phase (convention) | Generated Python compiles without errors |
-| #12 Hook arg passing | Phase 1 (use agent_type env var) | Per-agent fields resolve correctly in hook |
-| #1 Zombie tasks | Phase 2 (apply wave loop) | Failing task cascades to dependents |
-| #2 Model finalize timing | Phase 2 (apply + finalize) | Finalize runs exactly once after all model tasks |
-| #10 Context exhaustion | Phase 2 (selective injection) | Agent receives only role-relevant context files |
-| #11 Prompt bloat | Phase 2 (apply structure) | apply.md under 500 lines |
-| #3 Infinite retry | Phase 3 (verify + fix loop) | Max 3 retries with different approaches each time |
-| #16 Tasks.md conflict | Phase 3 (backpropagation) | Temporal separation enforced |
-| #4 File conflicts | Phase 3 (parallel agents) | File ownership by agent type |
-| #14 Model tier propagation | Phase 4 (documentation) | Document as build-time decision |
-| #18 AGENTS.md scope | Phase 4 (meta-agent) | AGENTS.md is routing-only |
-| #15 Consumer breaks | Every phase | Test with consumer project after each change |
-| #9 Guard bypass | Every phase | All guards fail closed on parse error |
+**Prevention:**
+1. **Version-aware query script.** The script checks for a `catalog-version` file in the cloned repository and adapts its parsing logic accordingly. Or, simpler: the catalog repository itself ships a `query.py` that knows its own structure. The template's query script delegates to the catalog's built-in query tool.
+2. **Graceful degradation.** If a catalog entry has unexpected structure, skip that entry with a warning (not crash with a traceback). Return partial results rather than failing completely.
+3. **Integration test in the template build.** The `mvn clean install` or a dedicated test should clone the judo-blueprint repository and run the query script against it to verify compatibility. This catches format drift at build time, not consumer runtime.
 
 ---
+
+## Phase-Specific Warnings
+
+| Phase Topic | Likely Pitfall | Mitigation | Severity |
+|-------------|---------------|------------|----------|
+| Clone automation script | Pitfall 3 (silent failure), Pitfall 8 (gitignore conflict) | Clone-before-pipeline, explicit ignore entries, marker file | Critical |
+| Catalog query script | Pitfall 1 (context overflow), Pitfall 6 (zero matches), Pitfall 10 (scope creep) | Two-phase list-then-get, max-entries cap, dumb lookup tool | Critical |
+| Proposal-writer integration | Pitfall 2 (guard blocks Bash), Pitfall 5 (complexity growth) | Option A (orchestrator queries), no new modes | Critical |
+| fullstack-project.yaml | Pitfall 7 (registration gap) | Checklist in every plan, validation script | Moderate |
+| XML schema extension | Pitfall 9 (validator mismatch) | Triple-update rule, minimize new fields | Moderate |
+| Catalog freshness | Pitfall 4 (stale data) | Pull-before-query, freshness marker, gitignore | Moderate |
+| Blueprint repo configuration | Pitfall 11 (hardcoded URL) | settings.json, HTTPS default | Minor |
+| Catalog format compatibility | Pitfall 12 (format drift) | Version-aware parsing, graceful degradation | Minor |
+
+## Integration Risk Summary
+
+The highest integration risk is the **proposal-writer context budget** (Pitfall 1). This is the one pitfall that cannot be fixed retroactively -- if the catalog injection design is wrong (too much content, wrong position, no cap), every proposal will be degraded and the backpropagation loop will be the first visible symptom. Design the two-phase query flow (list-then-get with max-entries cap) FIRST, before any other implementation.
+
+The second highest risk is the **guard compatibility decision** (Pitfall 2). This is an architectural choice (Option A vs Option B) that shapes all downstream implementation. Option A (orchestrator queries catalog, injects into Task prompt) is strongly recommended because it preserves the proposal-writer's existing security boundary and avoids guard modification complexity.
+
+The third highest risk is **silent clone failure** (Pitfall 3). This must be addressed in the foundation phase with explicit error categorization and a visible catalog-status indicator in the proposal completion summary.
 
 ## Sources
 
-- [Claude Code Hooks Reference](https://code.claude.com/docs/en/hooks) -- official documentation for hook events, SubagentStop behavior, PreToolUse updatedInput, exit code semantics, hook execution order (HIGH confidence)
-- [Claude Code Hook Production Patterns](https://www.marc0.dev/en/blog/claude-code-hooks-production-patterns-async-setup-guide-1770480024093) -- SubagentStop limitations and async hook constraints (MEDIUM confidence)
-- [Claude Code Sub-Agents: Parallel vs Sequential Patterns](https://claudefa.st/blog/guide/agents/sub-agent-best-practices) -- context management patterns for multi-agent orchestration (MEDIUM confidence)
-- [Multi-agent orchestration for Claude Code](https://shipyard.build/blog/claude-code-multi-agent/) -- orchestrator pattern pitfalls and schema management (MEDIUM confidence)
-- [Claude Code Swarm Orchestration](https://gist.github.com/kieranklaassen/4f2aba89594a4aea4ad64d753984b2ea) -- Task system limitations and dependency management (MEDIUM confidence)
-- [Claude Code Agentic Loop Detection](https://github.com/anthropics/claude-code/issues/4277) -- infinite loop detection patterns (HIGH confidence)
-- Codebase evidence: `openspec/state.md`, `openspec/changes/xml-schema-additions/design.md` + 14 per-agent design documents, `format-agent-decision.py.hbs`, `inject-change-context.py.hbs`, all agent `.md.hbs` templates, all guard/validator hook `.py.hbs` templates, `hook-conventions.md.hbs`, `xml-rule.md.hbs`, `settings.json.hbs`, `apply.md.hbs`, `research.md.hbs` -- direct analysis of existing implementation (HIGH confidence)
-
----
-*Pitfalls research for: JUDOSPEC v1.1 schema-driven intelligence additions to existing pipeline*
-*Original v1.0 research: 2026-02-10*
-*v1.1 update: 2026-02-12*
+- Codebase analysis: `judo-proposal-writer.md.hbs` (509 lines, 4 modes, 6 context files)
+- Codebase analysis: `proposal_writer_guard.py.hbs` (fail-closed, no Bash handling)
+- Codebase analysis: `guard_common.py.hbs` (shared guard utilities, shell metachar protection)
+- Codebase analysis: `command_file_guard.py.hbs` (command-level guard, allows Bash for scripts)
+- Codebase analysis: `context_files.py.hbs` (agent context mapping, directory suffix glob)
+- Codebase analysis: `proposal.md.hbs` (orchestrator command, 4 steps, Task delegation)
+- Codebase analysis: `apply.md.hbs` (wave execution, 11 TaskCreate steps)
+- Codebase analysis: `research.md.hbs` (domain+web researcher dispatch pattern)
+- Codebase analysis: `external_developer_guard.py.hbs` (Bash whitelist pattern for comparison)
+- Codebase analysis: `fullstack-project.yaml` (template registration with conditionExpression)
+- Project context: `.planning/PROJECT.md` (v2.0 milestone definition, 78 blueprints + 222 practices)
+- Confidence: HIGH -- all findings are grounded in codebase analysis of the actual v1.2 implementation

@@ -265,7 +265,7 @@ echo "--- Checking @filename project references ---"
 
 # Known dynamic references that are injected at runtime by hooks
 # These are NOT static files - they are context-dependent and injected by inject-change-context.py
-SKIP_DYNAMIC_REFS="proposal.md|tasks.md|research.md|state.md"
+SKIP_DYNAMIC_REFS="proposal.md|tasks.md|research.md|state.md|research/model.md|research/backend.md|research/frontend.md"
 
 while IFS= read -r md_file; do
     [[ -f "$md_file" ]] || continue
@@ -283,7 +283,7 @@ while IFS= read -r md_file; do
         increment_checked
 
         # Skip known dynamic references that are injected by hooks
-        if echo "$ref_file" | grep -qE "^(proposal|tasks|research|state)\.md$"; then
+        if echo "$ref_file" | grep -qE "^(proposal|tasks|research|state)\.md$|^research/(model|backend|frontend)\.md$"; then
             log_success "$rel_path -> '@$ref_file' (dynamic, injected by hook)"
             continue
         fi

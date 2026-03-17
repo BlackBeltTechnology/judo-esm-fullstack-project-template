@@ -22,7 +22,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from guard_common import (
     block_response, allow_response, parse_hook_input, validate_required_fields,
-    check_model_file_access,
+    check_model_file_access, reject_shell_metacharacters,
+    check_blueprint_cache_access, check_catalog_bash_access,
 )
 
 AGENT_NAME = "judo-proposal-writer"
@@ -34,18 +35,49 @@ ALLOWED_SUFFIXES = ("proposal.md", "tasks.md", "spec.md", "design.md")
 GUIDANCE = "Write your proposal and task plan to the designated output files (proposal.md, tasks.md, spec.md, design.md) instead of modifying other files."
 
 
+def validate_bash_command(command: str) -> None:
+    """Allow only: python3 .../query-catalog.py --base-dir ... get <id>
+
+    Blocks:
+    - query-catalog.py list (independent searching is the searcher's job)
+    - Any other Bash command
+    """
+    reject_shell_metacharacters(command, AGENT_NAME)
+
+    check_catalog_bash_access(
+        command,
+        allowed_subcommands=['get'],
+        allowed_layers=['model', 'backend', 'frontend'],
+        agent_name=AGENT_NAME
+    )
+
+    # Not a catalog command -- block all other Bash
+    block_response(
+        f"Bash blocked for {AGENT_NAME}: only 'python3 ... query-catalog.py ... get ...' is permitted. "
+        "No other Bash commands are allowed. "
+        "The proposal-writer uses Bash only to query blueprint implementation details via query-catalog.py get."
+    )
+
+
 def main():
     input_data = parse_hook_input()
     tool_name, tool_input = validate_required_fields(input_data)
 
-    # Glob is always safe (returns paths only)
+    # Block .blueprint-cache/ access for all file tools (Read, Grep, Glob)
+    check_blueprint_cache_access(tool_name, tool_input)
+
+    # Glob is safe after blueprint cache check (returns paths only)
     if tool_name == "Glob":
         allow_response()
+
+    # Bash: only query-catalog.py get
+    if tool_name == "Bash":
+        validate_bash_command(tool_input.get("command", "").strip())
 
     # Protect .model files from content access (Read, Grep, Write)
     check_model_file_access(tool_name, tool_input)
 
-    # Quick exit for read-only tools (after .model check)
+    # Quick exit for read-only tools (after .model and blueprint cache checks)
     if tool_name in ("Read", "Grep"):
         allow_response()
 
