@@ -69,8 +69,4 @@ wercker.env
 .claude/hooks/gsd-context-monitor.js
 .claude/commands/opsx
 .claude/skills/openspec-*.md
-.gemini
-.opencode
-.agent
-
-openspec/changes/archive/
+.claude/settings.json
