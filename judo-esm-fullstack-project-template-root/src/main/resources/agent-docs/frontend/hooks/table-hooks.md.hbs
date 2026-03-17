@@ -4,6 +4,35 @@
 
 Table hooks allow you to customize the behavior and appearance of data tables. These hooks enable row highlighting, custom columns, sidekick components (above-table UI), and column customization.
 
+## Prerequisites
+
+### Generator Parameter Configuration
+
+Table row highlighting is **NOT enabled by default**. To use this feature, you must configure the generator parameter before building.
+
+**Required Configuration:**
+
+Add to `generator-parameter.properties`:
+```properties
+useTableRowHighlighting=true
+```
+
+**What it does:**
+- Enables generation of `TABLE_ROW_HIGHLIGHTING_HOOK_INTERFACE_KEY` consumption in generated table components
+- Generated `EagerTable` and `LazyTable` components will properly consume row highlighting hooks
+- Makes the hook registration system functional
+
+**Workflow:**
+1. Add `useTableRowHighlighting=true` to `generator-parameter.properties`
+2. Regenerate the frontend: `./judo.sh build`
+3. Create your highlighting hooks in `src/custom/hooks/TableRowHighlightingHooks/`
+4. Register hooks in `application-customizer.tsx`
+
+**Important Notes:**
+- Without this parameter set to `true`, hook registrations will **not work**
+- For existing projects, you must regenerate after adding the parameter
+- The generated code will automatically handle hook consumption when enabled
+
 ## Table Row Highlighting
 
 ### Purpose
