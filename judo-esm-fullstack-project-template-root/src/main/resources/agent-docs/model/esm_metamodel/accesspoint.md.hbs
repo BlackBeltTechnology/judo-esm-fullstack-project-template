@@ -181,6 +181,30 @@ These rules define how accesspoint elements behave based on their context and at
 | Principal Is Mapped | `principal` is NOT null AND `principal.mapping` is NOT null |
 | Target Is Abstract | `Access.target.abstract = true` |
 
+### UI Requirements on the Target TO
+
+An `Access` with list cardinality (`upper = -1` — every `ALL` grant and any `DERIVED` grant with `cardinality="0..*"`) renders as a navigable table page. EVL therefore requires the target `TransferObjectType` to carry a `<table>` with at least one `<columns>` child; otherwise transformation fails with *"Columns are not defined for the viewable table of `<TO>`. (`<Actor>.<access>`, …)"*. The same TO may appear for multiple actors — the table is defined once on the TO and shared.
+
+| Access cardinality | Required on target TO |
+|---|---|
+| `upper = 1` (single) | `<form>` (table optional) |
+| `upper = -1` (list) | `<table>` with ≥ 1 `<columns>` (`<form>` optional for detail) |
+
+The same requirement applies to any `TransferObjectType` reached via a `TabularReferenceField.dataFeature` (selector pick-lists).
+
+**Column Selection Rules**
+
+The generator renders every listed `DataMember` as a column; no implicit filtering. Apply these rules at modelling time:
+
+| Rule | Rationale |
+|---|---|
+| Skip `BinaryType` and large-text members | Break row layout; inflate list payloads on every fetch. |
+| Skip expensive derived aggregates | Surface them in the detail view instead. |
+| Set `visible="false"` on technical columns (hashes, ids, durations) | Kept on the data mask for filters/export; removed from default render. |
+| Lead with human-readable keys (name, code, status, date) | Table is meaningful before the user customises visibility. |
+
+**Column element shape.** `<columns>` is typed as abstract `ui:Column`; each child must carry `xsi:type="ui:DataColumn"` and the root `<namespace:Model>` must declare `xmlns:ui`. See {{{localLink "ui Package – DataColumn" "model/esm_metamodel/ui.md"}}}.
+
 ---
 
 ## Related Documentation

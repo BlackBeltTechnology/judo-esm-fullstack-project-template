@@ -31,3 +31,8 @@ The metamodel is organized into several distinct packages, each responsible for 
 
 *   [**Other Packages (`measure`, `expression`, `script`)**](./other.md)
     *   **Purpose**: Supporting packages for handling physical units of measure, embedded expressions, and implementation scripts.
+
+## Cross-Cutting References
+
+*   [**Generator Reserved Names**](./generator-reserved-names.md)
+    *   **Purpose**: Relation/attribute names that collide with methods emitted by the frontend/service generators (e.g. `template` on a `createable` TO). Avoid these at modelling time to prevent downstream `TS2393 Duplicate function implementation` errors.

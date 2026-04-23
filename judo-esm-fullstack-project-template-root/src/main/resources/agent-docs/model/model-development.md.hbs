@@ -251,12 +251,50 @@ Operate on a collection of object instances. The `i` in examples represents an i
 | `!exists(i \| expr)` | Boolean | Returns `true` if the logical `expr` is true for at least one item `i`. |
 | `!filter(i \| expr)` | Collection | Returns a new collection containing only items `i` for which the logical `expr` is true.<br>`self.items!filter(i \| i.price > 10)` |
 | `!forAll(i \| expr)` | Boolean | Returns `true` if the logical `expr` is true for all items `i`. |
+| `!anytrue(i \| expr)` / `!alltrue(...)` / `!anyfalse(...)` / `!allfalse(...)` | Boolean | Quantifiers over a boolean-valued selector. `!alltrue` is equivalent to `!forAll`; `!anyfalse` to `not !forAll`. |
+| `!head()` / `!heads(n)` | Instance / Collection | First item / first `n` items. Order is deterministic only after `!sort`. |
+| `!tail()` / `!tails(n)` | Instance / Collection | Last item / last `n` items. |
 | `!sort(i \| sel [,...])`| Collection | Returns a new collection sorted by one or more selectors (`sel`). `ASC` (default) or `DESC` can be specified.<br>`self.items!sort(i \| i.price DESC, i.name)` |
+| `!join(i \| selector, separator)` | String | ⚠️ **Recognised by the JQL grammar but not implemented at runtime.** The function name is registered in the parser (so expressions using it pass `transform` without an `Unknown function` error), but evaluation fails downstream — there is currently no built-in string-aggregation function. For concatenating a string attribute across a collection, use a **backend-computed `TRANSIENT` TO attribute** populated from an `OperationCallInterceptor` (see Pitfall 5.1 below and the backend Interceptors guide). Do **not** use `!collectAsString` or `!mkString` either — they do not exist at all. |
 | `!asCollection(type)`| Collection | Casts the collection to a collection of the specified `type`. |
 | `!avg(i \| selector)` | Numeric | Returns the average value of the `selector` across the collection. |
 | `!sum(i \| selector)` | Numeric | Returns the sum of the `selector` across the collection. |
 | `!min(i \| selector)` | Numeric | Returns the minimum value of the `selector` across the collection. |
 | `!max(i \| selector)` | Numeric | Returns the maximum value of the `selector` across the collection. |
+
+---
+
+## 5. JQL Pitfalls & Scoping Rules
+
+Four grammar/scope rules cause the majority of `Errors during building expression` failures. They are not obvious from the function catalogue above.
+
+### 5.1 Lambda scopes do not nest
+
+Inside `!filter`, `!forAll`, `!exists`, `!anytrue` etc., the lambda introduces its own variable. **Neither the outer lambda variable nor `self` is visible in an inner lambda.** Constructs such as `self.xs!forAll(x | self.ys!forAll(y | …))` fail with `Unknown symbol: self`; substituting `tp` or any other outer variable fails the same way (`Unknown symbol: tp`). When the inner predicate needs to reach the outer collection, navigate via a relation (e.g. `y.parent.xs`); if that is not possible the expression is not representable in a single getter — use a backend-computed `TRANSIENT` TO attribute via an `OperationCallInterceptor` instead.
+
+### 5.2 Primitives must be fully-qualified
+
+A JQL expression referencing a primitive type must use the project's own type namespace:
+
+```text
+<model>::types::String!getVariable('PRINCIPAL', 'partner_code')
+```
+
+Bare `String!getVariable(...)` fails with `Unknown symbol: String — Use fully qualified name (:: separated)`. The rule applies to `String`, `Integer`, `Boolean` and any custom primitive type.
+
+### 5.3 `!getVariable` returns a scalar String only
+
+There is no collection-returning variant and no generic type syntax in the grammar. The following are all invalid and fail the Xtext parser (`no viable alternative at input '!'`): `Sequence<String>!getVariable(...)`, `String[]!getVariable(...)`. Multi-value claims must therefore be consumed via a backend interceptor; at the model level, prefer a single-value claim and compare with `==`.
+
+### 5.4 `self` is not in scope on access getters
+
+`ActorType.accesses[*].getterExpression` runs at actor-level and has no `self`. The filter base must be the entity FQN, not the TO:
+
+```text
+<model>::entities::<Entity>!filter(e | e.<path> == <model>::types::String!getVariable(...))
+```
+
+Using `<model>::services::<TO>!filter(...)` parses but fails the ASM validator (`ReferenceExpressionMatchesBinding`). Also note that `accessType="DERIVED"` requires a reference-returning expression; `getterExpression="true"` is invalid — use `accessType="ALL"` with no getter for unrestricted access.
 
 ---
 
