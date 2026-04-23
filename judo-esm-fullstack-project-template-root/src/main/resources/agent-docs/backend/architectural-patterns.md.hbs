@@ -79,6 +79,8 @@ Access getters on an `ActorType` are strict; violating any rule below yields an 
 
     Primitives must be fully qualified; bare `String!getVariable(...)` fails with `Unknown symbol: String`. Multi-value claims (`Sequence<String>!getVariable(...)` does not exist in the grammar) must be consumed via a backend interceptor — see `interceptors.md` → "Backend-computed TO attribute".
 
+When one of these rules blocks the filter you need — bipartite quantifiers, multi-value claims, external lookups — reach for the **`TRANSIENT` TO attribute + `OperationCallInterceptor`** pattern. See [Interceptors Guide](./interceptors.md), *Backend-Computed TO Attribute (JQL Escape Hatch)*.
+
 ## Connecting to Frontend Patterns
 
 This backend pattern works in concert with frontend patterns to form the complete solution. For details on how the frontend provides the necessary context, see {{{docLink "../frontend/advanced-patterns.md" "Advanced Patterns" "backend"}}}:

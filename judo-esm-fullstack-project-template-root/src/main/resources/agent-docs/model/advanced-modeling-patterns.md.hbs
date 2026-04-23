@@ -7,6 +7,7 @@ This document details advanced, non-obvious design patterns and concepts for the
 2.  [Security & UI Patterns](#2-security--ui-patterns)
 3.  [Polymorphism Patterns](#3-polymorphism-patterns)
 4.  [Advanced JQL Concepts](#4-advanced-jql-concepts)
+5.  [ESM Validator-Enforced Structural Patterns](#5-esm-validator-enforced-structural-patterns)
 
 ---
 
@@ -85,3 +86,69 @@ JQL provides two functions for accessing user data. They have critically differe
     *   Your user representation is **stateful and persisted**.
     *   The `Actor`'s `principal` is a **mapped `TransferObjectType`** that corresponds to a stored `EntityType`.
     *   You want to get an **attribute from the persisted entity record** that is associated with the current user's session (e.g., their `email` to filter other entities).
+
+---
+
+## 5. ESM Validator-Enforced Structural Patterns
+
+These patterns capture rules the JUDO ESM EVL validator enforces but that neither the YAML spec vocabulary nor the CLI error messages make obvious. They surface only under the full `./judo.sh build` pipeline, and ignoring them is a large source of model-authoring churn.
+
+### Pattern: Asymmetric bidirectional relations (AGGREGATION × ASSOCIATION)
+
+*   **Use Case**: A parent-child relationship between two entities that must be navigable from both sides (e.g. `Partner` has many `PartnerSupportedLanguage`, and each `PartnerSupportedLanguage` points back at its `Partner`).
+*   **Problem**: The UML-intuitive answer — declare both ends as `COMPOSITION` or both as `AGGREGATION` — fails EVL with *"Bidirectional association: X cannot be composition"* or *"Partner of bidirectional association: X cannot be aggregation"*.
+*   **Pattern**: The **only** combination that passes is asymmetric:
+    *   Owner end (the `upper ≠ 1` end, i.e. the collection side) = `AGGREGATION`
+    *   Child end (the `upper = 1` end, i.e. the back-pointer) = `ASSOCIATION`
+*   **Cardinality companion rule**: EVL additionally emits *"At least one reference of a bidirectional association should have lower bound with zero"*. Relax the owner-collection end (`1..*` → `0..*`); relaxing the child end breaks referential integrity.
+*   **Scope**: This rule applies to **entity-to-entity** relations only. Entity `ASSOCIATION` on its own is also forbidden; on an entity, every unidirectional relation must be `AGGREGATION` or `COMPOSITION`. `ASSOCIATION` is reserved for TO-to-TO relations.
+
+### Pattern: Derived-member self-binding
+
+*   **Use Case**: Any `DataMember` whose `memberType` is `DERIVED`.
+*   **Rule**: Every derived `DataMember` must set `binding="<self-id>"` pointing at its own `xmi:id`. EVL emits *"Derived data member X must bind itself"* otherwise.
+*   **Authoring**: This is distinct from — and complements — the mandatory self-mapping on every `EntityType` (see {{{docLink "./esm_metamodel/structure.md" "structure.md" "model"}}}, *Mandatory self-mapping on `EntityType`*). Code generators that emit YAML→XMI must set both.
+
+### Pattern: Mandatory UI scaffolding for operation-I/O TOs
+
+*   **Use Case**: Any `TransferObjectType` that appears as an `Operation.input.target` or `Operation.output.target`.
+*   **Rule**: EVL requires:
+    *   `<form>` on any TO used as an operation **input**;
+    *   `<view>` on any TO used as an operation **output**;
+    *   `<table>` on any TO used as **either**.
+*   **Authoring**: Even if the TO is never rendered in the UI, the structural elements must be present in the ESM. The `<form>` / `<table>` / `<view>` elements can be empty (no `<components>` / `<columns>`); fill them later. See [UI Authoring Guide](./ui-authoring-guide.md) for scaffold authoring.
+
+### Pattern: Wrapper TO for binary operation outputs
+
+*   **Use Case**: An `Operation` that returns binary data (`BinaryPdf10MB`, `BinaryDocx10MB`, etc.) — e.g. a PDF preview endpoint.
+*   **Problem**: `Operation.output.target` accepts only `TransferObjectType` FQNs; pointing it at a `DataType` silently fails (the target stays `null` at runtime).
+*   **Pattern**: Create an unmapped TO with a single `TRANSIENT` `DataMember` of the binary type, and target the operation output at that TO.
+
+    ```yaml
+    # spec fragment
+    - name: PreviewPdfOutput
+      kind: unmapped
+      attributes:
+        - { name: pdf, type: BinaryPdf10MB, memberType: transient }
+    ```
+
+### Pattern: Static operations container TO
+
+*   **Use Case**: You want to expose a model-level ("static") operation that is not scoped to an entity instance — e.g. `reserveBarcode()`, `uploadBrandingTemplate()`.
+*   **Problem**: `Operation.container` in the ESM schema accepts only a `TransferObjectType` or an `EntityType`. A bare namespace is not a valid container.
+*   **Pattern**: Synthesise a single unmapped TO (conventional name: `StaticOperations`) under `<Model>::operations` and attach all static ops to it. In the service URL they appear at `/services/StaticOperations/<opName>`.
+
+### Pattern: Attribute-level regex realized as constrained `StringType`
+
+*   **Use Case**: An attribute needs a regex validator — e.g. `Partner.code` must match `^[A-Z0-9][A-Z0-9_-]{1,31}$`.
+*   **Problem**: ESM's `DataMember` has no `regExp` property. Regex lives on `StringType`, not on the attribute that uses it.
+*   **Pattern**: Create a dedicated `StringType` per constrained identifier, with both `maxLength` and `regExp`. The `DataMember` then points at this dedicated type instead of the generic `StringType{N}`.
+
+    ```
+    {{ lowerCase model.name }}::types::PartnerCodeType
+      maxLength = 32
+      regExp    = '^[A-Z0-9][A-Z0-9_-]{1,31}$'
+    Partner.code : PartnerCodeType   // not StringType32
+    ```
+
+*   **Naming**: Suffix the type name with `Type` to distinguish from an entity attribute of the same stem (`PartnerCode` could be confused with an enum member; `PartnerCodeType` is unambiguous).

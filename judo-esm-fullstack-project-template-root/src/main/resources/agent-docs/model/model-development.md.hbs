@@ -264,44 +264,118 @@ Operate on a collection of object instances. The `i` in examples represents an i
 
 ---
 
+### Authoritative function registry
+
+The JQL builder registers exactly this closed set of collection functions:
+
+```
+count, head, heads, tail, tails, any, filter, exists, forall,
+anytrue, alltrue, anyfalse, allfalse, empty,
+join, sort, min, max, sum, avg, contains, memberof, ascollection
+```
+
+Any `!<name>(...)` call whose `<name>` is not in this list fails the builder with `Unknown function: <name>`. In particular `!collectAsString` and `!mkString` **do not exist** — use `!join(lambda, separator)` (with the runtime caveat noted on the `!join` row above).
+
+---
+
 ## 5. JQL Pitfalls & Scoping Rules
 
-Four grammar/scope rules cause the majority of `Errors during building expression` failures. They are not obvious from the function catalogue above.
+Four grammar/scope rules cause the majority of `Errors during building expression` failures. They are enforced by the JQL parser / builder / ASM validator, and surface only under the full `./judo.sh build` (EVL → ESM→Expression → PSM→ASM) — not under `transform --skip liquibase --load`.
 
 ### 5.1 Lambda scopes do not nest
 
-Inside `!filter`, `!forAll`, `!exists`, `!anytrue` etc., the lambda introduces its own variable. **Neither the outer lambda variable nor `self` is visible in an inner lambda.** Constructs such as `self.xs!forAll(x | self.ys!forAll(y | …))` fail with `Unknown symbol: self`; substituting `tp` or any other outer variable fails the same way (`Unknown symbol: tp`). When the inner predicate needs to reach the outer collection, navigate via a relation (e.g. `y.parent.xs`); if that is not possible the expression is not representable in a single getter — use a backend-computed `TRANSIENT` TO attribute via an `OperationCallInterceptor` instead.
+Every `!forAll(x | …)` / `!filter(x | …)` / `!exists(x | …)` lambda receives exactly one iteration variable `x` and **nothing else from the enclosing scope** — not `self`, not the outer lambda's variable.
 
-### 5.2 Primitives must be fully-qualified
+```jql
+// ❌ DOES NOT COMPILE — `self` is not re-bound inside the inner lambda
+self.partner.supportedLanguages!forAll(psl |
+  self.paragraphs!forAll(tp | …))
 
-A JQL expression referencing a primitive type must use the project's own type namespace:
-
-```text
-<model>::types::String!getVariable('PRINCIPAL', 'partner_code')
+// ❌ DOES NOT COMPILE — outer `tp` is not visible inside the inner lambda
+tp.template.partner.supportedLanguages!forAll(psl |
+  self.paragraphs!forAll(tp2 | psl.language == tp.paragraph.language))
 ```
 
-Bare `String!getVariable(...)` fails with `Unknown symbol: String — Use fully qualified name (:: separated)`. The rule applies to `String`, `Integer`, `Boolean` and any custom primitive type.
+When the inner predicate must reach the outer collection, navigate via a relation (e.g. `y.parent.xs`). Bipartite / cross-product predicates of the form "∀ a ∈ A, ∀ b ∈ B, ∃ c ∈ C(a,b)" are **not expressible** as a single JQL expression — compute them in Java via an `OperationCallInterceptor` writing to a `TRANSIENT` TO attribute. See {{{docLink "../backend/interceptors.md" "Interceptors Guide" "model"}}}, *Backend-Computed TO Attribute (JQL Escape Hatch)*.
+
+### 5.2 Primitives must be fully qualified
+
+JQL's `QualifiedName` rule requires either a bare lambda variable (`p`, `self`, …) or a **fully-qualified type path**. `String`, `Integer`, `Boolean`, etc. are not reserved builtins — they are ordinary `DataType` elements that live in some package.
+
+```jql
+// ❌ Unknown symbol: String — Use fully qualified name (:: separated)
+String!getVariable('PRINCIPAL', 'claim_name')
+
+// ✅ correct for a project whose primitives live under `<Model>::types`
+{{ lowerCase model.name }}::types::String!getVariable('PRINCIPAL', 'claim_name')
+```
 
 ### 5.3 `!getVariable` returns a scalar String only
 
-There is no collection-returning variant and no generic type syntax in the grammar. The following are all invalid and fail the Xtext parser (`no viable alternative at input '!'`): `Sequence<String>!getVariable(...)`, `String[]!getVariable(...)`. Multi-value claims must therefore be consumed via a backend interceptor; at the model level, prefer a single-value claim and compare with `==`.
+`!getVariable(category, name)` has no collection-returning variant, and JQL has no generic-type syntax. Both of the following fail the Xtext parser (`no viable alternative at input '!'`):
+
+```jql
+Sequence<String>!getVariable('PRINCIPAL', 'partner_scope')
+String[]!getVariable('PRINCIPAL', 'partner_scope')
+```
+
+Multi-value claims (e.g. an array `partner_scope` claim) are therefore **not consumable in JQL**. Options: (a) flatten at the IdP and compare with `==`; or (b) compute the scope in Java from `SecurityContext` and narrow via an `OperationCallInterceptor`. See {{{docLink "../backend/architectural-patterns.md" "Architectural Patterns" "model"}}}, §1 *Model-Driven Multi-Tenancy*.
 
 ### 5.4 `self` is not in scope on access getters
 
-`ActorType.accesses[*].getterExpression` runs at actor-level and has no `self`. The filter base must be the entity FQN, not the TO:
+`ActorType.accesses[*].getterExpression` runs at actor-level and has no `self`. The filter base must be the **entity** FQN, not the TO:
 
-```text
-<model>::entities::<Entity>!filter(e | e.<path> == <model>::types::String!getVariable(...))
+```jql
+// ❌ Unknown symbol: self (on an ActorType access getter)
+self.code!memberOf(…)
+
+// ✅ entity-first pattern
+{{ lowerCase model.name }}::entities::Partner!filter(p |
+  p.code == {{ lowerCase model.name }}::types::String!getVariable('PRINCIPAL', 'partner_code'))
+
+// ❌ fails ASM ReferenceExpressionMatchesBinding
+{{ lowerCase model.name }}::services::PartnerTO!filter(…)
 ```
 
-Using `<model>::services::<TO>!filter(...)` parses but fails the ASM validator (`ReferenceExpressionMatchesBinding`). Also note that `accessType="DERIVED"` requires a reference-returning expression; `getterExpression="true"` is invalid — use `accessType="ALL"` with no getter for unrestricted access.
+Additionally, `accessType="DERIVED"` requires a **reference-returning** expression; a boolean literal (`getterExpression="true"`) is rejected by `ReferenceBindingExpressionIsValid`. For an unrestricted access, use `accessType="ALL"` with **no** getter.
+
+See {{{docLink "../backend/architectural-patterns.md" "Architectural Patterns" "model"}}}, *Rules for `accesses[*].getterExpression`*, for the complete set of four rules.
 
 ---
 
 ## Part 5: Rules and Best Practices
 
-### ⚠️ CRITICAL: Do Not Edit the Model File Directly
-The ESM model file (`/model/{{ lowerCase model.name }}.model`) is complex XML (XMI) and **must not be modified by hand**. Always use the **Judo Designer** graphical modeling tool to make changes. Direct edits can corrupt the model and lead to unpredictable errors.
+### ⚠️ CRITICAL: Prefer the CLI; document every hand-edit
+
+The ESM model file (`/model/{{ lowerCase model.name }}.model`) is complex XML (XMI). **The primary authoring tool is `judo-model-cli`** (or the Judo Designer GUI). Direct edits should be avoided because they are easy to get wrong and bypass schema validation.
+
+In practice, a narrow class of edits cannot be performed through the CLI and must be applied directly to the XMI:
+
+| Case | Why the CLI can't do it |
+|---|---|
+| `xsi:type` polymorphic child (`<columns xsi:type="ui:DataColumn">`) | CLI does not address polymorphic child containers. |
+| Adding a new `xmlns:` to the root element | CLI does not touch XMI namespace declarations. |
+| Space-separated ID list on multi-reference features (e.g. `BinaryType.mimeTypes="_id1 _id2"`) | CLI's `-s key=value` flag uses commas as the separator. |
+| Root-level `<mimeTypes>` objects referenced from `BinaryType` | No CLI mutation for model-level `MimeType` children. |
+
+When a hand-edit is required:
+
+1. Record what was in the model, what the validator / build error said, and what was changed — agents should keep such a ledger alongside their proposals.
+2. Verify by running the full `./judo.sh build` (not `transform --skip liquibase --load`, which does not exercise EVL, JQL builder, ASM validator, or TypeScript compile).
+3. Keep the diff minimal — touch only the specific element; do not re-flow the file or re-renumber IDs.
+
+### Reserved member names on `createable` TOs
+
+JUDO auto-generates factory methods per createable TO; a member named identically to one of those methods collides at frontend build time with `TS2393 Duplicate function implementation`. For the current list of reserved names and the detection/rename pattern, see {{{docLink "./esm_metamodel/generator-reserved-names.md" "Generator Reserved Names" "model"}}}.
+
+### JQL cheatsheet for access-getter authoring
+
+When writing `getterExpression` on an `ActorType.accesses` element:
+
+- **Filter base = entity FQN**, not TO FQN: `{{ lowerCase model.name }}::entities::<Entity>!filter(x | …)`.
+- **No `self`** (unbound at actor scope; see §5.4).
+- **No boolean literals** — `getterExpression="true"` on a `DERIVED` access fails ASM `ReferenceBindingExpressionIsValid`. For an unfiltered access, use `accessType="ALL"` with no getter.
+- **Fully-qualified primitives** in any `!getVariable(…)` call (see §5.2).
 
 ### Naming Conventions
 *   Names are case-sensitive.
