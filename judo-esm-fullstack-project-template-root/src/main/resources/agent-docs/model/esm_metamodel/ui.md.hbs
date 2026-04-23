@@ -409,7 +409,7 @@ A column within a table, displaying a single attribute for each row.
 
 **XMI gotcha — `columns` is typed as the abstract `Column`.** Unlike `form` / `table` / `view` (concrete containments), each `<columns>` child must carry `xsi:type="ui:DataColumn"` (or `ui:RelationColumn`) and the root `<namespace:Model>` must declare `xmlns:ui="http://blackbelt.hu/judo/meta/esm/ui"`. Otherwise the loader fails with *"Class 'Column' is not found or is abstract"*. The same rule applies to every containment typed by an abstract supertype (`AbstractColumnReference`, `Filter`, `MenuItem`).
 
-**TS2393 symptom reminder.** `error TS2393: Duplicate function implementation` on the generated service means a relation is named identically to a generator-emitted factory method. See {{{docLink "./generator-reserved-names.md" "Generator Reserved Names" "model"}}}.
+**TS2393 symptom reminder.** `error TS2393: Duplicate function implementation` on the generated service means a relation is named identically to a generator-emitted factory method. See [Generator Reserved Names](./generator-reserved-names.md).
 
 ### DataFilter
 
