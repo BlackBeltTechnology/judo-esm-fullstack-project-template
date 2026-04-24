@@ -211,9 +211,45 @@ Main orchestration script that simplifies common operations.
 # Clean everything
 ./judo.sh clean
 
+# Prune untracked files (DESTRUCTIVE - see warning below)
+./judo.sh prune          # prunes the whole repo working tree
+./judo.sh prune -f       # prunes frontend-react/ only
+./judo.sh prune -y       # skip confirmation prompt (DANGEROUS)
+
 # View help
 ./judo.sh --help
 ```
+
+### ⚠️ Prune (Destructive) — Read Before Running
+
+`./judo.sh prune` runs `git clean` against the working tree and **permanently deletes every file that is not tracked by git**. There is no undo.
+
+| Variant | What it deletes |
+|---------|-----------------|
+| `./judo.sh prune` | All untracked files in the whole repository |
+| `./judo.sh prune -f` | All untracked files inside `application/frontend-react/` |
+| `./judo.sh prune -y` | Same as above but skips the `[Y/n]` confirmation |
+
+**What gets wiped that you likely care about:**
+
+- Custom frontend code that has not yet been committed (Pandino hooks, theme overrides, custom components, i18n overrides under `frontend-react/<app>/src/custom/**`, `.../theme/**`, `.../i18n/**`).
+- Any scratch files, notes, screenshots, or locally generated artifacts in the working tree (for the bare `prune` variant).
+- `node_modules/`, generator caches, and other untracked build output — this is the *intended* use case.
+
+**Mandatory safety checklist before running `prune` / `prune -f`:**
+
+1. `git status` — confirm every custom file you want to keep is either tracked or intentionally disposable.
+2. `git stash -u` (or `git add` + commit) any untracked customizations you want to preserve.
+3. Prefer `./judo.sh prune` (interactive) over `./judo.sh prune -y`. Never chain `-y` in an automated agent workflow unless the working tree is verified clean first.
+4. For agents: treat `prune -y` as equivalent to `rm -rf` on customer code. Require explicit human confirmation.
+
+**When `prune -f` is actually the right tool:**
+
+- The JUDO designer freezes on opening the model project (stale generated frontend state).
+- After major model refactors where generator output layout changed (e.g. actor renamed) and stale per-actor dirs need to disappear.
+- As the first step of a fully clean rebuild: `./judo.sh prune -f && ./judo.sh build -i`.
+
+If you only need to clear generator caches without touching untracked files, use `./judo.sh clean` instead — `clean` is non-destructive to untracked source files.
 
 ## Maven Commands
 
