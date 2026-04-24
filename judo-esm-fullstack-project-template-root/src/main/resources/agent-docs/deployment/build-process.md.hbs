@@ -134,7 +134,7 @@ By default the fragment resolves to an empty stub from the template jar. You ove
    ```
 3. Run `./judo.sh generate` (or `./judo.sh build`). The dependency now appears in the regenerated `application/app/pom.xml`, and its checksum in `.generated-files` stays stable because the content is produced by the template, not by a manual edit.
 
-Fragments are Handlebars templates, so you can use `{{ }}` expressions and generator parameters (for example `{{ lowerCase model.name }}`) inside them.
+Fragments are Handlebars templates, so you can use `\{{ }}` expressions and generator parameters (for example `\{{ lowerCase model.name }}`) inside them.
 
 **Available fragment extension points (from `judo-esm-fullstack-project-template`):**
 
