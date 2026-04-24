@@ -64,7 +64,7 @@ When a user authenticates, their JWT token contains claims that are passed to th
 > [!IMPORTANT]
 > **Model-driven provisioning comes first — check the actor shape before writing an interceptor.**
 >
-> If the `ActorType` in your ESM is **mapped + `managed="true"` + has `<claims>`** (see {{{docLink "../model/advanced-modeling-patterns.md#pattern-mapped-managed-principal-with-claim-mapping" "Mapped Managed Principal with Claim Mapping" "backend"}}}), the JUDO runtime **already** inserts the principal row on first login and updates it on every subsequent `#_principal` call, directly from the JWT claims declared in `<claims>`. You do **not** need an `AuthenticationInterceptor` for that baseline case, and writing one that duplicates the insert causes unique-constraint races.
+> If the `ActorType` in your ESM is **mapped + `managed="true"` + has `<claims>`** (see {{{docLink "../model/advanced-modeling-patterns.md#pattern-mapped-managed-principal-with-claim-mapping" "Mapped Managed Principal with Claim Mapping" "backend"}}}), the JUDO runtime is *intended* to insert the principal row on first login and update it on every subsequent `#_principal` call, directly from the JWT claims declared in `<claims>`. In that intended case you do not need an `AuthenticationInterceptor` for the baseline insert.
 >
 > Use a custom `AuthenticationInterceptor` only when you need behaviour **beyond** what `<claims>` can express:
 > -  Copying a non-standard JWT claim to a plain entity attribute (the `<claims>` element only covers `EMAIL` and `USERNAME`).
@@ -72,7 +72,28 @@ When a user authenticates, their JWT token contains claims that are passed to th
 > -  Writing an audit row, emitting a domain event, or calling an external system on first login.
 > -  Coping with legacy actors that are **not** mapped + managed (e.g. an unmapped principal TO, or `claimPrincipal: true`), where the runtime does no persistence of its own.
 >
-> When both are in play, the interceptor runs **after** the framework sync on the same `#_principal` call, so it can safely read the just-written row via the DAO.
+> When both are in play, the interceptor runs **before** the framework's actor lookup on the same `#_principal` call (per the {{{docLink "./interceptors.md" "AuthenticationInterceptor contract" "backend"}}} — *"after the extraction of principal but before the load of the mapped principal load"*), so it can safely insert/update the row that the lookup is about to read.
+
+> [!WARNING]
+> **Verified runtime behaviour (judo-runtime-core-dispatcher 1.0.6.20241030 / 1.0.6.20251205): the auto-insert does NOT happen.**
+>
+> `DefaultActorResolver.getActorByClaims` only calls `dao.search(actorType, …)` on the principal entity and, when the result is empty, throws:
+>
+> ```
+> hu.blackbelt.judo.runtime.core.exception.AccessDeniedException
+>   ValidationResult.code = "AUTHENTICATED_ENTITY_NOT_FOUND"
+>   at DefaultActorResolver.getActorByClaims(DefaultActorResolver.java:~205)
+>   at DefaultActorResolver.authenticateByPrincipal
+>   at DefaultActorResolver.authenticateActor
+>   at DefaultDispatcher.callOperation
+>   at <YourActor>Impl._principal
+> ```
+>
+> No row insertion code path exists in the dispatcher source for `managed=true` actors as of these versions. The `INFO` log line `"Operation failed, authenticated entity not found in database"` (visible on every first-login attempt) is the giveaway.
+>
+> **Until a runtime release ships the documented auto-insert, you MUST provide an `AuthenticationInterceptor` that performs the first-login insert yourself**, even for the textbook *mapped + managed + `<claims>`* case. The example below is exactly that interceptor; it is required, not optional. The `synchronized` block in the example is one defence against the concurrent-first-login race; an alternative is to skip the lock and let the unique-constraint violation surface as a `RuntimeException` that you log and swallow (the loser's request still benefits from the winner's row on the upcoming framework lookup).
+>
+> If a future runtime version actually implements the auto-insert, the interceptor's pre-query check (`if (existingUser.isPresent()) return;`) makes it a safe no-op — keep it in place rather than removing it.
 
 The following example demonstrates how to create a user in the local application database on their first login — appropriate when the actor is **not** using the mapped + managed shape, or when extra fields must be populated beyond the declared `<claims>`.
 
