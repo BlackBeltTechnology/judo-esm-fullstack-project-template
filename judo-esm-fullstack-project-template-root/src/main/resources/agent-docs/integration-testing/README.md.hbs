@@ -68,3 +68,4 @@ For comprehensive information on backend development, please see the {{{docLink 
 - **[Advanced Integration Testing Patterns](advanced-patterns.md)** - Advanced techniques for complex testing scenarios.
 - **[Supplementary Testing Patterns](supplementary-patterns.md)** - Additional patterns and examples.
 - **[Type Safety in Integration Tests](type-safety.md)** - Ensuring type safety in your tests.
+- **[OSGi DS Descriptor Contract Tests](osgi-ds-descriptor-tests.md)** - Verify `@Reference` target filters, cardinality, policy, and service properties by asserting against the SCR component XML descriptors emitted by `maven-bundle-plugin`. Needed because OSGi's `@Reference` annotation has CLASS retention and is invisible to reflection / the Guice testkit.
