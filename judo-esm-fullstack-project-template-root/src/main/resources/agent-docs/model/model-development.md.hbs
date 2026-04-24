@@ -145,14 +145,30 @@ JQL supports two types of comments:
 This powerful function retrieves request-scoped context variables. It is the primary way to access information about the currently authenticated user.
 
 *   **`!getVariable('PRINCIPAL', 'claim_name')`**
-    *   **Purpose**: To access claims directly from the JWT access token of the logged-in user.
-    *   **Use Case**: Ideal for `unmapped` principal `TransferObjectType`s where the user's data is transient and comes entirely from the identity provider (e.g., Keycloak, Google, etc.).
-    *   **Example**: `String!getVariable('PRINCIPAL', 'preferred_username')` retrieves the `preferred_username` claim from the JWT.
+    *   **Purpose**: To access claims on the current **principal `TransferObjectType`** of a non-`claimPrincipal` actor.
+    *   **Use Case**: Actors whose `principal` is an `unmapped` `TransferObjectType` populated by the framework from the IdP token and **without** `claimPrincipal: true`. The values come from the principal TO's attributes, not directly from the raw JWT.
+    *   **Example**: `String!getVariable('PRINCIPAL', 'preferred_username')`.
+
+*   **`!getVariable('USER', 'claim_name')`**
+    *   **Purpose**: To access **raw JWT claims** of the logged-in user.
+    *   **Use Case**: **Required** for actors declared with `claimPrincipal: true`. For such actors the JWT claims surface under the `USER` category — `PRINCIPAL.*` returns empty and silently breaks access filters, custom ops, and audit logic. This is the single most common source of "mysterious empty claim" bugs.
+    *   **Example**: `String!getVariable('USER', 'sub')` retrieves the subject identifier directly from the JWT.
 
 *   **`!getVariable('ACTOR', 'attribute_name')`**
     *   **Purpose**: To access attributes from the *persisted `Actor` entity* that is associated with the current user's session.
     *   **Use Case**: Used in `Derived Access` rules to filter data based on properties of the logged-in user's persisted record.
     *   **Example**: `CRM::SalesPerson!filter(sp | sp.email == String!getVariable("ACTOR", "email"))!any()` assumes the `Actor` is a `SalesPerson` and filters based on its `email` attribute.
+
+> [!IMPORTANT]
+> **Picking the right category**
+>
+> | Actor shape | JWT claims via | Persisted attrs via |
+> |---|---|---|
+> | `claimPrincipal: true` (token-only, no persisted record) | `USER.*` | n/a |
+> | Unmapped principal TO, no `claimPrincipal` | `PRINCIPAL.*` | n/a |
+> | Mapped principal TO (persisted Actor entity) | `USER.*` for raw claims | `ACTOR.*` |
+>
+> Using `PRINCIPAL.*` against a `claimPrincipal: true` actor is valid JQL but returns empty at runtime. See {{{docLink "./advanced-modeling-patterns.md#actor-vs-principal-vs-user-context-variables" "ACTOR vs PRINCIPAL vs USER" "model"}}}.
 
 ---
 

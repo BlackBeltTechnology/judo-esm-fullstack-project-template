@@ -42,6 +42,30 @@ This document details advanced, non-obvious design patterns and concepts for the
 
 ## 2. Security & UI Patterns
 
+### Pattern: Mapped Managed Principal with Claim Mapping
+*   **Use Case**: You want the logged-in user to correspond to a **persisted row** in your domain model (e.g. a `User` entity carrying roles, permission flags, preferences, audit fields), and you want JUDO to keep that row in sync with the IdP automatically — no manual "just-in-time user provisioning" interceptor for the common case.
+*   **Problem**: Without claim mapping the only way to reach identity data is the raw JWT via `USER.*`. That forces every access filter and custom op to re-derive the user row from a JWT claim (`User!filter(u | u.email == String!getVariable('USER', 'email'))!any()`), and gives you no persisted identity at all — making roles, audit, and per-user flags impossible to model.
+*   **Pattern**: Combine three ESM features on the `accesspoint` side so the framework takes over provisioning and exposes the persisted row to JQL as `ACTOR.*`:
+    1.  **`ActorType.principal`** points at a **mapped** `TransferObjectType` that projects the `EntityType` that stores the user row (e.g. a `User` TO mapped to `User` entity).
+    2.  **`ActorType.managed = true`**. On `#_principal` the framework inserts (first login) or updates (subsequent logins) the principal row from the JWT. No custom `AuthenticationInterceptor` is required for this step.
+    3.  **`ActorType.<claims>`** declares, for each standard claim (`EMAIL`, `USERNAME`), which `DataMember` on the principal TO carries it. Each referenced `DataMember` MUST be `MAPPED` (have a `binding` to an `EntityType` attribute) so the value persists through the TO into the DB.
+*   **Access getters then read the persisted row.** The JQL key is the `DataMember.name` on the principal TO, not the JWT claim name — the `<claims>` element is what links them. The example below uses `EMAIL`; swap in `USERNAME` — with an `<claims claimType="USERNAME">` pointing at a `userName` / `preferredUsername` member — if that is the identifier your IdP guarantees stable.
+    ```jql
+    // Root access: the User row for this actor (EMAIL-keyed variant)
+    MyApp::entities::User
+      !filter(u | u.email == MyApp::types::String!getVariable("ACTOR", "email"))
+      !any()
+
+    // USERNAME-keyed variant, same pattern
+    MyApp::entities::User
+      !filter(u | u.userName == MyApp::types::String!getVariable("ACTOR", "userName"))
+      !any()
+    ```
+    This pairs naturally with the *Fully User-Scoped Data Access* pattern above: every other access is a navigation from this root.
+*   **Principal TO conventions.** The TO used as `ActorType.principal` typically carries `createable="false" updateable="false" deleteable="false"` at the outer level (no public CRUD service — the framework owns the row) and `actorType="<ActorType.id>"` as the back-link. Individual `accesses[*]` inside the actor can still grant CRUD on other TOs, including a separate `users` access targeting the same entity for administrators.
+*   **Extending beyond the automatic sync.** The model-driven sync only covers the declared `<claims>` attributes. When you need more — copying a custom claim to a plain entity attribute, initialising roles from a group claim, writing an audit row — add an `AuthenticationInterceptor` on `#_principal`; it runs **in addition to** the framework sync. See {{{docLink "../backend/authentication-guide.md" "Authentication Guide" "model"}}}.
+*   **Key Insight**: `<claims>` is not just metadata for the IdP — it is what binds JQL's `ACTOR.*` category to real columns. Without a `<claims>` element the `ACTOR.*` lookup has no key; without `managed=true` there is nothing to look up because no row gets written on first login. The three features together are the minimum authoring recipe; the three actor shapes table in {{{docLink "./esm_metamodel/accesspoint.md#three-actor-shapes-authoring-reference" "Three actor shapes" "model"}}} enumerates the alternatives and their trade-offs.
+
 ### Pattern: Dynamic Menu System for Multi-Level Permissions & Tenancy
 *   **Use Case**: You have a single user role (e.g., `AccountActor`) but need to show different menu items based on their specific permissions (e.g., Super Admin vs. regular Admin) or their current context (e.g., which "Organization" tenant they have selected).
 *   **Pattern**:
@@ -74,18 +98,28 @@ This document details advanced, non-obvious design patterns and concepts for the
 
 ## 4. Advanced JQL Concepts
 
-### `ACTOR` vs. `PRINCIPAL` Context Variables
-JQL provides two functions for accessing user data. They have critically different purposes tied to the security model.
+### `ACTOR` vs. `PRINCIPAL` vs. `USER` Context Variables
+JQL provides **three** categories for accessing user/session data. They have critically different purposes tied to the security model, and picking the wrong one is a silent-failure class of bug (empty values at runtime, no compile error).
+
+*   **Use `!getVariable('USER', 'claim_name')` when:**
+    *   The `Actor` is declared with **`claimPrincipal: true`** (token-only actor; no persisted principal record).
+    *   You want the **raw JWT claim** regardless of actor shape (e.g. `sub`, `email`, a custom scope claim).
+    *   This is the **only** category that surfaces JWT claims for `claimPrincipal: true` actors — `PRINCIPAL.*` against such an actor silently returns empty.
 
 *   **Use `!getVariable('PRINCIPAL', 'claim_name')` when:**
-    *   Your user representation is **stateless and transient**.
-    *   The `Actor`'s `principal` is an **unmapped `TransferObjectType`**.
-    *   You want to get a **claim directly from the JWT access token** (e.g., `preferred_username`, a custom `avatar_url`). The data is not persisted in your application's database.
+    *   Your user representation is **stateless and transient** via a framework-populated principal TO.
+    *   The `Actor`'s `principal` is an **unmapped `TransferObjectType`** and the actor is **not** `claimPrincipal: true`.
+    *   You want a value exposed by the principal TO (populated from the token by the framework, not read from the raw JWT).
 
 *   **Use `!getVariable('ACTOR', 'attribute_name')` when:**
     *   Your user representation is **stateful and persisted**.
     *   The `Actor`'s `principal` is a **mapped `TransferObjectType`** that corresponds to a stored `EntityType`.
-    *   You want to get an **attribute from the persisted entity record** that is associated with the current user's session (e.g., their `email` to filter other entities).
+    *   You want to read an **attribute from the persisted entity record** (e.g., the actor's `email` or tenant id) to filter other entities.
+
+> [!WARNING]
+> **Silent-failure pitfall — access filters and audit logic**
+>
+> Access `Derived` filters and custom-op helpers that reference `PRINCIPAL.*` on a `claimPrincipal: true` actor compile and deploy, but evaluate to empty at runtime. Symptoms: empty result sets, `null` audit-user fields, or "access denied" despite valid tokens. Fix by switching those call sites to `USER.*`. Audit every access-filter and interceptor whenever an actor is migrated to or from `claimPrincipal: true`.
 
 ---
 

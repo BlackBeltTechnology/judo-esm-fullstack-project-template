@@ -46,11 +46,35 @@ When a user authenticates, their JWT token contains claims that are passed to th
 - `family_name` - Last name
 - `sub` - The subject identifier (a unique user ID from the IdP)
 
+> [!NOTE]
+> **Accessing these claims from JQL**
+>
+> The same claims are reachable from JQL expressions (access filters, derived features, custom-op preconditions) via `!getVariable(category, 'claim_name')`. The correct category depends on the actor shape:
+>
+> - Actors with **`claimPrincipal: true`** → use **`USER.*`** (raw JWT).
+> - Unmapped principal TO, not `claimPrincipal` → use **`PRINCIPAL.*`**.
+> - Mapped principal TO (persisted actor entity) → use **`ACTOR.*`** for persisted attributes, **`USER.*`** for raw claims.
+>
+> See {{{docLink "../model/advanced-modeling-patterns.md#actor-vs-principal-vs-user-context-variables" "ACTOR vs PRINCIPAL vs USER" "backend"}}} for the full decision matrix and the silent-failure pitfall.
+
 ---
 
 ## Example: Just-in-Time User Provisioning
 
-This is the most common use case for an `AuthenticationInterceptor`. The following example demonstrates how to create a user in the local application database on their first login.
+> [!IMPORTANT]
+> **Model-driven provisioning comes first — check the actor shape before writing an interceptor.**
+>
+> If the `ActorType` in your ESM is **mapped + `managed="true"` + has `<claims>`** (see {{{docLink "../model/advanced-modeling-patterns.md#pattern-mapped-managed-principal-with-claim-mapping" "Mapped Managed Principal with Claim Mapping" "backend"}}}), the JUDO runtime **already** inserts the principal row on first login and updates it on every subsequent `#_principal` call, directly from the JWT claims declared in `<claims>`. You do **not** need an `AuthenticationInterceptor` for that baseline case, and writing one that duplicates the insert causes unique-constraint races.
+>
+> Use a custom `AuthenticationInterceptor` only when you need behaviour **beyond** what `<claims>` can express:
+> -  Copying a non-standard JWT claim to a plain entity attribute (the `<claims>` element only covers `EMAIL` and `USERNAME`).
+> -  Initialising roles or permission flags from a `groups` / `realm_access.roles` claim.
+> -  Writing an audit row, emitting a domain event, or calling an external system on first login.
+> -  Coping with legacy actors that are **not** mapped + managed (e.g. an unmapped principal TO, or `claimPrincipal: true`), where the runtime does no persistence of its own.
+>
+> When both are in play, the interceptor runs **after** the framework sync on the same `#_principal` call, so it can safely read the just-written row via the DAO.
+
+The following example demonstrates how to create a user in the local application database on their first login — appropriate when the actor is **not** using the mapped + managed shape, or when extra fields must be populated beyond the declared `<claims>`.
 
 ```java
 @Component(property = {"judo.model.name=MyApp"})
