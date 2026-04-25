@@ -20,6 +20,7 @@ Command-line interface for JUDO model manipulation, introspection, and transform
 |---|---|
 | Query models, filter, paginate, introspect schema | [querying.md](querying.md) |
 | Create, update, or delete ESM elements | [mutations.md](mutations.md) |
+| Author UI: Access, MenuItem, Form, Table, View, Group, TabBar, ActionGroup, ActionButton | [ui-mutations.md](ui-mutations.md) |
 | Run transformation pipeline (ESM→PSM→ASM→RDBMS) | [transform.md](transform.md) |
 | Trace elements across model transformations | [tracing.md](tracing.md) |
 
@@ -53,6 +54,8 @@ For help: `java -jar target/judo-cli.jar --help` or `java -jar target/judo-cli.j
 4. **Never save blindly** — always validate with `transform --load` → query first
 5. **Use `transform --load`** — transforms and loads derived models in one step
 6. **Use `--skip` during dev** — `--skip rdbms,liquibase --load` for faster iteration
+7. **CLI `transform` is server-side only** — it does NOT regenerate the UI model. Verifying UI mutations (Form/Table/View/MenuItem) requires `./judo.sh build -f`. See [transform.md](transform.md#server-side-vs-client-side-transformations)
+8. **Commit ESM after each `save`, or `git restore` will discard your work** — `git restore model/{{ model.name }}.model` reverts the file to the last committed version, silently losing every prior CLI `save` since that commit. Either commit per stage or copy the model file to a backup before any `git restore`/`git checkout` that touches it
 
 ## State Management
 
@@ -76,6 +79,8 @@ java -jar target/judo-cli.jar -m model/{{ model.name }}.model server stop --forc
 ```
 
 **Important**: Dirty state survives server restarts. Always `save` or `discard --force` to clear it.
+
+> **`save` ⇒ on-disk file ⇒ `git restore` will overwrite it.** A CLI `save` writes the .model file to disk but does NOT make a git commit. Running `git restore model/{{ model.name }}.model` (or `git checkout HEAD -- ...`) replaces the file with the last committed version and silently discards every prior unsaved-via-git CLI mutation. Establish a discipline: either `git add && git commit` after each `save`, or copy the file to a `.bak` before any git operation that may touch it.
 
 ## Using jq with Query Output
 

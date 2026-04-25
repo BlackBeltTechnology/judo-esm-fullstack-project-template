@@ -522,6 +522,12 @@ templates:
     conditionExpression: "#shouldGenerateAgentCli()"
 
   # Integration-testing skill sibling files
+  - name: .claude/skills/judo-integration-testing-docs/access-and-derived-testing.md
+    pathExpression: "'.claude/skills/judo-integration-testing-docs/access-and-derived-testing.md'"
+    templateName: agent-docs/integration-testing/access-and-derived-testing.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   - name: .claude/skills/judo-integration-testing-docs/advanced-patterns.md
     pathExpression: "'.claude/skills/judo-integration-testing-docs/advanced-patterns.md'"
     templateName: agent-docs/integration-testing/advanced-patterns.md.hbs
@@ -537,6 +543,12 @@ templates:
   - name: .claude/skills/judo-integration-testing-docs/getting-started.md
     pathExpression: "'.claude/skills/judo-integration-testing-docs/getting-started.md'"
     templateName: agent-docs/integration-testing/getting-started.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/skills/judo-integration-testing-docs/osgi-ds-descriptor-tests.md
+    pathExpression: "'.claude/skills/judo-integration-testing-docs/osgi-ds-descriptor-tests.md'"
+    templateName: agent-docs/integration-testing/osgi-ds-descriptor-tests.md.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
@@ -593,6 +605,12 @@ templates:
   - name: .claude/skills/judo-model-docs/esm_metamodel/accesspoint.md
     pathExpression: "'.claude/skills/judo-model-docs/esm_metamodel/accesspoint.md'"
     templateName: agent-docs/model/esm_metamodel/accesspoint.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/skills/judo-model-docs/esm_metamodel/generator-reserved-names.md
+    pathExpression: "'.claude/skills/judo-model-docs/esm_metamodel/generator-reserved-names.md'"
+    templateName: agent-docs/model/esm_metamodel/generator-reserved-names.md.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
@@ -877,6 +895,11 @@ templates:
     templateName: agent-docs/integration-testing/README.md.hbs
     actorTypeBased: false
 
+  - name: agent-docs/integration-testing/access-and-derived-testing.md
+    pathExpression: "'agent-docs/integration-testing/access-and-derived-testing.md'"
+    templateName: agent-docs/integration-testing/access-and-derived-testing.md.hbs
+    actorTypeBased: false
+
   - name: agent-docs/integration-testing/advanced-patterns.md
     pathExpression: "'agent-docs/integration-testing/advanced-patterns.md'"
     templateName: agent-docs/integration-testing/advanced-patterns.md.hbs
@@ -890,6 +913,11 @@ templates:
   - name: agent-docs/integration-testing/getting-started.md
     pathExpression: "'agent-docs/integration-testing/getting-started.md'"
     templateName: agent-docs/integration-testing/getting-started.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/integration-testing/osgi-ds-descriptor-tests.md
+    pathExpression: "'agent-docs/integration-testing/osgi-ds-descriptor-tests.md'"
+    templateName: agent-docs/integration-testing/osgi-ds-descriptor-tests.md.hbs
     actorTypeBased: false
 
   - name: agent-docs/integration-testing/supplementary-patterns.md
@@ -936,6 +964,11 @@ templates:
   - name: agent-docs/model/esm_metamodel/accesspoint.md
     pathExpression: "'agent-docs/model/esm_metamodel/accesspoint.md'"
     templateName: agent-docs/model/esm_metamodel/accesspoint.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/model/esm_metamodel/generator-reserved-names.md
+    pathExpression: "'agent-docs/model/esm_metamodel/generator-reserved-names.md'"
+    templateName: agent-docs/model/esm_metamodel/generator-reserved-names.md.hbs
     actorTypeBased: false
 
   - name: agent-docs/model/esm_metamodel/namespace.md

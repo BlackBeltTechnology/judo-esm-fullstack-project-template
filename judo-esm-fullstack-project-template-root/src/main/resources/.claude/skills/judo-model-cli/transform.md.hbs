@@ -4,7 +4,7 @@ This guide covers how to run the JUDO model transformation pipeline using the CL
 
 ## Overview
 
-The `transform` command runs the Tatami transformation pipeline, converting ESM through PSM, ASM, RDBMS, and other derived models:
+The `transform` command runs the **server-side** Tatami transformation pipeline, converting ESM through PSM, ASM, RDBMS, and other derived models:
 
 ```
 ESM ──────► PSM ──────► ASM ──────► RDBMS ──────► Liquibase
@@ -15,6 +15,46 @@ ESM ──────► PSM ──────► ASM ──────► RD
              │
              └──► Measure
 ```
+
+## Server-side vs client-side transformations
+
+> **CRITICAL: The CLI's `transform` command does NOT regenerate the UI model.** It runs only the **server-side** pipeline above. The **UI model** is produced by a separate **client-side** pipeline that lives outside the CLI.
+
+| | Server-side (this CLI) | Client-side (Maven, frontend) |
+|---|---|---|
+| **Trigger** | `judo_cli transform [--load]` | `./judo.sh build -f` (delegated to `judo-frontend-developer`) |
+| **Plugin** | `judo-tatami-workflow-maven-plugin` | `judo-tatami-client-workflow-maven-plugin` |
+| **Defined in** | `application/model/pom.xml` | `application/frontend-react/model/pom.xml` |
+| **Reads** | `model/{{ model.name }}.model` (saved ESM) | `model/{{ model.name }}.model` (saved ESM) |
+| **Outputs** | `application/model/target/cli-generated/*-{psm,asm,rdbms_*,measure,expression,script,keycloak,liquibase}.model` | `application/frontend-react/model/{{ model.name }}-ui.model` + regenerated React code |
+| **Includes UI?** | NO | YES |
+
+### Why this matters for UI mutations
+
+If you mutate UI elements via the CLI (e.g. `transferObjectTable`, `dataField`, `menuItemAccess` — see [ui-mutations.md](ui-mutations.md)) and then `transform --load` and query `ui.pagedefinitions`, **you will see stale data** — because the CLI's UI model is loaded from `application/frontend-react/model/{{ model.name }}-ui.model`, which is only updated by the client-side Maven build.
+
+### Verification loop for UI mutations
+
+```bash
+# 1. Mutate ESM
+judo_cli graphql 'mutation { create(input: { transferObjectTable: { ... } }) ... }'
+
+# 2. Save ESM
+judo_cli save
+
+# 3. Run the CLIENT-SIDE workflow (NOT judo_cli transform)
+./judo.sh build -f
+
+# 4. Refresh the CLI's view of the derived models
+judo_cli discard --derived --force
+
+# 5. Now ui.* queries reflect your changes
+judo_cli graphql '{ ui { pagedefinitions { totalCount } navigationitems { totalCount } } }'
+```
+
+### Why `transform --load` reports `UI: loaded`
+
+The `judo_cli graphql '{ _models { name loaded } }'` query will show `{name: "ui", loaded: true}` **after a Maven build has produced the UI model**. The CLI's `--load` flag merely makes the existing UI file visible to GraphQL queries — it does NOT re-run the client-side transformation. Any UI-affecting ESM change requires a `./judo.sh build -f` round-trip before `ui.*` queries reflect reality.
 
 ## Basic Usage
 

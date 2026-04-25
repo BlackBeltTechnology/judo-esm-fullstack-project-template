@@ -67,6 +67,67 @@ This document details advanced, non-obvious design patterns and concepts for the
 *   **Verified runtime gap (judo-runtime-core-dispatcher 1.0.6.20241030 / 1.0.6.20251205).** `DefaultActorResolver.getActorByClaims` is lookup-only — it calls `dao.search(actorType, …)` and throws `AccessDeniedException("AUTHENTICATED_ENTITY_NOT_FOUND")` when the row is missing. No insertion code path exists for `managed=true` actors in these versions. The `INFO` log `"Operation failed, authenticated entity not found in database"` on every first login is the symptom. **Mitigation:** add the *Just-in-Time User Provisioning* `AuthenticationInterceptor` from {{{docLink "../backend/authentication-guide.md#example-just-in-time-user-provisioning" "the Authentication Guide" "model"}}}, even for the textbook mapped + managed + `<claims>` shape. The interceptor's `authenticate()` hook runs **before** `getActorByClaims`, so inserting there satisfies the upcoming lookup.
 *   **Key Insight**: `<claims>` is not just metadata for the IdP — it is what binds JQL's `ACTOR.*` category to real columns. Without a `<claims>` element the `ACTOR.*` lookup has no key; without `managed=true` there is nothing to look up because no row gets written on first login. The three features together are the minimum authoring recipe; the three actor shapes table in {{{docLink "./esm_metamodel/accesspoint.md#three-actor-shapes-authoring-reference" "Three actor shapes" "model"}}} enumerates the alternatives and their trade-offs.
 
+### Pattern: Role Flags on the Principal Entity
+
+*   **Use Case**: A single `ActorType` covers all human users, but some users are administrators (or have any other coarse-grained role) and should see additional data, menu entries, or operations. You want the role to be **persistent, queryable, and editable through the model** rather than hard-coded to an IdP group claim.
+
+*   **Note on notation.** Throughout this guide “`ACTOR.*`” is **category notation**, not JQL syntax. There is **no `ACTOR` mnemonic in JQL** — the actor's persisted attributes are reachable only through the typed `!getVariable` call:
+
+    ```jql
+    <Model>::types::<Type>!getVariable("ACTOR", "<memberName>")
+    ```
+
+    The result is a **scalar value** (the value of one `DataMember` on the principal TO). You cannot navigate further off it (`...isAdmin.something` is invalid). To use the actor as a *navigable entity* you must re-filter the principal `EntityType` by a unique key fetched the same way — see the *fallback form* below.
+
+*   **Pattern** (assumes the *Managed Mapped Principal* shape — see {{{docLink "./esm_metamodel/accesspoint.md#three-actor-shapes-authoring-reference" "Three actor shapes" "model"}}}; this is the only shape where the `ACTOR` category is populated):
+    1.  Add a `STORED` boolean attribute on the principal `EntityType` (e.g., `isAdmin`, default `false`).
+    2.  Project it as a `MAPPED` `DataMember` of the principal `TransferObjectType` so the framework's actor-row sync exposes it under the `ACTOR` category at `!getVariable("ACTOR", "isAdmin")`.
+    3.  Decide how the flag gets set: typically a one-time seed via an `AuthenticationInterceptor` on `#_principal` for the first admin (e.g., compare the JWT email against a bootstrap value), and an admin-only `UpdateAccess` afterwards. The flag itself is plain stored data — nothing in the framework writes it for you.
+
+*   **Canonical role check (preferred form).** Once the flag is exposed under `ACTOR`, every authenticated-context JQL site can read it as a single typed-`getVariable` call:
+
+    ```jql
+    -- Anywhere a Boolean is expected and the request is authenticated:
+    MyApp::types::Boolean!getVariable("ACTOR", "isAdmin")
+    ```
+
+    Use this form inside any boolean-valued slot — a `DERIVED` boolean attribute's `getterExpression`, an `enabledBy` / `requiredBy` source, the predicate of a `!filter` lambda, etc.
+
+*   **Fallback form** when the `ACTOR` category is **not** available (e.g., a `claimPrincipal: true` actor without `<claims>` / `managed=true`, where only `USER` is populated). Re-derive the user row from a JWT claim, then test the flag:
+
+    ```jql
+    -- Parentheses must close the !getVariable call BEFORE the boolean conjunction.
+    -- !count() is the collection-function form (leading ! is required).
+    MyApp::entities::User
+      !filter(u | u.userName == MyApp::types::String!getVariable("USER", "userName")
+                  and u.isAdmin)
+      !count() > 0
+    ```
+
+    Prefer the typed-`getVariable` `ACTOR` form whenever the actor shape supports it — the fallback issues an extra row lookup per evaluation.
+
+*   **Wiring the flag into an `Access.getterExpression`** (admin sees all rows; non-admin sees only their own). JQL has no `if/then/else` operator — use a single `!filter` whose lambda disjuncts the role flag with the per-user clause. The `!getVariable("ACTOR", "isAdmin")` call is constant per request, so when it returns `true` the predicate admits every row:
+
+    ```jql
+    MyApp::entities::Order!filter(o |
+      MyApp::types::Boolean!getVariable("ACTOR", "isAdmin")
+      or o.owner.userName == MyApp::types::String!getVariable("ACTOR", "userName"))
+    ```
+
+*   **Wiring the flag into a `hiddenBy` on a `MenuItemAccess`.** `hiddenBy` must reference a **boolean `DataMember` on the principal TO** (see {{{docLink "./ui-authoring-guide.md" "UI Authoring Guide §6" "model"}}}). Since `hiddenBy` hides when *true*, model the negation as a derived attribute on the principal TO itself — inside that getter `self` already **is** the actor's row, so no `!getVariable` call is needed:
+
+    1.  Add a `DERIVED` boolean attribute `isNotAdmin` on the principal TO with `getterExpression`:
+
+        ```jql
+        not self.isAdmin
+        ```
+
+    2.  Set `hiddenBy = isNotAdmin` on every `MenuItemAccess` that should only appear for admins.
+
+*   **Key Insight**: A role flag is just *data on the principal entity*. Once the actor shape exposes that row under the `ACTOR` category, the right primitive for any single-flag role check is one typed-`getVariable` call — not a `!filter(...)!count() > 0` re-query. Reach for the multi-flag dashboard form (next pattern) only when you have several orthogonal permission dimensions.
+
+*   **Testing**. Every site this pattern produces has a corresponding integration-test recipe: the `isNotAdmin` derived mirror is covered by Pattern A (DAO projection), the role-scoped `Access.getterExpression` by Pattern B (dispatcher with a `JudoPrincipal`), and any `ownedByMe`-style derived flag by Pattern C. See {{{docLink "../integration-testing/access-and-derived-testing.md" "Testing Access Rules and DERIVED Attributes" "model"}}}.
+
 ### Pattern: Dynamic Menu System for Multi-Level Permissions & Tenancy
 *   **Use Case**: You have a single user role (e.g., `AccountActor`) but need to show different menu items based on their specific permissions (e.g., Super Admin vs. regular Admin) or their current context (e.g., which "Organization" tenant they have selected).
 *   **Pattern**:

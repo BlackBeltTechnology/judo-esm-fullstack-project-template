@@ -4,7 +4,7 @@
 
 **Target Audience**: Backend developers verifying OSGi Declarative Services wiring (target filters, cardinality, policy, service properties) that the Guice testkit cannot observe.
 
-**Prerequisites**: Familiarity with {{{localDocLink "getting-started.md" "Getting Started with Integration Testing" "integration-testing"}}} and basic understanding of OSGi DS.
+**Prerequisites**: Familiarity with {{{docLink "getting-started.md" "Getting Started with Integration Testing" "integration-testing"}}} and basic understanding of OSGi DS.
 
 ---
 
@@ -52,7 +52,7 @@ Use descriptor contract tests when you need to verify any DS-annotation attribut
 | Implementation class | `@Component class Foo` | `<implementation class="…Foo"/>` |
 | Advertised service interfaces | `@Component(service = Foo.class)` | `<service><provide interface="…Foo"/></service>` |
 
-Use JudoTest + `ReferenceInjector` (see {{{localDocLink "getting-started.md" "Getting Started" "integration-testing"}}}) for the **behavior** of the wired-up class — the Guice path exercises the method bodies. Use descriptor tests for the **wiring** of the class — the DS-XML path freezes the annotation-level contract.
+Use JudoTest + `ReferenceInjector` (see {{{docLink "getting-started.md" "Getting Started" "integration-testing"}}}) for the **behavior** of the wired-up class — the Guice path exercises the method bodies. Use descriptor tests for the **wiring** of the class — the DS-XML path freezes the annotation-level contract.
 
 ## Where the Descriptors Live
 
@@ -220,6 +220,6 @@ A healthy backend suite generally has both. Use JudoTest for "given these deps, 
 
 ---
 
-**Next**: {{{localDocLink "best-practices.md" "Best Practices for Integration Testing" "integration-testing"}}}
+**Next**: {{{docLink "best-practices.md" "Best Practices for Integration Testing" "integration-testing"}}}
 
-**See also**: {{{localDocLink "getting-started.md" "Getting Started" "integration-testing"}}} for the JudoTest / `ReferenceInjector` harness used for behavior tests.
+**See also**: {{{docLink "getting-started.md" "Getting Started" "integration-testing"}}} for the JudoTest / `ReferenceInjector` harness used for behavior tests.

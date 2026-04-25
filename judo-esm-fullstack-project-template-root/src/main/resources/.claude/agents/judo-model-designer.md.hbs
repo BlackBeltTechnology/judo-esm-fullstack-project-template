@@ -50,6 +50,10 @@ When invoked via Task tool from a command, you receive a task context in your pr
 | `query` | Query model elements | Use judo_cli query or graphql (see Use Skill(judo-model-cli)) |
 | `create-entity` | Create new entity | Use judo_cli create with entity type |
 | `create-operation` | Create custom operation | Use judo_cli create with operation type |
+| `create-ui-scaffolds` | Add `<form>`, `<table>`, `<view>` on a mapped TO | Use judo_cli create for transferObjectForm / transferObjectTable / transferObjectView (see Use Skill(judo-model-cli) → ui-mutations.md Recipe 1) |
+| `create-access` | Add Access + paired MenuItemAccess | Must create BOTH: Access alone is invisible in the menu (see ui-mutations.md Recipe 16) |
+| `compose-view` | Add Groups, TabBar, DataFields, ActionGroup to a View/Form | Respect 12-col grid, layout=VERTICAL at root, HORIZONTAL for rows (see ui-mutations.md Recipes 2-12) |
+| `wire-field-behaviour` | Set enabledBy/hiddenBy/requiredBy on fields or groups | Target MUST be a boolean DataMember on the owning TO (see ui-mutations.md Recipes 4-5) |
 | `generate-docs` | Generate documentation | Use domain documentation scripts |
 
 ### Task Context Format
@@ -66,6 +70,10 @@ Where: <filter>
 - `Execute model task: query Query: esm:structure:EntityType Select: name,createable,updateable,deleteable Where: (none)`
 - `Execute model task: query Query: esm:structure:DataMember Select: name,required,dataType.name Where: name=Address`
 - `Execute model task: create-entity Name: ProductEntity Namespace: {{ model.name }}::entities`
+- `Execute model task: create-ui-scaffolds TO: {{ model.name }}::services::CustomerTransfer Scaffolds: form,table,view`
+- `Execute model task: create-access Actor: AdminActor AccessName: Customers Target: CustomerTransfer Cardinality: collection Menu: MasterData`
+- `Execute model task: compose-view View: Customer_View_Edit Groups: IdentityGroup(6/6),ContactGroup(8/4) ActionContainer: self Operations: delegate,finish`
+- `Execute model task: wire-field-behaviour Field: addressInformation EnabledBy: manualAddressInformation`
 - `Execute model task: generate-docs`
 
 ## Key Principles

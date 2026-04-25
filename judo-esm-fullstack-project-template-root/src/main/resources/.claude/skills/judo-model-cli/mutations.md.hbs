@@ -237,7 +237,9 @@ After making ESM changes, use `transform --load` to transform and automatically 
 judo_cli transform --load
 ```
 
-This transforms and loads derived models (PSM, ASM, RDBMS, UI) while keeping your dirty ESM changes in memory.
+This transforms and loads the **server-side** derived models (PSM, ASM, RDBMS, Measure, Expression, Script, Keycloak, Liquibase) while keeping your dirty ESM changes in memory.
+
+> **CRITICAL**: `transform --load` does **not** regenerate the **UI model** (`compsychletter-ui.model` under `application/frontend-react/model/`). The UI transformation is a separate **client-side** Maven step (`judo-tatami-client-workflow-maven-plugin`) that only runs during a frontend build. After UI mutations (Form/Table/View/MenuItem/...), you MUST run `./judo.sh build -f` to regenerate the UI model and React code; only then will `ui.pagedefinitions`, `ui.navigationitems`, etc. reflect your ESM changes. See [transform.md](transform.md#server-side-vs-client-side-transformations) for the full pipeline split.
 
 ### Custom Output Directory
 

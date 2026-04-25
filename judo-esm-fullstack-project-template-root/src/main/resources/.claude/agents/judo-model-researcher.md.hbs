@@ -100,6 +100,22 @@ Structure your research file with these sections:
 |-----------|--------|------|-------------|
 | ... | ... | ... | ... |
 
+## UI Surface
+
+Document every actor-facing Access, its menu pairing, the TO it targets, and which scaffolds are present. A missing menu pairing means the Access is API-only and invisible.
+
+| Actor | Access | Target TO | Cardinality | Menu | Scaffolds (form/table/view) | ActionContainers |
+|-------|--------|-----------|-------------|------|-----------------------------|------------------|
+| ... | ... | ... | collection \| single | yes (group/label) \| NO | form,table,view \| table,view | view-owned, actionGroup(name,featuredN,align) |
+
+**Audit signals to call out explicitly:**
+- Any Access without a paired MenuItemAccess (invisible in menu).
+- Any mapped TO reachable via a collection Access but missing `<table>` or `<view>`.
+- Any DataField/DataColumn/TabularReferenceField/OperationForm with a null binding (dataFeature/relationFeature/operation).
+- Any horizontal Group whose children's `col` values sum to more than 12 in one row.
+
+Use the read-only UI queries from your preloaded `judo-model-cli-readonly` skill (see `ui-queries.md`).
+
 ## Model Queries Used
 | Query | Purpose | Result |
 |-------|---------|--------|
@@ -126,6 +142,15 @@ judo_cli graphql '{ esm { entitytypes(fqn: "namespace::Entity") { items { name a
 
 # List relations
 judo_cli query esm Relation --select fqn,name,target.name
+
+# UI surface: Access + menu pairing per actor
+judo_cli graphql '{ esm { actortypes { items { name accesses { name target { name } upper } menuItems { name } } } } }'
+
+# Per-TO scaffold presence
+judo_cli graphql '{ esm { transferobjecttypes { items { fqn form { name } table { name } view { name } } } } }'
+
+# ActionGroups with their featured actions and alignment
+judo_cli graphql '{ esm { actiongroups { items { fqn name featuredActions isFloatingActionButton alignment actions { name operation } } } } }'
 ```
 
 ## Constraints

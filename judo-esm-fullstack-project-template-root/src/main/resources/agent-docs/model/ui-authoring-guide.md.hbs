@@ -16,7 +16,8 @@ This guide is the **authoring playbook** for composing ESM UI presentations (For
 4.  **Grid is 12 columns.** Sum of sibling `col` within one horizontal row must be `≤ 12`. `row > 0`.
 5.  **`hiddenBy` / `enabledBy` / `requiredBy` / `confirmationCondition` must reference a boolean `DataMember` on the owner `TransferObjectType`.** No cross-TO references.
 6.  **Names are unique within a container.** Duplicate `name` on sibling components is a validation error.
-7.  **Use the canonical naming convention** so generators and downstream tooling find elements reliably: `<Entity>_Form`, `<Entity>_Table`, `<Entity>_View_Edit`.
+7.  **Use the canonical naming convention** so generators and downstream tooling find elements reliably: `<Entity>_Form`, `<Entity>_Table`, `<Entity>_View_Edit`. In particular, **do not leave bare `View` / `Form` / `Table` names on siblings sharing a namespace** — their FQNs (`<package>::View`, `<package>::Table`, `<package>::Form`) collide across TOs and break downstream resolution. Name UI container elements `<TO>View` / `<TO>Form` / `<TO>Table` **before** adding components, because renaming after wiring forces updating every `dataFeature` / `relationFeature` / `hiddenBy` id path.
+8.  **Every `Access` created on an `ActorType` that should surface in the UI must be paired with a `MenuItemAccess`** on that actor's `<menuItems>` (directly, or nested inside a `MenuItemGroup`). Creating an `Access` alone grants data permission only — it does **not** add anything to the navigation menu. If there is no menu entry, the access is API-only and invisible to end users.
 
 ---
 
@@ -415,6 +416,9 @@ Then, on each `ActorType` that should see the entity:
 
 ## 14. Pitfalls and validation rules
 
+*See also [ui-mutations.md §Pitfalls and workarounds](../../../.claude/skills/judo-model-cli/ui-mutations.md) for CLI-specific gotchas (ambiguous FQN containers, `git restore` caveat, stale UI queries after `transform --load`).*
+
+
 | Pitfall | Symptom | Fix |
 |---|---|---|
 | Missing `xsi:type` on an abstract-typed child | *"Class 'Column' / 'Filter' / 'MenuItem' / 'Component' is not found or is abstract"* | Add the correct `xsi:type` (see §3) |
@@ -427,11 +431,183 @@ Then, on each `ActorType` that should see the entity:
 | Duplicate sibling `name` | Validator error | Rename |
 | `Stepper`/`TabBar` authored with `<components>` instead of `<steps>`/`<tabs>` | Tabs/steps don't render | Use `<tabs>` (for `TabBar`) or `<steps>` (for `Stepper`); each child is a `Group` with **no** `xsi:type` |
 | `smallTable=true` on a single-relation `TabularReferenceField` | Validator warning / ignored | Valid only when `relationFeature.upper=-1` |
+| `RelationColumn` used on a **top-level** `TransferObjectTable` (the one backing an `Access` / menu entry) | Frontend **codegen bug**: emits broken relation refs in the generated list screen (observed symptom: dangling `View<X>Stored`-style references, e.g. `ViewGalaxyStored`), plus fragile sorting / filtering and runtime errors | Do **not** put `RelationColumn` on top-level tables. Show related data via either (a) a `TabularReferenceField` placed inside the `<view>`/`<form>` of the detail page, or (b) a plain `DataColumn` bound to a mapped scalar `DataMember` (bound or `DERIVED`) on the TO that flattens the related value (e.g. `owner.fullName`). Reserve `RelationColumn` for embedded relation tables inside a detail screen where navigation semantics are expected. |
+| Multiple sibling TOs each using the bare names `View` / `Form` / `Table` for their UI containers | FQN collisions (`<package>::View` etc.) — downstream tooling resolves the wrong sibling, generator output is non-deterministic, references break after regeneration | Rename container elements to `<TO>View` / `<TO>Form` / `<TO>Table` **before** populating them with components. Renaming after wiring forces re-pointing every contained binding. |
 | Adding `minValueBy`/`maxValueBy` on a DataField inside a `TableOperation` | Attribute disabled/ignored | Put range constraints on the non-table `DataField` instead |
 
 ---
 
-## 15. Related documentation
+## 15. Auditing layout completeness across an actor
+
+Use this recipe to triage a new model, an inherited model, or a model where users report "the menu is empty" / "clicking opens a blank page". The goal is to classify every `Access` on every `ActorType` into a tier so you can decide what to fix first.
+
+### Step 1 — enumerate accesses + their UI status
+
+```bash
+# For each actor, list every access — its target TO, cardinality, and whether the
+# target TO has table / view / form layouts populated.
+judo_cli -q graphql '{
+  esm {
+    actortypes(limit:10){
+      items{
+        name
+        accesses(limit:50){
+          items{
+            name accessType lower upper createable updateable deleteable
+            target{ fqn name
+              ... on ESM_TransferObjectType {
+                table{ fqn columns(limit:1){totalCount} }
+                view { fqn components(limit:1){totalCount} }
+                form { fqn components(limit:1){totalCount} }
+              }
+            }
+          }
+        }
+        menuItems(limit:50){ items{ fqn name _type } totalCount }
+      }
+    }
+  }
+}' 2>/dev/null | jq
+```
+
+### Step 2 — classify each access into a severity tier
+
+| Tier | Symptom | Definition |
+|---|---|---|
+| **P0 — dead click** | Menu item routes to a 404 / blank page | Target TO has **no `table`** at all. The UI generator cannot produce an `AccessTablePage`, so the menu link has no destination. |
+| **P1 — broken create/edit** | List works, but the "+ Create" or row-edit dialog is empty | TO has a `table` (cols ≥ 1) but `form` is missing or has 0 components, while the access has `createable=true` or `updateable=true`. |
+| **P2 — broken detail** | Row click opens an empty page | TO has a `table` but `view` is missing or has 0 components. |
+| **P3 — skeletal** | List page renders but only one column | `table.columns.totalCount == 1`. Functional but unusable. |
+| **OK** | Working UI | Table cols ≥ 3, view ≥ 3 components, form ≥ 3 components (or absent only when access is read-only). |
+
+A **read-only access** (createable=false, updateable=false, deleteable=false) does NOT need a form — don't classify it as P1.
+
+### Step 3 — also check the menu wiring (a separate failure mode)
+
+A layout-complete TO whose access is **not paired with a `MenuItemAccess`** is still invisible in the navigation menu. Empty menu ⇒ query the actor:
+
+```bash
+# Quick: count menu items per actor
+judo_cli -q graphql '{ esm { actortypes(limit:10){items{ name menuItems(limit:1){totalCount} accesses(limit:1){totalCount} }}}}' 2>/dev/null | jq
+```
+
+If `menuItems.totalCount == 0` but `accesses.totalCount > 0`, every access in that actor is API-only (invisible in the menu). Add `MenuItemAccess` per access — see [ui-mutations.md Recipe 16](../../../.claude/skills/judo-model-cli/ui-mutations.md).
+
+### Step 4 — confirm against the UI model (after a build)
+
+After `./judo.sh build -f`, the UI model is the source of truth for what the React app will render:
+
+```bash
+judo_cli -q graphql '{
+  ui {
+    pagedefinitions(where:{fqn:{contains:"actors::<ActorName>::"}},limit:100){
+      items{ fqn _type } totalCount
+    }
+    navigationitems(limit:5){ totalCount }
+  }
+}' 2>/dev/null | jq
+```
+
+**Read the result like this**:
+
+- `actors::<Actor>::<access>::AccessTablePage` missing for any access ⇒ P0 (no table on target).
+- `AccessFormPage` missing while `createable=true`/`updateable=true` ⇒ P1.
+- `AccessViewPage` missing ⇒ P2.
+- `navigationitems.totalCount == 0` while accesses exist ⇒ menu wiring missing.
+
+### Step 5 — produce a repair plan
+
+Walk every access, write down the tier, and group by tier. Tier order for repair is **P0 → P1 → P2 → P3 → menu wiring** (see §16).
+
+---
+
+## 16. Repairing layout debt at scale
+
+When the audit (§15) finds many gaps across many TOs, do not run all mutations in one shot. Stage them and verify each stage with a Maven build.
+
+### Workflow
+
+```mermaid
+flowchart TD
+  AUD[Run audit §15] --> P[Plan tiers P0→P3 + menu]
+  P --> ST[Stage N: mutations for one tier or one TO group]
+  ST --> SV[judo_cli save]
+  SV --> CK[Optional: git commit "checkpoint"]
+  CK --> BLD[./judo.sh build -f<br/>delegate to judo-frontend-developer]
+  BLD --> Q[judo_cli discard --derived --force<br/>then query ui.*]
+  Q -->|verified| ST
+  Q -->|failed| RB[Rollback: git restore + judo_cli discard]
+  RB --> ST
+```
+
+### Stage sizing
+
+Keep each stage to one tier or one logical TO group. Two reasons:
+
+1. **Faster failure isolation** — if the build fails on stage N, the bug is in stage N's mutations.
+2. **Cheap rollback** — `git restore model/{{ model.name }}.model` reverts cleanly when the stage was small.
+
+A stage of ~80 mutations against 4 TOs is workable; a stage of 200+ mutations across 15 TOs is not.
+
+### Pre-stage prep — rename ambiguous containers FIRST
+
+If the audit shows multiple TOs sharing `TransferObjectView::View`, `TransferObjectTable::Table`, or `TransferObjectForm::Form` FQNs, rename them all to `<TO>View` / `<TO>Table` / `<TO>Form` **before adding any children**. The CLI's `create` mutation, given an ambiguous container FQN, picks one parent non-deterministically — see [ui-mutations.md Pitfall A](../../../.claude/skills/judo-model-cli/ui-mutations.md).
+
+### Save discipline
+
+- `judo_cli save` writes the .model file to disk but does NOT git commit. **`git restore` will silently discard the file.**
+- Either `git add && git commit` after each `save` (a "checkpoint commit" per stage), or copy `model/{{ model.name }}.model` to a `.bak` before any git operation.
+- Do NOT trust `judo_cli discard` as a rollback for prior `save`s — `discard` only reverts the in-memory dirty state since the last save.
+
+### Verification loop per stage
+
+```bash
+# 1. Apply mutations (CLI graphql or update commands)
+# 2. Save
+judo_cli save
+
+# 3. (Recommended) Checkpoint commit
+git add model/{{ model.name }}.model
+git commit -m "layout debt: stage N — tier P0 — <TOs>"
+
+# 4. Run client-side workflow (delegate to judo-frontend-developer)
+./judo.sh build -f
+
+# 5. Refresh the CLI's view of the derived models
+judo_cli discard --derived --force
+
+# 6. Verify expected pages exist
+judo_cli -q graphql '{ ui { pagedefinitions(where:{fqn:{contains:"actors::<Actor>::"}},limit:50){totalCount items{fqn}}}}' 2>/dev/null \
+  | jq '.data.ui.pagedefinitions.items[].fqn' | sort
+
+# 7. If the build failed: rollback
+#    git restore model/{{ model.name }}.model
+#    judo_cli discard --force
+```
+
+### Final stage — menu items
+
+The last stage is always **`MenuItemAccess` creation**. Until this stage runs, `actor.menuItems.totalCount == 0` and the React frontend's `menu-items.tsx` is `return [];`. Adding the menu items is what makes the layouts user-discoverable:
+
+```bash
+for SPEC in "customers:Customers:account-multiple" "orders:Orders:invoice-list" ; do
+  N="${SPEC%%:*}"; R="${SPEC#*:}"; L="${R%%:*}"; I="${R##*:}"
+  judo_cli graphql "mutation { create(input: { menuItemAccess: {
+    container: \"<package>::actors::<Actor>\",
+    containment: \"menuItems\",
+    name: \"$N\",
+    label: \"$L\",
+    iconName: \"$I\",
+    access: \"<package>::actors::<Actor>.$N\"
+  }}) { success fqn }}"
+done
+```
+
+See [ui-mutations.md Recipe 16](../../../.claude/skills/judo-model-cli/ui-mutations.md) for the full menu authoring playbook (groups, hidden-by-claim, ordering).
+
+---
+
+## 17. Related documentation
 
 - {{{docLink "./esm_metamodel/ui.md" "UI Package Reference" "model"}}} — per-element attribute dictionary
 - {{{docLink "./esm_metamodel/ui-behaviour.md" "UI Behaviour Rules" "model"}}} — conditional attributes, defaults, help-text

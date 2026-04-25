@@ -34,6 +34,8 @@ A grant of permission for an `ActorType` to access a collection of data objects.
 | `updateable` | Boolean | `[1]` | If `true`, the actor can update instances. |
 | `deleteable` | Boolean | `[1]` | If `true`, the actor can delete instances. |
 
+**Pairing rule (`Access` ↔ `MenuItemAccess`).** An `Access` is a *data-permission* grant only; it does **not** create any navigation entry. Every `Access` on an `ActorType` that should be reachable from the UI **must** be paired with a `MenuItemAccess` placed under that same `ActorType.<menuItems>` (directly or inside a `MenuItemGroup`), with its `access` reference pointing back to this `Access`. Without the paired `MenuItemAccess` the target is exposed through the access point API but never appears in the actor's menu. See {{{docLink "./ui.md" "ui.md — MenuItemAccess" "model"}}} and {{{docLink "../ui-authoring-guide.md" "UI Authoring Guide" "model"}}}.
+
 ### `Claim`
 A declaration that maps a specific attribute on the `principal` TO to a standard security claim type. This tells the JUDO runtime which `DataMember` on the `principal` TO corresponds to which JWT claim, so it can (a) look up the existing principal row on each call, and (b) — when `ActorType.managed = true` — auto-provision or synchronise the row on `#_principal`.
 

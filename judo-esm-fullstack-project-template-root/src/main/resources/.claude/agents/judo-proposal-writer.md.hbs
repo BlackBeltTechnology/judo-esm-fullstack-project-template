@@ -108,8 +108,8 @@ When dispatched by `/judospec:discuss` with **MODE: Category gap analysis.**, yo
    - Provide context explaining why this decision matters
    - Tag the domain (model/backend/frontend/integration)
    - Assign `<priority>high</priority>` or `<priority>low</priority>`:
-     - **High-priority:** architecture decisions, entity design, data flow, backend behavior, integration patterns, security boundaries
-     - **Low-priority:** UI details, naming conventions, cosmetic choices, button labels, display formatting, color schemes
+     - **High-priority:** architecture decisions, entity design, data flow, backend behavior, integration patterns, security boundaries, **UI surface** (which Access/View/Form/Table is exposed, which TransferObjectType each binds to, which actor sees them, navigation menu entries, action containers and their operations, field-level enabledBy/hiddenBy/requiredBy wiring)
+     - **Low-priority:** UI cosmetics (labels, icon choices, color schemes, pagination style, display formatting, button copy, confirmation message wording, column sort defaults)
 6. Write any accumulated answers to `design.md` (append under the relevant `### Category:` heading)
 7. Return `<gap_questions>` XML with all identified gaps
 
@@ -235,6 +235,138 @@ operations:
     entity: EntityName
     type: bound|unbound|custom
 ```
+
+## UI Requirements
+
+Include this section whenever the change affects the UI surface (new Access, new/changed View/Form/Table, new menu entry, new action). Each entry must be verifiable via `judo_cli query` (see `judo-model-cli/ui-mutations.md` § Post-authoring validation).
+
+```yaml
+accesses:
+  - name: Customers                      # Access name on the actor
+    actor: AdminActor
+    target: CustomerTransfer             # TransferObjectType FQN or short name
+    cardinality: collection              # collection (upper=-1) | single (upper=1)
+    crud: { create: true, update: true, delete: false }
+    menu:                                # REQUIRED for UI-facing accesses (otherwise invisible)
+      group: MasterData
+      label: Customers
+      icon: account-multiple
+
+scaffolds:                               # Per-TO Form/Table/View decisions
+  - transferObject: CustomerTransfer
+    form:  { name: Customer_Form,        dialogSize: MD }
+    table: { name: Customer_Table,       rowsPerPage: 15 }
+    view:  { name: Customer_View_Edit,   openInDialog: true, autoCloseOnSave: true }
+
+tables:                                  # Column + filter + row-operation requirements
+  - name: Customer_Table
+    columns:  [code, name, active, createdAt]
+    filters:  [name, active]
+    rowOperations: [toggleActive]
+
+views:                                   # View-level composition (groups, tab bars, action containers)
+  - name: Customer_View_Edit
+    groups:
+      - name: IdentityGroup
+        layout: HORIZONTAL
+        fields: [firstName (col=6), lastName (col=6)]
+      - name: ContactTabs
+        kind: tabbar
+        tabs:
+          - { label: Addresses, relation: addresses }
+          - { label: Phones,    relation: phones }
+    actionContainers:                    # Every operation that must be reachable from this View
+      - owner: self                      # self = the view itself acts as ActionContainer
+        operations: [delegate, finish]
+      - owner: faultActionGroup          # a named ActionGroup child
+        featuredActions: 2
+        alignment: BOTTOM_RIGHT
+        floatingActionButton: false
+        operations: [generateAssessmentSheet, generateReviewReport, sendAssessmentSheet]
+
+fieldBehaviour:                          # enabledBy/hiddenBy/requiredBy wiring (all must reference a boolean DataMember on the owning TO)
+  - field: addressInformation            # on Customer_Form / _View_Edit
+    enabledBy: manualAddressInformation
+  - group: AdvancedSettingsGroup
+    hiddenBy: showAdvanced
+
+confirmations:
+  - operation: finish
+    type: MANDATORY
+    message: "Are you sure you want to finish?"
+
+visualLanguage:                          # Project-consistent icons, labels, frames, titles
+  representationField:                   # Derived DataMember used as dynamic view title + default sort column
+    name: representation                 # canonical: representation | displayName | fullAddress | codeAndName
+    entity: Customer                     # source of truth (JQL lives here)
+    getterExpression: "self.code + \" — \" + self.name"
+    boundOnTO: CustomerTransfer
+  viewTitles:
+    - view: Customer_View_Edit
+      titleFrom: ATTRIBUTE               # ATTRIBUTE (dynamic) | LABEL (static)
+      titleAttribute: representation     # must match representationField.name
+  icons:                                 # MDI icon names — every field/action/menu entry MUST have one
+    fields:
+      firstName: format-size
+      email: email-outline
+      phone: phone-outline
+      active: toggle-switch
+    operations:
+      create: plus
+      delete: trash-can-outline
+      finish: check
+      delegate: account-arrow-right-outline
+    menu:
+      Customers: account-multiple
+  frames:                                # Which groups render as cards (frame=true)
+    IdentityGroup: true
+    ContactGroup: true
+    AdvancedSettingsGroup: false         # nested inside a framed parent — no nested cards
+
+  theming:                               # Colors & sub-themes. Two layers — actor palette (ESM) + component sub-themes (frontend).
+    actorPalette:                        # Layer 1: goes onto the ActorType in ESM
+      actor: AdminActor
+      primaryColor: "#3c4166ff"
+      secondaryColor: "#0000B8ff"
+      backgroundColor: "#fafafaff"
+      paperBackgroundColor: "#FFFFFFFF"
+      textPrimaryColor: "#17191dff"
+      textSecondaryColor: "#434448ff"
+      subtitleColor: "#8c8c8cff"
+      applicationLogo: "logo.png"
+    cardColors:                          # Layer 2: card-role → MUI palette value mapping, implemented as subThemes
+      # Role        → MUI semantic palette value (NEVER hex — keeps brand coherent)
+      identity:       primary.50         # header card on every view
+      content:        background.paper   # default body cards
+      action:         secondary.50       # ActionGroup / action containers
+      warning:        warning.50         # pending / validation cards
+      destructive:    error.50           # cards containing delete/reset operations
+    subThemes:                           # Specific ESM elements to color via generated-component-name keys
+      - esmPath: services::FaultRegistryService::FaultRegistryTransfer::view::FaultRegistry_View_Edit
+        role: identity                   # references cardColors[role] above
+      - esmPath: services::FaultRegistryService::FaultRegistryTransfer::view::FaultRegistry_View_Edit::FaultActionGroup
+        role: action
+    visualPropertiesHooks:               # ESM elements needing data-driven styling (generateVisualPropertiesHook=true)
+      - esmPath: services::FaultRegistryService::FaultRegistryTransfer::view::FaultRegistry_View_Edit
+        reason: "Color the whole view red when status=ERROR; green when COMPLETED"
+    rowHighlighting:                     # Data-driven table row coloring (frontend-only, no ESM change)
+      - esmPath: services::FaultRegistryPanel::FaultRegistryPanelTransfer::table::FaultRegisters_Table
+        stylers:
+          - { when: "row.status == 'OVERDUE'",   color: warning.main }
+          - { when: "row.status == 'COMPLETED'", color: success.main }
+```
+
+**Theming rules:**
+- `actorPalette` goes on the ESM ActorType (7 color attrs + logo). Set it once per actor.
+- `cardColors` role → palette value mapping belongs **once per project** in `judospec/decisions/visual-language.md`; individual proposals reference the roles (`identity`, `action`, etc.) and do not redefine the hex.
+- `subThemes` entries must be resolved to the generated component name after the first frontend build (see `judo-model-cli/ui-mutations.md` → Recipe 18 step 2).
+- Every `visualPropertiesHooks` entry becomes a verified task: "set `generateVisualPropertiesHook=true` in ESM" + "implement hook in frontend".
+
+**UI Requirement acceptance rules:**
+- Every `accesses[]` entry MUST have a `menu:` block (or be explicitly marked `menu: API_ONLY` with justification) — an Access without a MenuItemAccess is invisible.
+- Every `views[].actionContainers[].operations` entry MUST correspond to an Operation declared in `## Model Requirements` or to an existing operation queryable via `judo_cli`.
+- Every `fieldBehaviour` reference MUST resolve to a boolean `DataMember` on the **owning** TransferObjectType.
+- Low-priority cosmetics (labels, icons, colors) may be self-answered and omitted from this block.
 
 ## Acceptance Criteria
 

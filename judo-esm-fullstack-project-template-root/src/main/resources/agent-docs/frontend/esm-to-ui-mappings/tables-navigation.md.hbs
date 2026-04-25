@@ -175,6 +175,13 @@ A column within a table displaying a relation (link to related entity).
   width="200"/>
 ```
 
+**When not to use `RelationColumn`.** Avoid `RelationColumn` on **top-level** `TransferObjectTable`s — the tables that back an `Access` / `MenuItemAccess` and render as a primary list screen. At this level `RelationColumn` triggers a **frontend codegen bug**: the generated list screen references a non-existent sibling (observed symptom: dangling `View<RelatedType>Stored`-style refs, e.g. `ViewGalaxyStored`), and sorting / filtering / row-action wiring on relation-typed columns is unreliable. Instead:
+
+1. **Prefer `TabularReferenceField`** in the owning `<view>` or `<form>` when the user needs to navigate or manage the related collection — this is the canonical widget for relation display inside a detail screen.
+2. **Prefer a plain `DataColumn`** bound to a mapped `DataMember` (either a bound string attribute or a `DERIVED` attribute whose `getterExpression` flattens the related value, e.g. `self.owner.fullName`) when you only need to *display* a label from the related entity in the list.
+
+Reserve `RelationColumn` for embedded relation tables inside detail screens where relation-navigation semantics are explicitly expected. See also {{{docLink "../../model/ui-authoring-guide.md#14-pitfalls-and-validation-rules" "UI Authoring Guide — Pitfalls" "frontend"}}}.
+
 ---
 
 ## Navigation Elements
@@ -464,14 +471,13 @@ DataField behaviour varies based on the bound attribute's data type:
 - **BooleanType**: `booleanWidget` (CHECKBOX/COMBO), `valueLabelPlacement`
 - **DateType/TimestampType/TimeType**: `minValueBy`, `maxValueBy`
 
-See {{{docLink "../model/esm_metamodel/ui-behaviour.md" "UI Element Behaviour Rules" "frontend"}}} for complete conditional rules.
+See {{{docLink "../../model/esm_metamodel/ui-behaviour.md" "UI Element Behaviour Rules" "frontend"}}} for complete conditional rules.
 
 ---
 
 ## Related Documentation
 
-- {{{docLink "../model/esm_metamodel/ui-behaviour.md" "UI Element Behaviour Rules" "frontend"}}} - Conditional attribute rules and validation
-- {{{docLink "../model/esm_metamodel/ui.md" "ESM UI Package Reference" "frontend"}}} - Complete UI element definitions
-- {{{docLink "../model/transformation-pipeline.md" "Transformation Pipeline" "frontend"}}} - Model transformation flow
-- {{{docLink "../model/esm-concepts.md" "ESM Concepts" "frontend"}}} - ESM metamodel concepts
+- {{{docLink "../../model/esm_metamodel/ui-behaviour.md" "UI Element Behaviour Rules" "frontend"}}} - Conditional attribute rules and validation
+- {{{docLink "../../model/esm_metamodel/ui.md" "ESM UI Package Reference" "frontend"}}} - Complete UI element definitions
+- {{{docLink "../../model/ui-authoring-guide.md" "UI Authoring Guide" "frontend"}}} - Authoring playbook for ESM UI scaffolds
 - Use `judo-model-cli` skill for model queries and tracing
