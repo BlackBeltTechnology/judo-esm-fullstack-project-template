@@ -289,19 +289,72 @@ judo_cli -q graphql '{ esm { transferobjecttypes(limit:100){items{name view{fqn}
 
 Refuse to add any `dataField` / `tabularReferenceField` / `dataColumn` until **every** `<view>` / `<table>` / `<form>` in the model has a unique FQN.
 
+### Pitfall B0: reference-derived elements have **no `name`** in `<Kind>CreateInput`
+
+The following EClasses declare a generated `getName()` EOperation that overrides the stored `name` attribute at runtime. The CLI omits `name` from their `CreateInput` and silently drops it on `update` — identity is the bound reference, and the effective `name` and `fqn` are derived from it.
+
+| EClass | Effective `name` derived from | CreateInput identity field |
+|---|---|---|
+| `DataColumn` | `dataFeature.member.name` | `dataFeature` |
+| `DataField` | `dataFeature.member.name` | `dataFeature` |
+| `DataFilter` (and other `<feature>Filter`) | `dataFeature.member.name + "Filter"` | `dataFeature` |
+| `OperationForm` | `operation.name` (fallback to stored) | `operation` |
+| `RelationColumn` | derived from `relationFeature` | `dataFeatureOfRelationFeature` (and `relationFeature`) |
+| `ReferenceField` | `relationFeature.member.name` | `relationFeature` |
+| `Inherited*` (`InheritedDataFeatureReference`, etc.) | inherited member's name | the inherited reference |
+
+`name` **is queryable** on the read side — `{ datacolumns { items { name fqn } } }` returns the derived value. It is the **input side** that hides it. Symptoms when violated:
+
+```
+Validation error (WrongType@[create]) :
+  argument 'input.dataColumn' contains a field not in 'DataColumnCreateInput': 'name'
+```
+
+Introspect first, always:
+
+```bash
+judo_cli graphql '{ __type(name: "DataColumnCreateInput") { inputFields { name } } }'
+judo_cli graphql '{ __type(name: "DataFieldCreateInput")  { inputFields { name } } }'
+judo_cli graphql '{ __type(name: "DataFilterCreateInput") { inputFields { name } } }'
+```
+
+Correct `create` form for a `DataColumn`:
+
+```bash
+judo_cli graphql 'mutation { create(input: { dataColumn: {
+  container: "TransferObjectTable::Address_Table",
+  containment: "columns",
+  dataFeature: "<package>::services::AddressInfo#code",
+  label: "Code", iconName: "barcode", width: 120
+}}) { success fqn type message }}'
+# success: true   fqn: TransferObjectTable::Address_Table::code
+```
+
+Rebinding the reference via `update` changes the derived `name` and `fqn` automatically:
+
+```bash
+judo_cli graphql 'mutation { update(
+  fqn:  "TransferObjectTable::Address_Table::code",
+  type: "DataColumn",
+  input: { dataFeature: "<package>::services::AddressInfo#countryCode" }
+) { success fqn message }}'
+# success: true   fqn: TransferObjectTable::Address_Table::countryCode
+```
+
+For the back-compat note: passing `name:` to `update` on these types is silently ignored (logged at DEBUG); it is **not** an error, but it has no effect.
+
 ### Pitfall B: `RelationColumn` requires `dataFeatureOfRelationFeature`
 
 The GraphQL `RelationColumnCreateInput` accepts a mutation that omits `dataFeatureOfRelationFeature`. The ESM validator rejects it later at build time:
 
 > *Diagnostic ERROR … The required feature 'dataFeatureOfRelationFeature' of 'RelationColumnImpl@…' must be set*
 
-Always set both attributes when creating a `RelationColumn`:
+Always set both attributes when creating a `RelationColumn` (note: `name` is **not** a member of `RelationColumnCreateInput` — see Pitfall B0):
 
 ```bash
 judo_cli graphql 'mutation { create(input: { relationColumn: {
   container: "TransferObjectTable::AuditEntryTable",
   containment: "columns",
-  name: "partner",
   label: "Partner",
   relationFeature: "<package>::services::AuditEntryTO.partner",
   dataFeatureOfRelationFeature: "<package>::services::PartnerListTO.name"
