@@ -18,7 +18,7 @@ A column within a table displaying a single attribute for each row.
 
 | ESM Element | ESM Attribute | UI Model | Frontend Effect |
 |-------------|---------------|----------|-----------------|
-| `ui:DataColumn` | `name` | Column name | Column identifier |
+| `ui:DataColumn` | `name` *(generated, read-only)* | Column name | Column identifier — runtime value derived from `dataFeature.member.name` by a `getName()` EOperation override; XMI `name="…"` is stored but ignored on read and FQN computation |
 | `ui:DataColumn` | `label` | Header text | Column header (i18n) |
 | `ui:DataColumn` | `iconName` | Column icon | Header icon |
 | `ui:DataColumn` | `dataFeature` | Bound attribute | Data binding |
@@ -62,7 +62,7 @@ Filter control for a table, allowing users to search or narrow down results.
 
 | ESM Element | ESM Attribute | UI Model | Frontend Effect |
 |-------------|---------------|----------|-----------------|
-| `ui:DataFilter` | `name` | Filter name | Filter identifier |
+| `ui:DataFilter` | `name` *(generated, read-only)* | Filter name | Filter identifier — runtime value derived from `dataFeature.member.name + "Filter"` by a `getName()` EOperation override |
 | `ui:DataFilter` | `label` | Filter label | Filter label (i18n) |
 | `ui:DataFilter` | `iconName` | Filter icon | Input icon |
 | `ui:DataFilter` | `dataFeature` | Bound attribute | Filter target |
@@ -152,7 +152,7 @@ A column within a table displaying a relation (link to related entity).
 
 | ESM Element | ESM Attribute | UI Model | Frontend Effect |
 |-------------|---------------|----------|-----------------|
-| `ui:RelationColumn` | `name` | Column name | Column identifier |
+| `ui:RelationColumn` | `name` *(generated, read-only)* | Column name | Column identifier — runtime value derived from `relationFeature` by a `getName()` EOperation override; identity for the GraphQL surface is `dataFeatureOfRelationFeature` |
 | `ui:RelationColumn` | `label` | Header text | Column header (i18n) |
 | `ui:RelationColumn` | `iconName` | Column icon | Header icon |
 | `ui:RelationColumn` | `relationFeature` | Bound relation | Relation binding |

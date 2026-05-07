@@ -289,26 +289,79 @@ judo_cli -q graphql '{ esm { transferobjecttypes(limit:100){items{name view{fqn}
 
 Refuse to add any `dataField` / `tabularReferenceField` / `dataColumn` until **every** `<view>` / `<table>` / `<form>` in the model has a unique FQN.
 
-### Pitfall B: `RelationColumn` requires `dataFeatureOfRelationFeature`
+### Pitfall B: reference-derived elements have **no `name`** in `<Kind>CreateInput`
+
+The following EClasses declare a generated `getName()` EOperation that overrides the stored `name` attribute at runtime. The CLI omits `name` from their `CreateInput` and silently drops it on `update` — identity is the bound reference, and the effective `name` and `fqn` are derived from it.
+
+| EClass | Effective `name` derived from | CreateInput identity field |
+|---|---|---|
+| `DataColumn` | `dataFeature.member.name` | `dataFeature` |
+| `DataField` | `dataFeature.member.name` | `dataFeature` |
+| `DataFilter` (and other `<feature>Filter`) | `dataFeature.member.name + "Filter"` | `dataFeature` |
+| `OperationForm` | `operation.name` (fallback to stored) | `operation` |
+| `RelationColumn` | derived from `relationFeature` | `dataFeatureOfRelationFeature` (and `relationFeature`) |
+| `ReferenceField` | `relationFeature.member.name` | `relationFeature` |
+| `Inherited*` (`InheritedDataFeatureReference`, etc.) | inherited member's name | the inherited reference |
+
+`name` **is queryable** on the read side — `{ datacolumns { items { name fqn } } }` returns the derived value. It is the **input side** that hides it. Symptoms when violated:
+
+```
+Validation error (WrongType@[create]) :
+  argument 'input.dataColumn' contains a field not in 'DataColumnCreateInput': 'name'
+```
+
+Introspect first, always:
+
+```bash
+judo_cli graphql '{ __type(name: "DataColumnCreateInput") { inputFields { name } } }'
+judo_cli graphql '{ __type(name: "DataFieldCreateInput")  { inputFields { name } } }'
+judo_cli graphql '{ __type(name: "DataFilterCreateInput") { inputFields { name } } }'
+```
+
+Correct `create` form for a `DataColumn`:
+
+```bash
+judo_cli graphql 'mutation { create(input: { dataColumn: {
+  container: "TransferObjectTable::Address_Table",
+  containment: "columns",
+  dataFeature: "<package>::services::AddressInfo#code",
+  label: "Code", iconName: "barcode", width: 120
+}}) { success fqn type message }}'
+# success: true   fqn: TransferObjectTable::Address_Table::code
+```
+
+Rebinding the reference via `update` changes the derived `name` and `fqn` automatically:
+
+```bash
+judo_cli graphql 'mutation { update(
+  fqn:  "TransferObjectTable::Address_Table::code",
+  type: "DataColumn",
+  input: { dataFeature: "<package>::services::AddressInfo#countryCode" }
+) { success fqn message }}'
+# success: true   fqn: TransferObjectTable::Address_Table::countryCode
+```
+
+For the back-compat note: passing `name:` to `update` on these types is silently ignored (logged at DEBUG); it is **not** an error, but it has no effect.
+
+### Pitfall C: `RelationColumn` requires `dataFeatureOfRelationFeature`
 
 The GraphQL `RelationColumnCreateInput` accepts a mutation that omits `dataFeatureOfRelationFeature`. The ESM validator rejects it later at build time:
 
 > *Diagnostic ERROR … The required feature 'dataFeatureOfRelationFeature' of 'RelationColumnImpl@…' must be set*
 
-Always set both attributes when creating a `RelationColumn`:
+Always set both attributes when creating a `RelationColumn` (note: `name` is **not** a member of `RelationColumnCreateInput` — see Pitfall B above):
 
 ```bash
 judo_cli graphql 'mutation { create(input: { relationColumn: {
   container: "TransferObjectTable::AuditEntryTable",
   containment: "columns",
-  name: "partner",
   label: "Partner",
   relationFeature: "<package>::services::AuditEntryTO.partner",
   dataFeatureOfRelationFeature: "<package>::services::PartnerListTO.name"
 }}) { success fqn }}'
 ```
 
-### Pitfall C: `RelationColumn` on a top-level `TransferObjectTable` triggers a frontend codegen bug
+### Pitfall D: `RelationColumn` on a top-level `TransferObjectTable` triggers a frontend codegen bug
 
 Even a fully-valid `RelationColumn` (both required attributes set) breaks the React generator when placed on the table backing an `Access` / menu entry. Symptom:
 
@@ -316,13 +369,13 @@ Even a fully-valid `RelationColumn` (both required attributes set) breaks the Re
 
 The template emits an undefined row-type generic in the generated table component. **Use a `TabularReferenceField` inside the detail `<view>` instead**, or flatten the related value to a `DERIVED` `DataMember` and use a plain `DataColumn`. See [esm_metamodel/ui.md §RelationColumn](../../../agent-docs/model/esm_metamodel/ui.md) and [ui-authoring-guide.md §14 Anti-patterns](../../../agent-docs/model/ui-authoring-guide.md) for the canonical workarounds.
 
-### Pitfall D: CLI `transform --load` does not refresh the UI model
+### Pitfall E: CLI `transform --load` does not refresh the UI model
 
 After UI mutations, `transform --load` will run, log success, and your subsequent `ui.*` GraphQL queries will return **stale data** — because the UI model lives in `application/frontend-react/model/{{ model.name }}-ui.model` and is regenerated only by the **client-side** Maven workflow, not by the CLI. See [transform.md §Server-side vs client-side transformations](transform.md#server-side-vs-client-side-transformations).
 
 **Verification loop**: `save` → `./judo.sh build -f` (delegate to `judo-frontend-developer`) → `discard --derived --force` → query `ui.*`.
 
-### Pitfall E: `git restore` discards every CLI `save`
+### Pitfall F: `git restore` discards every CLI `save`
 
 `judo_cli save` writes the .model file to disk but does NOT make a git commit. `git restore model/{{ model.name }}.model` (or `git checkout HEAD -- ...`) silently overwrites every prior CLI save since the last commit. Either commit per stage, or copy the .model file to a `.bak` before any git operation that may touch it.
 
