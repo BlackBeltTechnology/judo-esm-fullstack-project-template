@@ -40,10 +40,10 @@
                             </uris>
                             <type>psm-sdk-core</type>
                             <templateParameters>
-                                <apiPrefix>${project.groupId}.{{ lowerCase model.name }}.api</apiPrefix>
-                                <operationPrefix>${project.groupId}.{{ lowerCase model.name }}.operation</operationPrefix>
-                                <osgiPrefix>${project.groupId}.{{ lowerCase model.name }}.osgi</osgiPrefix>
-                                <emptyCustomOperationOsgiPrefix>${project.groupId}.{{ lowerCase model.name }}.custom</emptyCustomOperationOsgiPrefix>
+                                <apiPrefix>${project.groupId}.{{ plainName model.name }}.api</apiPrefix>
+                                <operationPrefix>${project.groupId}.{{ plainName model.name }}.operation</operationPrefix>
+                                <osgiPrefix>${project.groupId}.{{ plainName model.name }}.osgi</osgiPrefix>
+                                <emptyCustomOperationOsgiPrefix>${project.groupId}.{{ plainName model.name }}.custom</emptyCustomOperationOsgiPrefix>
                             </templateParameters>
                             <validateChecksum>${validateChecksum}</validateChecksum>
                         </configuration>

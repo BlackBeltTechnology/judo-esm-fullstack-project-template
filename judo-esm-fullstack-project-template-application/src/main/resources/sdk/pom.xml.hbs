@@ -42,8 +42,8 @@
                             </uris>
                             <type>psm-sdk-core</type>
                             <templateParameters>
-                                <apiPrefix>${project.groupId}.{{ lowerCase model.name }}.api</apiPrefix>
-                                <operationPrefix>${project.groupId}.{{ lowerCase model.name }}.operation</operationPrefix>
+                                <apiPrefix>${project.groupId}.{{ plainName model.name }}.api</apiPrefix>
+                                <operationPrefix>${project.groupId}.{{ plainName model.name }}.operation</operationPrefix>
                                 <generateOptionalTypes>true</generateOptionalTypes>
                                 <generatePayloadValidator>true</generatePayloadValidator>
                                 <identifierType>java.io.Serializable</identifierType>

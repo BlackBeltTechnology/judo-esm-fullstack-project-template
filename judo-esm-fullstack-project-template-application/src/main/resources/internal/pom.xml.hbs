@@ -44,11 +44,11 @@
                             </uris>
                             <type>psm-sdk-core</type>
                             <templateParameters>
-                                <apiPrefix>${project.groupId}.{{ lowerCase model.name }}.api</apiPrefix>
-                                <implPrefix>${project.groupId}.{{ lowerCase model.name }}.impl</implPrefix>
-                                <operationPrefix>${project.groupId}.{{ lowerCase model.name }}.operation</operationPrefix>
-                                <internalWrapperPrefix>${project.groupId}.{{ lowerCase model.name }}.internal</internalWrapperPrefix>
-                                <osgiPrefix>${project.groupId}.{{ lowerCase model.name }}.osgi</osgiPrefix>
+                                <apiPrefix>${project.groupId}.{{ plainName model.name }}.api</apiPrefix>
+                                <implPrefix>${project.groupId}.{{ plainName model.name }}.impl</implPrefix>
+                                <operationPrefix>${project.groupId}.{{ plainName model.name }}.operation</operationPrefix>
+                                <internalWrapperPrefix>${project.groupId}.{{ plainName model.name }}.internal</internalWrapperPrefix>
+                                <osgiPrefix>${project.groupId}.{{ plainName model.name }}.osgi</osgiPrefix>
                                 <generateOptionalTypes>true</generateOptionalTypes>
                                 <generatePayloadValidator>true</generatePayloadValidator>
                                 <identifierType>java.io.Serializable</identifierType>
