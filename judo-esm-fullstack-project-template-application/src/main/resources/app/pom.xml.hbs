@@ -32,7 +32,7 @@
                             <goal>generate</goal>
                         </goals>
                         <configuration>
-                            <psm>mvn:${project.groupId}:{{ lowerCase model.name }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
+                            <psm>mvn:${project.groupId}:{{ modelNameKebab }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
                             <destination>${basedir}/src/main/java</destination>
                             <uris>
                                 <uri>mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-common:${judo-psm-generator-sdk-core-version}</uri>
@@ -40,10 +40,10 @@
                             </uris>
                             <type>psm-sdk-core</type>
                             <templateParameters>
-                                <apiPrefix>${project.groupId}.{{ lowerCase model.name }}.api</apiPrefix>
-                                <operationPrefix>${project.groupId}.{{ lowerCase model.name }}.operation</operationPrefix>
-                                <osgiPrefix>${project.groupId}.{{ lowerCase model.name }}.osgi</osgiPrefix>
-                                <emptyCustomOperationOsgiPrefix>${project.groupId}.{{ lowerCase model.name }}.custom</emptyCustomOperationOsgiPrefix>
+                                <apiPrefix>${project.groupId}.{{ javaPackageName }}.api</apiPrefix>
+                                <operationPrefix>${project.groupId}.{{ javaPackageName }}.operation</operationPrefix>
+                                <osgiPrefix>${project.groupId}.{{ javaPackageName }}.osgi</osgiPrefix>
+                                <emptyCustomOperationOsgiPrefix>${project.groupId}.{{ javaPackageName }}.custom</emptyCustomOperationOsgiPrefix>
                             </templateParameters>
                             <validateChecksum>${validateChecksum}</validateChecksum>
                         </configuration>
@@ -56,7 +56,7 @@
                             <goal>synchronizeGitignore</goal>
                         </goals>
                         <configuration>
-                            <psm>mvn:${project.groupId}:{{ lowerCase model.name }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
+                            <psm>mvn:${project.groupId}:{{ modelNameKebab }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
                             <destination>${basedir}/src/main/java</destination>
                         </configuration>
                     </execution>
@@ -68,7 +68,7 @@
                             <goal>resetChecksum</goal>
                         </goals>
                         <configuration>
-                            <psm>mvn:${project.groupId}:{{ lowerCase model.name }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
+                            <psm>mvn:${project.groupId}:{{ modelNameKebab }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
                             <destination>${basedir}/src/main/java</destination>
                         </configuration>
                     </execution>
@@ -80,7 +80,7 @@
                             <goal>checksum</goal>
                         </goals>
                         <configuration>
-                            <psm>mvn:${project.groupId}:{{ lowerCase model.name }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
+                            <psm>mvn:${project.groupId}:{{ modelNameKebab }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
                             <destination>${basedir}/src/main/java</destination>
                         </configuration>
                     </execution>
@@ -101,7 +101,7 @@
     <dependencies>
         <dependency>
             <groupId>{{ groupId }}</groupId>
-            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-sdk</artifactId>
+            <artifactId>{{ modelNameKebab }}{{ projectPostfix }}-sdk</artifactId>
             <version>${project.version}</version>
         </dependency>
 

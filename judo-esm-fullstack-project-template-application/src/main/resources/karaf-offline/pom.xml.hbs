@@ -3,12 +3,12 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}</artifactId>
+        <artifactId>{{ modelNameKebab }}{{ projectPostfix }}</artifactId>
         <groupId>{{ groupId }}</groupId>
         <version>${revision}</version>
     </parent>
 
-    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-karaf-offline</artifactId>
+    <artifactId>{{ modelNameKebab }}{{ projectPostfix }}-karaf-offline</artifactId>
     <name>{{ model.name }} karaf offline assembly</name>
     <description>{{ model.name }} karaf offline assembly</description>
 
@@ -52,7 +52,7 @@
                         <feature>war</feature>
                         <feature>scr</feature>
                         <feature>webconsole</feature>
-                        <feature>{{ lowerCase model.name }}{{ projectPostfix }}-judo-platform-prototype</feature>
+                        <feature>{{ modelNameKebab }}{{ projectPostfix }}-judo-platform-prototype</feature>
                     </bootFeatures>
                     <javase>21</javase>
                 </configuration>
@@ -64,7 +64,7 @@
 
         <dependency>
             <groupId>{{ groupId }}</groupId>
-            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-karaf-features</artifactId>
+            <artifactId>{{ modelNameKebab }}{{ projectPostfix }}-karaf-features</artifactId>
             <classifier>features</classifier>
             <type>xml</type>
             <scope>runtime</scope>

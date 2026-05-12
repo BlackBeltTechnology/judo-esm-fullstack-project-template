@@ -3,12 +3,12 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}</artifactId>
+        <artifactId>{{ modelNameKebab }}{{ projectPostfix }}</artifactId>
         <groupId>{{ groupId }}</groupId>
         <version>${revision}</version>
     </parent>
 
-    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-keycloak-theme</artifactId>
+    <artifactId>{{ modelNameKebab }}{{ projectPostfix }}-keycloak-theme</artifactId>
     <packaging>pom</packaging>
 
     <name>{{ model.name }} Keycloak Theme</name>

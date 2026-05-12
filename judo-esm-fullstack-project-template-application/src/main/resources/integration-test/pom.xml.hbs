@@ -4,12 +4,12 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}</artifactId>
+        <artifactId>{{ modelNameKebab }}{{ projectPostfix }}</artifactId>
         <groupId>{{ groupId }}</groupId>
         <version>${revision}</version>
     </parent>
 
-    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-integration-test</artifactId>
+    <artifactId>{{ modelNameKebab }}{{ projectPostfix }}-integration-test</artifactId>
     <name>{{ model.name }} DAO Integration tests</name>
     <description>{{ model.name }} - DAO Integration tests</description>
 
@@ -89,19 +89,19 @@
 
         <dependency>
             <groupId>{{ groupId }}</groupId>
-            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-sdk</artifactId>
+            <artifactId>{{ modelNameKebab }}{{ projectPostfix }}-sdk</artifactId>
             <version>${project.version}</version>
         </dependency>
 
         <dependency>
             <groupId>{{ groupId }}</groupId>
-            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-app</artifactId>
+            <artifactId>{{ modelNameKebab }}{{ projectPostfix }}-app</artifactId>
             <version>${project.version}</version>
         </dependency>
 
         <dependency>
             <groupId>{{ groupId }}</groupId>
-            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-internal</artifactId>
+            <artifactId>{{ modelNameKebab }}{{ projectPostfix }}-internal</artifactId>
             <version>${project.version}</version>
         </dependency>
 

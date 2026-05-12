@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Maven Invoker IT — JNG-6395 dashed `modelName` end-to-end smoke.
+
+  This pom.xml is a STUB: the actual work is done by invoking
+  `hu.blackbelt.judo:judo-version-updater-maven-plugin:create-judo-project`
+  via `invoker.properties`, which scaffolds a full project into the
+  invoker's project directory. `verify.groovy` then asserts that the
+  rendered files use the correct kebab / snake / Pascal forms for the
+  dashed model name.
+
+  These files live under src/it-templates/ (not src/it/) because the
+  create-judo-project goal generates dozens of files directly into
+  the project directory — if invoker ran from src/it/ those generated
+  files would pollute the source tree. The dashedModelNameIT profile
+  stages this directory into target/it/ before invoker runs.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>hu.blackbelt.itest</groupId>
+    <artifactId>jng-6395-dashed-modelname-it-stub</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>JNG-6395 dashed modelName IT stub</name>
+    <description>
+        Placeholder pom — the create-judo-project goal generates the
+        real project tree into this directory at invocation time.
+    </description>
+</project>

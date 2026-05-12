@@ -402,6 +402,51 @@ When using this template with `judo-esm-generator-maven-plugin`, the following p
 | `muiLicensePlan` | Material-UI license plan | `community` |
 | `validateModels` | Enable model validation during build | `true` |
 
+### Model name parameters (`-DmodelName` derived forms)
+
+The parent plugin `judo-version-updater-maven-plugin` parses the user-supplied
+`-DmodelName` (which may be kebab / snake / camel / Pascal cased, or any mix)
+into a fixed set of normalized variants. **Templates must pick the form that
+matches the slot.** Picking the wrong one is the most common cause of
+generation regressions when a model name contains a dash or other
+non-identifier character.
+
+For `-DmodelName=My-Multi-Dash-Model` the variants are:
+
+| Template parameter / expression | Value | Use it in |
+|---|---|---|
+| `{{ model.name }}` | `MyMultiDashModel` | Display name in Maven `<name>`, READMEs, doc strings (Pascal form is always Java-identifier-safe) |
+| `{{ modelDisplayName }}` | `My-Multi-Dash-Model` | Human-facing strings that should preserve the raw input (e.g. titles, descriptions) |
+| `{{ modelNamePascal }}` | `MyMultiDashModel` | Java class names, `.model` filename, XMI `name` attribute |
+| `{{ modelNameCamel }}` | `myMultiDashModel` | Java identifiers / fields |
+| `{{ modelNameKebab }}` | `my-multi-dash-model` | Maven `<artifactId>`, Karaf feature ids, Docker image names, image tags |
+| `{{ modelNameSnake }}` | `my_multi_dash_model` | Alias of `javaPackageName` — prefer `javaPackageName` for readability when the slot is a Java package |
+| `{{ javaPackageName }}` | `my_multi_dash_model` | Java package fragments, OSGi `Bundle-SymbolicName`, `apiPrefix` / `implPrefix` / `osgiPrefix` / `operationPrefix` / `internalWrapperPrefix`, Swagger `resourcePackages` |
+
+All seven are available in **both** the `*-root` template (rendered during
+`judo-esm-generator-maven-plugin:create`) and the `*-application` template
+(rendered during `:generate`) — the parent plugin writes them into
+`judo-version.properties` *and* passes them as `<templateParameters>`, so
+there is no asymmetry between the two render passes.
+
+**Slot-to-variant cheatsheet:**
+
+- Maven `<artifactId>`, `<modelArtifactId>`, Karaf feature `name`, Docker image
+  name: → `{{ modelNameKebab }}`
+- Anything inside a Java package, class name, or OSGi symbolic name:
+  → `{{ javaPackageName }}` (snake) or `{{ modelNamePascal }}` (class names)
+- Maven `<name>`, READMEs, agent docs, free-text:
+  → `{{ model.name }}` (= Pascal, safe everywhere) or `{{ modelDisplayName }}`
+  (when you specifically want to show the raw user input)
+- **Never** write `{{ lowerCase model.name }}` for a Java/OSGi identifier slot
+  — dashes survive that and break the build. Use `{{ javaPackageName }}`.
+- **Never** write `{{ plainName model.name }}` for a Maven `artifactId` — it
+  strips dashes that are legal there. Use `{{ modelNameKebab }}`.
+
+The canonical definition lives in
+[`ModelNameDerivation.java`](https://github.com/BlackBeltTechnology/judo-version-updater-maven-plugin/blob/develop/src/main/java/hu/blackbelt/judo/maven/plugin/mojos/ModelNameDerivation.java)
+in the parent plugin, covered by `ModelNameDerivationTest`.
+
 ### Module Generation Flags
 
 These boolean parameters (managed by `StoredVariableHelper`) control which modules appear in the generated project:

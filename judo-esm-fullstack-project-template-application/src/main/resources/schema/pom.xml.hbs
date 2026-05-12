@@ -2,12 +2,12 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}</artifactId>
+        <artifactId>{{ modelNameKebab }}{{ projectPostfix }}</artifactId>
         <groupId>{{ groupId }}</groupId>
         <version>${revision}</version>
     </parent>
 
-    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-schema</artifactId>
+    <artifactId>{{ modelNameKebab }}{{ projectPostfix }}-schema</artifactId>
     <name>{{ model.name }} schema migration</name>
     <description>{{ model.name }} schema migration</description>
 
@@ -18,7 +18,7 @@
         <incrementalDirectory>${basedir}/migration</incrementalDirectory>
         <outputDirectory>${incrementalDirectory}</outputDirectory>
         <updateModelArtifactVersion>${project.version}</updateModelArtifactVersion>
-        <updateModel>mvn:{{ groupId }}:{{ lowerCase model.name }}:${model-version}!model/${modelName}-rdbms_postgresql.model</updateModel>
+        <updateModel>mvn:{{ groupId }}:{{ modelNameKebab }}:${model-version}!model/${modelName}-rdbms_postgresql.model</updateModel>
         <DOCKER_IMAGE_TAGS>dev</DOCKER_IMAGE_TAGS>
         <jib-maven-plugin-version>3.3.2</jib-maven-plugin-version>
         <java-base-image>azul/zulu-openjdk-debian:21-latest</java-base-image>
@@ -332,7 +332,7 @@
         <!-- Too keep the order of build order. Model have to be packed before this module -->
         <dependency>
             <groupId>${project.groupId}</groupId>
-            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-model</artifactId>
+            <artifactId>{{ modelNameKebab }}{{ projectPostfix }}-model</artifactId>
             <version>${project.version}</version>
         </dependency>
 
