@@ -349,8 +349,20 @@
                                 <configuration>
                                     <target>
                                         <delete dir="${project.build.directory}/it" quiet="true"/>
-                                        <copy todir="${project.build.directory}/it">
+                                        <!--
+                                          Filter @judoVersionUpdaterVersion@ in invoker.properties
+                                          so the IT pins the same plugin version the parent pom
+                                          already builds against (see
+                                          ${judo-version-updater-maven-plugin-version} in the root
+                                          pom). Avoids a hardcoded 1.0.0-SNAPSHOT that requires a
+                                          sibling repo install in CI.
+                                        -->
+                                        <copy todir="${project.build.directory}/it" overwrite="true">
                                             <fileset dir="${project.basedir}/src/it-templates"/>
+                                            <filterset begintoken="@" endtoken="@">
+                                                <filter token="judoVersionUpdaterVersion"
+                                                        value="${judo-version-updater-maven-plugin-version}"/>
+                                            </filterset>
                                         </copy>
                                     </target>
                                 </configuration>
