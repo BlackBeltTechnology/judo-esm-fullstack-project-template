@@ -202,6 +202,95 @@ judo_cli graphql 'mutation {
 }'
 ```
 
+## Reordering Elements
+
+Move an element inside its **current parent's** containment list. Cross-parent moves are NOT supported — use `delete` followed by `create` with `index`/`before`/`after` instead.
+
+Three commands cover the surface:
+
+| Command | Aliases | Purpose |
+|---|---|---|
+| `move` | — | Absolute reposition. Exactly one of `--index`, `--before`, `--after`. |
+| `moveUp` | `move-up` | One step toward index 0. No-op at index 0. |
+| `moveDown` | `move-down` | One step toward the end. No-op at the last index. |
+
+All three return the standard `MutationResult` envelope: `success`, `fqn`, `type`, `message`, `index`.
+
+Non-obvious behaviour preserved by the server:
+- When the element's EClass declares a native `moveUp()`/`moveDown()` EOperation (Component, Column, Filter, MenuItem, DataFeature, RelationFeature, Operation), the server invokes it via `eInvoke`. This preserves side effects such as `MenuItem` cross-group jumps — a single relative move may cross containment groups.
+- `move` with `--index N` past the current location auto-compensates for self being still present in the list, so the destination matches user intent.
+- `move`'s `--before`/`--after` resolution excludes the element itself from sibling lookup; you can't move an element relative to itself.
+- Same-parent enforcement: if the resolved element is not in a many-valued containment, the mutation fails with `position-single-valued`.
+
+### Move by absolute index
+
+```bash
+judo_cli move --fqn "{{ model.name }}::Form::field1" --index 2
+```
+
+GraphQL form:
+
+```bash
+judo_cli graphql 'mutation {
+  move(fqn: "{{ model.name }}::Form::field1", input: { index: 2 }) {
+    success fqn type message index
+  }
+}'
+```
+
+### Move before/after a sibling
+
+```bash
+judo_cli move --fqn "{{ model.name }}::Form::field1" --before "{{ model.name }}::Form::field3"
+judo_cli move --fqn "{{ model.name }}::Form::field1" --after  "{{ model.name }}::Form::field3"
+```
+
+GraphQL form:
+
+```bash
+judo_cli graphql 'mutation {
+  move(fqn: "{{ model.name }}::Form::field1",
+       input: { before: "{{ model.name }}::Form::field3" }) {
+    success fqn type message index
+  }
+}'
+```
+
+### Step-wise moves
+
+```bash
+judo_cli moveUp   --fqn "{{ model.name }}::Menu::group1::item2"
+judo_cli moveDown --fqn "{{ model.name }}::Menu::group1::item2"
+```
+
+GraphQL form (no `input` argument):
+
+```bash
+judo_cli graphql 'mutation {
+  moveUp(fqn: "{{ model.name }}::Menu::group1::item2") {
+    success fqn type message index
+  }
+}'
+```
+
+### Brief output
+
+All three commands accept `--brief` to print only the resulting FQN on success — useful in scripts:
+
+```bash
+new_fqn=$(judo_cli move --fqn "{{ model.name }}::Form::field1" --index 0 --brief)
+```
+
+### Errors and exit codes
+
+- Exit `0` on `data.<op>.success == true`.
+- Exit `1` on any GraphQL `errors` array, on `success == false`, on missing FQN, or when the ESM model is not loaded.
+- Common error messages:
+  - `Element not found: <fqn>` — the FQN does not resolve in the current model.
+  - `position-single-valued: feature <name>` — the containment isn't list-valued (no reordering possible).
+  - `Provide exactly one of index, before, after.` — `move`'s mutual-exclusion guard fired.
+  - Boundary no-op on `moveUp`/`moveDown` returns `success=true` with the unchanged index — not an error.
+
 ## State Management
 
 ### Save Changes

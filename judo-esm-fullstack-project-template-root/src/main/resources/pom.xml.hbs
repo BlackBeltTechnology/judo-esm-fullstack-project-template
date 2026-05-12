@@ -525,8 +525,11 @@
                             <execution>
                                 <id>download-judo-cli-for-generate-root</id>
                                 <phase>validate</phase>
+                                <inherited>false</inherited>
                                 <goals><goal>copy</goal></goals>
                                 <configuration>
+                                    <overWriteReleases>true</overWriteReleases>
+                                    <overWriteSnapshots>true</overWriteSnapshots>
                                     <artifactItems>
                                         <artifactItem>
                                             <groupId>hu.blackbelt.judo.runtime</groupId>
