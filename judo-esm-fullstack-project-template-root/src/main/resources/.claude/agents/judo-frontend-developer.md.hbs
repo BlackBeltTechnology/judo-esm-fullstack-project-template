@@ -84,7 +84,7 @@ When a task's `generator_ignore` field lists files outside `src/custom/`:
 
 1. **Add to `.generator-ignore` first:**
    ```bash
-   echo "src/routes.tsx" >> application/frontend-react/{{ lowerCase model.name }}__[actor_fqn]/.generator-ignore
+   echo "src/routes.tsx" >> application/frontend-react/{{ modelNameKebab }}__[actor_fqn]/.generator-ignore
    ```
 2. **Then edit** the generated file
 3. **Include `.generator-ignore`** in your `<files_modified>` output — the git-manager uses `git add -f` for `.generator-ignore` (it's gitignored by default)
@@ -140,7 +140,7 @@ export const useEmailValidation = () => {
 ## File Locations
 
 ```
-application/frontend-react/{{ lowerCase model.name }}__[actor_fqn]/
+application/frontend-react/{{ modelNameKebab }}__[actor_fqn]/
 ├── src/custom/
 │   ├── application-customizer.tsx  # Hook registration
 │   └── hooks/                      # Custom hooks
@@ -152,7 +152,7 @@ application/frontend-react/{{ lowerCase model.name }}__[actor_fqn]/
 
 ```bash
 # Full frontend build (generates code, compiles, creates JAR)
-cd application/frontend-react/{{ lowerCase model.name }}__[actor_fqn]
+cd application/frontend-react/{{ modelNameKebab }}__[actor_fqn]
 mvn clean install
 
 # Quick build (pnpm only, no code generation)

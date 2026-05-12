@@ -25,7 +25,7 @@ services:
       - --hostname-url http://auth.traefik.me
       - --http-port 8080
   app:
-    image: {{ lowerCase model.name }}-application:{{# if dockerApplicationTag }}{{ dockerApplicationTag }}{{ else }}latest{{/ if }}
+    image: {{ modelNameKebab }}-application:{{# if dockerApplicationTag }}{{ dockerApplicationTag }}{{ else }}latest{{/ if }}
     labels:
       - "traefik.http.routers.app.rule=Host(`app.traefik.me`)"
       - "traefik.http.services.app.loadbalancer.server.port=8181"
