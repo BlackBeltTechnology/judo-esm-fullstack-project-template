@@ -316,6 +316,16 @@
               for rationale.
             -->
             <id>dashedModelNameIT</id>
+            <activation>
+                <!--
+                  Active by default so every CI build exercises dashed
+                  modelName end-to-end. Opt out with -DskipDashedModelNameIT.
+                  Total runtime per IT ≈ 8–10 s.
+                -->
+                <property>
+                    <name>!skipDashedModelNameIT</name>
+                </property>
+            </activation>
             <build>
                 <plugins>
                     <!--
@@ -380,7 +390,7 @@
                                           mask local fixes — the JNG-6395
                                           release-ordering gotcha).
                                         -->
-                                        <modelName>My-Multi-Dash-Model</modelName>
+                                        <!-- modelName per-IT in invoker.properties -->
                                         <projectGroupId>hu.blackbelt.itest</projectGroupId>
                                         <judo-esm-fullstack-project-template-version>${project.version}</judo-esm-fullstack-project-template-version>
                                     </properties>
