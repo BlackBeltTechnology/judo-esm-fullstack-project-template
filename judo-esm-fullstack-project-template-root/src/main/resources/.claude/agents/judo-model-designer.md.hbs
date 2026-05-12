@@ -54,6 +54,7 @@ When invoked via Task tool from a command, you receive a task context in your pr
 | `create-access` | Add Access + paired MenuItemAccess | Must create BOTH: Access alone is invisible in the menu (see ui-mutations.md Recipe 16) |
 | `compose-view` | Add Groups, TabBar, DataFields, ActionGroup to a View/Form | Respect 12-col grid, layout=VERTICAL at root, HORIZONTAL for rows (see ui-mutations.md Recipes 2-12) |
 | `wire-field-behaviour` | Set enabledBy/hiddenBy/requiredBy on fields or groups | Target MUST be a boolean DataMember on the owning TO (see ui-mutations.md Recipes 4-5) |
+| `reorder-element` | Reposition an element inside its parent's containment list | Use judo_cli `move` (`--index`/`--before`/`--after`), `moveUp`, or `moveDown` (see mutations.md § Reordering Elements). Same-parent only — cross-parent requires delete+create. |
 | `generate-docs` | Generate documentation | Use domain documentation scripts |
 
 ### Task Context Format
