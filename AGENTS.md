@@ -134,10 +134,20 @@ mvn clean deploy -Prelease-central
 ### Template Helper Usage in .hbs Files
 
 Available helper methods (from `EsmProjectHelper`):
-- `{{ plainName string }}` - Convert to lowercase with underscores
-- `{{ pathName fqName }}` - Convert FQN to path-safe name
-- `{{ filePathName fqName }}` - Convert FQN to file system path
-- `{{ packageName name }}` - Extract package name from namespace
+- `{{ kebabName model.name }}` — lowercase, dash-joined tokens. Use for Maven `<artifactId>`, Karaf feature ids, Docker image names, DB names, Keycloak realms, frontend output dirs. (JNG-6395)
+- `{{ snakeName model.name }}` — lowercase, underscore-joined. Use for Java package fragments, OSGi `Bundle-SymbolicName`, `apiPrefix`/`operationPrefix`/`osgiPrefix`/`implPrefix`. (JNG-6395)
+- `{{ pascalName model.name }}` — capitalized tokens, no separator. Reserved for Java class names. (JNG-6395)
+- `{{ plainName string }}` — legacy alias of `snakeName`. Prefer `snakeName` in new code.
+- `{{ pathName fqName }}` — Convert FQN to path-safe name
+- `{{ filePathName fqName }}` — Convert FQN to file system path
+- `{{ packageName name }}` — Extract package name from namespace
+
+The three identifier-shape helpers accept any legal casing of `model.name`
+(e.g. `TestFoo` ≡ `test-foo` ≡ `Test_Foo`) and produce byte-identical
+outputs. Never use `{{ lowerCase model.name }}` in a Java identifier slot
+— it produces `package x.test-foo.api;` which `javac` rejects. See
+`README.md` § "Model name in templates" for the slot-to-helper mapping
+and `EsmProjectHelperTest.java` for the parity contract.
 
 ### Testing Changes
 

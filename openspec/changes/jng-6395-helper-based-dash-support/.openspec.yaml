@@ -1,0 +1,5 @@
+schema: spec-driven
+change-id: jng-6395-helper-based-dash-support
+supersedes:
+  - 2026-05-12-jng-6395-model-name-dash-support
+status: proposed
