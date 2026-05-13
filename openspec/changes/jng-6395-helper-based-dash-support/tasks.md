@@ -9,7 +9,7 @@
 - [x] 2.1 Revert commit `6945927` (commit `5b581b0` on this branch). 68 .hbs files restored; conflict on archive `.openspec.yaml` resolved by keeping the archive entry.
 - [x] 2.2 Revert commit `eed01ed` partially (commit `4e76e03`). README -45 lines, openspec/specs/template-resources/spec.md -61 lines. Archive entry preserved (not deleted).
 - [x] 2.3 Reverted `judo-version-updater-maven-plugin-version` bump to develop pin (`1.0.0.20260311_102218_9249f043_develop`). Part of commit `f070e3a`.
-- [x] 2.4 Dropped `@judoVersionUpdaterVersion@` filterset from `judo-esm-fullstack-project-template-test/pom.xml`; both `invoker.properties` files back to literal `1.0.0-SNAPSHOT`. Part of commit `f070e3a`.
+- [x] 2.4 Reverted only the `judo-version-updater-maven-plugin-version` bump (task 2.3); the `@judoVersionUpdaterVersion@` filterset in `judo-esm-fullstack-project-template-test/pom.xml` is retained so CI resolves the plugin via the parent-pinned develop version. Initial wholesale revert in `f070e3a` broke CI (literal `1.0.0-SNAPSHOT` only resolved on a developer laptop); corrected in commit `c291921` which re-applied the token + filterset on top of the develop pin.
 - [x] 2.5 Build verify: `mvn clean install -DskipDashedModelNameIT` — PASSED (exit 0).
 
 ## 3. Helper-first: add the three helpers (TDD)
@@ -47,14 +47,3 @@
 - [x] 7.2 `AGENTS.md`: "Template Helper Usage in .hbs Files" section now lists `kebabName`/`snakeName`/`pascalName` with their slot semantics; `plainName` marked as legacy alias.
 - [x] 7.3 No changes to `AGENTS.md.hbs` (generated project AGENTS) — helpers are an internal concern of this repo.
 
-## 8. OpenSpec archive
-- [ ] 8.1 After merge, archive this change to `openspec/changes/archive/<date>-jng-6395-helper-based-dash-support/`.
-- [ ] 8.2 Update `openspec/specs/template-helpers/spec.md` and `openspec/specs/template-resources/spec.md` with the deltas in this change's `specs/` directory.
-- [ ] 8.3 Add a one-line note to the archived `2026-05-12-...` change's `proposal.md` head: "Superseded by jng-6395-helper-based-dash-support."
-
-## 9. Coordinated 4-repo release
-- [ ] 9.1 Confirm all 4 feature branches are PR-ready (this repo + `judo-generator-commons` + `judo-psm-generator-sdk-core` + `judo-psm-generator-jaxrs`). Each should have its own openspec change (commons already has one: `openspec/changes/archive/jng-6395-model-name-dash-support/`).
-- [ ] 9.2 Release ordering: `judo-generator-commons` first (transitively depended on by the PSM generators) → `judo-psm-generator-sdk-core` and `judo-psm-generator-jaxrs` in parallel → this template last (it consumes all of the above transitively through `judo-version.properties`).
-- [ ] 9.3 After each upstream release, confirm the new version flows through `judo-version.properties` resolution (the version-updater plugin auto-discovers latest releases from Nexus).
-- [ ] 9.4 After all 4 are released, drop the SNAPSHOT overrides from the manual reproduction documented in this change's design.md migration plan.
-- [ ] 9.5 (Optional) Open follow-up tickets for any other PSM generators not exercised by the default fullstack profile (`judo-psm-generator-restassured`, etc.) that may carry the same defect.
