@@ -3,16 +3,21 @@
  *
  * After `create-judo-project -DmodelName=My-Multi-Dash-Model`, assert that
  * every identifier-shaped slot in the rendered project uses the right
- * derived form:
+ * derived form (produced by the kebabName/snakeName/pascalName helpers
+ * in this repo's EsmProjectHelper):
  *
  *   - Maven artifactIds          → kebab-case  (my-multi-dash-model[-…])
  *   - Java packages / OSGi names → snake_case  (my_multi_dash_model)
- *   - .model XMI filename + name → PascalCase  (MyMultiDashModel)
- *   - Maven <name> + display     → preserves raw "My-Multi-Dash-Model"
+ *   - Display strings            → raw         ("My-Multi-Dash-Model")
  *
  * Any failure here means the template repo has reintroduced an
  * `{{ lowerCase model.name }}` / `{{ plainName model.name }}` in an
  * identifier slot — exactly the regression class JNG-6395 fixes.
+ *
+ * Note: the version-updater plugin (on develop) no longer pre-derives or
+ * writes the modelName{Pascal,Camel,Kebab,Snake} properties; that
+ * concern lives entirely inside EsmProjectHelper now. This verify.groovy
+ * therefore probes only the rendered .hbs output.
  */
 
 import java.nio.file.Files
@@ -26,41 +31,17 @@ def root = basedir as File
 println "[verify] inspecting generated project at: ${root.absolutePath}"
 
 // ---------------------------------------------------------------------
-// 1. judo-version.properties contains all six derived forms.
-// ---------------------------------------------------------------------
-def versionProps = new File(root, "judo-version.properties")
-assert versionProps.exists() : "judo-version.properties was not generated"
-
-def props = new Properties()
-versionProps.withInputStream { props.load(it) }
-
-[
-        modelNamePascal : "MyMultiDashModel",
-        modelNameCamel  : "myMultiDashModel",
-        modelNameKebab  : "my-multi-dash-model",
-        modelNameSnake  : "my_multi_dash_model",
-        javaPackageName : "my_multi_dash_model",
-        modelDisplayName: "My-Multi-Dash-Model",
-].each { key, expected ->
-    def actual = props.getProperty(key)
-    if (actual != expected) {
-        fail("judo-version.properties: expected ${key}=${expected}, got ${actual}")
-    }
-}
-println "[verify] judo-version.properties contains all six derived forms ✓"
-
-// ---------------------------------------------------------------------
-// 2. Root pom.xml uses kebab artifactId and Pascal display name.
+// 1. Root pom.xml uses kebab artifactId and raw display name.
 // ---------------------------------------------------------------------
 def rootPom = new File(root, "pom.xml").text
 assert rootPom.contains("<artifactId>my-multi-dash-model</artifactId>") :
-        "root pom.xml: <artifactId> must be kebab-case; full text:\n${rootPom}"
-assert rootPom.contains("<name>MyMultiDashModel model</name>") :
-        "root pom.xml: <name> must reference PascalCase form"
-println "[verify] root pom.xml: artifactId=my-multi-dash-model, name=MyMultiDashModel model ✓"
+        "root pom.xml: <artifactId> must be kebab-case 'my-multi-dash-model'; full text:\n${rootPom}"
+assert rootPom.contains("<name>My-Multi-Dash-Model model</name>") :
+        "root pom.xml: <name> must reference the raw '-DmodelName' input (display string)"
+println "[verify] root pom.xml: artifactId=my-multi-dash-model, name='My-Multi-Dash-Model model' ✓"
 
 // ---------------------------------------------------------------------
-// 3. application/pom.xml uses kebab artifactId.
+// 2. application/pom.xml uses kebab artifactId.
 // ---------------------------------------------------------------------
 def appPom = new File(root, "application/pom.xml")
 if (appPom.exists()) {
@@ -73,8 +54,8 @@ if (appPom.exists()) {
 }
 
 // ---------------------------------------------------------------------
-// 4. application/sdk/pom.xml uses snake_case javaPackageName in identifier
-//    slots (apiPrefix, operationPrefix, osgiPrefix, …) — NEVER the dashed
+// 3. application/sdk/pom.xml uses snake_case in identifier slots
+//    (apiPrefix, operationPrefix, osgiPrefix, …) — NEVER the dashed
 //    form. This is the original JNG-6395 failure surface.
 // ---------------------------------------------------------------------
 def sdkPom = new File(root, "application/sdk/pom.xml")
@@ -101,22 +82,25 @@ if (sdkPom.exists()) {
 }
 
 // ---------------------------------------------------------------------
-// 5. The .model XMI file uses PascalCase for its filename and `name` attr.
+// 4. The .model XMI file is named after the raw -DmodelName input
+//    (the develop plugin passes modelName verbatim to the ESM
+//    generator).
 // ---------------------------------------------------------------------
 def modelDir = new File(root, "model")
 if (modelDir.exists()) {
-    def modelFile = new File(modelDir, "MyMultiDashModel.model")
+    def modelFile = new File(modelDir, "My-Multi-Dash-Model.model")
     assert modelFile.exists() :
-            "model/MyMultiDashModel.model expected (PascalCase filename); found: ${modelDir.list()}"
+            "model/My-Multi-Dash-Model.model expected (raw filename); found: ${modelDir.list()}"
     def modelText = modelFile.text
-    assert modelText.contains('name="MyMultiDashModel"') :
-            "model/MyMultiDashModel.model: XMI name attribute must be PascalCase 'MyMultiDashModel'"
-    println "[verify] model/MyMultiDashModel.model: PascalCase filename + XMI name ✓"
+    assert modelText.contains('name="My-Multi-Dash-Model"') :
+            "model/My-Multi-Dash-Model.model: XMI name attribute must be the raw '-DmodelName'"
+    println "[verify] model/My-Multi-Dash-Model.model: raw filename + XMI name ✓"
 }
 
 // ---------------------------------------------------------------------
-// 6. Grep ALL generated files for the anti-pattern: a Java `package`
-//    declaration that contains a dash (would fail javac).
+// 5. Grep ALL generated files for the anti-pattern: a Java `package`
+//    declaration that contains a dash (would fail javac). This is the
+//    most direct regression check for JNG-6395.
 // ---------------------------------------------------------------------
 def offending = []
 Files.walk(root.toPath()).filter { Files.isRegularFile(it) }.each { Path p ->

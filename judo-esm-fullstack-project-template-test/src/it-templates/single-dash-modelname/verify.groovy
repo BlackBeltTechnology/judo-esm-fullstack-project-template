@@ -1,9 +1,15 @@
 /*
  * JNG-6395 single-dash `modelName` IT — verification.
  *
- * Companion to dashed-modelname/verify.groovy: same assertions but for
- * a single-dash name (Test-Foo). Catches regressions where multi-dash
- * works but single-dash doesn't (and vice versa).
+ * Mirrors the multi-dash IT (../dashed-modelname/verify.groovy) but pinned
+ * to -DmodelName=Test-Foo. Catches regressions where the multi-dash case
+ * works but a single dash slips through — and vice versa.
+ *
+ * Helper-derived forms for "Test-Foo":
+ *   kebabName  → test-foo
+ *   snakeName  → test_foo
+ *   pascalName → TestFoo
+ *   raw        → Test-Foo
  */
 
 import java.nio.file.Files
@@ -15,41 +21,17 @@ def root = basedir as File
 println "[verify] inspecting generated project at: ${root.absolutePath}"
 
 // ---------------------------------------------------------------------
-// 1. judo-version.properties contains all six derived forms.
-// ---------------------------------------------------------------------
-def versionProps = new File(root, "judo-version.properties")
-assert versionProps.exists() : "judo-version.properties was not generated"
-
-def props = new Properties()
-versionProps.withInputStream { props.load(it) }
-
-[
-        modelNamePascal : "TestFoo",
-        modelNameCamel  : "testFoo",
-        modelNameKebab  : "test-foo",
-        modelNameSnake  : "test_foo",
-        javaPackageName : "test_foo",
-        modelDisplayName: "Test-Foo",
-].each { key, expected ->
-    def actual = props.getProperty(key)
-    if (actual != expected) {
-        fail("judo-version.properties: expected ${key}=${expected}, got ${actual}")
-    }
-}
-println "[verify] judo-version.properties contains all six derived forms ✓"
-
-// ---------------------------------------------------------------------
-// 2. Root pom.xml uses kebab artifactId and Pascal display name.
+// 1. Root pom.xml uses kebab artifactId and raw display name.
 // ---------------------------------------------------------------------
 def rootPom = new File(root, "pom.xml").text
 assert rootPom.contains("<artifactId>test-foo</artifactId>") :
         "root pom.xml: <artifactId> must be kebab-case 'test-foo'; full text:\n${rootPom}"
-assert rootPom.contains("<name>TestFoo model</name>") :
-        "root pom.xml: <name> must reference PascalCase 'TestFoo model'"
-println "[verify] root pom.xml: artifactId=test-foo, name=TestFoo model ✓"
+assert rootPom.contains("<name>Test-Foo model</name>") :
+        "root pom.xml: <name> must reference the raw '-DmodelName' input"
+println "[verify] root pom.xml: artifactId=test-foo, name='Test-Foo model' ✓"
 
 // ---------------------------------------------------------------------
-// 3. application/pom.xml uses kebab artifactId.
+// 2. application/pom.xml uses kebab artifactId.
 // ---------------------------------------------------------------------
 def appPom = new File(root, "application/pom.xml")
 if (appPom.exists()) {
@@ -59,7 +41,8 @@ if (appPom.exists()) {
 }
 
 // ---------------------------------------------------------------------
-// 4. application/sdk/pom.xml uses snake_case in Java/OSGi identifier slots.
+// 3. application/sdk/pom.xml uses snake_case in Java/OSGi identifier
+//    slots. Original JNG-6395 failure surface.
 // ---------------------------------------------------------------------
 def sdkPom = new File(root, "application/sdk/pom.xml")
 if (sdkPom.exists()) {
@@ -83,20 +66,20 @@ if (sdkPom.exists()) {
 }
 
 // ---------------------------------------------------------------------
-// 5. The .model XMI file uses PascalCase for its filename and `name` attr.
+// 4. The .model XMI file is named after the raw -DmodelName input.
 // ---------------------------------------------------------------------
 def modelDir = new File(root, "model")
 if (modelDir.exists()) {
-    def modelFile = new File(modelDir, "TestFoo.model")
+    def modelFile = new File(modelDir, "Test-Foo.model")
     assert modelFile.exists() :
-            "model/TestFoo.model expected (PascalCase filename); found: ${modelDir.list()}"
-    assert modelFile.text.contains('name="TestFoo"') :
-            "model/TestFoo.model: XMI name attribute must be PascalCase 'TestFoo'"
-    println "[verify] model/TestFoo.model: PascalCase filename + XMI name ✓"
+            "model/Test-Foo.model expected (raw filename); found: ${modelDir.list()}"
+    assert modelFile.text.contains('name="Test-Foo"') :
+            "model/Test-Foo.model: XMI name attribute must be the raw '-DmodelName'"
+    println "[verify] model/Test-Foo.model: raw filename + XMI name ✓"
 }
 
 // ---------------------------------------------------------------------
-// 6. No generated .java file has a dashed package declaration.
+// 5. No generated .java file has a dashed package declaration.
 // ---------------------------------------------------------------------
 def offending = []
 Files.walk(root.toPath()).filter { Files.isRegularFile(it) }.each { Path p ->

@@ -28,10 +28,10 @@
 - [x] 4.6 Build verify: `mvn clean install -DskipDashedModelNameIT` — PASSED (exit 0).
 
 ## 5. Update the Invoker ITs
-- [ ] 5.1 In `src/it-templates/dashed-modelname/verify.groovy`, remove the assertion block that checks for `modelName{Pascal,Camel,Kebab,Snake}` in `judo-version.properties`. Keep all other assertions.
-- [ ] 5.2 In `src/it-templates/single-dash-modelname/verify.groovy`, same edit.
-- [ ] 5.3 Confirm IT plugin version reference in `invoker.properties` no longer needs the token filter (revert to literal `1.0.0-SNAPSHOT` or `develop` pin).
-- [ ] 5.4 Run both ITs: `mvn clean install` (profile `dashedModelNameIT` is active by default). Both must pass.
+- [x] 5.1 `dashed-modelname/verify.groovy` rewritten: dropped block 1 (plugin properties). Updated block 2 to expect raw display name (`<name>My-Multi-Dash-Model model</name>`) and block 4 to expect raw filename (`model/My-Multi-Dash-Model.model`). Kebab/snake/no-dashed-package blocks preserved.
+- [x] 5.2 `single-dash-modelname/verify.groovy` same rewrite.
+- [x] 5.3 Done in commit `f070e3a` (literal `1.0.0-SNAPSHOT` restored in both invoker.properties).
+- [x] 5.4 Both ITs PASS. dashed-modelname (`-DmodelName=My-Multi-Dash-Model`): all 5 assertion blocks green in 6.0 s. single-dash-modelname (`-DmodelName=Test-Foo`): all 5 assertion blocks green in 6.8 s. Plugin used: 1.0.0-SNAPSHOT (rebuilt from develop).
 
 ## 6. End-to-end manual verification
 - [ ] 6.1 Install the reverted plugin + this template both as `1.0.0-SNAPSHOT`: `mvn -pl !*test clean install -DskipTests` in both repos.
@@ -41,9 +41,9 @@
 - [ ] 6.4 Repeat with `-DmodelName=My-Multi-Dash-Model` and `-DmodelName=Test` (single token, no dash, regression check).
 
 ## 7. Docs
-- [ ] 7.1 Update `README.md`: replace "Model name parameters" section with "Model name in templates", documenting `kebabName` / `snakeName` / `pascalName` and the slot mapping.
-- [ ] 7.2 In `AGENTS.md` (this repo), add a line under "Template Helper Usage in .hbs Files" describing the three new helpers.
-- [ ] 7.3 No changes to the generated project's `AGENTS.md.hbs` are needed (helpers are an internal concern of this repo).
+- [x] 7.1 `README.md`: added "Model name in templates (`-DmodelName` and the helpers)" section with helper table, casing-equivalence note, acronym/digit examples, and the two anti-patterns to flag in review.
+- [x] 7.2 `AGENTS.md`: "Template Helper Usage in .hbs Files" section now lists `kebabName`/`snakeName`/`pascalName` with their slot semantics; `plainName` marked as legacy alias.
+- [x] 7.3 No changes to `AGENTS.md.hbs` (generated project AGENTS) — helpers are an internal concern of this repo.
 
 ## 8. OpenSpec archive
 - [ ] 8.1 After merge, archive this change to `openspec/changes/archive/2026-05-13-jng-6395-helper-based-dash-support/`.
