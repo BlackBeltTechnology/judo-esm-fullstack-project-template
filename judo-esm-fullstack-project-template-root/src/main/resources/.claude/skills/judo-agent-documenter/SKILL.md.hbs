@@ -65,7 +65,7 @@ sed -i '' 's/\}\}/\\}}/g' "$TEMPLATE_FILE"
 
 | Project Value | Template Expression |
 |---------------|---------------------|
-| `kopogtato` | `\{{ lowerCase model.name \}}` |
+| `kopogtato` | `\{{ kebabName model.name \}}` |
 | `Kopogtato` | `\{{ model.name \}}` |
 
 **Note:** Don't substitute in files documenting the substitution - escape those instead.

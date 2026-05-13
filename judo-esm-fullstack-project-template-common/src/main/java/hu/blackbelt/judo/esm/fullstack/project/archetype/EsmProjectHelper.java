@@ -40,10 +40,84 @@ import static java.util.Arrays.stream;
 @TemplateHelper
 public class EsmProjectHelper extends StaticMethodValueResolver {
 
+    /**
+     * Legacy alias of {@link #snakeName(String)}. Preserved for backward
+     * compatibility with any external callers; new template code SHOULD prefer
+     * {@code snakeName} for clarity.
+     */
     public static String plainName(String input) {
-        return input
-//                .replaceAll("[^\\\\u(\\p{XDigit}{4})]", "_")
-                .replaceAll("[^\\.A-Za-z0-9_]", "_").toLowerCase();
+        return snakeName(input);
+    }
+
+    // -------------------------------------------------------------------------
+    // Identifier-shape helpers (JNG-6395 helper-based dash support)
+    //
+    // These three helpers are the single source of truth for converting
+    // {@code model.name} (raw user input from -DmodelName, which may include
+    // dashes, underscores, mixed casing, or PascalCase) into the identifier
+    // shapes consumed by .hbs templates.
+    //
+    //   - kebabName  -> lowercase, dash-joined tokens     (Maven artifactIds,
+    //                                                       Karaf feature ids,
+    //                                                       Docker image names)
+    //   - snakeName  -> lowercase, underscore-joined      (Java packages,
+    //                                                       OSGi Bundle-SymbolicName)
+    //   - pascalName -> capitalized tokens, no separator  (Java class names)
+    //
+    // All three are pure, idempotent, and equivalent across legal input
+    // casings of the same concept (TestFoo == testFoo == test-foo == test_foo).
+    // Contract pinned by EsmProjectHelperTest.
+    // -------------------------------------------------------------------------
+
+    public static String kebabName(String input) {
+        return String.join("-", tokenize(input));
+    }
+
+    public static String snakeName(String input) {
+        return String.join("_", tokenize(input));
+    }
+
+    public static String pascalName(String input) {
+        return tokenize(input).stream()
+                .map(t -> Character.toUpperCase(t.charAt(0)) + t.substring(1))
+                .collect(Collectors.joining());
+    }
+
+    /**
+     * Splits the input into lowercased word tokens. Tokenization rules
+     * (applied in order):
+     * <ol>
+     *   <li>Split on any run of {@code [-_./:#\s]}. Empty fragments discarded.</li>
+     *   <li>For each fragment, further split on camelCase / acronym / digit
+     *       boundaries: {@code aA}, {@code AAa} (acronym ends one char before
+     *       next lower-case run), {@code aN}, {@code Na}.</li>
+     *   <li>Lowercase each resulting token.</li>
+     *   <li>Discard empty tokens.</li>
+     * </ol>
+     */
+    private static List<String> tokenize(String input) {
+        if (input == null || input.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        // Step 1: split on explicit separators
+        String[] fragments = input.split("[\\-_./:#\\s]+");
+        java.util.List<String> tokens = new java.util.ArrayList<>();
+        for (String fragment : fragments) {
+            if (fragment.isEmpty()) continue;
+            // Step 2: split on camelCase / acronym boundaries.
+            // (?<=[a-z0-9])(?=[A-Z])  -> 'aB' or '2B' (also 'v2Model' -> 'v2|Model')
+            // (?<=[A-Z])(?=[A-Z][a-z]) -> 'HTTPServer' -> 'HTTP|Server'
+            // Digits stay glued to the adjacent letter run (so 'v2' is one token).
+            String[] subTokens = fragment.split(
+                    "(?<=[a-z0-9])(?=[A-Z])" +
+                    "|(?<=[A-Z])(?=[A-Z][a-z])");
+            for (String sub : subTokens) {
+                if (!sub.isEmpty()) {
+                    tokens.add(sub.toLowerCase());
+                }
+            }
+        }
+        return tokens;
     }
 
     public static String pathName(String fqName) {

@@ -402,6 +402,41 @@ When using this template with `judo-esm-generator-maven-plugin`, the following p
 | `muiLicensePlan` | Material-UI license plan | `community` |
 | `validateModels` | Enable model validation during build | `true` |
 
+### Model name in templates (`-DmodelName` and the helpers)
+
+The user-supplied `-DmodelName` value flows through to templates as
+`{{ model.name }}` (the raw input, possibly containing dashes, mixed
+casing, etc.). When a template embeds the model name into an
+identifier-shaped slot, it MUST route through one of the three
+`EsmProjectHelper` helpers introduced in JNG-6395:
+
+| Helper | Output for `-DmodelName=Test-Foo` | Slot type |
+|---|---|---|
+| `{{ kebabName model.name }}` | `test-foo` | Maven `<artifactId>`, Karaf `feature` id, Docker image name, DB name, Keycloak realm/client, frontend output dir |
+| `{{ snakeName model.name }}` | `test_foo` | Java package fragment, OSGi `Bundle-SymbolicName`, `apiPrefix`/`operationPrefix`/`osgiPrefix`/`implPrefix` etc. |
+| `{{ pascalName model.name }}` | `TestFoo`  | Java class name (currently no slot consumers, reserved for future use) |
+| `{{ model.name }}` (raw)     | `Test-Foo` | Human-facing display strings (Maven `<name>`, prose, the `.model` XMI filename) |
+
+The helpers accept any legal casing of the same concept and produce
+byte-identical output. `TestFoo` ≡ `testFoo` ≡ `test-foo` ≡ `test_foo`
+≡ `Test_Foo` all map to `(test-foo, test_foo, TestFoo)`. Acronyms
+(`HTTPServer` → `http-server`) and digit boundaries (`v2Model` →
+`v2-model`) are handled by the shared tokenizer in `EsmProjectHelper`.
+
+**Anti-patterns to flag in review:**
+
+- `{{ lowerCase model.name }}` in a Java identifier slot — produces
+  `test-foo` and yields `package x.test-foo.api;`, which `javac`
+  rejects with `Syntax error on token "-"`.
+- `{{ plainName model.name }}` in a Maven `<artifactId>` — legal but
+  stylistically wrong; artifactIds are kebab-case by convention. Use
+  `kebabName` instead. (`plainName` is preserved as a thin alias of
+  `snakeName` for backward compatibility.)
+
+See `judo-esm-fullstack-project-template-common/src/test/java/.../EsmProjectHelperTest.java`
+for the parity contract, and `openspec/changes/archive/2026-05-13-jng-6395-helper-based-dash-support/`
+for the design rationale.
+
 ### Module Generation Flags
 
 These boolean parameters (managed by `StoredVariableHelper`) control which modules appear in the generated project:

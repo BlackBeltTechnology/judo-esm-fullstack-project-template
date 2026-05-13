@@ -300,6 +300,121 @@
             -->
 
         <profile>
+            <!--
+              JNG-6395 — dashed `modelName` end-to-end smoke test.
+
+              Opt-in via `-PdashedModelNameIT`. Requires the parent reactor's
+              local SNAPSHOTs (judo-esm-fullstack-project-template-{common,root,application})
+              to be installed first via `mvn install -DskipTests` on the parent.
+              The sibling repo `judo-ng/tools/judo-version-updater-maven-plugin`
+              must also be installed as 1.0.0-SNAPSHOT in the local repo.
+
+              Goal: scaffold a project with a multi-dash modelName and assert,
+              via verify.groovy, that every identifier-shaped slot in the rendered
+              files uses the correct derived form. Runs in seconds (no `mvn install`
+              of the generated project) — see src/it/dashed-modelname/invoker.properties
+              for rationale.
+            -->
+            <id>dashedModelNameIT</id>
+            <activation>
+                <!--
+                  Active by default so every CI build exercises dashed
+                  modelName end-to-end. Opt out with -DskipDashedModelNameIT.
+                  Total runtime per IT ≈ 8–10 s.
+                -->
+                <property>
+                    <name>!skipDashedModelNameIT</name>
+                </property>
+            </activation>
+            <build>
+                <plugins>
+                    <!--
+                      Stage src/it into target/it before invoker runs.
+                      The create-judo-project goal writes its generated
+                      project tree directly into the working directory,
+                      so we MUST point invoker at a writable target/
+                      copy — otherwise the source tree gets polluted.
+                    -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-antrun-plugin</artifactId>
+                        <version>3.1.0</version>
+                        <executions>
+                            <execution>
+                                <id>stage-jng-6395-it</id>
+                                <phase>pre-integration-test</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <configuration>
+                                    <target>
+                                        <delete dir="${project.build.directory}/it" quiet="true"/>
+                                        <!--
+                                          Filter @judoVersionUpdaterVersion@ in invoker.properties
+                                          so the IT pins the same plugin version the parent pom
+                                          already builds against (see
+                                          ${judo-version-updater-maven-plugin-version} in the root
+                                          pom). Avoids a hardcoded 1.0.0-SNAPSHOT that requires a
+                                          sibling repo install in CI.
+                                        -->
+                                        <copy todir="${project.build.directory}/it" overwrite="true">
+                                            <fileset dir="${project.basedir}/src/it-templates"/>
+                                            <filterset begintoken="@" endtoken="@">
+                                                <filter token="judoVersionUpdaterVersion"
+                                                        value="${judo-version-updater-maven-plugin-version}"/>
+                                            </filterset>
+                                        </copy>
+                                    </target>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-invoker-plugin</artifactId>
+                        <version>3.6.0</version>
+                        <executions>
+                            <execution>
+                                <id>jng-6395-dashed-modelname-it</id>
+                                <phase>integration-test</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <!--
+                                  Execution-level configuration (not plugin-
+                                  level) so we don't inherit / pollute the
+                                  unrelated `generatorTest` profile's invoker
+                                  configuration in this same pom.
+                                -->
+                                <configuration>
+                                    <projectsDirectory>${project.build.directory}/it</projectsDirectory>
+                                    <streamLogs>true</streamLogs>
+                                    <postBuildHookScript>verify</postBuildHookScript>
+                                    <properties>
+                                        <!--
+                                          Passed through to the invoked Maven
+                                          build as -D system properties. Pin
+                                          the template SNAPSHOT version
+                                          explicitly so the version-updater
+                                          does not resolve a stale published
+                                          template from Nexus (which would
+                                          mask local fixes — the JNG-6395
+                                          release-ordering gotcha).
+                                        -->
+                                        <!-- modelName per-IT in invoker.properties -->
+                                        <projectGroupId>hu.blackbelt.itest</projectGroupId>
+                                        <judo-esm-fullstack-project-template-version>${project.version}</judo-esm-fullstack-project-template-version>
+                                    </properties>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <profile>
             <id>generatorTest</id>
             <activation>
                 <property>
