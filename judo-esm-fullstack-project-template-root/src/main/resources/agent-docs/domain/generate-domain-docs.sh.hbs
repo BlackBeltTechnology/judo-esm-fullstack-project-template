@@ -4,7 +4,7 @@
 
 MODEL_DIR="application/model"
 # Note: Update the ESM_FILE path to your specific model file name
-ESM_FILE="$MODEL_DIR/src/main/resources/{{ modelNameKebab }}.model"
+ESM_FILE="$MODEL_DIR/src/main/resources/{{ lowerCase model.name }}.model"
 LIQUIBASE_FILE="$MODEL_DIR/target/generated-resources/model/*-liquibase_postgresql.changelog.xml"
 OUTPUT_DIR="agent-docs/domain"
 

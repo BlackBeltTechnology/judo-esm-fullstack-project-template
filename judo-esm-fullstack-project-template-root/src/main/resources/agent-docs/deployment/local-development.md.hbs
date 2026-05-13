@@ -1,6 +1,6 @@
 # Local Development
 
-This guide covers local development setup, hot deployment, and development workflows for the {{ modelNameKebab }} project.
+This guide covers local development setup, hot deployment, and development workflows for the {{ lowerCase model.name }} project.
 
 ## Table of Contents
 
@@ -92,7 +92,7 @@ mvn install
 tail -f application/.karaf/data/log/karaf.log
 
 # Output:
-# Bundle updated: {{ modelNameKebab }}-app
+# Bundle updated: {{ lowerCase model.name }}-app
 # Service registered: CustomAddressService
 
 # 5. Test immediately - no restart needed
@@ -129,7 +129,7 @@ cd application/app
 mvn install
 
 # Frontend changed
-cd application/frontend-react/{{ modelNameKebab }}__[actor_fqn]
+cd application/frontend-react/{{ lowerCase model.name }}__[actor_fqn]
 mvn install
 
 # Multiple modules
@@ -150,10 +150,10 @@ ssh -p 8101 karaf@localhost
 **Useful commands:**
 ```bash
 # List bundles
-bundle:list | grep {{ modelNameKebab }}
+bundle:list | grep {{ lowerCase model.name }}
 
 # View bundle details
-bundle:info {{ modelNameKebab }}-app
+bundle:info {{ lowerCase model.name }}-app
 
 # View services
 service:list
@@ -162,7 +162,7 @@ service:list
 log:tail
 
 # Restart bundle
-bundle:restart {{ modelNameKebab }}-app
+bundle:restart {{ lowerCase model.name }}-app
 
 # View configuration
 config:list
@@ -172,7 +172,7 @@ config:list
 
 **Locations:**
 - Karaf: `application/.karaf/data/log/karaf.log`
-- Docker: `docker logs {{ modelNameKebab }}-app`
+- Docker: `docker logs {{ lowerCase model.name }}-app`
 
 **Tail logs:**
 ```bash
@@ -220,13 +220,13 @@ tail -f karaf.log | grep "Bundle"
 
 **Solution:**
 - Verify bundle updated: `bundle:list -t 0`
-- Check JAR timestamp: `ls -l ~/.m2/repository/.../{{ modelNameKebab }}-app/`
+- Check JAR timestamp: `ls -l ~/.m2/repository/.../{{ lowerCase model.name }}-app/`
 - Force refresh: `bundle:update [bundle-id]`
 
 #### "Service not registered"
 
 **Solution:**
-- Check bundle status: `bundle:list | grep {{ modelNameKebab }}`
+- Check bundle status: `bundle:list | grep {{ lowerCase model.name }}`
 - Restart bundle: `bundle:restart [bundle-id]`
 - Check for errors: `log:tail`
 
@@ -260,7 +260,7 @@ tail -f karaf.log | grep "Bundle"
 ```bash
 VITE_API_DEFAULT_BASE_URL=http://localhost:8080
 VITE_KEYCLOAK_URL=http://localhost:8080/auth
-VITE_KEYCLOAK_REALM={{ modelNameKebab }}
+VITE_KEYCLOAK_REALM={{ lowerCase model.name }}
 ```
 
 ## Related Documentation

@@ -2,9 +2,9 @@
 
 ## Overview
 
-The `application/schema` module provides database schema migration capabilities for {{ modelNameKebab }}. It uses Liquibase under the hood to perform incremental schema updates when the model evolves.
+The `application/schema` module provides database schema migration capabilities for {{ lowerCase model.name }}. It uses Liquibase under the hood to perform incremental schema updates when the model evolves.
 
-**Note**: Throughout this document, `{{ modelNameKebab }}` refers to the application name from `judo.properties` (app_name property).
+**Note**: Throughout this document, `{{ lowerCase model.name }}` refers to the application name from `judo.properties` (app_name property).
 
 ## Table of Contents
 
@@ -43,8 +43,8 @@ This section provides a condensed workflow for the most common migration task: g
     mvn judo-rdbms-schema:execute \
       -DbaseModelVersion=<base_version> \
       -DupdateModelVersion=<update_version> \
-      -DjdbcUrl=jdbc:postgresql://localhost:5432/{{ modelNameKebab }} \
-      -DdbUser={{ modelNameKebab }} \
+      -DjdbcUrl=jdbc:postgresql://localhost:5432/{{ lowerCase model.name }} \
+      -DdbUser={{ lowerCase model.name }} \
       -DdbPassword=[password]
     ```
 
@@ -108,7 +108,7 @@ application/schema/
 │   └── [manual-scripts].sql        # Custom SQL migrations
 ├── README.adoc                      # Original migration instructions
 └── target/
-    └── {{ modelNameKebab }}-application-schema-[version].jar   # Executable JAR
+    └── {{ lowerCase model.name }}-application-schema-[version].jar   # Executable JAR
 ```
 
 ## Schema Migration Workflow
@@ -185,16 +185,16 @@ mvn clean install
 ./judo.sh stop
 
 # 3. Backup database
-pg_dump -h localhost -U {{ modelNameKebab }} {{ modelNameKebab }} > backup_v1.1.0.sql
+pg_dump -h localhost -U {{ lowerCase model.name }} {{ lowerCase model.name }} > backup_v1.1.0.sql
 
 # 4. Execute migration
 cd application/schema
 mvn judo-rdbms-schema:execute \
   -DbaseModelVersion=1.1.0 \
   -DupdateModelVersion=1.2.0 \
-  -DjdbcUrl=jdbc:postgresql://localhost:5432/{{ modelNameKebab }} \
+  -DjdbcUrl=jdbc:postgresql://localhost:5432/{{ lowerCase model.name }} \
   -DdbType=postgresql \
-  -DdbUser={{ modelNameKebab }} \
+  -DdbUser={{ lowerCase model.name }} \
   -DdbPassword=[password]
 
 # 5. Upgrade application
@@ -211,18 +211,18 @@ If something goes wrong:
 
 ```bash
 # 1. Stop database
-docker stop {{ modelNameKebab }}-postgres
+docker stop {{ lowerCase model.name }}-postgres
 # or: sudo systemctl stop postgresql
 
 # 2. Remove database content
-docker rm {{ modelNameKebab }}-postgres
-# or: dropdb {{ modelNameKebab }}
+docker rm {{ lowerCase model.name }}-postgres
+# or: dropdb {{ lowerCase model.name }}
 
 # 3. Start fresh database
-docker run -d --name {{ modelNameKebab }}-postgres -e POSTGRES_DB={{ modelNameKebab }} -e POSTGRES_USER={{ modelNameKebab }} -e POSTGRES_PASSWORD=[password] -p 5432:5432 postgres:15
+docker run -d --name {{ lowerCase model.name }}-postgres -e POSTGRES_DB={{ lowerCase model.name }} -e POSTGRES_USER={{ lowerCase model.name }} -e POSTGRES_PASSWORD=[password] -p 5432:5432 postgres:15
 
 # 4. Restore from backup
-psql -h localhost -U {{ modelNameKebab }} -d {{ modelNameKebab }} < backup_v1.1.0.sql
+psql -h localhost -U {{ lowerCase model.name }} -d {{ lowerCase model.name }} < backup_v1.1.0.sql
 
 # 5. Start application with old version
 git checkout v1.1.0
@@ -241,9 +241,9 @@ Create schema from scratch (development):
 cd application/schema
 
 mvn judo-rdbms-schema:apply \
-  -DjdbcUrl=jdbc:postgresql://localhost:5432/{{ modelNameKebab }} \
+  -DjdbcUrl=jdbc:postgresql://localhost:5432/{{ lowerCase model.name }} \
   -DdbType=postgresql \
-  -DdbUser={{ modelNameKebab }} \
+  -DdbUser={{ lowerCase model.name }} \
   -DdbPassword=[password]
 ```
 
@@ -270,9 +270,9 @@ Run migration from one version to another:
 mvn judo-rdbms-schema:execute \
   -DbaseModelVersion=1.1.0.20210929_004050 \
   -DupdateModelVersion=1.2.0.20211021_085156 \
-  -DjdbcUrl=jdbc:postgresql://localhost:5432/{{ modelNameKebab }} \
+  -DjdbcUrl=jdbc:postgresql://localhost:5432/{{ lowerCase model.name }} \
   -DdbType=postgresql \
-  -DdbUser={{ modelNameKebab }} \
+  -DdbUser={{ lowerCase model.name }} \
   -DdbPassword=[password]
 ```
 
@@ -288,22 +288,22 @@ cd application/schema
 # Build with Docker profile
 mvn clean install -Pdocker
 
-# Image created: {{ modelNameKebab }}-application-schema:[version]
+# Image created: {{ lowerCase model.name }}-application-schema:[version]
 ```
 
 #### Run Migration with Docker
 
 ```bash
 docker run --rm \
-  {{ modelNameKebab }}-application-schema:latest \
+  {{ lowerCase model.name }}-application-schema:latest \
   execute \
   --baseModelVersion=1.1.0.20210929_004050_9602796_develop \
   --updateModelVersion=1.2.0.20211021_085156_21efaed_develop \
-  --modelName={{ modelNameKebab }} \
+  --modelName={{ lowerCase model.name }} \
   --incrementalDirectory=/ \
-  --jdbcUrl=jdbc:postgresql://host.docker.internal:5432/{{ modelNameKebab }} \
+  --jdbcUrl=jdbc:postgresql://host.docker.internal:5432/{{ lowerCase model.name }} \
   --dbType=postgresql \
-  --dbUser={{ modelNameKebab }} \
+  --dbUser={{ lowerCase model.name }} \
   --dbPassword=[password]
 ```
 
@@ -316,15 +316,15 @@ version: '3.8'
 
 services:
   db-migration:
-    image: {{ modelNameKebab }}-application-schema:${VERSION}
+    image: {{ lowerCase model.name }}-application-schema:${VERSION}
     command:
       - execute
       - --baseModelVersion=${BASE_VERSION}
       - --updateModelVersion=${UPDATE_VERSION}
-      - --modelName={{ modelNameKebab }}
-      - --jdbcUrl=jdbc:postgresql://postgres:5432/{{ modelNameKebab }}
+      - --modelName={{ lowerCase model.name }}
+      - --jdbcUrl=jdbc:postgresql://postgres:5432/{{ lowerCase model.name }}
       - --dbType=postgresql
-      - --dbUser={{ modelNameKebab }}
+      - --dbUser={{ lowerCase model.name }}
       - --dbPassword=${DB_PASSWORD}
     depends_on:
       - postgres
@@ -334,8 +334,8 @@ services:
   postgres:
     image: postgres:15
     environment:
-      POSTGRES_DB: {{ modelNameKebab }}
-      POSTGRES_USER: {{ modelNameKebab }}
+      POSTGRES_DB: {{ lowerCase model.name }}
+      POSTGRES_USER: {{ lowerCase model.name }}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - postgres-data:/var/lib/postgresql/data
@@ -374,7 +374,7 @@ volumes:
 3. **Backup Production**
    ```bash
    # Full database backup
-   pg_dump -h prod-db -U {{ modelNameKebab }} {{ modelNameKebab }} > prod_backup_$(date +%Y%m%d_%H%M%S).sql
+   pg_dump -h prod-db -U {{ lowerCase model.name }} {{ lowerCase model.name }} > prod_backup_$(date +%Y%m%d_%H%M%S).sql
    ```
 
 4. **Maintenance Window**
@@ -418,7 +418,7 @@ In `application/schema/pom.xml`:
 
 ```xml
 <properties>
-    <modelName>{{ modelNameKebab }}</modelName>
+    <modelName>{{ lowerCase model.name }}</modelName>
     <incrementalDirectory>${basedir}/migration</incrementalDirectory>
     <updateModelArtifactVersion>${project.version}</updateModelArtifactVersion>
 </properties>
@@ -437,7 +437,7 @@ cd application/model
 mvn clean install
 
 # Check version matches exactly
-mvn dependency:tree | grep {{ modelNameKebab }}-model
+mvn dependency:tree | grep {{ lowerCase model.name }}-model
 ```
 
 ### Migration Scripts Not Generated
@@ -518,17 +518,17 @@ migration-test:
   services:
     - postgres:15
   variables:
-    POSTGRES_DB: {{ modelNameKebab }}_test
-    POSTGRES_USER: {{ modelNameKebab }}
+    POSTGRES_DB: {{ lowerCase model.name }}_test
+    POSTGRES_USER: {{ lowerCase model.name }}
     POSTGRES_PASSWORD: test
   script:
     # Apply base schema
     - cd application/schema
-    - mvn judo-rdbms-schema:apply -DjdbcUrl=jdbc:postgresql://postgres/{{ modelNameKebab }}_test -DdbUser={{ modelNameKebab }} -DdbPassword=test
+    - mvn judo-rdbms-schema:apply -DjdbcUrl=jdbc:postgresql://postgres/{{ lowerCase model.name }}_test -DdbUser={{ lowerCase model.name }} -DdbPassword=test
     # Generate migration
     - mvn judo-rdbms-schema:generate -DbaseModelVersion=${BASE_VERSION} -DupdateModelVersion=${CI_COMMIT_TAG}
     # Execute migration
-    - mvn judo-rdbms-schema:execute -DbaseModelVersion=${BASE_VERSION} -DupdateModelVersion=${CI_COMMIT_TAG} -DjdbcUrl=jdbc:postgresql://postgres/{{ modelNameKebab }}_test -DdbUser={{ modelNameKebab }} -DdbPassword=test
+    - mvn judo-rdbms-schema:execute -DbaseModelVersion=${BASE_VERSION} -DupdateModelVersion=${CI_COMMIT_TAG} -DjdbcUrl=jdbc:postgresql://postgres/{{ lowerCase model.name }}_test -DdbUser={{ lowerCase model.name }} -DdbPassword=test
 ```
 
 ## See Also
@@ -543,5 +543,5 @@ migration-test:
 - Schema module: `application/schema/`
 - Migration scripts: `application/schema/migration/`
 - Generated models: `application/model/target/generated-resources/model/`
-- Liquibase changelogs: `application/model/target/generated-resources/model/{{ modelNameKebab }}-liquibase_[db].changelog.xml`
-- Schema JAR: `application/schema/target/{{ modelNameKebab }}-application-schema-[version].jar`
+- Liquibase changelogs: `application/model/target/generated-resources/model/{{ lowerCase model.name }}-liquibase_[db].changelog.xml`
+- Schema JAR: `application/schema/target/{{ lowerCase model.name }}-application-schema-[version].jar`

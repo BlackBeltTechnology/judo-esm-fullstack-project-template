@@ -1,7 +1,7 @@
 services:
   keycloak:
     image: quay.io/keycloak/keycloak:21.1.0
-    container_name: {{ modelNameKebab }}{{ projectPostfix }}-keycloak-theme
+    container_name: {{ lowerCase model.name }}{{ projectPostfix }}-keycloak-theme
     command: >
       start-dev
       --http-port=8080

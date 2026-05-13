@@ -544,7 +544,7 @@ judo_cli graphql '{
 
 **Solution**: Use correct FQN format for each model:
 - ESM: `{{ model.name }}::entities::Person`
-- ASM: `{{ modelNameKebab }}.entities.Person`
+- ASM: `{{ lowerCase model.name }}.entities.Person`
 - RDBMS: `{{ model.name }}::entities::Person`
 
 ### Transformation Fails

@@ -2,12 +2,12 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <artifactId>{{ modelNameKebab }}{{ projectPostfix }}</artifactId>
+        <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}</artifactId>
         <groupId>{{ groupId }}</groupId>
         <version>${revision}</version>
     </parent>
 
-    <artifactId>{{ modelNameKebab }}{{ projectPostfix }}-docker</artifactId>
+    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-docker</artifactId>
     <packaging>jar</packaging>
 
     <name>{{  model.name }} docker</name>
@@ -42,7 +42,7 @@
                                     <artifactItems>
                                         <artifactItem>
                                             <groupId>{{ groupId }}</groupId>
-                                            <artifactId>{{ modelNameKebab }}{{ projectPostfix }}-karaf-offline</artifactId>
+                                            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-karaf-offline</artifactId>
                                             <type>zip</type>
                                             <version>${project.version}</version>
                                             <outputDirectory>target/assembly</outputDirectory>
@@ -144,7 +144,7 @@
                                     <goal>copy-resources</goal>
                                 </goals>
                                 <configuration>
-                                    <outputDirectory>target/assembly/{{ modelNameKebab }}{{ projectPostfix }}-karaf-offline-${project.version}</outputDirectory>
+                                    <outputDirectory>target/assembly/{{ lowerCase model.name }}{{ projectPostfix }}-karaf-offline-${project.version}</outputDirectory>
                                     <resources>
                                         <resource>
                                             <directory>${project.basedir}/overrided</directory>
@@ -171,7 +171,7 @@
                                     <excludeDefaultDirectories>true</excludeDefaultDirectories>
                                     <filesets>
                                         <fileset>
-                                            <directory>${project.basedir}/target/assembly/{{ modelNameKebab }}{{ projectPostfix }}</directory>
+                                            <directory>${project.basedir}/target/assembly/{{ lowerCase model.name }}{{ projectPostfix }}</directory>
                                             <followSymlinks>false</followSymlinks>
                                         </fileset>
                                     </filesets>
@@ -195,8 +195,8 @@
                                     <goal>rename</goal>
                                 </goals>
                                 <configuration>
-                                    <sourceFile>${project.basedir}/target/assembly/{{ modelNameKebab }}{{ projectPostfix }}-karaf-offline-${project.version}</sourceFile>
-                                    <destinationFile>${project.basedir}/target/assembly/{{ modelNameKebab }}{{ projectPostfix }}</destinationFile>
+                                    <sourceFile>${project.basedir}/target/assembly/{{ lowerCase model.name }}{{ projectPostfix }}-karaf-offline-${project.version}</sourceFile>
+                                    <destinationFile>${project.basedir}/target/assembly/{{ lowerCase model.name }}{{ projectPostfix }}</destinationFile>
                                 </configuration>
 
                             </execution>
@@ -207,7 +207,7 @@
             <dependencies>
                 <dependency>
                     <groupId>{{ groupId }}</groupId>
-                    <artifactId>{{ modelNameKebab }}{{ projectPostfix }}-karaf-offline</artifactId>
+                    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-karaf-offline</artifactId>
                     <type>zip</type>
                     <version>${project.version}</version>
                 </dependency>
@@ -254,7 +254,7 @@
                                     </to>
                                     <container>
                                         <creationTime>USE_CURRENT_TIMESTAMP</creationTime>
-                                        <entrypoint>/{{ modelNameKebab }}{{ projectPostfix }}/bin/karaf,run,clean</entrypoint>
+                                        <entrypoint>/{{ lowerCase model.name }}{{ projectPostfix }}/bin/karaf,run,clean</entrypoint>
                                         <ports>
                                             <port>8181</port>
                                             <port>8081</port>
@@ -266,8 +266,8 @@
                                         </ports>
                                         <format>Docker</format>
                                         <volumes>
-                                            <volume>/{{ modelNameKebab }}{{ projectPostfix }}/deploy</volume>
-                                            <volume>/{{ modelNameKebab }}{{ projectPostfix }}/data</volume>
+                                            <volume>/{{ lowerCase model.name }}{{ projectPostfix }}/deploy</volume>
+                                            <volume>/{{ lowerCase model.name }}{{ projectPostfix }}/data</volume>
                                         </volumes>
                                     </container>
                                     <outputPaths>
@@ -279,11 +279,11 @@
                                         </paths>
                                         <permissions>
                                             <permission>
-                                                <file>/{{ modelNameKebab }}{{ projectPostfix }}/bin/karaf</file>
+                                                <file>/{{ lowerCase model.name }}{{ projectPostfix }}/bin/karaf</file>
                                                 <mode>755</mode> <!-- Read/write/execute for owner, read/execute for group/other -->
                                             </permission>
                                             <permission>
-                                                <file>/{{ modelNameKebab }}{{ projectPostfix }}/bin/setenv</file>
+                                                <file>/{{ lowerCase model.name }}{{ projectPostfix }}/bin/setenv</file>
                                                 <mode>755</mode> <!-- Read/write/execute for owner, read/execute for group/other -->
                                             </permission>
                                         </permissions>
@@ -359,7 +359,7 @@
                                      </to>
                                      <container>
                                          <creationTime>USE_CURRENT_TIMESTAMP</creationTime>
-                                         <entrypoint>/{{ modelNameKebab }}{{ projectPostfix }}/bin/karaf,run,clean</entrypoint>
+                                         <entrypoint>/{{ lowerCase model.name }}{{ projectPostfix }}/bin/karaf,run,clean</entrypoint>
                                          <ports>
                                              <port>8181</port>
                                              <port>8081</port>
@@ -371,8 +371,8 @@
                                          </ports>
                                          <format>Docker</format>
                                          <volumes>
-                                             <volume>/{{ modelNameKebab }}{{ projectPostfix }}/deploy</volume>
-                                             <volume>/{{ modelNameKebab }}{{ projectPostfix }}/data</volume>
+                                             <volume>/{{ lowerCase model.name }}{{ projectPostfix }}/deploy</volume>
+                                             <volume>/{{ lowerCase model.name }}{{ projectPostfix }}/data</volume>
                                          </volumes>
                                      </container>
                                      <outputPaths>
@@ -384,11 +384,11 @@
                                          </paths>
                                          <permissions>
                                              <permission>
-                                                 <file>/{{ modelNameKebab }}{{ projectPostfix }}/bin/karaf</file>
+                                                 <file>/{{ lowerCase model.name }}{{ projectPostfix }}/bin/karaf</file>
                                                  <mode>755</mode> <!-- Read/write/execute for owner, read/execute for group/other -->
                                              </permission>
                                              <permission>
-                                                 <file>/{{ modelNameKebab }}{{ projectPostfix }}/bin/setenv</file>
+                                                 <file>/{{ lowerCase model.name }}{{ projectPostfix }}/bin/setenv</file>
                                                  <mode>755</mode> <!-- Read/write/execute for owner, read/execute for group/other -->
                                              </permission>
                                          </permissions>
@@ -464,7 +464,7 @@
                                     </to>
                                     <container>
                                         <creationTime>USE_CURRENT_TIMESTAMP</creationTime>
-                                        <entrypoint>/{{ modelNameKebab }}{{ projectPostfix }}/bin/karaf,run,clean</entrypoint>
+                                        <entrypoint>/{{ lowerCase model.name }}{{ projectPostfix }}/bin/karaf,run,clean</entrypoint>
                                         <ports>
                                             <port>8181</port>
                                             <port>8081</port>
@@ -476,8 +476,8 @@
                                         </ports>
                                         <format>Docker</format>
                                         <volumes>
-                                            <volume>/{{ modelNameKebab }}{{ projectPostfix }}/deploy</volume>
-                                            <volume>/{{ modelNameKebab }}{{ projectPostfix }}/data</volume>
+                                            <volume>/{{ lowerCase model.name }}{{ projectPostfix }}/deploy</volume>
+                                            <volume>/{{ lowerCase model.name }}{{ projectPostfix }}/data</volume>
                                         </volumes>
                                     </container>
                                     <outputPaths>
@@ -489,11 +489,11 @@
                                         </paths>
                                         <permissions>
                                             <permission>
-                                                <file>/{{ modelNameKebab }}{{ projectPostfix }}/bin/karaf</file>
+                                                <file>/{{ lowerCase model.name }}{{ projectPostfix }}/bin/karaf</file>
                                                 <mode>755</mode> <!-- Read/write/execute for owner, read/execute for group/other -->
                                             </permission>
                                             <permission>
-                                                <file>/{{ modelNameKebab }}{{ projectPostfix }}/bin/setenv</file>
+                                                <file>/{{ lowerCase model.name }}{{ projectPostfix }}/bin/setenv</file>
                                                 <mode>755</mode> <!-- Read/write/execute for owner, read/execute for group/other -->
                                             </permission>
                                         </permissions>

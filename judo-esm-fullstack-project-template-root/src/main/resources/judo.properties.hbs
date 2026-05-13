@@ -17,9 +17,9 @@
 # SPDX-License-Identifier: EPL-2.0 OR GPL-2.0 WITH Classpath-exception-2.0
 # #L%
 ###
-app_name={{ modelNameKebab }}
-schema_name={{ modelNameKebab }}
-keycloak_name={{ modelNameKebab }}
+app_name={{ lowerCase model.name }}
+schema_name={{ lowerCase model.name }}
+keycloak_name={{ lowerCase model.name }}
 path_name={{ pathName model.name }}
 projectPostfix=-application
 dbtype=hsqldb

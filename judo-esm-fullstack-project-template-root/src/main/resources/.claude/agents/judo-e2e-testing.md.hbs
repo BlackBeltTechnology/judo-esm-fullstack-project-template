@@ -84,7 +84,7 @@ Entity: <entity name> (optional)
 ## Project Structure
 
 ```
-application/e2e/{{ modelNameKebab }}__[actor_fqn]/playwright/
+application/e2e/{{ lowerCase model.name }}__[actor_fqn]/playwright/
 ├── tests/                      # ✏️ TEST FILES HERE
 │   └── *.spec.ts
 ├── helpers/
@@ -179,7 +179,7 @@ await apiHelper.triggerAndWaitWithRegex(page, locator, /.*template$/);
 ## Running Tests
 
 ```bash
-cd application/e2e/{{ modelNameKebab }}__[actor_fqn]/playwright
+cd application/e2e/{{ lowerCase model.name }}__[actor_fqn]/playwright
 
 # Install dependencies
 pnpm install

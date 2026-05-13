@@ -2,12 +2,12 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <artifactId>{{ modelNameKebab }}{{ projectPostfix }}</artifactId>
+        <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}</artifactId>
         <groupId>{{ groupId }}</groupId>
         <version>${revision}</version>
     </parent>
 
-    <artifactId>{{ modelNameKebab }}{{ projectPostfix }}-model</artifactId>
+    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-model</artifactId>
 
     <name>{{ model.name }} transformed models</name>
     <description>{{ model.name }} transformed models</description>

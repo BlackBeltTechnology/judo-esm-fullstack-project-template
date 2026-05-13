@@ -129,7 +129,7 @@ public class OperationNameCustomImplementation implements OperationInterface {
 
 **Generic Pattern:**
 ```java
-@Component(property = { "judo.model.name={{ modelNameKebab }}" })
+@Component(property = { "judo.model.name={{ lowerCase model.name }}" })
 public class EntityCreateInterceptor implements OperationCallInterceptor {
     @Reference EntityDao entityDao;
     

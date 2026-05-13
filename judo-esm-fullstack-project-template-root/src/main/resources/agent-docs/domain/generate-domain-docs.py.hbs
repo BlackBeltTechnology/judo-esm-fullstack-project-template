@@ -246,8 +246,8 @@ def generate_er_diagram(tables, output_file):
 
 if __name__ == "__main__":
     # Paths to model files
-    ESM_FILE = Path("model/{{ modelNameKebab }}.model")
-    LIQUIBASE_FILE = Path("application/model/target/generated-resources/model/{{ modelNameKebab }}-liquibase_postgresql.changelog.xml")
+    ESM_FILE = Path("model/{{ lowerCase model.name }}.model")
+    LIQUIBASE_FILE = Path("application/model/target/generated-resources/model/{{ lowerCase model.name }}-liquibase_postgresql.changelog.xml")
     OUTPUT_DIR = Path("agent-docs/domain")
     
     print("Extracting entities from ESM model...")

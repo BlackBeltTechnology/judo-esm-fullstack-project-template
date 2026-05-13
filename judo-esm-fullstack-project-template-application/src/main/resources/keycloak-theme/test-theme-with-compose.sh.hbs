@@ -4,7 +4,7 @@ set -e
 
 # Variables
 VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
-THEME_ZIP="target/{{ modelNameKebab }}{{ projectPostfix }}-keycloak-theme-$VERSION-assets.zip"
+THEME_ZIP="target/{{ lowerCase model.name }}{{ projectPostfix }}-keycloak-theme-$VERSION-assets.zip"
 THEME_DIR="keycloak-themes"
 COMPOSE_FILE="docker-compose.yml"
 

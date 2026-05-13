@@ -8,7 +8,7 @@
     <repository>mvn:hu.blackbelt.judo.platform/judo-platform-sdk-karaf-features/${judo-platform-version}/xml/features</repository>
     {{> karaf-features/src/main/feature/feature.xml.extra-repositories.fragment.hbs }}
 
-    <feature name="{{ modelNameKebab }}{{ projectPostfix }}-judo-platform-prototype" version="${project.version}" description="JUDO Platform - {{ modelNameKebab }}{{ projectPostfix }}" install="false">
+    <feature name="{{ lowerCase model.name }}{{ projectPostfix }}-judo-platform-prototype" version="${project.version}" description="JUDO Platform - {{ lowerCase model.name }}{{ projectPostfix }}" install="false">
         <feature>judo-platform-default-sdk</feature>
 
         <bundle>mvn:org.apache.tika/tika-core/1.28.5</bundle>
