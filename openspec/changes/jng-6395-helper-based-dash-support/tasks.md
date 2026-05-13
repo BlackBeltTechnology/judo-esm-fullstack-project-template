@@ -6,23 +6,18 @@
 - [x] 1.3 Create local backup tag `jng-6395-template-backup-20260513-125314` before any rewrites.
 
 ## 2. Revert the over-engineered changes
-- [ ] 2.1 Revert commit `6945927` (mass replacement to `{{ modelNameKebab }}` / `{{ javaPackageName }}`) — restores `{{ lowerCase model.name }}` / `{{ plainName model.name }}` everywhere.
-- [ ] 2.2 Revert commit `eed01ed` (README "Model name parameters" section + archived openspec change). Archive entry stays.
-- [ ] 2.3 In `pom.xml`, revert the `judo-version-updater-maven-plugin-version` bump (drop back to the value on `develop`).
-- [ ] 2.4 In `judo-esm-fullstack-project-template-test/pom.xml`, drop the `@judoVersionUpdaterVersion@` filterset; ITs use the unfiltered `1.0.0-SNAPSHOT` or whatever the develop pinned version is.
-- [ ] 2.5 Build verify: `mvn clean install -DskipDashedModelNameIT`. Existing tests must pass.
+- [x] 2.1 Revert commit `6945927` (commit `5b581b0` on this branch). 68 .hbs files restored; conflict on archive `.openspec.yaml` resolved by keeping the archive entry.
+- [x] 2.2 Revert commit `eed01ed` partially (commit `4e76e03`). README -45 lines, openspec/specs/template-resources/spec.md -61 lines. Archive entry preserved (not deleted).
+- [x] 2.3 Reverted `judo-version-updater-maven-plugin-version` bump to develop pin (`1.0.0.20260311_102218_9249f043_develop`). Part of commit `f070e3a`.
+- [x] 2.4 Dropped `@judoVersionUpdaterVersion@` filterset from `judo-esm-fullstack-project-template-test/pom.xml`; both `invoker.properties` files back to literal `1.0.0-SNAPSHOT`. Part of commit `f070e3a`.
+- [x] 2.5 Build verify: `mvn clean install -DskipDashedModelNameIT` — PASSED (exit 0).
 
 ## 3. Helper-first: add the three helpers (TDD)
-- [ ] 3.1 In `judo-esm-fullstack-project-template-common/src/test/java/.../EsmProjectHelperTest.java`, write failing tests for:
-  - `kebabName`: parity over inputs `"TestFoo"`, `"testFoo"`, `"test-foo"`, `"test_foo"`, `"Test-Foo"`, `"TEST_FOO"`, `"HTTPServer"`, `"v2Model"`, `"My-Multi-Dash-Model"` → expected kebab tuples.
-  - `snakeName`: same inputs → snake tuples.
-  - `pascalName`: same inputs → pascal tuples.
-  - Edge cases: leading/trailing/consecutive separators (`"--A--B--"` → `"a-b"` / `"a_b"` / `"AB"`).
-  - Idempotency: applying twice yields the same result.
-- [ ] 3.2 Confirm tests fail (`mvn -pl judo-esm-fullstack-project-template-common test`).
-- [ ] 3.3 Implement `kebabName`, `snakeName`, `pascalName` in `EsmProjectHelper` via a shared private tokenizer.
-- [ ] 3.4 Re-mark `plainName` as a thin wrapper around `snakeName` (preserving its public contract for any external callers).
-- [ ] 3.5 Confirm tests pass.
+- [x] 3.1 Wrote `EsmProjectHelperTest.java` with parametrized casing-equivalence test (14 input rows × 3 helpers), edge-separator test, idempotency test, and `plainName`-alias test. Added JUnit 5.10.2 test dependency to the common module's pom.xml.
+- [x] 3.2 Tests fail to compile (`kebabName`, `snakeName`, `pascalName` cannot find symbol).
+- [x] 3.3 Implemented `kebabName`, `snakeName`, `pascalName` in `EsmProjectHelper` via shared private `tokenize(String)` method. Tokenizer: split on `[-_./:#\s]+`, then on camelCase boundary `(?<=[a-z0-9])(?=[A-Z])` and acronym boundary `(?<=[A-Z])(?=[A-Z][a-z])`. Digits stay glued to adjacent letter run.
+- [x] 3.4 `plainName` rewritten as one-liner: `return snakeName(input);`. Backward-compatible contract preserved.
+- [x] 3.5 33/33 tests pass.
 
 ## 4. Re-route template slots through the new helpers
 - [ ] 4.1 Generate a deterministic site list: `git show 6945927 -- '*.hbs' --name-only` from the archive branch → record canonical file list.
