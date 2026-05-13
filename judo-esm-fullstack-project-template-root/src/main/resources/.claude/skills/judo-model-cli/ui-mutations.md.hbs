@@ -1100,7 +1100,7 @@ judo_cli transform --load
 ./judo.sh build -f     # frontend-only build (fast)
 
 # Find the generated component name for your group
-cd application/frontend-react/{{ lowerCase model.name }}__*
+cd application/frontend-react/{{ kebabName model.name }}__*
 grep -rE "export (default function|const) Services[A-Za-z_]*FaultActionGroup[A-Za-z_]*" src/ | head
 
 # Expected output (example):

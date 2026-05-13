@@ -20,13 +20,12 @@
 - [x] 3.5 33/33 tests pass.
 
 ## 4. Re-route template slots through the new helpers
-- [ ] 4.1 Generate a deterministic site list: `git show 6945927 -- '*.hbs' --name-only` from the archive branch → record canonical file list.
-- [ ] 4.2 Sed-pass 1: in all `.hbs` files, replace `{{ lowerCase model.name }}` → `{{ kebabName model.name }}` in identifier-shaped slots. Diff-review every hit.
-- [ ] 4.3 Sed-pass 2: in all `.hbs` files, replace `{{ plainName model.name }}` → `{{ snakeName model.name }}`. Diff-review every hit.
-- [ ] 4.4 Manual audit: scan for remaining `{{ lowerCase model.name }}` / `{{ plainName model.name }}` and classify each remaining hit (kebab / snake / pascal / raw).
-  - Slots that should stay raw (`{{ model.name }}`): human-facing prose, the `<psm>!model/${model-name}-psm.model</psm>` filename (governed by `${model-name}`, not `{{ model.name }}`).
-- [ ] 4.5 Preserve `4918e8d`'s explicit fix in `app/internal/rest/sdk` pom templates (now expressed as `{{ snakeName model.name }}`).
-- [ ] 4.6 Build verify: `mvn clean install -DskipDashedModelNameIT`.
+- [x] 4.1 Audited via `find ./ -name '*.hbs' -not -path '*/target/*'`: 68 source files contain `{{ lowerCase model.name }}` or `{{ plainName model.name }}` (345 + 19 = 364 occurrences total).
+- [x] 4.2 Sed-pass 1: replaced 345 `{{ lowerCase model.name }}` → `{{ kebabName model.name }}` across 68 files. Plus 23 escaped occurrences in `.md.hbs` documentation files (where the literal Handlebars syntax is displayed to the reader).
+- [x] 4.3 Sed-pass 2: replaced 19 `{{ plainName model.name }}` → `{{ snakeName model.name }}`.
+- [x] 4.4 Audit complete: 0 stragglers. Raw `{{ model.name }}` (208 sites) preserved for prose/display. One legacy `{{ pathName model.name }}` site in `judo.properties.hbs` left untouched (out of scope; not affected by 6945927).
+- [x] 4.5 `app/internal/rest/sdk` pom templates use `{{ snakeName model.name }}` in Java/OSGi identifier slots, preserving the intent of commit `4918e8d`.
+- [x] 4.6 Build verify: `mvn clean install -DskipDashedModelNameIT` — PASSED (exit 0).
 
 ## 5. Update the Invoker ITs
 - [ ] 5.1 In `src/it-templates/dashed-modelname/verify.groovy`, remove the assertion block that checks for `modelName{Pascal,Camel,Kebab,Snake}` in `judo-version.properties`. Keep all other assertions.

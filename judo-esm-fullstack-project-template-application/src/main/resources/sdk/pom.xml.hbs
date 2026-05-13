@@ -4,12 +4,12 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}</artifactId>
+        <artifactId>{{ kebabName model.name }}{{ projectPostfix }}</artifactId>
         <groupId>{{ groupId }}</groupId>
         <version>${revision}</version>
     </parent>
 
-    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-sdk</artifactId>
+    <artifactId>{{ kebabName model.name }}{{ projectPostfix }}-sdk</artifactId>
     <name>{{ model.name }} SDK</name>
     <description>{{ model.name }} - SDK</description>
 
@@ -33,7 +33,7 @@
                             <goal>generate</goal>
                         </goals>
                         <configuration>
-                            <psm>mvn:${project.groupId}:{{ lowerCase model.name }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
+                            <psm>mvn:${project.groupId}:{{ kebabName model.name }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
                             <destination>${basedir}/target/generated-sources</destination>
                             <uris>
                                 <uri>mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-common:${judo-psm-generator-sdk-core-version}</uri>
@@ -42,8 +42,8 @@
                             </uris>
                             <type>psm-sdk-core</type>
                             <templateParameters>
-                                <apiPrefix>${project.groupId}.{{ plainName model.name }}.api</apiPrefix>
-                                <operationPrefix>${project.groupId}.{{ plainName model.name }}.operation</operationPrefix>
+                                <apiPrefix>${project.groupId}.{{ snakeName model.name }}.api</apiPrefix>
+                                <operationPrefix>${project.groupId}.{{ snakeName model.name }}.operation</operationPrefix>
                                 <generateOptionalTypes>true</generateOptionalTypes>
                                 <generatePayloadValidator>true</generatePayloadValidator>
                                 <identifierType>java.io.Serializable</identifierType>
@@ -59,7 +59,7 @@
                             <goal>synchronizeGitignore</goal>
                         </goals>
                         <configuration>
-                            <psm>mvn:${project.groupId}:{{ lowerCase model.name }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
+                            <psm>mvn:${project.groupId}:{{ kebabName model.name }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
                             <destination>${basedir}/target/generated-sources</destination>
                         </configuration>
                     </execution>
@@ -71,7 +71,7 @@
                             <goal>resetChecksum</goal>
                         </goals>
                         <configuration>
-                            <psm>mvn:${project.groupId}:{{ lowerCase model.name }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
+                            <psm>mvn:${project.groupId}:{{ kebabName model.name }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
                             <destination>${basedir}/target/generated-sources</destination>
                         </configuration>
                     </execution>
@@ -83,7 +83,7 @@
                             <goal>checksum</goal>
                         </goals>
                         <configuration>
-                            <psm>mvn:${project.groupId}:{{ lowerCase model.name }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
+                            <psm>mvn:${project.groupId}:{{ kebabName model.name }}{{ projectPostfix }}-model:${project.version}!model/${model-name}-psm.model</psm>
                             <destination>${basedir}/target/generated-sources</destination>
                         </configuration>
                     </execution>
@@ -114,7 +114,7 @@
     <dependencies>
         <dependency>
             <groupId>{{ groupId }}</groupId>
-            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-model</artifactId>
+            <artifactId>{{ kebabName model.name }}{{ projectPostfix }}-model</artifactId>
             <version>${project.version}</version>
         </dependency>
 
