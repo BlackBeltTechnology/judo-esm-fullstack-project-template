@@ -1,3 +1,5 @@
+> **Superseded by `2026-05-13-jng-6395-helper-based-dash-support`.** The plugin-supplied template-parameter approach described below was reverted in favour of three pure helpers in `EsmProjectHelper` (`kebabName` / `snakeName` / `pascalName`).
+
 ## Why
 
 The JUDO build chain previously assumed `-DmodelName` was a single-word PascalCase or kebab-case identifier. The instant a dash (or any non identifier-safe character) appeared, the toolchain failed downstream — most visibly in the SDK compile step, where a generated `package hu.blackbelt.test.test-foo...;` declaration is rejected by `javac` with `Syntax error on token "-", . expected`.
