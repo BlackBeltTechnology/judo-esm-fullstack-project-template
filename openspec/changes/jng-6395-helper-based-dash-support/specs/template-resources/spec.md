@@ -57,3 +57,21 @@ The two existing Maven Invoker ITs under `judo-esm-fullstack-project-template-te
 - **GIVEN** a fresh project generated with `-DmodelName=Test-Foo`
 - **WHEN** `verify.groovy` runs
 - **THEN** it SHALL assert the same invariants as above with the `Test-Foo` derived tuple (`test-foo` / `test_foo` / `TestFoo`)
+
+### Requirement: Downstream PSM-generator slots are out of this repo's scope
+
+Identifier-shaped slots produced *inside* downstream JUDO PSM generators (e.g. `judo-psm-generator-sdk-core`'s `JavaApiHelper.orderEnumPackage`, `judo-psm-generator-jaxrs`'s `apiDefaultPackageName`) read `model.name` from the XMI file and use it as a Java package fragment. Those code paths cannot be reached by any `<templateParameter>` passed from this repo's templates.
+
+This requirement clarifies that the success criterion `mvn clean install` succeeding for dashed `-DmodelName` inputs depends on a coordinated multi-repo release (this repo + `judo-generator-commons` + `judo-psm-generator-sdk-core` + `judo-psm-generator-jaxrs`). This repo's responsibility is bounded to its own template slots; the sibling repos' responsibility is the downstream generators' helper-level normalization.
+
+#### Scenario: End-to-end build verification gates the success criterion
+- **GIVEN** all four JNG-6395 feature branches installed locally as `1.0.0-SNAPSHOT`
+- **WHEN** the manual reproduction in this change's `design.md` migration plan is run for any `-DmodelName` value in the proposal's input set
+- **THEN** `mvn clean install` in the generated project SHALL succeed for every reactor module
+- **AND** no `.java` file produced anywhere in the generated tree SHALL contain a `package ...;` declaration with a `-` character
+
+#### Scenario: This repo's PR is not mergeable in isolation
+- **GIVEN** only this repo's `feature/JNG-6395_Model_name_including_dash_character` is released
+- **WHEN** a user runs `create-judo-project -DmodelName=Test-Foo` against that release without the sibling repos
+- **THEN** the SDK and REST compile steps SHALL still fail with the dashed-package error
+- **AND** this is expected — the release ordering rule (see `tasks.md` Section 9.2) requires the sibling repos to land first

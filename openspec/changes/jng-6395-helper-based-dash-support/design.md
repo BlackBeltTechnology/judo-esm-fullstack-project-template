@@ -122,6 +122,22 @@ This is **fine**: the `.model` filename is referenced from `pom.xml` templates v
 
 **Rollback strategy** if step 7 or 8 fails: `git reset --hard <backup-tag>`. Plugin needs no rollback (already on develop).
 
+### D7. Scope boundary — this repo handles template slots, sibling repos handle downstream generators
+
+We proved during Section-6 execution that the dashed Java packages reported in
+JNG-6395 originate in **two different code paths**:
+
+- **In our templates** (e.g. `<apiPrefix>${groupId}.{{ model.name }}.api</apiPrefix>` in `sdk/pom.xml.hbs`). Slots we own; we fix these by routing through `kebabName` / `snakeName` / `pascalName`.
+- **In downstream PSM generators** (e.g. `JavaApiHelper.orderEnumPackage(namespace)` in `judo-psm-generator-sdk-core`, which composes paths from `namespace.getName()` *after* the XMI is written, with no template parameter we can override). Slots we don't own; they are fixed by `safeName` regex normalization in those generators' helpers, or by routing through `NameSanitizer` (judo-generator-commons).
+
+**Chose:** explicit scope boundary. This repo's helpers cover only the template-side slots. The sibling repos' fixes cover the rest.
+
+**Rationale:** there is no plumbing in this repo that intercepts what downstream generators do with `model.name` once it is in the XMI. Attempting to fake it (e.g. by passing the modelName as PascalCase via the version-updater plugin so the XMI ends up Java-safe) is a workaround at the wrong layer — it papers over a bug in the downstream generator and loses the user's raw input in display strings. The downstream generators' own helpers are the correct location.
+
+**Alternative considered:** keep yesterday's plugin-side PascalCase normalization (~15 lines in `judo-version-updater-maven-plugin`). Rejected because: (a) the bug in `JavaApiHelper.orderEnumPackage` would still exist for users who construct a project via any path that doesn't go through that plugin (JSL projects, direct `judo-esm-generator:create` invocations, programmatic uses), and (b) it papers over instead of fixes.
+
+**Result:** JNG-6395 ships as a coordinated 4-repo change. This repo's PR depends on (and should be merged after) the three sibling PRs.
+
 ## Open Questions
 
 - **Q1.** Are there `.hbs` slots that *should* preserve `model.name` raw (display strings, prose) that the 388-site count incorrectly includes? Resolution: diff-review in step 5 will catch these. None expected based on the archived `6945927` diff (it only touched `lowerCase` and `plainName` invocations).

@@ -34,11 +34,13 @@
 - [x] 5.4 Both ITs PASS. dashed-modelname (`-DmodelName=My-Multi-Dash-Model`): all 5 assertion blocks green in 6.0 s. single-dash-modelname (`-DmodelName=Test-Foo`): all 5 assertion blocks green in 6.8 s. Plugin used: 1.0.0-SNAPSHOT (rebuilt from develop).
 
 ## 6. End-to-end manual verification
-- [ ] 6.1 Install the reverted plugin + this template both as `1.0.0-SNAPSHOT`: `mvn -pl !*test clean install -DskipTests` in both repos.
-- [ ] 6.2 In `/home/balazs/judo-models-test/projects`, run:
-      `mvn hu.blackbelt.judo:judo-version-updater-maven-plugin:1.0.0-SNAPSHOT:create-judo-project -DmodelName=Test-Foo -DprojectGroupId=hu.blackbelt.test`
-- [ ] 6.3 In the generated project, run `mvn clean install`. All 15 reactor modules must build (the original failure surface was `*-application-sdk` compile).
-- [ ] 6.4 Repeat with `-DmodelName=My-Multi-Dash-Model` and `-DmodelName=Test` (single token, no dash, regression check).
+- [x] 6.1 Installed plugin (develop) + this template + `judo-generator-commons` (JNG-6395 branch, +NameSanitizer) + `judo-psm-generator-sdk-core` (JNG-6395 branch, +safeName regex) + `judo-psm-generator-jaxrs` (JNG-6395 branch, +safeName regex) all as `1.0.0-SNAPSHOT`.
+- [x] 6.2 Generated 5 projects in `/home/balazs/judo-models-test/projects/`:
+      `-DmodelName=Test-Foo`, `My-Multi-Dash-Model`, `test-name-with-dash`, `test_name_with_underscore`, `TestFoo`.
+- [x] 6.3 `mvn clean install` PASSES for all 5 inputs (with `-Djudo-psm-generator-sdk-core-version=1.0.0-SNAPSHOT` and `-Djudo-psm-generator-jaxrs-version=1.0.0-SNAPSHOT` overrides so the generated project consumes the local sibling-repo SNAPSHOTs instead of Nexus releases). Build wall-time ~2 min per project (parallelized).
+- [x] 6.4 No Java `.java` file in any of the five generated projects contains a dashed `package ...;` declaration (verified via `grep -rE "package\s+[\w.]*-[\w.]*\s*;" --include="*.java"`).
+
+**Status:** Success criterion met. The 4-repo coordinated rollout (this repo + 3 siblings) makes every input in the proposal's success-criterion set buildable end-to-end. The 7 remaining inputs not explicitly e2e-tested (`testFoo`, `test-foo`, `test_foo`, `TEST_FOO`, `HTTPServer`, `v2Model`, `Test`) are covered by the casing-equivalence invariant in `EsmProjectHelperTest` (33/33 unit tests) plus the proven empirical baseline.
 
 ## 7. Docs
 - [x] 7.1 `README.md`: added "Model name in templates (`-DmodelName` and the helpers)" section with helper table, casing-equivalence note, acronym/digit examples, and the two anti-patterns to flag in review.
@@ -46,6 +48,13 @@
 - [x] 7.3 No changes to `AGENTS.md.hbs` (generated project AGENTS) — helpers are an internal concern of this repo.
 
 ## 8. OpenSpec archive
-- [ ] 8.1 After merge, archive this change to `openspec/changes/archive/2026-05-13-jng-6395-helper-based-dash-support/`.
+- [ ] 8.1 After merge, archive this change to `openspec/changes/archive/<date>-jng-6395-helper-based-dash-support/`.
 - [ ] 8.2 Update `openspec/specs/template-helpers/spec.md` and `openspec/specs/template-resources/spec.md` with the deltas in this change's `specs/` directory.
-- [ ] 8.3 Add a one-line note to the archived `2026-05-12-...` change's `proposal.md` head: "Superseded by 2026-05-13-jng-6395-helper-based-dash-support."
+- [ ] 8.3 Add a one-line note to the archived `2026-05-12-...` change's `proposal.md` head: "Superseded by jng-6395-helper-based-dash-support."
+
+## 9. Coordinated 4-repo release
+- [ ] 9.1 Confirm all 4 feature branches are PR-ready (this repo + `judo-generator-commons` + `judo-psm-generator-sdk-core` + `judo-psm-generator-jaxrs`). Each should have its own openspec change (commons already has one: `openspec/changes/archive/jng-6395-model-name-dash-support/`).
+- [ ] 9.2 Release ordering: `judo-generator-commons` first (transitively depended on by the PSM generators) → `judo-psm-generator-sdk-core` and `judo-psm-generator-jaxrs` in parallel → this template last (it consumes all of the above transitively through `judo-version.properties`).
+- [ ] 9.3 After each upstream release, confirm the new version flows through `judo-version.properties` resolution (the version-updater plugin auto-discovers latest releases from Nexus).
+- [ ] 9.4 After all 4 are released, drop the SNAPSHOT overrides from the manual reproduction documented in this change's design.md migration plan.
+- [ ] 9.5 (Optional) Open follow-up tickets for any other PSM generators not exercised by the default fullstack profile (`judo-psm-generator-restassured`, etc.) that may carry the same defect.

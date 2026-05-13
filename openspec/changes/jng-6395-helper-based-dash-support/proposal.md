@@ -8,6 +8,31 @@ For every `X` in the set `{ Test, TestFoo, testFoo, test-foo, test_foo, Test-Foo
 
 Everything else in this proposal is in service of this criterion.
 
+## Dependency repos (coordinated 4-repo release)
+
+During implementation we proved empirically (Section 6 of `tasks.md`) that the
+success criterion cannot be met by template helpers alone. The dashed Java
+package declarations that fail `javac` are produced by two **downstream** PSM
+generators reading `model.name` from the XMI and using it verbatim as a package
+fragment — outside this repo's control. The root cause therefore lives in three
+sibling repos, each on its own `feature/JNG-6395_Model_name_including_dash_character`
+branch:
+
+| Repo | Branch state | Change shape | Role |
+|---|---|---|---|
+| `runtime/judo-generator-commons` | 2 commits ahead of develop | New `NameSanitizer` utility (222 LOC + 252 LOC tests) for cross-module name normalization | Canonical helper |
+| `template/judo-psm-generator-sdk-core` | 1 commit ahead | 6-line regex in `JavaNamespaceHelper.safeName` (`[^A-Za-z0-9_$.]` → `_`) | SDK generator fix |
+| `template/judo-psm-generator-jaxrs` | 1 commit ahead | Same `safeName` regex + 2 lines in `apiDefaultPackageName`/`apiDefaultPathName` to route through `safeName` | REST generator fix |
+
+Those three fixes are **defensive, single-purpose, and at the right repo**.
+They are not in the same "wrong yesterday's progress" category as the version-
+updater plugin / template-mass-replace work that we explicitly reverted; in
+fact they were authored on the same day by the same author as part of the
+same ticket but were the *correct* part of the rollout.
+
+This change (in this template repo) is the fourth and final piece. Together
+the four commits make the success criterion true for every input in the set.
+
 ## Why
 
 JNG-6395's original goal was to make `-DmodelName` accept dashes (and arbitrary casing) without breaking the generated project's Java compile step. The previous attempt (now archived under `openspec/changes/archive/2026-05-12-jng-6395-model-name-dash-support/`) solved it by pushing the casing concern into `judo-version-updater-maven-plugin`: a new `ModelNameDerivation` class precomputed `modelNamePascal`, `modelNameCamel`, `modelNameKebab`, `modelNameSnake`, `javaPackageName`, `modelDisplayName` and injected them as `<templateParameters>`. Every Handlebars template was then rewritten to consume those external variables.
