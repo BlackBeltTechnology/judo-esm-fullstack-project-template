@@ -162,7 +162,7 @@ judo_cli discard --derived --force
 
 Use correct FQN format:
 - ESM: `{{ model.name }}::entities::Person`
-- ASM: `{{ lowerCase model.name }}.entities.Person`
+- ASM: `{{ kebabName model.name }}.entities.Person`
 - RDBMS: `{{ model.name }}::entities::Person`
 
 ## Best Practices

@@ -12,7 +12,7 @@ This guide provides a comprehensive overview of the application's domain model, 
 
 ## Purpose
 
-The {{ lowerCase model.name }} is a **model-driven application** that serves a specific business purpose. This document outlines the core entities, relationships, and business rules that make up the domain model.
+The {{ kebabName model.name }} is a **model-driven application** that serves a specific business purpose. This document outlines the core entities, relationships, and business rules that make up the domain model.
 
 ## Documentation Structure
 
@@ -28,7 +28,7 @@ The {{ lowerCase model.name }} is a **model-driven application** that serves a s
 ### Model-Driven Architecture
 The entire application is generated from a single Editor Specific Model (ESM) defined in:
 ```
-/model/{{ lowerCase model.name }}.model
+/model/{{ kebabName model.name }}.model
 ```
 
 This model is the single source of truth for:
@@ -109,7 +109,7 @@ This separation supports CQRS (Command Query Responsibility Segregation).
 ## Model Transformation Pipeline
 
 ```
-ESM ({{ lowerCase model.name }}.model)
+ESM ({{ kebabName model.name }}.model)
     ↓
 PSM (Platform Specific Model)
     ↓
@@ -159,7 +159,7 @@ Update the domain documentation when:
 
 ### When Working with the Domain
 
-1.  **Consult the Model**: Always refer to `/model/{{ lowerCase model.name }}.model` as the single source of truth.
+1.  **Consult the Model**: Always refer to `/model/{{ kebabName model.name }}.model` as the single source of truth.
 2.  **Respect Bounded Contexts**: Adhere to the established context boundaries when adding or modifying features.
 3.  **Use Derived Attributes**: Avoid duplicating data that can be calculated.
 4.  **Use the Service Layer**: All mutations must go through command DTOs, not the entity layer.
@@ -203,7 +203,7 @@ This separation supports CQRS (Command Query Responsibility Segregation).
 ## Model Transformation Pipeline
 
 ```
-ESM ({{ lowerCase model.name }}.model)
+ESM ({{ kebabName model.name }}.model)
     ↓
 PSM (Platform Specific Model)
     ↓
@@ -314,7 +314,7 @@ cp agent-docs/domain/domain_documentation_template.md ~/my-project/agent-docs/do
 
 ### When Working with the Domain
 
-1. **Read the model first** - Always consult `/model/{{ lowerCase model.name }}.model` as the source of truth
+1. **Read the model first** - Always consult `/model/{{ kebabName model.name }}.model` as the source of truth
 2. **Follow bounded contexts** - Respect context boundaries when adding features
 3. **Use derived attributes** - Avoid duplicating data that can be calculated
 4. **Service layer operations** - All mutations through command DTOs, not entity layer
