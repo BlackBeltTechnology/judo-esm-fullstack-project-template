@@ -3,6 +3,16 @@
 ## Purpose
 The `judo-esm-fullstack-project-template-common` module provides Java helper classes that are invoked from Handlebars templates during code generation. These helpers perform string transformations, name conversions, and context variable management needed to produce correct output filenames, package structures, and conditional content.
 
+## Input contract
+
+All helpers in this module operate on a `model.name` value that has been **canonicalized to PascalCase upstream** by the `create-judo-project` / `create-jsl-judo-karaf-project` Mojos in `judo-version-updater-maven-plugin` (see JNG-6395). Template authors MAY assume:
+
+- `{{ model.name }}` is non-empty and is a Java-identifier-shaped string (letters and digits only, first character upper-case).
+- All legal input casings of the same concept (`New_test_model`, `new-test-model`, `newTestModel`, `NEW_TEST_MODEL`, `NewTestModel`) reach the templates as the identical canonical form.
+- `{{ lowerCase model.name }}` therefore produces a deterministic jammed-lowercase form (e.g. `newtestmodel`) suitable for Maven `artifactId` and similar identifier-restricted slots.
+
+No helper in this module needs to defend against separator characters or mixed casings in `model.name`.
+
 ## Architecture
 Two helper classes in `hu.blackbelt.judo.esm.fullstack.project.archetype`:
 
