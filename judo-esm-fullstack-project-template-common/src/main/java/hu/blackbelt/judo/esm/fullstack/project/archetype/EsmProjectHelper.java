@@ -27,7 +27,6 @@ import hu.blackbelt.judo.meta.esm.namespace.Model;
 import lombok.extern.java.Log;
 
 import java.io.File;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -39,6 +38,12 @@ import static java.util.Arrays.stream;
 @Log
 @TemplateHelper
 public class EsmProjectHelper extends StaticMethodValueResolver {
+
+    /** The classic, model-generated React frontend implementation. */
+    public static final String REACT_FRONTEND_TYPE = "react";
+
+    /** The model-driven runtime frontend implementation. */
+    public static final String RUNTIME_FRONTEND_TYPE = "runtime";
 
     public static String plainName(String input) {
         return input
@@ -137,20 +142,72 @@ public class EsmProjectHelper extends StaticMethodValueResolver {
         return retStr;
     }
 
+    /**
+     * The frontend implementations a project may declare in {@code frontendType}.
+     */
+    public static final List<String> SUPPORTED_FRONTEND_TYPES = List.of(REACT_FRONTEND_TYPE, RUNTIME_FRONTEND_TYPE);
+
+    /**
+     * Frontend implementations whose sources are generated from the model into the project itself, and which
+     * therefore compete for the same context path namespace. The model-driven runtime is deliberately absent:
+     * it already occupies its own fixed {@code _runtime} namespace, so it must not count toward multiplicity.
+     */
+    private static final List<String> CLASSIC_GENERATED_FRONTEND_TYPES = List.of(REACT_FRONTEND_TYPE);
+
+    /**
+     * Resolves the declared frontend implementations. An absent or blank declaration means {@code react},
+     * preserving the behaviour of projects that never declared the parameter.
+     *
+     * @param frontend the raw, possibly comma-separated {@code frontendType} value
+     * @return the declared implementations, in declaration order
+     * @throws IllegalArgumentException if any entry is not a supported frontend implementation
+     */
     public static Collection<String> resolveFrontendType(String frontend) {
-        Collection<String> ret = Arrays.asList("react");
+        List<String> ret = List.of(REACT_FRONTEND_TYPE);
         if (frontend != null) {
-            ret = stream(frontend.split(",")).map(s -> s.trim()).collect(Collectors.toList());
+            List<String> declared = stream(frontend.split(","))
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty())
+                    .collect(Collectors.toList());
+            if (!declared.isEmpty()) {
+                ret = declared;
+            }
         }
+        ret.forEach(EsmProjectHelper::validateFrontendType);
         return ret;
     }
 
-    public static Boolean isReact(String frontend) {
-        return resolveFrontendType(frontend).contains("react");
+    /**
+     * Fails with an explanatory message when the given value is not a supported frontend implementation.
+     *
+     * @param frontendType a single frontend implementation name
+     */
+    public static void validateFrontendType(String frontendType) {
+        if (!SUPPORTED_FRONTEND_TYPES.contains(frontendType)) {
+            throw new IllegalArgumentException("Unsupported frontend type: '" + frontendType
+                    + "'. Supported values are: " + String.join(", ", SUPPORTED_FRONTEND_TYPES) + ".");
+        }
     }
 
+    public static Boolean isReact(String frontend) {
+        return resolveFrontendType(frontend).contains(REACT_FRONTEND_TYPE);
+    }
+
+    public static Boolean isRuntime(String frontend) {
+        return resolveFrontendType(frontend).contains(RUNTIME_FRONTEND_TYPE);
+    }
+
+    /**
+     * Whether more than one <em>classic generated</em> frontend is declared. The model-driven runtime is
+     * excluded, so enabling it never moves an already generated frontend's context path.
+     *
+     * @param frontend the raw {@code frontendType} value
+     * @return {@code true} when the declaration contains more than one classic generated frontend
+     */
     public static Boolean isMultipleFrontend(String frontend) {
-        return resolveFrontendType(frontend).size() > 1;
+        return resolveFrontendType(frontend).stream()
+                .filter(CLASSIC_GENERATED_FRONTEND_TYPES::contains)
+                .count() > 1;
     }
 
     public static String frontendTypePostfix(String frontend, String whenMultiple) {
