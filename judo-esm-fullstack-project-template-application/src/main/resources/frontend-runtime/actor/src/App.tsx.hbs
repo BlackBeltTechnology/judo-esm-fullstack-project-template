@@ -1,5 +1,5 @@
 import { JudoRuntime } from "@judo/app-shell";
-import { OIDC_CONFIG } from "./config";
+import { API_CONFIG, OIDC_CONFIG } from "./config";
 import { buildCustomizations } from "./customizations";
 import { TRANSLATION_KEY_MAP } from "./generated/_translation-key-map";
 
@@ -8,14 +8,17 @@ const customizations = buildCustomizations();
 export function App() {
 	return (
 		<JudoRuntime
-			modelSource="/models/{{ model.name }}-ui.model"
+			modelSource="/{{ model.name }}_runtime/{{ actorType.name }}/models/{{ model.name }}-ui.model"
 			config=\{{
 				// muiProLicenseKey: import.meta.env.VITE_MUI_LICENSE_KEY,
 				api: {
-					baseUrl: import.meta.env.VITE_API_DEFAULT_BASE_URL ?? "",
+					baseUrl: API_CONFIG.baseUrl,
 				},
 				auth: {
 					oidc: OIDC_CONFIG,
+				},
+				router: {
+					basePath: new URL(document.baseURI).pathname.replace(/\/$/, ""),
 				},
 				features: {
 					forceShowTotalCountForLazyTables: true,
@@ -25,7 +28,8 @@ export function App() {
 						"en-US": "English",
 						"hu-HU": "Magyar",
 					},
-					localeLoader: (locale) => fetch(`/locales/${locale}.json`).then((r) => r.json()),
+					localeLoader: (locale) =>
+						fetch(import.meta.env.BASE_URL + "locales/" + locale + ".json").then((r) => r.json()),
 					translationKeyMap: TRANSLATION_KEY_MAP,
 					persistLocale: true,
 				},

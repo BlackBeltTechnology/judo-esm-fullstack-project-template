@@ -27,7 +27,9 @@
                 <artifactId>maven-bundle-plugin</artifactId>
                 <configuration>
                     <instructions>
-                        {{# if shouldGenerateSingleActorApplication }}
+                        {{!-- In single-actor mode only the project's official frontend owns the root path; any
+                             other declared frontend keeps its own distinct path. --}}
+                        {{# if shouldRuntimeFrontendOwnRootPath }}
                         {{# if singleApplicationPath }}
                         <Web-ContextPath>{{ singleApplicationPath }}</Web-ContextPath>
                         {{ else }}
@@ -106,7 +108,7 @@
                             <replacements>
                                 <replacement>
                                     <token><![CDATA[<base href="/">]]></token>
-                                    <value><![CDATA[<base href="/${model-name}/${actor-name}/">]]></value>
+                                    <value><![CDATA[<base href="/${model-name}_runtime/${actor-name}/">]]></value>
                                 </replacement>
                             </replacements>
                             <regex>false</regex>

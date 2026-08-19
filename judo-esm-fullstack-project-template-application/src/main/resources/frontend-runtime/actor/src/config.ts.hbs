@@ -1,6 +1,30 @@
 import type { OidcConfig } from "@judo/auth";
 
 /**
+ * The path this application is actually served on, taken from the document base URI, with a trailing
+ * slash. Authentication redirect targets are derived from it so they are correct in production, in
+ * single-actor mode (where one frontend owns the root path), and in development alike.
+ */
+function servedBasePath(): string {
+	const pathname = typeof document !== "undefined" ? new URL(document.baseURI).pathname : "/";
+	return pathname.endsWith("/") ? pathname : `${pathname}/`;
+}
+
+/** Absolute URL of this application, used as its authentication redirect target. */
+function applicationUrl(): string {
+	return servingOrigin() + servedBasePath();
+}
+
+/**
+ * Origin that serves this application. The backend API is served by the same host, so
+ * deriving the API base URL from it keeps every deployment — production, local, review —
+ * talking to its own backend instead of a fixed foreign one.
+ */
+function servingOrigin(): string {
+	return typeof window !== "undefined" ? window.location.origin : "";
+}
+
+/**
  * Whether to skip authentication (useful for demo without OIDC server).
  */
 export const SKIP_AUTH = import.meta.env.VITE_SKIP_AUTH === "true" || import.meta.env.DEV;
@@ -10,14 +34,16 @@ export const SKIP_AUTH = import.meta.env.VITE_SKIP_AUTH === "true" || import.met
  * Only issuerUrl is required — all other fields have sensible defaults.
  */
 export const OIDC_CONFIG: OidcConfig = {
-	issuerUrl: import.meta.env.VITE_OIDC_ISSUER || "https://auth.tatami-tests.judo.technology",
+	issuerUrl: import.meta.env.VITE_OIDC_ISSUER || "{{# if getAuthenticationUrl }}{{ getAuthenticationUrl }}{{ else }}http://localhost:8080{{/ if }}",
+	redirectUri: applicationUrl(),
+	postLogoutRedirectUri: applicationUrl(),
 };
 
 /**
  * API configuration for backend calls.
  */
 export const API_CONFIG = {
-	baseUrl: import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api",
+	baseUrl: import.meta.env.VITE_API_DEFAULT_BASE_URL || servingOrigin(),
 };
 
 /**
