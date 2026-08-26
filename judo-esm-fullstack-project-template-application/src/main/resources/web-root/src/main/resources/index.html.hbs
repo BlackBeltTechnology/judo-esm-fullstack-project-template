@@ -13,12 +13,13 @@
 <body>
 <table class="table table-responsive table-stripped table-bordered"
        id="table"
-       data-sort-name="url"
+       data-sort-name="{{# if hasMultipleFrontends }}primaryOrder{{ else }}url{{/ if }}"
        data-sort-order="asc"
        data-filter-control="true">
   <thead class="thead-dark">
   <tr>
-    <th data-field="url" data-sortable="true" data-formatter="LinkFormatter" data-filter-control="input">URL</th>
+{{# if hasMultipleFrontends }}    <th data-field="frontend" data-sortable="true" data-formatter="FrontendFormatter" data-filter-control="input">Frontend</th>
+{{/ if }}    <th data-field="url" data-sortable="true" data-formatter="LinkFormatter" data-filter-control="input">URL</th>
     <th data-field="overallResult" data-formatter="LinkFormatter2"  data-filter-control="input">Overall Result</th>
     <th data-field="bundleSymbolicName" data-sortable="true" data-filter-control="input">Bundle Symbolic Name</th>
     <th data-field="bundleName" data-sortable="true" data-filter-control="input">Bundle Name</th>
@@ -46,9 +47,28 @@
         return result;
     }
 
-    function LinkFormatter(value, row, index) {
+{{# if hasMultipleFrontends }}    // The project's official frontend, from the 'defaultFrontend' generator parameter. Every reachable
+    // frontend is listed; the official one is presented first and marked as primary.
+    const DEFAULT_FRONTEND = '{{ getDefaultFrontend }}';
+    // The model-driven runtime frontend occupies a fixed '_runtime' path namespace; anything else is a
+    // classic generated React frontend.
+    const RUNTIME_PATH_MARKER = '_runtime/';
+
+    function frontendOf(url) {
+        return (url || '').includes(RUNTIME_PATH_MARKER) ? 'runtime' : 'react';
+    }
+
+{{/ if }}    function LinkFormatter(value, row, index) {
         return "<a href='"+row.url+"?refreshId="+makeid(10)+"'>"+value+"</a>";
     }
+{{# if hasMultipleFrontends }}
+    function FrontendFormatter(value, row, index) {
+        if (value === DEFAULT_FRONTEND) {
+            return "<strong>"+value+"</strong> <span class='badge badge-primary'>primary</span>";
+        }
+        return value;
+    }
+{{/ if }}
 
      function LinkFormatter2(value, row, index) {
         let retUrl = "<a href='/system/health?tags="+row.modelName+"'>"+value+"</a>";
@@ -73,7 +93,14 @@
         }
 
 
-      $('#table').bootstrapTable({data});
+{{# if hasMultipleFrontends }}      // Annotate each application with its frontend implementation so the official one is presented
+      // first while every other reachable frontend stays listed.
+      data = data.map((d) => {
+        const frontend = frontendOf(d.url);
+        return { ...d, frontend, primaryOrder: (frontend === DEFAULT_FRONTEND ? '0' : '1') + (d.url || '') };
+      });
+
+{{/ if }}      $('#table').bootstrapTable({data});
     });
 </script>
 

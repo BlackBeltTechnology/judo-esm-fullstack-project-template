@@ -44,7 +44,8 @@ useCache=false
 rdbmsCreateSimpleName=true              # Use simple table names in RDBMS
 
 # Frontend
-frontendType=react
+frontendType=react                      # react, runtime, or react,runtime
+#defaultFrontend=react                  # official frontend; defaults to the first frontendType entry
 defaultLanguage=en-US
 tablePageLimit=10
 
@@ -170,10 +171,42 @@ Fragments are Handlebars templates, so you can use `\{{ }}` expressions and gene
 | `validateModels` | Enable model validation | `true`/`false` | `true` |
 | `useCache` | Cache model transformations | `true`/`false` | `false` |
 | `sqlDialects` | Target database dialects | `postgresql,hsqldb` | - |
-| `frontendType` | Frontend framework | `react` | `react` |
+| `frontendType` | Frontend implementations to generate and build (comma-separated) | `react`, `runtime`, `react,runtime` | `react` |
+| `defaultFrontend` | The project's official frontend | one of the `frontendType` values | first `frontendType` entry |
 | `generateDockerModule` | Generate Docker configs | `true`/`false` | `true` |
 
 See `generator-parameter.properties` for complete list.
+
+### Frontend Selection Contract
+
+`frontendType` is the single declaration of which frontend implementations this project has. It drives
+module generation, Maven profile activation, and the OSGi bundle list — there is no second selection
+parameter and no build-flag combination to reproduce.
+
+| `frontendType` | React URL | Runtime URL |
+|---|---|---|
+| `react` | `/{{ lowerCase model.name }}/<actor>` | — |
+| `react,runtime` | `/{{ lowerCase model.name }}/<actor>` (unchanged) | `/{{ lowerCase model.name }}_runtime/<actor>` |
+| `runtime` | — | `/{{ lowerCase model.name }}_runtime/<actor>` |
+
+Rules:
+
+- **Each declared implementation is built by default; an undeclared one is never built.** The skip flags
+  (`-DskipFrontendReact`, `-DskipFrontendRuntime`) exclude a *declared* implementation from a single
+  build without changing the declaration.
+- **Adding `runtime` never moves the React URL.** The runtime has its own permanent `_runtime` path
+  namespace, so it does not count toward frontend multiplicity. This is what makes a side-by-side
+  React→runtime migration safe for bookmarks, external links, and authentication redirect registrations.
+- **`defaultFrontend` names the official frontend**, not the deployed set. It selects which frontend owns
+  the single-actor root path, which one the landing page presents as primary, and which URL the
+  documentation states. Every declared frontend stays reachable on its own path regardless.
+- **Unknown values fail generation**, naming the offending value and listing the supported ones. A
+  `defaultFrontend` that is not among the declared `frontendType` values also fails generation.
+- **Both frontends may run side by side in one container against one backend.** They are separate OSGi
+  web bundles on distinct context paths, so no second container, port, or backend is involved. Browser
+  state (session, locale, layout) is namespaced per application, so the two do not overwrite each
+  other. Authentication redirect targets need no extra registration: the generated OIDC client accepts
+  any redirect URI of the deployment.
 
 ---
 
@@ -283,7 +316,8 @@ Control what gets built using Maven profiles:
 | `build-model` | Backend model transformation (ESM→PSM→ASM) | `-DskipBackendModels` | Enabled |
 | `build-schema` | Database schema evolution scripts | `-DskipSchema` | Enabled |
 | `build-sdk` | Java SDK API generation | `-DskipSDK` | Enabled |
-| `build-frontend-react` | React frontend generation and build | `-DskipFrontendReact` | Enabled |
+| `build-frontend-react` | React frontend generation and build | `-DskipFrontendReact` | Enabled when `react` is declared |
+| `build-frontend-runtime` | Model-driven runtime frontend build | `-DskipFrontendRuntime` | Enabled when `runtime` is declared |
 | `build-karaf` | Karaf runtime assembly | `-DskipKaraf` | Enabled |
 | `build-docker` | Docker image creation | `-DskipDocker` | Enabled |
 
@@ -458,6 +492,37 @@ export MAVEN_OPTS="-Xmx4g"
 1. **Use incremental builds** - Build only what changed
 2. **Use reckless mode** - For rapid iteration
 3. **Test before committing** - Full clean build
+
+## Migrating from the React Frontend to the Runtime Frontend
+
+The migration is a staged sequence. Each phase is two properties in
+`generator-parameter.properties` plus a regeneration, and each phase can be reverted by restoring the
+previous values. URLs are stable across every phase in both directions, so no bookmark, external link,
+or authentication redirect registration breaks.
+
+| Phase | Declaration | Reachable | Purpose |
+|---|---|---|---|
+| 0 | `frontendType=react` | React only | Starting point, unchanged |
+| 1 | `frontendType=react,runtime`<br>`defaultFrontend=react` | Both; React official | Evaluate the runtime against real data |
+| 2 | `frontendType=react,runtime`<br>`defaultFrontend=runtime` | Both; runtime official | Switch users over, React still available |
+| 3 | `frontendType=runtime` | Runtime only | Retire the React frontend |
+
+Rollback: revert the two properties and regenerate.
+
+When a frontend is undeclared, the generator stops generating and building it, but it does **not** delete
+the directory it produced earlier. The stale `frontend-react/` or `frontend-runtime/` directory no longer
+appears in the application POM, the Karaf feature, or `.generated-files`, so it is excluded from the
+build and the deployment; delete it manually once the migration phase is settled.
+
+Notes for phases 1 and 2, where both frontends are served at once:
+
+- The React frontend keeps the URL it had in phase 0. Only the runtime gets a new one.
+- Both frontends are reachable in the same browser at the same time: session, locale and layout state
+  are namespaced per application, so signing out of one does not affect the other.
+- The ESM→UI model transformation runs once per frontend, so the frontend portion of the build takes
+  roughly twice as long while both are declared.
+- Distinct addresses instead of distinct paths are optional: add a second host rule to the reverse proxy
+  pointing at the same container and prefixing the runtime path. Parallel serving does not require it.
 
 ## Related Documentation
 
