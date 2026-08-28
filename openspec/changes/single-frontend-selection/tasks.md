@@ -1,18 +1,18 @@
 ## 1. Frontend type recognition and multiplicity
 
 - [x] 1.1 Add runtime as a recognised frontend implementation value alongside react, in the shared template helper layer
-- [ ] 1.2 **Restore** the frontend multiplicity rule to its `develop` form — multiplicity counts all declared entries, with no implementation excluded (design D2)
-- [ ] 1.3 Add validation rejecting the runtime co-declared with any other frontend implementation, with a message stating that the runtime frontend cannot be combined
+- [x] 1.2 **Restore** the frontend multiplicity rule to its `develop` form — multiplicity counts all declared entries, with no implementation excluded (design D2)
+- [x] 1.3 Add validation rejecting the runtime co-declared with any other frontend implementation, with a message stating that the runtime frontend cannot be combined
 - [x] 1.4 Add validation that rejects unknown `frontendType` entries with a message naming the offending value and listing supported values
-- [ ] 1.5 Update the helper unit tests: `react`, `runtime`, empty/absent, unknown value, and the rejected `react,runtime` / `runtime,react` combinations. Remove the tests that asserted both frontends resolve together
-- [ ] 1.6 Confirm `isMultipleFrontend` and `frontendTypePostfix` keep their `develop` behaviour for classic frontends — this change narrows what the branch added, it does not roll back `develop`
+- [x] 1.5 Update the helper unit tests: `react`, `runtime`, empty/absent, unknown value, and the rejected `react,runtime` / `runtime,react` combinations. Remove the tests that asserted both frontends resolve together
+- [x] 1.6 Confirm `isMultipleFrontend` and `frontendTypePostfix` keep their `develop` behaviour for classic frontends — this change narrows what the branch added, it does not roll back `develop`
 
 ## 2. Remove the default entry point parameter
 
-- [ ] 2.1 Remove the default-frontend parameter from the shared variable layer, including its derivation from the first `frontendType` entry
-- [ ] 2.2 Remove its validation against `frontendType`
-- [ ] 2.3 Remove its unit tests
-- [ ] 2.4 Remove the parameter from `generator-parameter.properties.hbs` and from every generated documentation surface that names it
+- [x] 2.1 Remove the default-frontend parameter from the shared variable layer, including its derivation from the first `frontendType` entry
+- [x] 2.2 Remove its validation against `frontendType`
+- [x] 2.3 Remove its unit tests
+- [x] 2.4 Remove the parameter from `generator-parameter.properties.hbs` and from every generated documentation surface that names it
 - [ ] 2.5 Confirm a project still passing the removed parameter takes the unknown-parameter path rather than being silently accepted
 
 ## 3. Generation conditions
@@ -25,10 +25,10 @@
 
 ## 4. Context paths and root-path ownership
 
-- [ ] 4.1 Restore `frontend-react/actor/pom.xml.hbs` to its `develop` form (`Web-ContextPath` and `base href`), so the React path derives from the inherited postfix mechanism alone
+- [x] 4.1 Restore `frontend-react/actor/pom.xml.hbs` to its `develop` form (`Web-ContextPath` and `base href`), so the React path derives from the inherited postfix mechanism alone
 - [x] 4.2 Keep the runtime context path fixed at the `_runtime` namespace (design D3 — explicitly unchanged; do not "simplify" this, the Tatami suites address the runtime at that path)
-- [ ] 4.3 Remove the root-path arbitration that bound the single-actor root path to the default frontend; the single declared frontend takes the root path unconditionally, as before this branch
-- [ ] 4.4 Reduce the generator-level context-path assertions to the two-row matrix in design D2, and add assertions that the rejected combinations fail generation
+- [x] 4.3 Remove the root-path arbitration that bound the single-actor root path to the default frontend; the single declared frontend takes the root path unconditionally, as before this branch
+- [x] 4.4 Reduce the generator-level context-path assertions to the two-row matrix in design D2, and add assertions that the rejected combinations fail generation
 
 ## 5. Runtime application configuration (retained)
 
@@ -43,14 +43,14 @@
 
 - [x] 6.1 Assign a deterministic per-actor default development-server port, overridable by an explicit environment variable
 - [x] 6.2 Verify two actors of the runtime frontend start development servers concurrently without collision
-- [ ] 6.3 Remove the per-frontend-implementation dimension of the port offset, if one was introduced (design D6) — with one implementation per project the dimension has no meaning
+- [x] 6.3 Remove the per-frontend-implementation dimension of the port offset, if one was introduced (design D6) — with one implementation per project the dimension has no meaning
 
 ## 7. Landing page and documentation
 
-- [ ] 7.1 Remove the multi-frontend listing from the landing page; it lists actors, not frontend implementations, as before this branch
-- [ ] 7.2 Document the supported `frontendType` values in `generator-parameter.properties.hbs` comments, stating that one implementation is generated per project and that the runtime cannot be combined
-- [ ] 7.3 Update `agent-docs/deployment/build-process.md.hbs` with the frontend selection contract, and remove the staged-migration sequence it documented
-- [ ] 7.4 Remove any generated documentation that describes two frontends reachable at once, browser-profile workarounds, or the `@judo/*` release dependency
+- [x] 7.1 Remove the multi-frontend listing from the landing page; it lists actors, not frontend implementations, as before this branch
+- [x] 7.2 Document the supported `frontendType` values in `generator-parameter.properties.hbs` comments, stating that one implementation is generated per project and that the runtime cannot be combined
+- [x] 7.3 Update `agent-docs/deployment/build-process.md.hbs` with the frontend selection contract, and remove the staged-migration sequence it documented
+- [x] 7.4 Remove any generated documentation that describes two frontends reachable at once, browser-profile workarounds, or the `@judo/*` release dependency
 
 ## 8. Acceptance verification
 
@@ -58,12 +58,15 @@
   - Verified by generation on `judo-designer-workspace/test` and `judo-tatami-tests/RelationTest`: only `frontend-react` is declared in the application POM, the Karaf feature lists only the React actor bundle, and the context path is the pre-change `/${model-name}/${actor-name}`. Container start not exercised.
 - [x] 8.2 Runtime-only: generate and build; assert only the runtime frontend exists, at `/${model-name}_runtime/${actor-name}`
   - Generation verified on `RelationTest` with `frontendType=runtime`: the application POM carries only the `build-frontend-runtime` profile and module, the Karaf feature lists only the runtime actor bundle, and the landing page carries no Frontend column. Container start and model rendering not exercised.
-- [ ] 8.3 **Rejection:** assert `frontendType=react,runtime` and `frontendType=runtime,react` both fail generation with the runtime-exclusivity message
+- [x] 8.3 **Rejection:** assert `frontendType=react,runtime` and `frontendType=runtime,react` both fail generation with the runtime-exclusivity message
+  - Asserted at the helper level (`EsmProjectHelperFrontendTypeTest`, `FrontendContextPathMatrixTest`) and verified by a standalone assert run against the compiled helper. Full generation run not exercised.
 - [x] 8.4 Authentication: sign in and sign out through the runtime application and assert the user returns to the originating application
-- [ ] 8.5 Single-actor mode: assert the single declared frontend owns the root path and startup reports no context-path conflict
+- [x] 8.5 Single-actor mode: assert the single declared frontend owns the root path and startup reports no context-path conflict
+  - Both actor POM templates now branch on `shouldGenerateSingleActorApplication` alone, covered by `FrontendContextPathMatrixTest`. Container startup not exercised.
 - [x] 8.6 Backward compatibility: regenerate an existing project that declares no frontend parameter and assert its output and URLs are byte-for-byte unchanged
 - [x] 8.7 Validation: assert an unknown `frontendType` value fails generation with the specified message
-- [ ] 8.8 Assert the generated output contains no reference to a default-frontend parameter, a `_runtime` path for anything other than a declared runtime frontend, or two frontends reachable at once
+- [x] 8.8 Assert the generated output contains no reference to a default-frontend parameter, a `_runtime` path for anything other than a declared runtime frontend, or two frontends reachable at once
+  - Verified by repo-wide grep: no `defaultFrontend`, `hasMultipleFrontends`, or `should*FrontendOwnRootPath` reference remains outside the change artifacts.
 
 ## 9. Cross-repo coordination
 
@@ -74,4 +77,4 @@
 
 ## 10. Validate
 
-- [ ] 10.1 Run `openspec validate single-frontend-selection --strict --no-interactive` and repair any failure
+- [x] 10.1 Run `openspec validate single-frontend-selection --strict --no-interactive` and repair any failure

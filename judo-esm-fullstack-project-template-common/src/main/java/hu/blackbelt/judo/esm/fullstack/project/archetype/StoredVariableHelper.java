@@ -36,7 +36,6 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
     public static final String GENERATE_DEFAULT_WEBROOT_CONTENT = "generateWebrootContent";
     public static final String GENERATE_OPEN_API_ANNOTATIONS = "generateOpenApiAnnotations";
     public static final String FRONTEND_TYPE = "frontendType";
-    public static final String DEFAULT_FRONTEND = "defaultFrontend";
     public static final String BASE_URL = "baseUrl";
     public static final String AUTHENTICATION_URL = "authenticationUrl";
     public static final String SPECIFICATION_VERSION_NUMBER = "specificationVersionNumber";
@@ -208,74 +207,6 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
      */
     public static synchronized Boolean shouldGenerateRuntimeFrontend() {
         return shouldGenerateFrontendModule() && frontendTypes().contains(EsmProjectHelper.RUNTIME_FRONTEND_TYPE);
-    }
-
-    /**
-     * Whether this project declares more than one frontend implementation. Surfaces that distinguish
-     * between frontends — such as the landing page — only need to do so in that case, so a
-     * single-frontend project keeps the output it had before frontend selection existed.
-     *
-     * @return {@code true} when more than one frontend implementation is declared
-     */
-    public static synchronized Boolean hasMultipleFrontends() {
-        return EsmProjectHelper.resolveFrontendType((String) ThreadLocalContextHolder.getVariable(FRONTEND_TYPE))
-                .size() > 1;
-    }
-
-    /**
-     * The project's official frontend implementation: the {@code defaultFrontend} value when declared,
-     * otherwise the first entry of the declared {@code frontendType} list.
-     *
-     * @return the official frontend implementation name
-     * @throws IllegalArgumentException if the declared value is unknown or is not one of the declared frontend types
-     */
-    public static synchronized String getDefaultFrontend() {
-        Collection<String> frontendTypes =
-                EsmProjectHelper.resolveFrontendType((String) ThreadLocalContextHolder.getVariable(FRONTEND_TYPE));
-
-        String declared = (String) ThreadLocalContextHolder.getVariable(DEFAULT_FRONTEND);
-        if (declared == null || declared.trim().isEmpty()) {
-            return frontendTypes.iterator().next();
-        }
-
-        String defaultFrontend = declared.trim();
-        EsmProjectHelper.validateFrontendType(defaultFrontend);
-        if (!frontendTypes.contains(defaultFrontend)) {
-            throw new IllegalArgumentException("The 'defaultFrontend' value '" + defaultFrontend
-                    + "' must be one of the declared 'frontendType' values: "
-                    + String.join(", ", frontendTypes) + ".");
-        }
-        return defaultFrontend;
-    }
-
-    /**
-     * Whether the given frontend implementation is the project's official frontend.
-     *
-     * @param frontendType a single frontend implementation name
-     * @return {@code true} when it is the official frontend
-     */
-    public static synchronized Boolean isDefaultFrontend(String frontendType) {
-        return getDefaultFrontend().equals(frontendType);
-    }
-
-    /**
-     * Whether the React frontend is the one bound to the single-actor application root path. Only the
-     * official frontend owns that path, so a second declared frontend keeps its own distinct path and
-     * the deployment cannot start with two bundles claiming the root.
-     *
-     * @return {@code true} when the React frontend owns the root path
-     */
-    public static synchronized Boolean shouldReactFrontendOwnRootPath() {
-        return shouldGenerateSingleActorApplication() && isDefaultFrontend(EsmProjectHelper.REACT_FRONTEND_TYPE);
-    }
-
-    /**
-     * Whether the runtime frontend is the one bound to the single-actor application root path.
-     *
-     * @return {@code true} when the runtime frontend owns the root path
-     */
-    public static synchronized Boolean shouldRuntimeFrontendOwnRootPath() {
-        return shouldGenerateSingleActorApplication() && isDefaultFrontend(EsmProjectHelper.RUNTIME_FRONTEND_TYPE);
     }
 
     public static synchronized String getBaseUrl() {

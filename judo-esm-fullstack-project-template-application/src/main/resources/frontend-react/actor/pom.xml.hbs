@@ -27,9 +27,7 @@
                 <artifactId>maven-bundle-plugin</artifactId>
                 <configuration>
                     <instructions>
-                        {{!-- In single-actor mode only the project's official frontend owns the root path; any
-                             other declared frontend keeps its own distinct path. --}}
-                        {{# if shouldReactFrontendOwnRootPath }}
+                        {{# if shouldGenerateSingleActorApplication }}
                         {{# if singleApplicationPath }}
                         <Web-ContextPath>{{ singleApplicationPath }}</Web-ContextPath>
                         {{ else }}

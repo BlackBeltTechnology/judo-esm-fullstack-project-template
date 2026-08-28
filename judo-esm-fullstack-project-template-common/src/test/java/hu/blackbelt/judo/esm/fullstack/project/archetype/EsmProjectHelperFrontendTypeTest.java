@@ -51,17 +51,19 @@ class EsmProjectHelperFrontendTypeTest {
     }
 
     @Test
-    void bothImplementations() {
-        assertEquals(List.of("react", "runtime"), List.copyOf(EsmProjectHelper.resolveFrontendType("react,runtime")));
-        assertTrue(EsmProjectHelper.isReact("react,runtime"));
-        assertTrue(EsmProjectHelper.isRuntime("react,runtime"));
+    void runtimeCannotBeCombinedWithAnotherImplementation() {
+        for (String declaration : new String[] {"react,runtime", "runtime,react", " runtime , react "}) {
+            IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class,
+                    () -> EsmProjectHelper.resolveFrontendType(declaration), declaration);
+            assertTrue(thrown.getMessage().contains("cannot be combined"), thrown.getMessage());
+            assertTrue(thrown.getMessage().contains("runtime"), thrown.getMessage());
+        }
     }
 
     @Test
-    void whitespaceAndOrderingAreInsignificantForSelection() {
-        assertEquals(List.of("runtime", "react"), List.copyOf(EsmProjectHelper.resolveFrontendType(" runtime ,  react ")));
-        assertTrue(EsmProjectHelper.isReact("runtime, react"));
-        assertTrue(EsmProjectHelper.isRuntime("runtime, react"));
+    void surroundingWhitespaceIsInsignificant() {
+        assertEquals(List.of("runtime"), List.copyOf(EsmProjectHelper.resolveFrontendType(" runtime ")));
+        assertTrue(EsmProjectHelper.isRuntime(" runtime "));
     }
 
     @Test
@@ -88,14 +90,13 @@ class EsmProjectHelperFrontendTypeTest {
     }
 
     /**
-     * D2: the model-driven runtime has its own fixed namespace, so it must not make the React context path
-     * pick up the multiplicity postfix.
+     * D2: multiplicity counts every declared entry, exactly as it did before frontend selection existed.
      */
     @Test
-    void runtimeDoesNotCountTowardMultiplicity() {
-        assertFalse(EsmProjectHelper.isMultipleFrontend("react,runtime"));
-        assertFalse(EsmProjectHelper.isMultipleFrontend("runtime,react"));
-        assertEquals("", EsmProjectHelper.frontendTypePostfix("react,runtime", "_react"));
+    void multiplicityCountsEveryDeclaredEntry() {
+        assertFalse(EsmProjectHelper.isMultipleFrontend("react"));
+        assertFalse(EsmProjectHelper.isMultipleFrontend("runtime"));
+        assertFalse(EsmProjectHelper.isMultipleFrontend(null));
         assertEquals("", EsmProjectHelper.frontendTypePostfix("react", "_react"));
     }
 }

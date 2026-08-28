@@ -148,19 +148,13 @@ public class EsmProjectHelper extends StaticMethodValueResolver {
     public static final List<String> SUPPORTED_FRONTEND_TYPES = List.of(REACT_FRONTEND_TYPE, RUNTIME_FRONTEND_TYPE);
 
     /**
-     * Frontend implementations whose sources are generated from the model into the project itself, and which
-     * therefore compete for the same context path namespace. The model-driven runtime is deliberately absent:
-     * it already occupies its own fixed {@code _runtime} namespace, so it must not count toward multiplicity.
-     */
-    private static final List<String> CLASSIC_GENERATED_FRONTEND_TYPES = List.of(REACT_FRONTEND_TYPE);
-
-    /**
      * Resolves the declared frontend implementations. An absent or blank declaration means {@code react},
      * preserving the behaviour of projects that never declared the parameter.
      *
      * @param frontend the raw, possibly comma-separated {@code frontendType} value
      * @return the declared implementations, in declaration order
-     * @throws IllegalArgumentException if any entry is not a supported frontend implementation
+     * @throws IllegalArgumentException if any entry is not a supported frontend implementation, or if the
+     *         model-driven runtime is declared together with another implementation
      */
     public static Collection<String> resolveFrontendType(String frontend) {
         List<String> ret = List.of(REACT_FRONTEND_TYPE);
@@ -174,6 +168,11 @@ public class EsmProjectHelper extends StaticMethodValueResolver {
             }
         }
         ret.forEach(EsmProjectHelper::validateFrontendType);
+        if (ret.contains(RUNTIME_FRONTEND_TYPE) && ret.size() > 1) {
+            throw new IllegalArgumentException("The '" + RUNTIME_FRONTEND_TYPE
+                    + "' frontend cannot be combined with another frontend implementation; it is deployed on its"
+                    + " own. Declare 'frontendType=" + RUNTIME_FRONTEND_TYPE + "' alone.");
+        }
         return ret;
     }
 
@@ -197,17 +196,8 @@ public class EsmProjectHelper extends StaticMethodValueResolver {
         return resolveFrontendType(frontend).contains(RUNTIME_FRONTEND_TYPE);
     }
 
-    /**
-     * Whether more than one <em>classic generated</em> frontend is declared. The model-driven runtime is
-     * excluded, so enabling it never moves an already generated frontend's context path.
-     *
-     * @param frontend the raw {@code frontendType} value
-     * @return {@code true} when the declaration contains more than one classic generated frontend
-     */
     public static Boolean isMultipleFrontend(String frontend) {
-        return resolveFrontendType(frontend).stream()
-                .filter(CLASSIC_GENERATED_FRONTEND_TYPES::contains)
-                .count() > 1;
+        return resolveFrontendType(frontend).size() > 1;
     }
 
     public static String frontendTypePostfix(String frontend, String whenMultiple) {

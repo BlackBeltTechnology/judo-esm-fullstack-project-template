@@ -1,21 +1,15 @@
 sqlDialects=postgresql,hsqldb
 validateModels=true
 useCache=false
-# Which frontend implementations this project generates and builds, as a comma-separated list.
+# Which frontend implementation this project generates and builds, as a comma-separated list.
 # Supported values:
 #   react   - the classic frontend generated from the model, served on /<model>/<actor>
 #   runtime - the model-driven runtime frontend, served on /<model>_runtime/<actor>
-# Examples: 'react', 'runtime', 'react,runtime'. Order and whitespace do not affect what is generated.
-# When absent, 'react' is assumed. Every declared implementation is built by default; an undeclared one
-# is never built and needs no skip switch. Declaring 'runtime' does not move the React frontend's URL:
-# both frontends can therefore be served side by side against the same backend during a migration.
-# An unknown value fails generation.
+# One implementation is generated per project. 'runtime' cannot be combined with another
+# implementation: it is deployed on its own, so 'react,runtime' fails generation.
+# When absent, 'react' is assumed. The declared implementation is built by default; an undeclared one
+# is never built and needs no skip switch. An unknown value fails generation.
 frontendType=react
-
-# The project's official frontend: the one served from the single-actor application root path, presented
-# as primary on the landing page, and used in the documented URLs. Must be one of the frontendType
-# values. When absent, the first frontendType entry is used, so single-frontend projects need no value.
-#defaultFrontend=react
 defaultLanguage=en-US
 tablePageLimit=10
 javaCompiler=ecj

@@ -27,6 +27,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -37,7 +38,7 @@ class FrontendContextPathMatrixTest {
 
     /** Mirrors the React actor bundle's {@code Web-ContextPath} expression. */
     private static String reactContextPath(String frontendType) {
-        if (StoredVariableHelper.shouldReactFrontendOwnRootPath()) {
+        if (StoredVariableHelper.shouldGenerateSingleActorApplication()) {
             return "/";
         }
         return "/{model}" + EsmProjectHelper.frontendTypePostfix(frontendType, "_react") + "/{actor}";
@@ -45,19 +46,16 @@ class FrontendContextPathMatrixTest {
 
     /** Mirrors the runtime actor bundle's {@code Web-ContextPath} expression. */
     private static String runtimeContextPath() {
-        if (StoredVariableHelper.shouldRuntimeFrontendOwnRootPath()) {
+        if (StoredVariableHelper.shouldGenerateSingleActorApplication()) {
             return "/";
         }
         return "/{model}_runtime/{actor}";
     }
 
-    private static void bind(String frontendType, String defaultFrontend, boolean singleActor) {
+    private static void bind(String frontendType, boolean singleActor) {
         Map<String, String> context = new HashMap<>();
         if (frontendType != null) {
             context.put(StoredVariableHelper.FRONTEND_TYPE, frontendType);
-        }
-        if (defaultFrontend != null) {
-            context.put(StoredVariableHelper.DEFAULT_FRONTEND, defaultFrontend);
         }
         context.put(StoredVariableHelper.GENERATE_SINGLE_ACTOR_APPLICATION, Boolean.toString(singleActor));
         StoredVariableHelper.bindContext(context);
@@ -65,33 +63,33 @@ class FrontendContextPathMatrixTest {
 
     @Test
     void reactOnlyKeepsTodaysPath() {
-        bind("react", null, false);
+        bind("react", false);
         assertEquals("/{model}/{actor}", reactContextPath("react"));
         assertTrue(StoredVariableHelper.shouldGenerateReactFrontend());
         assertFalse(StoredVariableHelper.shouldGenerateRuntimeFrontend());
     }
 
     @Test
-    void addingRuntimeLeavesTheReactPathUntouched() {
-        bind("react,runtime", null, false);
-        assertEquals("/{model}/{actor}", reactContextPath("react,runtime"));
-        assertEquals("/{model}_runtime/{actor}", runtimeContextPath());
-        assertTrue(StoredVariableHelper.shouldGenerateReactFrontend());
-        assertTrue(StoredVariableHelper.shouldGenerateRuntimeFrontend());
-    }
-
-    @Test
     void runtimeOnlyKeepsTheFixedRuntimeNamespace() {
-        bind("runtime", null, false);
+        bind("runtime", false);
         assertEquals("/{model}_runtime/{actor}", runtimeContextPath());
         assertFalse(StoredVariableHelper.shouldGenerateReactFrontend());
         assertTrue(StoredVariableHelper.shouldGenerateRuntimeFrontend());
     }
 
     @Test
+    void combinedDeclarationFailsGeneration() {
+        for (String declaration : new String[] {"react,runtime", "runtime,react"}) {
+            bind(declaration, false);
+            assertThrows(IllegalArgumentException.class, StoredVariableHelper::shouldGenerateReactFrontend, declaration);
+            assertThrows(IllegalArgumentException.class, StoredVariableHelper::shouldGenerateRuntimeFrontend, declaration);
+        }
+    }
+
+    @Test
     void frontendGenerationDisabledGeneratesNeitherImplementation() {
         Map<String, String> context = new HashMap<>();
-        context.put(StoredVariableHelper.FRONTEND_TYPE, "react,runtime");
+        context.put(StoredVariableHelper.FRONTEND_TYPE, "runtime");
         context.put(StoredVariableHelper.GENERATE_FRONTEND_MODULE, "false");
         StoredVariableHelper.bindContext(context);
 
@@ -99,31 +97,21 @@ class FrontendContextPathMatrixTest {
         assertFalse(StoredVariableHelper.shouldGenerateRuntimeFrontend());
     }
 
+    /** The single declared frontend takes the root path unconditionally: there is nothing to arbitrate. */
     @Test
-    void singleActorRootPathIsOwnedByTheOfficialFrontendOnly() {
-        bind("react,runtime", "runtime", true);
+    void singleActorRootPathIsOwnedByTheDeclaredFrontend() {
+        bind("react", true);
+        assertEquals("/", reactContextPath("react"));
+
+        bind("runtime", true);
         assertEquals("/", runtimeContextPath());
-        assertEquals("/{model}/{actor}", reactContextPath("react,runtime"));
-
-        bind("react,runtime", "react", true);
-        assertEquals("/", reactContextPath("react,runtime"));
-        assertEquals("/{model}_runtime/{actor}", runtimeContextPath());
-    }
-
-    @Test
-    void singleActorHasExactlyOneRootPathOwner() {
-        for (String defaultFrontend : new String[] {null, "react", "runtime"}) {
-            bind("react,runtime", defaultFrontend, true);
-            long owners = (StoredVariableHelper.shouldReactFrontendOwnRootPath() ? 1 : 0)
-                    + (StoredVariableHelper.shouldRuntimeFrontendOwnRootPath() ? 1 : 0);
-            assertEquals(1, owners, "defaultFrontend=" + defaultFrontend);
-        }
     }
 
     @Test
     void multiActorModeHasNoRootPathOwner() {
-        bind("react,runtime", "runtime", false);
-        assertFalse(StoredVariableHelper.shouldReactFrontendOwnRootPath());
-        assertFalse(StoredVariableHelper.shouldRuntimeFrontendOwnRootPath());
+        bind("runtime", false);
+        assertEquals("/{model}_runtime/{actor}", runtimeContextPath());
+        bind("react", false);
+        assertEquals("/{model}/{actor}", reactContextPath("react"));
     }
 }
