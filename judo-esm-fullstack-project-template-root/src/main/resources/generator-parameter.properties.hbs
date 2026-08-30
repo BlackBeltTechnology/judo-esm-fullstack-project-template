@@ -1,6 +1,14 @@
 sqlDialects=postgresql,hsqldb
 validateModels=true
 useCache=false
+# Which frontend implementation this project generates and builds, as a comma-separated list.
+# Supported values:
+#   react   - the classic frontend generated from the model, served on /<model>/<actor>
+#   runtime - the model-driven runtime frontend, served on /<model>_runtime/<actor>
+# One implementation is generated per project. 'runtime' cannot be combined with another
+# implementation: it is deployed on its own, so 'react,runtime' fails generation.
+# When absent, 'react' is assumed. The declared implementation is built by default; an undeclared one
+# is never built and needs no skip switch. An unknown value fails generation.
 frontendType=react
 defaultLanguage=en-US
 tablePageLimit=10
