@@ -49,7 +49,18 @@ class FrontendContextPathMatrixTest {
         if (StoredVariableHelper.shouldGenerateSingleActorApplication()) {
             return "/";
         }
-        return "/{model}_runtime/{actor}";
+        return "/{model}/{actor}";
+    }
+
+    /**
+     * Mirrors the runtime application's {@code modelSource} expression in {@code App.tsx.hbs}.
+     * The UI model is served by the actor's own bundle at the context-path root, so its location
+     * must follow the served path rather than be fixed at generation time.
+     */
+    private static String runtimeModelSource() {
+        String servedPath = runtimeContextPath();
+        String basePath = servedPath.replaceAll("/$", "");
+        return basePath + "/models/{model}-ui.model";
     }
 
     private static void bind(String frontendType, boolean singleActor) {
@@ -70,9 +81,9 @@ class FrontendContextPathMatrixTest {
     }
 
     @Test
-    void runtimeOnlyKeepsTheFixedRuntimeNamespace() {
+    void runtimeOnlyIsServedAtTheModelAndActorPath() {
         bind("runtime", false);
-        assertEquals("/{model}_runtime/{actor}", runtimeContextPath());
+        assertEquals("/{model}/{actor}", runtimeContextPath());
         assertFalse(StoredVariableHelper.shouldGenerateReactFrontend());
         assertTrue(StoredVariableHelper.shouldGenerateRuntimeFrontend());
     }
@@ -107,10 +118,24 @@ class FrontendContextPathMatrixTest {
         assertEquals("/", runtimeContextPath());
     }
 
+    /** The application must locate its UI model under whatever path it is actually served on. */
+    @Test
+    void singleActorRuntimeResolvesItsModelUnderTheRootPath() {
+        bind("runtime", true);
+        assertEquals("/", runtimeContextPath());
+        assertEquals("/models/{model}-ui.model", runtimeModelSource());
+    }
+
+    @Test
+    void multiActorRuntimeResolvesItsModelUnderTheModelAndActorPath() {
+        bind("runtime", false);
+        assertEquals("/{model}/{actor}/models/{model}-ui.model", runtimeModelSource());
+    }
+
     @Test
     void multiActorModeHasNoRootPathOwner() {
         bind("runtime", false);
-        assertEquals("/{model}_runtime/{actor}", runtimeContextPath());
+        assertEquals("/{model}/{actor}", runtimeContextPath());
         bind("react", false);
         assertEquals("/{model}/{actor}", reactContextPath("react"));
     }

@@ -34,7 +34,7 @@
                         <Web-ContextPath>/</Web-ContextPath>
                         {{/ if }}
                         {{ else }}
-                        <Web-ContextPath>/${model-name}_runtime/${actor-name}</Web-ContextPath>
+                        <Web-ContextPath>/${model-name}/${actor-name}</Web-ContextPath>
                         {{/ if }}
                         <Include-Resource>
                             /=${project.basedir}/dist
@@ -87,6 +87,8 @@
                 </executions>
             </plugin>
 
+            {{# if shouldGenerateSingleActorApplication }}
+            {{# if singleApplicationPath }}
             <plugin>
                 <groupId>com.google.code.maven-replacer-plugin</groupId>
                 <artifactId>replacer</artifactId>
@@ -106,7 +108,7 @@
                             <replacements>
                                 <replacement>
                                     <token><![CDATA[<base href="/">]]></token>
-                                    <value><![CDATA[<base href="/${model-name}_runtime/${actor-name}/">]]></value>
+                                    <value><![CDATA[<base href="{{ singleApplicationPath }}/">]]></value>
                                 </replacement>
                             </replacements>
                             <regex>false</regex>
@@ -114,6 +116,36 @@
                     </execution>
                 </executions>
             </plugin>
+            {{/ if }}
+            {{ else }}
+            <plugin>
+                <groupId>com.google.code.maven-replacer-plugin</groupId>
+                <artifactId>replacer</artifactId>
+                <version>1.5.2</version>
+                <executions>
+                    <execution>
+                        <id>frontend-index-url-replace</id>
+                        <phase>compile</phase>
+                        <goals>
+                            <goal>replace</goal>
+                        </goals>
+                        <configuration>
+                            <basedir>${project.basedir}/dist</basedir>
+                            <includes>
+                                <include>index.html</include>
+                            </includes>
+                            <replacements>
+                                <replacement>
+                                    <token><![CDATA[<base href="/">]]></token>
+                                    <value><![CDATA[<base href="/${model-name}/${actor-name}/">]]></value>
+                                </replacement>
+                            </replacements>
+                            <regex>false</regex>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            {{/ if }}
         </plugins>
     </build>
 </project>

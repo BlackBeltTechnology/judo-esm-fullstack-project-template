@@ -5,10 +5,14 @@ import { TRANSLATION_KEY_MAP } from "./generated/_translation-key-map";
 
 const customizations = buildCustomizations();
 
+// The actor bundle serves its own resources at the root of whatever context path it is
+// deployed on, so the application observes that path instead of asserting it.
+const basePath = new URL(document.baseURI).pathname.replace(/\/$/, "");
+
 export function App() {
 	return (
 		<JudoRuntime
-			modelSource="/{{ model.name }}_runtime/{{ actorType.name }}/models/{{ model.name }}-ui.model"
+			modelSource={`${basePath}/models/{{ model.name }}-ui.model`}
 			config=\{{
 				// muiProLicenseKey: import.meta.env.VITE_MUI_LICENSE_KEY,
 				api: {
@@ -18,7 +22,7 @@ export function App() {
 					oidc: OIDC_CONFIG,
 				},
 				router: {
-					basePath: new URL(document.baseURI).pathname.replace(/\/$/, ""),
+					basePath: basePath,
 				},
 				features: {
 					forceShowTotalCountForLazyTables: true,
