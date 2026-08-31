@@ -298,21 +298,33 @@
         </profile>
         {{/ or }}
 
-        {{# if shouldGenerateFrontendModule }}
+        {{! A frontend profile exists only for a declared implementation. An undeclared one is never
+            generated, so emitting a profile for it would reference a module that does not exist. }}
+        {{# if shouldGenerateReactFrontend }}
         <profile>
             <id>build-frontend-react</id>
             <activation>
                 <property>
-                    {{# if (isReact frontendType) }}
                         <name>!skipFrontendReact</name>
-                    {{ else }}
-                        <name>buildFrontendReact</name>
-                    {{/ if }}
                 </property>
             </activation>
 
             <modules>
                 <module>frontend-react</module>
+            </modules>
+        </profile>
+        {{/ if }}
+        {{# if shouldGenerateRuntimeFrontend }}
+        <profile>
+            <id>build-frontend-runtime</id>
+            <activation>
+                <property>
+                        <name>!skipFrontendRuntime</name>
+                </property>
+            </activation>
+
+            <modules>
+                <module>frontend-runtime</module>
             </modules>
         </profile>
         {{/ if }}
