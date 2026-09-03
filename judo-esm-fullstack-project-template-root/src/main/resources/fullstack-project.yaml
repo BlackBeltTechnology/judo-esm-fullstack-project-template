@@ -595,6 +595,18 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateAgentCli()"
 
+  - name: .claude/skills/judo-model-docs/judo-cli.md
+    pathExpression: "'.claude/skills/judo-model-docs/judo-cli.md'"
+    templateName: agent-docs/model/judo-cli.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
+  - name: .claude/skills/judo-model-docs/transformation-pipeline.md
+    pathExpression: "'.claude/skills/judo-model-docs/transformation-pipeline.md'"
+    templateName: agent-docs/model/transformation-pipeline.md.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateAgentCli()"
+
   # Model esm_metamodel skill sibling files
   - name: .claude/skills/judo-model-docs/esm_metamodel/SKILL.md
     pathExpression: "'.claude/skills/judo-model-docs/esm_metamodel/SKILL.md'"
@@ -954,6 +966,16 @@ templates:
   - name: agent-docs/model/xmi-id-traceability.md
     pathExpression: "'agent-docs/model/xmi-id-traceability.md'"
     templateName: agent-docs/model/xmi-id-traceability.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/model/judo-cli.md
+    pathExpression: "'agent-docs/model/judo-cli.md'"
+    templateName: agent-docs/model/judo-cli.md.hbs
+    actorTypeBased: false
+
+  - name: agent-docs/model/transformation-pipeline.md
+    pathExpression: "'agent-docs/model/transformation-pipeline.md'"
+    templateName: agent-docs/model/transformation-pipeline.md.hbs
     actorTypeBased: false
 
   - name: agent-docs/model/esm_metamodel/README.md

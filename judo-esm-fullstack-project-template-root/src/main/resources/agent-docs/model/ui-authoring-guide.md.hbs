@@ -416,8 +416,6 @@ Then, on each `ActorType` that should see the entity:
 
 ## 14. Pitfalls and validation rules
 
-*See also [ui-mutations.md §Pitfalls and workarounds](../../../.claude/skills/judo-model-cli/ui-mutations.md) for CLI-specific gotchas (ambiguous FQN containers, `git restore` caveat, stale UI queries after `transform --load`).*
-
 
 | Pitfall | Symptom | Fix |
 |---|---|---|
@@ -491,7 +489,7 @@ A layout-complete TO whose access is **not paired with a `MenuItemAccess`** is s
 judo_cli -q graphql '{ esm { actortypes(limit:10){items{ name menuItems(limit:1){totalCount} accesses(limit:1){totalCount} }}}}' 2>/dev/null | jq
 ```
 
-If `menuItems.totalCount == 0` but `accesses.totalCount > 0`, every access in that actor is API-only (invisible in the menu). Add `MenuItemAccess` per access — see [ui-mutations.md Recipe 16](../../../.claude/skills/judo-model-cli/ui-mutations.md).
+If `menuItems.totalCount == 0` but `accesses.totalCount > 0`, every access in that actor is API-only (invisible in the menu). Add a `MenuItemAccess` per access (directly on `<menuItems>` or nested in a `MenuItemGroup`).
 
 ### Step 4 — confirm against the UI model (after a build)
 
@@ -551,7 +549,7 @@ A stage of ~80 mutations against 4 TOs is workable; a stage of 200+ mutations ac
 
 ### Pre-stage prep — rename ambiguous containers FIRST
 
-If the audit shows multiple TOs sharing `TransferObjectView::View`, `TransferObjectTable::Table`, or `TransferObjectForm::Form` FQNs, rename them all to `<TO>View` / `<TO>Table` / `<TO>Form` **before adding any children**. The CLI's `create` mutation, given an ambiguous container FQN, picks one parent non-deterministically — see [ui-mutations.md Pitfall A](../../../.claude/skills/judo-model-cli/ui-mutations.md).
+If the audit shows multiple TOs sharing `TransferObjectView::View`, `TransferObjectTable::Table`, or `TransferObjectForm::Form` FQNs, rename them all to `<TO>View` / `<TO>Table` / `<TO>Form` **before adding any children**. Given an ambiguous container FQN, a `create` mutation picks one parent non-deterministically — children land under the wrong scaffold and the only safe recovery is renaming the containers and re-creating the children.
 
 ### Save discipline
 
@@ -603,7 +601,7 @@ for SPEC in "customers:Customers:account-multiple" "orders:Orders:invoice-list" 
 done
 ```
 
-See [ui-mutations.md Recipe 16](../../../.claude/skills/judo-model-cli/ui-mutations.md) for the full menu authoring playbook (groups, hidden-by-claim, ordering).
+Pair every `Access` that should appear in the navigation with a `MenuItemAccess` on the actor's `<menuItems>` — directly, or nested inside a `MenuItemGroup` to organise related items. Order, grouping, and `hiddenBy` claims on the menu items follow the same conditional model as the rest of the UI (see {{{docLink "./esm_metamodel/ui-behaviour.md" "ui-behaviour.md" "model"}}}).
 
 ---
 
