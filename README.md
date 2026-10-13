@@ -27,7 +27,7 @@ From a single ESM model, this template produces:
 >
 > This repository is the **template/archetype source**. It contains:
 >
-> - 88+ Handlebars templates (`.hbs` files)
+> - 92 Handlebars templates (`.hbs` files)
 > - Template helper classes in Java
 > - Configuration for code generation
 >
@@ -68,7 +68,7 @@ flowchart LR
   ESM["ESM Model<br/><i>(.model file)</i>"]
   Plugin["judo-esm-generator-<br/>maven-plugin"]
   YAML["fullstack-project.yaml<br/><i>Template Registry</i>"]
-  HBS[".hbs Templates<br/><i>88+ files</i>"]
+  HBS[".hbs Templates<br/><i>92 files</i>"]
   Helpers["EsmProjectHelper<br/>StoredVariableHelper"]
   Output["Generated<br/>Fullstack Project"]
 
@@ -320,7 +320,6 @@ judo-esm-fullstack-project-template/
 │   │   │   ├── integration-testing/           # Testing guides
 │   │   │   ├── domain/                        # Domain documentation
 │   │   │   └── e2e-testing/                   # End-to-end testing
-│   │   ├── openspec/                          # OpenSpec templates
 │   │   └── generator-overrides/               # Override mechanism
 │   └── pom.xml
 │
@@ -334,9 +333,9 @@ judo-esm-fullstack-project-template/
 ├── README.md                                  # This file
 ├── AGENTS.md                                  # AI assistant guide (main)
 ├── CLAUDE.md                                  # Claude Code pointer to AGENTS.md
-├── CONTRIBUTING.adoc                          # Contribution guidelines
+├── CONTRIBUTING.md                            # Contribution guidelines
 └── .github/
-    ├── CIFLOW.adoc                            # CI/CD documentation
+    ├── CIFLOW.md                              # CI/CD documentation
     └── workflows/                             # GitHub Actions
 ```
 
@@ -346,7 +345,7 @@ judo-esm-fullstack-project-template/
 
 Contains helper classes for template processing:
 
-- **EsmProjectHelper** -- String transformation utilities (`pathName`, `plainName`, `packageName`, `modelName`, `fqClass`, `docLink`, `localHubLink`, `hubFilename`, and more)
+- **EsmProjectHelper** -- String transformation utilities (`pathName`, `plainName`, `packageName`, `modelName`, `fqClass`, `docLink`, `localHubLink`, and more)
 - **StoredVariableHelper** -- ThreadLocal-based context variable management with ~20 `shouldGenerate*()` boolean methods that control which modules get generated
 - Built as an OSGi bundle via `maven-bundle-plugin`
 - Consumed by Handlebars templates during code generation
@@ -355,7 +354,7 @@ Contains helper classes for template processing:
 
 Contains all Handlebars templates:
 
-- **88+ `.hbs` files** organized by domain
+- **92 `.hbs` files** organized by domain
 - **fullstack-project.yaml** -- Template registry with 100+ entries defining output files, path expressions, and generation options
 - **agent-docs/** -- Comprehensive AI assistant documentation across 7 subdirectories (backend, frontend, model, deployment, integration-testing, domain, e2e-testing)
 - Templates for: `pom.xml`, `judo.sh`, configuration files, documentation, and more
@@ -425,7 +424,7 @@ These boolean parameters (managed by `StoredVariableHelper`) control which modul
 | `generateSingleActorApplication` | `false` | Single-actor application mode |
 | `generateWebrootModule` | `true` | Webroot module (disabled when single-actor is on) |
 | `generateWebrootContent` | `true` | Default webroot content |
-| `generateAgentCli` | `false` | AI agent CLI documentation |
+| `generateAgentCli` | `false` | Download `judo-cli.jar` (model CLI) into `target/` on `generate-root` |
 
 ---
 
@@ -471,9 +470,8 @@ Helper methods are available in templates for string transformations.
 | `fqClass` | Fully qualified class name | `my::pkg::Entity` | `MyPkgEntity` |
 | `fqClassWithoutModel` | FQ class name, skip first segment | `Model::Pkg::Entity` | `PkgEntity` |
 | `capitalizeEL` | Capitalize first letter | `hello` | `Hello` |
-| `docLink` | Context-aware doc link | path, text, skill | `[text](path)` or skill ref |
-| `localHubLink` | Link to hub file | text, skill | `[text](./README.md)` |
-| `hubFilename` | Hub filename for context | skill | `README.md` or `SKILL.md` |
+| `docLink` | Relative markdown link | path, text, context (ignored) | `[text](path)` |
+| `localHubLink` | Link to local hub file | text, context (ignored) | `[text](./README.md)` |
 
 ### Template Syntax
 
@@ -566,7 +564,7 @@ This project uses GitHub Actions for continuous integration:
 | `merge-pr-tagged.yml` | Automatic PR merging based on tags |
 | `create-release-on-master.yml` | Create GitHub releases |
 
-For detailed CI/CD workflow, see [CIFLOW.adoc](.github/CIFLOW.adoc).
+For detailed CI/CD workflow, see [CIFLOW.md](.github/CIFLOW.md).
 
 ---
 
@@ -655,7 +653,7 @@ mvn clean install
 
 ## Contributing
 
-We welcome contributions! Please read [CONTRIBUTING.adoc](CONTRIBUTING.adoc) for:
+We welcome contributions! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for:
 
 - Development environment setup
 - Code structure guidelines
@@ -678,16 +676,15 @@ We welcome contributions! Please read [CONTRIBUTING.adoc](CONTRIBUTING.adoc) for
 
 - [AGENTS.md](AGENTS.md) -- AI assistant guidance for template development
 - [CLAUDE.md](CLAUDE.md) -- Quick reference (points to AGENTS.md)
-- [CONTRIBUTING.adoc](CONTRIBUTING.adoc) -- Contribution guidelines
-- [CIFLOW.adoc](.github/CIFLOW.adoc) -- CI/CD workflows and release process
+- [CONTRIBUTING.md](CONTRIBUTING.md) -- Contribution guidelines
+- [CIFLOW.md](.github/CIFLOW.md) -- CI/CD workflows and release process
 
 ### For Template Users
 
 Generated projects include comprehensive documentation:
 
-- **AGENTS.md** -- Main AI assistant guide
-- **CLAUDE.md** -- Quick reference to AGENTS.md
-- **agent-docs/** -- Detailed development guides (88+ documents):
+- **AGENTS.md** -- Minimal, harness-agnostic AI assistant guide (generated once, then yours)
+- **agent-docs/** -- Detailed development guides (74 documents):
   - Backend development (Java, custom operations, interceptors, testing)
   - Frontend development (React, hooks, theming, i18n)
   - Model development (ESM, Judo Designer)

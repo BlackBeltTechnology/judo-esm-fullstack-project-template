@@ -4,7 +4,7 @@
 
 This guide is the **authoring playbook** for composing ESM UI presentations (Form, Table, View) on `TransferObjectType`s, and for wiring them onto an `ActorType` menu. It is the companion to the per-element reference in {{{docLink "./esm_metamodel/ui.md" "ui.md" "model"}}}.
 
-**Scope boundary.** This file explains **what to put in the model**. For how to actually mutate the model, see the `judo-model-cli` skill. For per-element attribute definitions, enums, and conditional rules, see {{{docLink "./esm_metamodel/ui.md" "ui.md" "model"}}} and {{{docLink "./esm_metamodel/ui-behaviour.md" "ui-behaviour.md" "model"}}}. For customizing the **generated React** once the UI model is in place, see the frontend skill.
+**Scope boundary.** This file explains **what to put in the model**. For how to actually mutate the model, see {{{docLink "./judo-cli.md" "judo-cli.md" "model"}}}. For per-element attribute definitions, enums, and conditional rules, see {{{docLink "./esm_metamodel/ui.md" "ui.md" "model"}}} and {{{docLink "./esm_metamodel/ui-behaviour.md" "ui-behaviour.md" "model"}}}. For customizing the **generated React** once the UI model is in place, see {{{docLink "../frontend/README.md" "Frontend Guide" "model"}}}.
 
 ---
 
@@ -614,5 +614,5 @@ Pair every `Access` that should appear in the navigation with a `MenuItemAccess`
 - {{{docLink "./esm_metamodel/accesspoint.md" "Accesspoint Package" "model"}}} — `ActorType`, `Access`, `Claim`
 - [Advanced Modeling Patterns](./advanced-modeling-patterns.md) — Dynamic Menu System, Polymorphic Creation
 - {{{docLink "./esm_metamodel/generator-reserved-names.md" "Generator Reserved Names" "model"}}} — names to avoid
-- `judo-model-cli` skill — how to actually create/mutate these elements from the CLI
-- Frontend skill — customizing the **generated** React once this UI model is in place
+- {{{docLink "./judo-cli.md" "judo-cli.md" "model"}}} — how to actually create/mutate these elements from the CLI
+- {{{docLink "../frontend/README.md" "Frontend Guide" "model"}}} — customizing the **generated** React once this UI model is in place
