@@ -62,6 +62,3 @@ app.*.map.json
 
 # Profiler
 .profiler
-
-# Blueprint catalog cache (fetched on demand)
-judospec/.blueprint-cache/
