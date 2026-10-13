@@ -75,7 +75,7 @@
   - a diff of the generated file list against `/tmp/before.txt` shows only the expected removals.
 - [x] 8.2 Render with `generateAgentCli=true` and confirm the root `pom.xml` still contains the `download-cli-for-generate-root` profile with `<inherited>false</inherited>` and the overwrite flags. Verify by grepping the rendered `pom.xml`.
 - [x] 8.3 Run `openspec validate extract-agent-tooling-from-template --strict`. Verify: no errors.
-- [ ] 8.4 Draft release notes in the PR description:
+- [x] 8.4 Draft release notes in the PR description:
   - harness files are deleted on `generate-root`;
   - add `AGENTS.md` (and anything to keep) to `.generator-ignore`;
   - `target/judo-cli.jar` is unchanged;
