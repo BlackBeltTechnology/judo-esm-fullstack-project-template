@@ -20,7 +20,7 @@ This is the **judo-esm-fullstack-project-template** - a Maven-based code generat
 **This repository**: Template/archetype for code generation
 **Generated projects**: Consumer applications built with JUDO platform
 
-The AGENTS.md.hbs and CLAUDE.md.hbs files in `judo-esm-fullstack-project-template-root/src/main/resources/` are templates that get included in **generated projects**, not documentation for this repository.
+The `AGENTS.md.hbs` file and `agent-docs/` in `judo-esm-fullstack-project-template-root/src/main/resources/` are templates that get included in **generated projects**, not documentation for this repository. Generated projects contain no agent-harness configuration (no `.claude/`, skills, subagents or hooks); JUDO agent behaviour is delivered by a separate pi plugin.
 
 ## Code Instructions
 
@@ -56,7 +56,6 @@ judo-esm-fullstack-project-template/
 │       ├── fullstack-project.yaml         # Template definitions
 │       ├── *.hbs                          # Root-level templates
 │       ├── agent-docs/*.hbs               # AI assistant documentation templates
-│       ├── openspec/*.hbs                 # OpenSpec templates
 │       └── [subdirectories]/*.hbs         # Module-specific templates
 ├── judo-esm-fullstack-project-template-application/
 │   └── (Application-specific templates)
@@ -279,9 +278,8 @@ Templates have access to model-based variables through the JUDO ESM generator:
 ### Template Categories
 
 1. **Root templates** - Core project files (pom.xml, README, judo.sh)
-2. **agent-docs/** - AI assistant documentation (88 .hbs files)
-3. **openspec/** - OpenSpec proposal system templates
-4. **generator-overrides/** - User override mechanisms
+2. **agent-docs/** - AI assistant documentation (74 .hbs files)
+3. **generator-overrides/** - User override mechanisms
 
 ### Copy vs Generate
 
@@ -301,16 +299,15 @@ Templates can be:
 
 ### Repository Documentation (this repo)
 
-- `README.adoc` - User-facing archetype usage guide
-- `CONTRIBUTING.adoc` - Contribution guidelines
+- `README.md` - User-facing archetype usage guide
+- `CONTRIBUTING.md` - Contribution guidelines
 - `AGENTS.md` (this file) - AI assistant guidance for template development
 - `CLAUDE.md` - Pointer to this file for Claude Code compatibility
 
 ### Generated Project Documentation (templates)
 
-- `AGENTS.md.hbs` - Comprehensive AI assistant guide (618 lines)
-- `CLAUDE.md.hbs` - Pointer to AGENTS.md for generated projects
-- `agent-docs/*.hbs` - Detailed development guides (88 templates)
+- `AGENTS.md.hbs` - Minimal, harness-agnostic AI assistant guide (generated once, then user-owned via `.generator-ignore`)
+- `agent-docs/*.hbs` - Detailed development guides (74 templates)
 
 ## Key Dependencies
 
@@ -372,9 +369,9 @@ Templates can be:
 
 ## Additional Resources
 
-- **README.adoc** - Comprehensive project documentation with usage examples
-- **CONTRIBUTING.adoc** - Detailed contribution guidelines and workflow
-- **.github/CIFLOW.adoc** - CI/CD workflows and release process
+- **README.md** - Comprehensive project documentation with usage examples
+- **CONTRIBUTING.md** - Detailed contribution guidelines and workflow
+- **.github/CIFLOW.md** - CI/CD workflows and release process
 - https://github.com/BlackBeltTechnology/judo-meta-esm - ESM metamodel documentation
 - https://github.com/BlackBeltTechnology/judo-community - JUDO community hub
 - https://internal-documentation.judo.technology - JUDO platform documentation
