@@ -2,12 +2,13 @@ schema: spec-driven
 
 context: |
   Project: JUDO ESM Fullstack Project Template
-  Tech stack: Maven, Handlebars (.hbs) templates, Python hooks, Claude Code agents
-  Domain: AI-orchestrated spec-driven development pipeline (JUDOSPEC)
-  Architecture: 15 subagents, 8 orchestrator commands, 27 hooks, SQLite registry
-  Delivery: Template generates .claude/ directory in consumer projects
-  History: v1.0 (Phases 1-5, 2026-02-11), v1.1 (Phases 6-22, 2026-02-26)
-  Planning artifacts: .planning/milestones/, .planning/phases/, .planning/quick/
+  Tech stack: Java 21, Maven, Handlebars (.hbs) templates, JUDO generator commons, JUDO meta ESM
+  Domain: Code-generation archetype that produces JUDO fullstack projects (Karaf/OSGi backend,
+    React frontend, DB schema, REST API) from an ESM model
+  Modules: common (template helpers), root (project-root templates + fullstack-project.yaml),
+    application (per-application templates), test (Northwind generation + generated-project build)
+  Delivery: Generated projects contain project code, an optional target/judo-cli.jar download
+    (generateAgentCli), a user-owned AGENTS.md and agent-docs. No agent-harness configuration.
 
 rules:
   proposal:
@@ -15,6 +16,6 @@ rules:
     - Include affected capability areas (from spec names)
     - All .hbs template changes must note fullstack-project.yaml registration
   tasks:
-    - Each task should map to a single agent or script file
-    - Guard/validator changes must pair with the agent they protect
+    - Write the failing test or generation check before the template/helper change
     - Template registration in fullstack-project.yaml is always a separate task
+    - Verify with mvn clean install (Java 21), which generates and builds the Northwind project

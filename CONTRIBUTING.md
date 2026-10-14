@@ -224,7 +224,7 @@ When updating project documentation, be aware of which files belong to this repo
 
 | File | Scope | Format |
 |------|-------|--------|
-| `README.adoc` | This repository | AsciiDoc |
+| `README.md` | This repository | Markdown |
 | `AGENTS.md` | This repository | Markdown |
 | `CLAUDE.md` | This repository | Markdown |
 | `CONTRIBUTING.md` | This repository | Markdown |
@@ -562,7 +562,7 @@ mvn clean process-sources -Pupdate-source-code-license
 
 ## Release Process
 
-Releases are managed by project maintainers using GitHub Actions. See [CIFLOW.adoc](.github/CIFLOW.adoc) for the complete CI/CD workflow documentation.
+Releases are managed by project maintainers using GitHub Actions. See [CIFLOW.md](.github/CIFLOW.md) for the complete CI/CD workflow documentation.
 
 ### Version Numbering
 
@@ -592,7 +592,7 @@ See [LICENSE.txt](LICENSE.txt) for the full license text.
 
 ## Getting Help
 
-- **Documentation**: [README.adoc](README.adoc), [AGENTS.md](AGENTS.md)
+- **Documentation**: [README.md](README.md), [AGENTS.md](AGENTS.md)
 - **Issues**: [GitHub Issues](https://github.com/BlackBeltTechnology/judo-esm-fullstack-project-template/issues)
 - **JIRA**: [BlackBelt Atlassian](https://blackbelt.atlassian.net/jira/dashboards)
 - **Community**: [JUDO Community](https://github.com/BlackBeltTechnology/judo-community)
@@ -602,7 +602,7 @@ See [LICENSE.txt](LICENSE.txt) for the full license text.
 - [JUDO Community Guidelines](https://github.com/BlackBeltTechnology/judo-community)
 - [JUDO Meta ESM Documentation](https://github.com/BlackBeltTechnology/judo-meta-esm)
 - [JUDO Platform Documentation](https://internal-documentation.judo.technology)
-- [CI/CD Workflow Documentation](.github/CIFLOW.adoc)
+- [CI/CD Workflow Documentation](.github/CIFLOW.md)
 
 ---
 

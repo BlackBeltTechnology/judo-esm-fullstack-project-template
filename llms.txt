@@ -20,7 +20,7 @@ Key facts:
 ## Modules
 
 - [judo-esm-fullstack-project-template-common/pom.xml](judo-esm-fullstack-project-template-common/pom.xml): Java helper classes (EsmProjectHelper, StoredVariableHelper) for Handlebars template rendering
-- [judo-esm-fullstack-project-template-root/pom.xml](judo-esm-fullstack-project-template-root/pom.xml): All Handlebars templates (88+ .hbs files), template registry (fullstack-project.yaml), and agent-docs templates
+- [judo-esm-fullstack-project-template-root/pom.xml](judo-esm-fullstack-project-template-root/pom.xml): All Handlebars templates (92 .hbs files), template registry (fullstack-project.yaml), and agent-docs templates
 - [judo-esm-fullstack-project-template-application/pom.xml](judo-esm-fullstack-project-template-application/pom.xml): Application-level template definitions and configurations
 - [judo-esm-fullstack-project-template-test/pom.xml](judo-esm-fullstack-project-template-test/pom.xml): Test infrastructure for validating template generation using a Northwind sample model
 
@@ -28,7 +28,7 @@ Key facts:
 
 - [judo-esm-fullstack-project-template-root/src/main/resources/fullstack-project.yaml](judo-esm-fullstack-project-template-root/src/main/resources/fullstack-project.yaml): Template registry — defines all output files, path expressions, and generation options
 - [judo-esm-fullstack-project-template-root/src/main/resources/pom.xml.hbs](judo-esm-fullstack-project-template-root/src/main/resources/pom.xml.hbs): Root POM template for generated projects
-- [judo-esm-fullstack-project-template-root/src/main/resources/AGENTS.md.hbs](judo-esm-fullstack-project-template-root/src/main/resources/AGENTS.md.hbs): AI assistant guide template included in generated projects
+- [judo-esm-fullstack-project-template-root/src/main/resources/AGENTS.md.hbs](judo-esm-fullstack-project-template-root/src/main/resources/AGENTS.md.hbs): Minimal, harness-agnostic AGENTS.md template included in generated projects (generated once, then user-owned)
 
 ## Depends on
 

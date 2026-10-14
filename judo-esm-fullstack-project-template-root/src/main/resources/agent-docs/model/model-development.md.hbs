@@ -59,7 +59,7 @@ The `.model` file is a single XMI document that accumulates every mutation from 
 1.  **Commit per stage, or at least per green checkpoint.** `git commit -m "Stage B: ..."` after each stage validates. This gives you an explicit rollback target and prevents accidental loss.
 2.  **Never run `git restore model/*.model` (or `git checkout -- model/*.model`) with uncommitted mutations unless you have a backup.** It silently reverts *every* ESM mutation made since the last commit — there is no partial undo. One wrong `git restore` has cost full stages of work.
 3.  **Before any `git restore` / `git checkout` / branch switch that could touch the model, copy the file aside first:** `cp model/<name>.model /tmp/<name>.model.stageB.bak`. If the restore was a mistake, `cp` the backup back and diff against HEAD to verify.
-4.  **Prefer `judo-model-designer` CLI mutations over hand-editing the XMI**, so the set of changes is reproducible from transcripts even if the working copy is lost.
+4.  **Prefer `judo-cli.jar` mutations over hand-editing the XMI**, so the set of changes is reproducible from transcripts even if the working copy is lost.
 
 This is workflow advice, not a metamodel rule — but in practice it is the single most common cause of large rework in multi-stage modeling work.
 

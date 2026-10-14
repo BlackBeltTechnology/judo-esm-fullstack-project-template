@@ -166,146 +166,26 @@ public class EsmProjectHelper extends StaticMethodValueResolver {
     }
 
     /**
-     * Generates a documentation link that transforms based on the output context.
+     * Renders a relative markdown link: {@code [linkText](targetPath)}.
      *
-     * When enableAgentCli=false: always returns standard markdown link
-     * When enableAgentCli=true AND currentSkill is provided:
-     *   - Cross-skill references become skill text references
-     *   - All README.md references are transformed to SKILL.md
-     * When generating to agent-docs (currentSkill is null/empty/"agent-docs"): returns standard markdown link
-     *
-     * @param targetPath The relative path to the target document (e.g., "../frontend/README.md")
-     * @param linkText The text to display for the link
-     * @param currentSkill The current skill context (e.g., "backend") or null/empty for agent-docs output
-     * @return Formatted link or skill reference
+     * @param targetPath relative path to the target document
+     * @param linkText   text to display
+     * @param context    ignored; kept so existing template call sites need no change
+     * @return markdown link
      */
-    public static String docLink(String targetPath, String linkText, String currentSkill) {
-        // If no skill context provided, output standard markdown link (agent-docs mode)
-        // The skill context parameter determines the output mode:
-        // - null/empty/"agent-docs" = agent-docs output (README.md links)
-        // - any other value = skills output (SKILL.md links, cross-skill refs)
-        if (currentSkill == null || currentSkill.isEmpty() || "agent-docs".equals(currentSkill)) {
-            return "[" + linkText + "](" + targetPath + ")";
-        }
-
-        // Skills mode - check if this is a cross-skill reference
-        if (isCrossSkillReference(targetPath)) {
-            String targetSkill = extractSkillFromPath(targetPath);
-            if (targetSkill != null && !targetSkill.equals(currentSkill)) {
-                return linkText + " (see `judo-" + targetSkill + "-docs` skill)";
-            }
-        }
-
-        // Skills mode - transform README.md to SKILL.md for local references
-        String transformedPath = transformReadmeToSkill(targetPath);
-        return "[" + linkText + "](" + transformedPath + ")";
-    }
-
-    /**
-     * Transforms README.md references to SKILL.md in a path.
-     * Works for: ./README.md, ../README.md, ../../README.md, etc.
-     *
-     * @param path The path to transform
-     * @return Path with README.md replaced by SKILL.md
-     */
-    private static String transformReadmeToSkill(String path) {
-        if (path == null) {
-            return null;
-        }
-        return path.replace("README.md", "SKILL.md");
-    }
-    
-    /**
-     * Version for agent-docs output (no skill context).
-     * Use this when generating agent-docs where all links should be standard markdown.
-     */
-    public static String docLinkSimple(String targetPath, String linkText) {
+    public static String docLink(String targetPath, String linkText, String context) {
         return "[" + linkText + "](" + targetPath + ")";
     }
 
     /**
-     * Generates a link to the local hub file (README.md or SKILL.md).
+     * Renders a link to the local hub document: {@code [linkText](./README.md)}.
      *
-     * When generating for skills (CLI mode with skill context), outputs SKILL.md.
-     * When generating for agent-docs (no skill context), outputs README.md.
-     *
-     * @param linkText The text to display for the link
-     * @param currentSkill The current skill context (e.g., "backend") or null/empty for agent-docs
-     * @return Formatted markdown link to the hub file
+     * @param linkText text to display
+     * @param context  ignored; kept so existing template call sites need no change
+     * @return markdown link to ./README.md
      */
-    public static String localHubLink(String linkText, String currentSkill) {
-        // The skill context parameter determines the output mode:
-        // - null/empty/"agent-docs" = agent-docs output (README.md)
-        // - any other value = skills output (SKILL.md)
-        if (currentSkill == null || currentSkill.isEmpty() || "agent-docs".equals(currentSkill)) {
-            return "[" + linkText + "](./README.md)";
-        }
-
-        // Skills mode - output SKILL.md
-        return "[" + linkText + "](./SKILL.md)";
-    }
-
-    /**
-     * Returns the hub filename based on context (README.md or SKILL.md).
-     * Useful when you need just the filename without building a full link.
-     *
-     * @param currentSkill The current skill context or null for agent-docs
-     * @return "SKILL.md" for skill context, "README.md" otherwise
-     */
-    public static String hubFilename(String currentSkill) {
-        // The skill context parameter determines the output mode
-        if (currentSkill == null || currentSkill.isEmpty() || "agent-docs".equals(currentSkill)) {
-            return "README.md";
-        }
-        return "SKILL.md";
-    }
-    
-    /**
-     * Checks if a path is a cross-skill reference (exits the current directory).
-     */
-    private static boolean isCrossSkillReference(String path) {
-        if (path == null) {
-            return false;
-        }
-        // Cross-skill refs start with ../ and go to a different top-level directory
-        return path.startsWith("../") && countParentTraversals(path) >= 1;
-    }
-    
-    /**
-     * Counts the number of parent directory traversals (../) at the start of a path.
-     */
-    private static int countParentTraversals(String path) {
-        int count = 0;
-        String[] parts = path.split("/");
-        for (String part : parts) {
-            if ("..".equals(part)) {
-                count++;
-            } else {
-                break;
-            }
-        }
-        return count;
-    }
-    
-    /**
-     * Extracts the target skill name from a relative path.
-     * For example: "../frontend/README.md" returns "frontend"
-     *              "../integration-testing/README.md" returns "integration-testing"
-     */
-    private static String extractSkillFromPath(String path) {
-        if (path == null || !path.startsWith("../")) {
-            return null;
-        }
-        
-        String[] parts = path.split("/");
-        int parentCount = countParentTraversals(path);
-        
-        // The skill directory is right after the parent traversals
-        if (parts.length > parentCount) {
-            return parts[parentCount];
-        }
-        
-        return null;
+    public static String localHubLink(String linkText, String context) {
+        return "[" + linkText + "](./README.md)";
     }
 
 }
