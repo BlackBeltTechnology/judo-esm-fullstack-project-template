@@ -1,6 +1,6 @@
 ## Why
 
-The template ships a whole Claude Code agent system (JUDOSPEC: 18 subagents, 10 commands, 32 hooks, skills, scripts, SQLite registry) into every generated project, plus the GSD planning history that built it (`.planning/`, 393 files). Agent tooling moves on a far faster cycle than the template, is tied to one agent harness, and fights the generator: every root file is checksum-tracked, so an agent that edits a generated `AGENTS.md` breaks the next `./judo.sh generate-root`. JUDO-specific agent behaviour now belongs in a separate pi plugin, and the knowledge (agent-docs, best practices, model blueprints) in the `judo-blueprint` repo. The template should generate the project, the `judo-cli.jar` that the plugin drives, and a minimal, harness-agnostic `AGENTS.md`. Nothing else.
+The template ships a whole Claude Code agent system (JUDOSPEC: 18 subagents, 10 commands, 32 hooks, skills, scripts, SQLite registry) into every generated project. Agent tooling moves on a far faster cycle than the template, is tied to one agent harness, and fights the generator: every root file is checksum-tracked, so an agent that edits a generated `AGENTS.md` breaks the next `./judo.sh generate-root`. JUDO-specific agent behaviour now belongs in a separate pi plugin, and the knowledge (agent-docs, best practices, model blueprints) in the `judo-blueprint` repo. The template should generate the project, the `judo-cli.jar` that the plugin drives, and a minimal, harness-agnostic `AGENTS.md`. Nothing else.
 
 ## What Changes
 
@@ -11,7 +11,7 @@ The template ships a whole Claude Code agent system (JUDOSPEC: 18 subagents, 10 
 - Remove the dead "skill mode" from `EsmProjectHelper.docLink`/`localHubLink`/`hubFilename` (output to `SKILL.md` / cross-skill text). Only plain markdown links remain.
 - Keep the root `pom.xml.hbs` `download-cli-for-generate-root` profile and `shouldGenerateAgentCli()`; generating `target/judo-cli.jar` is the one agent-related output the template still owns.
 - Generated `gitignore`: drop the `judospec/.blueprint-cache/` entry.
-- Repository hygiene: delete `.planning/`, `TODO.md`, empty `en/`, the repo-level `.claude/` (`doctester`, `docwriter`, stray `judospec_registry.py.hbs`), the GSD/Claude `.gitignore` entries, and the 10 JUDOSPEC capability specs (`agent-fleet`, `apply-engine`, `archive-system`, `entry-point`, `guard-system`, `pipeline-overview`, `proposal-pipeline`, `research-pipeline`, `state-management`, `verification-system`). Rewrite `openspec/config.yaml` context and the repo `AGENTS.md`/`README.md`/`CONTRIBUTING.md`/`llms.txt` to describe the template only. The full history stays in git.
+- Repository hygiene: keep `.planning/` (the GSD planning history, 393 files) as raw material to distill into blueprint/plugin knowledge later; delete `TODO.md`, empty `en/`, the repo-level `.claude/` (`doctester`, `docwriter`, stray `judospec_registry.py.hbs`), the GSD/Claude `.gitignore` entries, and the 10 JUDOSPEC capability specs (`agent-fleet`, `apply-engine`, `archive-system`, `entry-point`, `guard-system`, `pipeline-overview`, `proposal-pipeline`, `research-pipeline`, `state-management`, `verification-system`). Rewrite `openspec/config.yaml` context and the repo `AGENTS.md`/`README.md`/`CONTRIBUTING.md`/`llms.txt` to describe the template only. The full history stays in git.
 
 ## Capabilities
 

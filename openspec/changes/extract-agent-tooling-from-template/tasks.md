@@ -57,7 +57,7 @@
 
 ## 7. Repository hygiene (design D6)
 
-- [x] 7.1 Delete `.planning/`, `TODO.md`, `en/` and the repo-level `.claude/` (`doctester`, `docwriter`, `package.json`, `scripts/judospec_registry.py.hbs`). Verify: `git ls-files .planning TODO.md en .claude | wc -l` is 0.
+- [x] 7.1 Delete `TODO.md`, `en/` and the repo-level `.claude/` (`doctester`, `docwriter`, `package.json`, `scripts/judospec_registry.py.hbs`). Verify: `git ls-files TODO.md en .claude | wc -l` is 0. `.planning/` is kept as source material to distill into blueprint/plugin knowledge later.
 - [x] 7.2 Remove the GSD/Claude lines (`.claude/agents/gsd-*` … `.claude/settings.json`) from the repo `.gitignore`, and add the JNG-6349 pi generated-state block (`.pi/dashboard/`, `.pi/memory/`, `.pi/**/*.log`) identical to the zeta estate. Verify: `grep -ci "gsd\|\.claude" .gitignore` is 0, and `git check-ignore -q .pi/dashboard/kb/index.db` succeeds while `.pi/skills/` stays committable.
 - [x] 7.3 Delete the 10 JUDOSPEC specs under `openspec/specs/`: `agent-fleet`, `apply-engine`, `archive-system`, `entry-point`, `guard-system`, `pipeline-overview`, `proposal-pipeline`, `research-pipeline`, `state-management`, `verification-system`. Verify: `ls openspec/specs` lists only the `template-*` specs.
 - [x] 7.4 Rewrite `openspec/config.yaml` `context`/`rules` to describe the template (Maven, Handlebars, helpers, test module; no JUDOSPEC). Verify: `grep -ci judospec openspec/config.yaml` is 0.

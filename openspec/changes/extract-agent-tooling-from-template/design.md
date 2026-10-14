@@ -87,7 +87,7 @@ Only then are the model-independent agent-docs entries and sources deleted. `age
 *Alternative:* inline plain links into all `.hbs` files. Rejected: 133 edits, and those files leave in stage 2 anyway.
 
 ### D6: Repository hygiene
-- Delete `.planning/`, `TODO.md`, `en/`, the repo `.claude/` and the GSD/Claude `.gitignore` lines.
+- Keep `.planning/` (GSD history, kept as source material to distill later). Delete `TODO.md`, `en/`, the repo `.claude/` and the GSD/Claude `.gitignore` lines.
 - Delete the 10 JUDOSPEC specs as a plain directory removal in this change. They have no requirement blocks (they fail `openspec validate`), so they cannot be expressed as REMOVED deltas. They are also not template capabilities.
 - Rewrite `openspec/config.yaml` context to describe the template.
 - Fix `README.md`, `CONTRIBUTING.md`, `AGENTS.md` and `llms.txt`: remove JUDOSPEC mentions and correct the `.adoc` links to `.md`.
