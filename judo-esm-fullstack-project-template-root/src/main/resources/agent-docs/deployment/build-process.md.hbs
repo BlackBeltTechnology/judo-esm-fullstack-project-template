@@ -44,7 +44,7 @@ useCache=false
 rdbmsCreateSimpleName=true              # Use simple table names in RDBMS
 
 # Frontend
-frontendType=react
+frontendType=react                      # react or runtime (one implementation per project)
 defaultLanguage=en-US
 tablePageLimit=10
 
@@ -170,12 +170,46 @@ Fragments are Handlebars templates, so you can use `\{{ }}` expressions and gene
 | `validateModels` | Enable model validation | `true`/`false` | `true` |
 | `useCache` | Cache model transformations | `true`/`false` | `false` |
 | `sqlDialects` | Target database dialects | `postgresql,hsqldb` | - |
-| `frontendType` | Frontend framework | `react` | `react` |
+| `frontendType` | Frontend implementation to generate and build | `react`, `runtime` | `react` |
 | `generateDockerModule` | Generate Docker configs | `true`/`false` | `true` |
 
 See `generator-parameter.properties` for complete list.
 
----
+### Frontend Selection Contract
+
+`frontendType` is the single declaration of which frontend implementation this project has. It drives
+module generation, Maven profile activation, and the OSGi bundle list — there is no second selection
+parameter and no build-flag combination to reproduce.
+
+| `frontendType` | React URL | Runtime URL |
+|---|---|---|
+| `react` | `/{{ lowerCase model.name }}/<actor>` | — |
+| `runtime` | — | `/{{ lowerCase model.name }}/<actor>` |
+| `react,runtime` | *generation fails* | *generation fails* |
+
+Rules:
+
+- **One frontend implementation per project.** `runtime` cannot be combined with another implementation;
+  generation fails with a message stating that the runtime frontend is deployed on its own. Running both
+  engines means two deployments, each with its own backend, database, and origin.
+- **The declared implementation is built by default; an undeclared one is never built.** The skip flags
+  (`-DskipFrontendReact`, `-DskipFrontendRuntime`) exclude the *declared* implementation from a single
+  build without changing the declaration.
+- **The URL does not depend on which implementation is declared.** Both are served at
+  `/<model>/<actor>` (or the configured root path in single-actor mode); no path segment names the
+  implementation. Because only one implementation exists per project, the two can never collide —
+  serving both at once means two deployments on separate origins.
+- **Unknown values fail generation**, naming the offending value and listing the supported ones.
+
+## Switching from the React Frontend to the Runtime Frontend
+
+Change `frontendType=react` to `frontendType=runtime` and regenerate; revert the property to go back.
+There is no phase in which both are reachable at once.
+
+When a frontend is undeclared, the generator stops generating and building it, but it does **not** delete
+the directory it produced earlier. The stale `frontend-react/` or `frontend-runtime/` directory no longer
+appears in the application POM, the Karaf feature, or `.generated-files`, so it is excluded from the
+build and the deployment; delete it manually once the switch is settled.
 
 ## judo.sh Script
 
@@ -283,7 +317,8 @@ Control what gets built using Maven profiles:
 | `build-model` | Backend model transformation (ESM→PSM→ASM) | `-DskipBackendModels` | Enabled |
 | `build-schema` | Database schema evolution scripts | `-DskipSchema` | Enabled |
 | `build-sdk` | Java SDK API generation | `-DskipSDK` | Enabled |
-| `build-frontend-react` | React frontend generation and build | `-DskipFrontendReact` | Enabled |
+| `build-frontend-react` | React frontend generation and build | `-DskipFrontendReact` | Enabled when `react` is declared |
+| `build-frontend-runtime` | Model-driven runtime frontend build | `-DskipFrontendRuntime` | Enabled when `runtime` is declared |
 | `build-karaf` | Karaf runtime assembly | `-DskipKaraf` | Enabled |
 | `build-docker` | Docker image creation | `-DskipDocker` | Enabled |
 
