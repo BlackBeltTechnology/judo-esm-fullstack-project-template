@@ -26,7 +26,7 @@
 ## 4. Context paths and root-path ownership
 
 - [x] 4.1 Restore `frontend-react/actor/pom.xml.hbs` to its `develop` form (`Web-ContextPath` and `base href`), so the React path derives from the inherited postfix mechanism alone
-- [x] 4.2 Keep the runtime context path fixed at the `_runtime` namespace (design D3 — explicitly unchanged; do not "simplify" this, the Tatami suites address the runtime at that path)
+- [x] 4.2 Keep the runtime context path fixed at the `_runtime` namespace (design D3 — explicitly unchanged; do not "simplify" this, the Tatami suites address the runtime at that path) — superseded by drop-branch-runtime-path-namespacing (`d713e65`): now `/{model}/{actor}`
 - [x] 4.3 Remove the root-path arbitration that bound the single-actor root path to the default frontend; the single declared frontend takes the root path unconditionally, as before this branch
 - [x] 4.4 Reduce the generator-level context-path assertions to the two-row matrix in design D2, and add assertions that the rejected combinations fail generation
 
@@ -56,7 +56,7 @@
 
 - [x] 8.1 React-only: generate and build; assert only the React frontend exists, its URL is the pre-change URL, and the deployment descriptor has no runtime reference
   - Verified by generation on `judo-designer-workspace/test` and `judo-tatami-tests/RelationTest`: only `frontend-react` is declared in the application POM, the Karaf feature lists only the React actor bundle, and the context path is the pre-change `/${model-name}/${actor-name}`. Container start not exercised.
-- [x] 8.2 Runtime-only: generate and build; assert only the runtime frontend exists, at `/${model-name}_runtime/${actor-name}`
+- [x] 8.2 Runtime-only: generate and build; assert only the runtime frontend exists, at `/${model-name}_runtime/${actor-name}` — superseded by drop-branch-runtime-path-namespacing (`d713e65`): now `/{model}/{actor}`
   - Generation verified on `RelationTest` with `frontendType=runtime`: the application POM carries only the `build-frontend-runtime` profile and module, the Karaf feature lists only the runtime actor bundle, and the landing page carries no Frontend column. Container start and model rendering not exercised.
 - [x] 8.3 **Rejection:** assert `frontendType=react,runtime` and `frontendType=runtime,react` both fail generation with the runtime-exclusivity message
   - Asserted at the helper level (`EsmProjectHelperFrontendTypeTest`, `FrontendContextPathMatrixTest`) and verified by a standalone assert run against the compiled helper. Full generation run not exercised.
@@ -70,9 +70,12 @@
 
 ## 9. Cross-repo coordination
 
-- [ ] 9.1 Confirm the storage-namespacing removal is tracked in the two repositories that own the keys — `judo-ui-react-template@drop-branch-storage-namespacing` and `judo-frontend-runtime@drop-branch-storage-namespacing` — and **not** duplicated here. This change removes the reason namespacing existed; those changes remove the code
-- [ ] 9.2 Confirm `judo-tatami-tests@react-template-e2e-parity` reflects one deployment per engine, separate origins and datasets, and two independent CI jobs — since `react,runtime` no longer generates, a co-hosted assumption there would be unbuildable
-- [ ] 9.3 Update the umbrella `judo-ng@unify-frontend-selection` ownership map if any task moves between repositories
+- [x] 9.1 Confirm the storage-namespacing removal is tracked in the two repositories that own the keys — `judo-ui-react-template@drop-branch-storage-namespacing` and `judo-frontend-runtime@drop-branch-storage-namespacing` — and **not** duplicated here. This change removes the reason namespacing existed; those changes remove the code
+  - Verified: both changes are now moot rather than pending. Runtime `drop-branch-storage-namespacing` was deleted in the #69 split (split-pr69 task 4.3) and `storage-namespace.ts` is absent from jfr-A/B/C (jfr-C `b781792` pins un-namespaced keys). React `drop-branch-storage-namespacing` was dropped in #604 with commits `19d9281b`, `d188686f`, `4ebc5b35`. Nothing is duplicated here
+- [x] 9.2 Confirm `judo-tatami-tests@react-template-e2e-parity` reflects one deployment per engine, separate origins and datasets, and two independent CI jobs — since `react,runtime` no longer generates, a co-hosted assumption there would be unbuildable
+  - Verified: Tatami #287 (`e5cdb1b9`) contains `edd0636e` "docs(openspec): one engine at a time on the shared actor URL"; `react-template-e2e-parity/design.md` reads "one engine at a time, one URL", one engine's bundles per assembly, and each engine's CI job resets its own dataset
+- [x] 9.3 Update the umbrella `judo-ng@unify-frontend-selection` ownership map if any task moves between repositories
+  - Done: judo-ng `2fea102` records the #69 split (#78/#80/#77), the #604/#605 split, the dropped storage changes and the removed `_runtime`
 - [ ] 9.4 Record in the PR description, under an explicit "Behaviour changes" heading, that `react,runtime` no longer generates and that the default-frontend parameter is removed
 
 ## 10. Validate

@@ -51,9 +51,9 @@ This change narrows what the branch added; it does not roll back `develop`.
 
 ### Retained deliberately
 
-- **The runtime's `_runtime` context path.** It could be simplified now that no co-hosting
-  occurs, but the Tatami E2E suites already address the runtime at that path. Changing it
-  buys nothing and breaks working tests, so it stays.
+- **The runtime's `_runtime` context path** — *superseded by `drop-branch-runtime-path-namespacing` (`d713e65`)*. It was first retained because the
+  Tatami E2E suites addressed the runtime at that path; it has since been removed on the
+  unreleased branch, and the runtime is served at `/{model}/{actor}` (Tatami `69ba0e76`).
 
 ## Impact
 
@@ -75,7 +75,8 @@ This change narrows what the branch added; it does not roll back `develop`.
 
 - **No rollback of `develop`-era multi-frontend machinery.** Comma-separated parsing,
   `isMultipleFrontend`, `frontendTypePostfix` and the context-path and feature loops stay.
-- **No change to the runtime's `_runtime` path**, for the reason above.
+- **No change to the runtime's `_runtime` path** — *superseded by `drop-branch-runtime-path-namespacing` (`d713e65`)*: the path change was made in that
+  separate change, not here.
 - **No re-introduction of same-origin serving**, in any form, including an unused flag. If it
   is ever needed again, it is a fresh proposal with an explicit upgrade path.
 - **No storage-key work here.** That belongs to the two frontend repositories, which own the

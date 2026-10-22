@@ -5,7 +5,7 @@ See `proposal.md` — Why, including the *Revised scope* section that withdraws 
 - `frontendType` is already parsed as a comma-separated list on `develop`, and the Karaf feature descriptor already iterates that list to emit one frontend bundle per frontend type per actor, using the artifact naming pattern `<model><postfix>-frontend-<type>-<actor>`. Both frontend modules already follow that pattern, so packaging needs no new mechanism.
 - `EsmProjectHelper.isMultipleFrontend()` and `frontendTypePostfix()` also predate this change and are already wired into the React actor's `Web-ContextPath` and `base href`. They are **inherited behaviour, not part of this change's surface.**
 - Frontend applications are OSGi web bundles distinguished by context path, not by port. The container serves all of them on one HTTP port. The root path is owned by a separate static landing bundle, except in single-actor mode where that landing bundle is not generated and a frontend takes the root path instead.
-- The runtime frontend's context path is a fixed `_runtime` namespace that does not participate in the postfix mechanism.
+- The runtime frontend's context path was a fixed `_runtime` namespace that did not participate in the postfix mechanism (superseded by `drop-branch-runtime-path-namespacing` (`d713e65`): it is now `/{model}/{actor}`).
 - The React application's sources are produced at build time by a separate template repository; the runtime application's equivalent files are static files in this template.
 - The runtime application's configuration file currently hardcodes an external authentication issuer and backend URL belonging to the Tatami test environment, and a fixed dev-server port.
 
@@ -48,16 +48,18 @@ Therefore:
 | `frontendType` | React path | Runtime path |
 | --- | --- | --- |
 | `react` | `/{model}/{actor}` | — |
-| `runtime` | — | `/{model}_runtime/{actor}` |
+| `runtime` | — | `/{model}/{actor}` (was `/{model}_runtime/{actor}`; superseded by `drop-branch-runtime-path-namespacing` (`d713e65`)) |
 | `react,runtime` | *generation fails* | *generation fails* |
 
 *Alternative considered — keep excluding the runtime from the count:* rejected. It modifies inherited behaviour to protect against a combination that is now rejected outright. Rejecting the combination is both stronger and smaller.
 
-### D3: The runtime keeps its `_runtime` context-path namespace
+### D3 (superseded by `drop-branch-runtime-path-namespacing` (`d713e65`)): the runtime was first kept at its `_runtime` context-path namespace
+
+*Superseded:* `d713e65` serves the runtime actor on the standard context path `/{model}/{actor}`, and Tatami `69ba0e76` moved the suites with it. The original reasoning is kept below as history.
 
 With one frontend per project there is no collision, so the runtime could serve at the plain `/{model}/{actor}` and both engines would then have byte-identical URLs — attractive for the dual-engine end-to-end comparison.
 
-It is deliberately **not** done. The `_runtime` path is already implemented, and every currently-passing runtime end-to-end suite, generated Playwright config, and runbook URL depends on it. Changing it would push churn into exactly the test material this revision is meant to protect, for a cosmetic gain. The end-to-end topology distinguishes the two engines by deployment, not by path, so identical paths buy nothing there either.
+It was originally deliberately **not** done. The `_runtime` path is already implemented, and every currently-passing runtime end-to-end suite, generated Playwright config, and runbook URL depends on it. Changing it would push churn into exactly the test material this revision is meant to protect, for a cosmetic gain. The end-to-end topology distinguishes the two engines by deployment, not by path, so identical paths buy nothing there either.
 
 *Alternative considered — make the runtime postfix conditional like React's:* rejected as above, and it would additionally make the runtime's own path depend on the declaration, reintroducing a moving-URL class of bug.
 
@@ -95,7 +97,7 @@ This is independent of frontend selection: the hardcoded Tatami issuer and backe
 ## Risks / Trade-offs
 
 - **The reverts must not damage co-located work on the same branch.** The `judo-frontend-runtime` and `judo-ui-react-template` branches carry substantial unrelated-but-wanted work: the `data-testid` contract, navigation and confirmation-semantics fixes, table-interior selectors. The storage-namespace commits are separable, but they were not authored in isolation → revert by content, not by whole-commit revert, and verify afterwards that no test-id or navigation change was lost. Task 13 covers this explicitly.
-- **`build-frontend-runtime.sh` and the generated Playwright configs encode the `_runtime` path.** Kept stable by D3, so no action — but the decision must be recorded, otherwise a later "simplification" moves it and silently breaks the suites.
+- **`build-frontend-runtime.sh` and the generated Playwright configs encoded the `_runtime` path.** First kept stable by D3; superseded by `drop-branch-runtime-path-namespacing` (`d713e65`), which moved the path, with the Tatami suites following in `69ba0e76`.
 - **Removing `defaultFrontend` is a parameter deletion.** Mitigated: the parameter was introduced on this unmerged branch and never released, so no released project can reference it. Any local working copy that set it must delete the line, which is the documented upgrade note.
 - **The runtime-exclusivity validation is a new failure mode.** A project that (incorrectly) declared `react,runtime` on this branch will now fail generation instead of producing two frontends. This is intended, and the message must name the fix. No released project can be in that state.
 - **Existing projects regenerate against a changed template** → mitigated by derived defaults: absent `frontendType` means React, and the runtime is never enabled implicitly. The inherited multiplicity and postfix behaviour is restored to `develop`, so the React output is byte-identical.
