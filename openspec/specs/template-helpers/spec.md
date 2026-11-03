@@ -6,7 +6,7 @@ The `judo-esm-fullstack-project-template-common` module provides Java helper cla
 ## Architecture
 Two helper classes in `hu.blackbelt.judo.esm.fullstack.project.archetype`:
 
-- **EsmProjectHelper** — Stateless string transformation methods (e.g., FQN to file path, FQN to package name, documentation link generation). Extends `StaticMethodValueResolver`, annotated with `@TemplateHelper`.
+- **EsmProjectHelper** — Stateless string transformation methods (e.g., FQN to file path, FQN to package name). Extends `StaticMethodValueResolver`, annotated with `@TemplateHelper`.
 - **StoredVariableHelper** — ThreadLocal-based context accessor providing `shouldGenerate*()` boolean flags that control which modules are included in the generated project. Annotated with both `@TemplateHelper` and `@ContextAccessor`.
 
 Both classes are packaged as an OSGi bundle via `maven-bundle-plugin`.
@@ -42,24 +42,9 @@ Both classes are packaged as an OSGi bundle via `maven-bundle-plugin`.
 - **WHEN** `packageName()` is called
 - **THEN** the result is `null`
 
-### Requirement: Documentation link helpers SHALL generate context-aware links
-
-#### Scenario: Generate standard markdown link in agent-docs mode
-- **GIVEN** `currentSkill` is `null`, empty, or `"agent-docs"`
-- **WHEN** `docLink(targetPath, linkText, currentSkill)` is called
-- **THEN** a standard markdown link is returned: `[linkText](targetPath)`
-
-#### Scenario: Generate cross-skill reference in skills mode
-- **GIVEN** `currentSkill` is `"backend"` and `targetPath` starts with `"../frontend/README.md"`
-- **WHEN** `docLink()` is called
-- **THEN** the result is a text reference: `"linkText (see \`judo-frontend-docs\` skill)"`
-
-#### Scenario: Transform README.md to SKILL.md for local references in skills mode
-- **GIVEN** `currentSkill` is `"backend"` and `targetPath` is `"./README.md"`
-- **WHEN** `docLink()` is called
-- **THEN** the link uses `"./SKILL.md"` instead of `"./README.md"`
-
 ### Requirement: Module generation flags SHALL be controllable via ThreadLocal context
+
+Each `shouldGenerate*()` flag SHALL return its documented default when no context variable is set, and SHALL return the context value when one is set. The agent CLI flag SHALL control only the root `judo-cli.jar` download.
 
 #### Scenario: Default module generation when no context variable is set
 - **GIVEN** no value is set for `generateFrontendModule` in `ThreadLocalContextHolder`
@@ -75,6 +60,12 @@ Both classes are packaged as an OSGi bundle via `maven-bundle-plugin`.
 - **GIVEN** `generateSingleActorApplication` is `"true"`
 - **WHEN** `shouldGenerateWebrootModule()` is called
 - **THEN** the result is `false` (single-actor mode disables webroot)
+
+#### Scenario: Agent CLI flag gates only the CLI jar download
+- **GIVEN** `generateAgentCli` is `"true"`
+- **WHEN** a project is generated
+- **THEN** the only effect is the root `pom.xml` profile that downloads `judo-cli.jar` into `target/`
+- **AND** no agent-harness files are generated whatever the flag's value
 
 ### Requirement: All helper methods SHALL be public static
 
