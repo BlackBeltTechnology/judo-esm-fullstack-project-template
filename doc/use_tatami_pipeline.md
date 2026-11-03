@@ -40,7 +40,7 @@ ROOT PROJECT (model project)
 ├── Profile: generate-root
 │   └── judo-esm-generator-maven-plugin
 │       Template: fullstack-project-template-root
-│       Generates: pom.xml, judo.sh, configs, agent-docs, etc.
+│       Generates: pom.xml, judo.sh, configs, etc.
 │
 └── Profile: generate-application
     └── judo-esm-generator-maven-plugin
@@ -474,7 +474,7 @@ or delete it. Doesn't block the migration but should be resolved.
      `judo-tatami-client-workflow-maven-plugin`.
    - `frontend-react/<actor>/pom.xml.hbs` — remove
      `judo-ui-generator-maven-plugin`.
-5. Update `agent-docs` templates that reference the old commands.
+5. Update the judo-blueprint docs that reference the old commands.
 
 ### Step 3: Validation
 
