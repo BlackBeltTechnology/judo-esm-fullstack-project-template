@@ -28,32 +28,12 @@
   - a script confirms every remaining `templateName` exists on disk.
 - [x] 4.4 In the generated `gitignore` template, remove the `judospec/.blueprint-cache/` block. Verify: `grep -c judospec gitignore` is 0.
 
-## 5. Link helpers lose skill mode (design D5)
+## 5. Remove agent-docs and the link helpers (design D4, D5)
 
-- [x] 5.1 Add unit tests in `judo-esm-fullstack-project-template-common` (new `src/test/java/.../EsmProjectHelperTest.java`). Cover:
-  - `docLink` returns `[t](p)` for contexts null, `""`, `"agent-docs"` and `"backend"`, including `../frontend/README.md`;
-  - `localHubLink` returns `[t](./README.md)` for any context.
-
-  Verify: the tests FAIL on the current code (skills-mode cases).
-- [x] 5.2 Simplify `EsmProjectHelper`:
-  - `docLink` and `localHubLink` ignore the context argument;
-  - delete `hubFilename`, `docLinkSimple` if unused, `isCrossSkillReference`, `extractSkillFromPath`, `transformReadmeToSkill`;
-  - update the javadoc.
-
-  Verify: the 5.1 tests pass, and `grep -rn "hubFilename\|SKILL.md" --include=*.hbs --include=*.java .` returns nothing outside history.
-
-## 6. Clean agent-docs references, stage 1 of D4 (docs stay generated)
-
-- [x] 6.1 In `agent-docs/model/README.md.hbs`, remove the `JUDOSPEC_PIPELINE.md`, "`judo-model-cli` skill" and `change-architect`/`judo-model-designer` lines and point to `judo-cli.md`. Verify: a grep for those tokens in the file is empty.
-- [x] 6.2 Replace "`judo-model-cli` skill" references with links to `../model/judo-cli.md` (or relative equivalents) in:
-  - `agent-docs/model/ui-authoring-guide.md.hbs`
-  - `agent-docs/frontend/esm-to-ui-mappings/tables-navigation.md.hbs`
-  - `agent-docs/frontend/theming.md.hbs`
-  - `agent-docs/domain/README.md.hbs`
-
-  Verify: `grep -rn "judo-model-cli\` skill\|judo-model-cli skill" agent-docs` is empty.
-- [x] 6.3 In `agent-docs/model/model-development.md.hbs`, reword the `judo-model-designer` advice to "use `judo-cli.jar` mutations". In `agent-docs/frontend/README.md.hbs`, change "This skill" to "This guide". Verify: `grep -rniE "judospec|subagent|judo-model-designer|change-architect|this skill" agent-docs` is empty.
-- [x] 6.4 Fix `agent-docs/model/judo-cli.md.hbs` Location row: the jar comes from `./judo.sh generate-root` (root `target/`), not `./judo.sh build`. Verify by reading the rendered file.
+- [x] 5.1 Delete `judo-esm-fullstack-project-template-root/src/main/resources/agent-docs/**` (74 files, including `domain/`). Verify: `git ls-files judo-esm-fullstack-project-template-root/src/main/resources/agent-docs | wc -l` is 0.
+- [x] 5.2 Remove the 74 `agent-docs/**` entries from `fullstack-project.yaml`. Verify: `grep -c agent-docs fullstack-project.yaml` is 0 and every remaining `templateName` exists on disk.
+- [x] 5.3 Delete `EsmProjectHelper.docLink`/`localHubLink` and the skill-mode helpers (`hubFilename`, `isCrossSkillReference`, `extractSkillFromPath`, `transformReadmeToSkill`). Verify: `git grep -n "docLink\|localHubLink\|hubFilename"` returns nothing outside `openspec/`.
+- [x] 5.4 Update `AGENTS.md`, `README.md`, `CONTRIBUTING.md`, `llms.txt` and `doc/use_tatami_pipeline.md`: drop agent-docs and helper references and point to `judo-blueprint`. Verify: `git grep -n agent-docs -- . ':!openspec/**'` returns only the `judo-blueprint` pointer in `AGENTS.md`.
 
 ## 7. Repository hygiene (design D6)
 
@@ -68,11 +48,11 @@
 
   Verify: `grep -rniE "judospec|\.adoc\)" AGENTS.md README.md CONTRIBUTING.md llms.txt` is empty.
 
-## 8. Verify stage 1
+## 8. Verify
 
 - [x] 8.1 Run `mvn clean install` (Java 21). Verify:
   - BUILD SUCCESS, including the invoker build of the generated project;
-  - a diff of the generated file list against `/tmp/before.txt` shows only the expected removals.
+  - a diff of the generated file list against `/tmp/before.txt` shows only the expected removals (harness files and `agent-docs/**`).
 - [x] 8.2 Render with `generateAgentCli=true` and confirm the root `pom.xml` still contains the `download-cli-for-generate-root` profile with `<inherited>false</inherited>` and the overwrite flags. Verify by grepping the rendered `pom.xml`.
 - [x] 8.3 Run `openspec validate extract-agent-tooling-from-template --strict`. Verify: no errors.
 - [x] 8.4 Draft release notes in the PR description:
@@ -82,16 +62,3 @@
   - agent behaviour moves to the pi plugin.
 
   Verify: the PR description contains these items.
-
-## 9. Stage 2: move agent-docs out (GATED)
-
-- [ ] 9.1 GATE: confirm the `judo-blueprint` change on `feature/JNG-6380_cli_guidance` that syncs agent-docs is merged to blueprint `develop`. Verify: `git -C ~/Projects/judo-blueprint log origin/develop` contains the merge.
-- [ ] 9.2 Run a parity check script against blueprint `develop`. Verify:
-  - every `agent-docs/**/*.md.hbs` outside `domain/` has a blueprint `agent-docs/<same path minus .hbs>`;
-  - no blueprint doc contains `{{`, YAML skill frontmatter (`name:` / `context: fork`), `judospec`, `judo-model-designer` or "skill";
-  - the script exits 0.
-
-  Do not continue until it does.
-- [ ] 9.3 Delete the model-independent `agent-docs/**` templates (everything except `agent-docs/domain/**`). Verify: `git ls-files judo-esm-fullstack-project-template-root/src/main/resources/agent-docs | grep -v /domain/` is empty.
-- [ ] 9.4 Template registration: remove the matching `agent-docs/**` entries (except `domain/`) from `fullstack-project.yaml`. Verify: every remaining `templateName` exists, and `mvn clean install` succeeds with the generated root containing only `agent-docs/domain/`.
-- [ ] 9.5 Fix any remaining `agent-docs/domain/README.md.hbs` links into now-removed docs so they point to the blueprint repo URL. Verify: no relative link in the rendered `domain/README.md` targets a missing file.

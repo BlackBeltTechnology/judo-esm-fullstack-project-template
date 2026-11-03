@@ -20,7 +20,7 @@ This is the **judo-esm-fullstack-project-template** - a Maven-based code generat
 **This repository**: Template/archetype for code generation
 **Generated projects**: Consumer applications built with JUDO platform
 
-The `AGENTS.md.hbs` file and `agent-docs/` in `judo-esm-fullstack-project-template-root/src/main/resources/` are templates that get included in **generated projects**, not documentation for this repository. Generated projects contain no agent-harness configuration (no `.claude/`, skills, subagents or hooks); JUDO agent behaviour is delivered by a separate pi plugin.
+The `AGENTS.md.hbs` file in `judo-esm-fullstack-project-template-root/src/main/resources/` is a template that gets included in **generated projects**, not documentation for this repository. JUDO development guides (formerly `agent-docs/`) live in [judo-blueprint](https://github.com/BlackBeltTechnology/judo-blueprint). Generated projects contain no agent-harness configuration (no `.claude/`, skills, subagents or hooks); JUDO agent behaviour is delivered by a separate pi plugin.
 
 ## Code Instructions
 
@@ -55,7 +55,6 @@ judo-esm-fullstack-project-template/
 │   └── src/main/resources/
 │       ├── fullstack-project.yaml         # Template definitions
 │       ├── *.hbs                          # Root-level templates
-│       ├── agent-docs/*.hbs               # AI assistant documentation templates
 │       └── [subdirectories]/*.hbs         # Module-specific templates
 ├── judo-esm-fullstack-project-template-application/
 │   └── (Application-specific templates)
@@ -215,19 +214,6 @@ mvn clean install -DskipModules=true
 2. Build: `mvn clean install`
 3. Test with sample project
 
-### Add New Agent Documentation Template
-
-1. Create markdown file: `judo-esm-fullstack-project-template-root/src/main/resources/agent-docs/your-topic.md.hbs`
-2. Add entry to `fullstack-project.yaml`:
-   ```yaml
-   - name: agent-docs/your-topic.md
-     pathExpression: "'agent-docs/your-topic.md'"
-     templateName: agent-docs/your-topic.md.hbs
-     actorTypeBased: false
-   ```
-3. Reference in `agent-docs/README.md.hbs` if appropriate
-4. Build and test
-
 ### Update License Headers
 
 ```bash
@@ -278,8 +264,7 @@ Templates have access to model-based variables through the JUDO ESM generator:
 ### Template Categories
 
 1. **Root templates** - Core project files (pom.xml, README, judo.sh)
-2. **agent-docs/** - AI assistant documentation (74 .hbs files)
-3. **generator-overrides/** - User override mechanisms
+2. **generator-overrides/** - User override mechanisms
 
 ### Copy vs Generate
 
@@ -307,7 +292,6 @@ Templates can be:
 ### Generated Project Documentation (templates)
 
 - `AGENTS.md.hbs` - Minimal, harness-agnostic AI assistant guide (generated once, then user-owned via `.generator-ignore`)
-- `agent-docs/*.hbs` - Detailed development guides (74 templates)
 
 ## Key Dependencies
 

@@ -7,6 +7,7 @@ Paste into the PR description / release.
 - `.claude/**` (agents, commands, hooks, rules, scripts, skills, `settings.json`), including the 4 agents and 2 commands that were generated even with `generateAgentCli=false`
 - `judospec/config.json`
 - `CLAUDE.md`, `openspec/AGENTS.md`, `openspec/project.md`
+- `agent-docs/**`, including `agent-docs/domain/**`. The guides now live in [judo-blueprint](https://github.com/BlackBeltTechnology/judo-blueprint).
 
 Files the generator never tracked (for example `judospec/changes/**`) are left alone.
 

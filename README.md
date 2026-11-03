@@ -311,7 +311,6 @@ judo-esm-fullstack-project-template/
 │   ├── src/main/resources/
 │   │   ├── fullstack-project.yaml             # Template registry
 │   │   ├── *.hbs                              # Root templates
-│   │   ├── agent-docs/                        # AI documentation templates
 │   │   │   ├── backend/                       # Backend dev guides
 │   │   │   ├── frontend/                      # Frontend dev guides
 │   │   │   │   └── hooks/                     # Hook system docs
@@ -345,7 +344,7 @@ judo-esm-fullstack-project-template/
 
 Contains helper classes for template processing:
 
-- **EsmProjectHelper** -- String transformation utilities (`pathName`, `plainName`, `packageName`, `modelName`, `fqClass`, `docLink`, `localHubLink`, and more)
+- **EsmProjectHelper** -- String transformation utilities (`pathName`, `plainName`, `packageName`, `modelName`, `fqClass`, and more)
 - **StoredVariableHelper** -- ThreadLocal-based context variable management with ~20 `shouldGenerate*()` boolean methods that control which modules get generated
 - Built as an OSGi bundle via `maven-bundle-plugin`
 - Consumed by Handlebars templates during code generation
@@ -354,9 +353,8 @@ Contains helper classes for template processing:
 
 Contains all Handlebars templates:
 
-- **92 `.hbs` files** organized by domain
+- **18 `.hbs` files** organized by domain
 - **fullstack-project.yaml** -- Template registry with 100+ entries defining output files, path expressions, and generation options
-- **agent-docs/** -- Comprehensive AI assistant documentation across 7 subdirectories (backend, frontend, model, deployment, integration-testing, domain, e2e-testing)
 - Templates for: `pom.xml`, `judo.sh`, configuration files, documentation, and more
 
 #### judo-esm-fullstack-project-template-application
@@ -470,8 +468,6 @@ Helper methods are available in templates for string transformations.
 | `fqClass` | Fully qualified class name | `my::pkg::Entity` | `MyPkgEntity` |
 | `fqClassWithoutModel` | FQ class name, skip first segment | `Model::Pkg::Entity` | `PkgEntity` |
 | `capitalizeEL` | Capitalize first letter | `hello` | `Hello` |
-| `docLink` | Relative markdown link | path, text, context (ignored) | `[text](path)` |
-| `localHubLink` | Link to local hub file | text, context (ignored) | `[text](./README.md)` |
 
 ### Template Syntax
 
@@ -684,14 +680,7 @@ We welcome contributions! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for:
 Generated projects include comprehensive documentation:
 
 - **AGENTS.md** -- Minimal, harness-agnostic AI assistant guide (generated once, then yours)
-- **agent-docs/** -- Detailed development guides (74 documents):
-  - Backend development (Java, custom operations, interceptors, testing)
-  - Frontend development (React, hooks, theming, i18n)
-  - Model development (ESM, Judo Designer)
-  - Deployment (build process, Docker, Karaf)
-  - Integration testing (patterns, best practices)
-  - Domain documentation (generated from model)
-  - End-to-end testing
+- JUDO development guides (backend, frontend, model, deployment, testing) are in [judo-blueprint](https://github.com/BlackBeltTechnology/judo-blueprint).
 
 ---
 

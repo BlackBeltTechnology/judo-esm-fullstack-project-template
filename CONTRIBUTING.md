@@ -119,7 +119,6 @@ judo-esm-fullstack-project-template/
 │   └── src/main/resources/
 │       ├── fullstack-project.yaml                 # Template registry
 │       ├── *.hbs                                  # Root-level templates
-│       ├── agent-docs/*.hbs                       # AI documentation templates
 │       └── [subdirectories]/*.hbs                 # Module-specific templates
 ├── judo-esm-fullstack-project-template-application/  # Application templates
 ├── judo-esm-fullstack-project-template-test/         # Test infrastructure
@@ -152,7 +151,7 @@ flowchart LR
 
 **Step-by-step workflow:**
 
-1. **Locate or create the template file** in `judo-esm-fullstack-project-template-root/src/main/resources/`. Templates are organized into subdirectories by concern (e.g., `agent-docs/` for documentation templates). Choose the appropriate subdirectory for your change, or create a new one if none fits.
+1. **Locate or create the template file** in `judo-esm-fullstack-project-template-root/src/main/resources/`. Templates are organized into subdirectories by concern (e.g., `generator-overrides/`). Choose the appropriate subdirectory for your change, or create a new one if none fits.
 
 2. **Edit the Handlebars template** (`.hbs` file). Use Handlebars syntax for dynamic content (`{{ }}`, `{{#if}}`, `{{#each}}`, etc.) and add comments for complex logic using `{{! Comment }}`. Study existing templates to understand the conventions in use.
 
@@ -228,10 +227,9 @@ When updating project documentation, be aware of which files belong to this repo
 | `AGENTS.md` | This repository | Markdown |
 | `CLAUDE.md` | This repository | Markdown |
 | `CONTRIBUTING.md` | This repository | Markdown |
-| `agent-docs/*.hbs` | Generated projects | Handlebars/Markdown |
 | `AGENTS.md.hbs` | Generated projects | Handlebars/Markdown |
 
-> **Important:** The `.hbs` files under `agent-docs/` and at the root level (like `AGENTS.md.hbs`) are templates that produce documentation in generated consumer projects. They are not documentation for this repository.
+> **Important:** The root-level `.hbs` files (like `AGENTS.md.hbs`) are templates that produce documentation in generated consumer projects. They are not documentation for this repository.
 
 ---
 

@@ -1,27 +1,5 @@
 ## MODIFIED Requirements
 
-### Requirement: Documentation link helpers SHALL generate context-aware links
-
-Documentation link helpers SHALL always render a standard relative markdown link. They SHALL NOT have a skills output mode: no rewriting of `README.md` to `SKILL.md`, and no replacement of cross-directory links with skill-name text. A context argument, if templates still pass one, SHALL be accepted and ignored for backward compatibility.
-
-#### Scenario: Generate standard markdown link in agent-docs mode
-- **WHEN** `docLink(targetPath, linkText, context)` is called with context `null`, empty or `"agent-docs"`
-- **THEN** the result is `[linkText](targetPath)`
-
-#### Scenario: Generate cross-skill reference in skills mode
-- **GIVEN** `targetPath` is `"../frontend/README.md"`
-- **WHEN** `docLink()` is called with context `"backend"`
-- **THEN** the result is `[linkText](../frontend/README.md)`, a plain link, not a skill-name text reference (skills mode no longer exists)
-
-#### Scenario: Transform README.md to SKILL.md for local references in skills mode
-- **GIVEN** `targetPath` is `"./README.md"`
-- **WHEN** `docLink()` is called with context `"backend"`
-- **THEN** the link keeps `./README.md`; it is never rewritten to `./SKILL.md`
-
-#### Scenario: Local hub link points at README.md
-- **WHEN** the local hub link helper is called with any context value
-- **THEN** it links to `./README.md`, never `./SKILL.md`
-
 ### Requirement: Module generation flags SHALL be controllable via ThreadLocal context
 
 Each `shouldGenerate*()` flag SHALL return its documented default when no context variable is set, and SHALL return the context value when one is set. The agent CLI flag SHALL control only the root `judo-cli.jar` download.
@@ -46,3 +24,9 @@ Each `shouldGenerate*()` flag SHALL return its documented default when no contex
 - **WHEN** a project is generated
 - **THEN** the only effect is the root `pom.xml` profile that downloads `judo-cli.jar` into `target/`
 - **AND** no agent-harness files are generated whatever the flag's value
+
+## REMOVED Requirements
+
+### Requirement: Documentation link helpers SHALL generate context-aware links
+**Reason**: The only callers were the `agent-docs/**` templates, which are no longer generated. `docLink` and `localHubLink` are deleted from `EsmProjectHelper`.
+**Migration**: None for generated projects. The docs live in `judo-blueprint` as plain markdown with ordinary relative links.

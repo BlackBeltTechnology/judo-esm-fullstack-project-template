@@ -10,19 +10,17 @@ See proposal.md (Why). The facts that constrain the approach:
   Paths matching `.generator-ignore` globs are skipped by all three: not written, not deleted, not checksum-checked, not gitignored.
 - **When `.generator-ignore` is read.** It is read from the target directory at the start of `writeDirectory`. The template's own `generatorignore` (copied, and listing itself) does not exist yet on a project's first generation.
 - **Old entries are not all gated.** 168 of the 174 `.claude`/`judospec` yaml entries are gated by `#shouldGenerateAgentCli()`. 6 are ungated (4 agents, 2 commands).
-- **Which docs are templated.** 38 of the 74 agent-docs templates use Handlebars, mostly `{{lowerCase model.name}}` (about 250 uses) plus 133 `docLink`/`localHubLink` calls. `agent-docs/domain/*` is produced from the user's model by `generate-domain-docs`.
-- **The blueprint copy is stale.** `judo-blueprint` already holds a March copy of agent-docs. It lacks 6 newer files, still carries skill frontmatter and JUDOSPEC references, and contains `{{ lowerCase model.name \}}` placeholders.
+- **agent-docs are in `judo-blueprint`.** The 74 `agent-docs/**` templates (backend, frontend, model, deployment, testing, domain) are maintained in the `judo-blueprint` repository. `docLink`/`localHubLink` have no callers outside them.
 
 ## Goals / Non-Goals
 
 **Goals:**
 - Generated projects contain project code, `target/judo-cli.jar` (when enabled) and one minimal user-owned `AGENTS.md`. Nothing harness-specific.
-- No agent-docs content is lost during the move to `judo-blueprint`.
 - Existing projects upgrade cleanly with one documented manual step at most.
 
 **Non-Goals:**
 - Building the pi plugin, `/judo-init`, KB config or CLI wrapping tool (separate repo and change).
-- Editing `judo-blueprint` (separate change on its `feature/JNG-6380_cli_guidance` branch). This change only *gates* on it.
+- Editing `judo-blueprint`.
 - Renaming `generateAgentCli` / `shouldGenerateAgentCli`, or changing the CLI download (JNG-6400 behaviour stays exactly as specified).
 - Fixing the CLI-version phase-ordering open question from `root-only-cli-download`.
 
@@ -65,26 +63,13 @@ The generator's own delete pass then cleans existing projects. No migration scri
 
 *Alternative:* flip the 6 ungated entries to gated and keep the files. Rejected: it leaves dead templates behind and does not meet the spec.
 
-### D4: agent-docs migration gate
-Stage 1 (this change) keeps generating agent-docs, but strips harness references from it:
-- "`judo-model-cli` skill" → `judo-cli.md`;
-- `judo-model-designer` / `change-architect` / `JUDOSPEC_PIPELINE.md` lines → removed;
-- "This skill" → "This guide".
+### D4: Stop generating agent-docs
+Delete all 74 `agent-docs/**` yaml entries and their `.hbs` sources, including `agent-docs/domain/**`. The guides live in `judo-blueprint`. Nothing in the template (`judo.sh`, poms) calls the domain-doc scripts, so nothing else changes. The generator's delete pass removes the tracked copies from existing projects.
 
-That makes the template copy the clean source of truth to sync into the blueprint.
+*Alternative:* keep generating them until a parity check against the blueprint passes. Rejected: the blueprint already holds the docs.
 
-Stage 2 is gated by an explicit task checkbox that requires:
-1. the blueprint branch is merged to blueprint `develop`;
-2. a scripted parity check passes: every template doc maps to a blueprint doc (template path minus `.hbs`), and no blueprint doc contains `{{`, skill frontmatter or JUDOSPEC terms.
-
-Only then are the model-independent agent-docs entries and sources deleted. `agent-docs/domain/**` (model-derived) stays generated regardless.
-
-*Alternative:* delete now and rely on git history. Rejected because the user explicitly requires no loss.
-
-### D5: Link helpers keep their signatures and lose skill mode
-`docLink(path, text, ctx)` and `localHubLink(text, ctx)` keep their three- and two-argument signatures, so the 133 call sites in agent-docs need no edit. They ignore `ctx` and always return plain links. Delete the private skill helpers (`isCrossSkillReference`, `extractSkillFromPath`, `transformReadmeToSkill`) and `hubFilename` (zero template uses).
-
-*Alternative:* inline plain links into all `.hbs` files. Rejected: 133 edits, and those files leave in stage 2 anyway.
+### D5: Delete the link helpers
+`docLink` and `localHubLink` existed only for agent-docs (133 calls, including a skill output mode). With agent-docs gone they have no callers. Delete them with their private helpers (`isCrossSkillReference`, `extractSkillFromPath`, `transformReadmeToSkill`) and `hubFilename`. No unit test is kept for removed code.
 
 ### D6: Repository hygiene
 - Delete `.planning/`, `TODO.md`, `en/`, the repo `.claude/` and the GSD/Claude `.gitignore` lines.
@@ -97,18 +82,17 @@ Only then are the model-independent agent-docs entries and sources deleted. `age
 - **[Risk] Existing projects keep regenerating `AGENTS.md`.** Their `.generator-ignore` is user-owned (it lists itself), so it never gains the new `AGENTS.md` line. Their old `AGENTS.md` is overwritten with the minimal one, and any later edit trips the checksum guard. → Mitigation: release note step "add `AGENTS.md` to `.generator-ignore` before or after upgrading". Until then, `./judo.sh generate-root` reports the file clearly.
 - **[Risk] Upgrade deletes `.claude/**`** files that users customised but did not list in `.generator-ignore`. → Mitigation: those were generator-tracked, so customising them already broke checksums. The release note tells users to add anything they want to keep to `.generator-ignore` first.
 - **[Risk] D1 ordering assumption is wrong**, i.e. `.generator-ignore` is written before the ignore list is read. → Mitigation: task 2.1 tests it first. Fallback: ship `AGENTS.md` only via `/judo-init` and drop the template output (needs a spec update).
-- **[Trade-off]** Stage 2 depends on another repo's merge, so the change stays open (tasks unchecked) until then. Accepted, because it is the explicit no-loss requirement.
+- **[Risk] Upgrade deletes generated `agent-docs/**`.** → Mitigation: the release note points to `judo-blueprint` and tells users to list any customised doc in `.generator-ignore` first.
 - **[Trade-off]** Projects with `generateAgentCli=false` keep their JUDOSPEC-free state but also lose the 6 ungated agent files. They were half a system without the rest.
 
 ## Migration Plan
 
-1. Land stage 1 (D1–D3, D5, D6 and the D4 cleanup). Release the template.
+1. Land D1–D6. Release the template.
 2. Consumer upgrade:
    - optionally add `AGENTS.md` to `.generator-ignore`;
-   - run `./judo.sh generate-root`. Harness files disappear, `AGENTS.md` becomes the minimal guide, and `target/judo-cli.jar` is unchanged.
-3. The blueprint change merges synced agent-docs. Run the parity check (D4). Land stage 2 and release the template again.
-4. Rollback: revert the template commits and re-release. The generator re-creates the removed files on the next `generate-root`.
+   - run `./judo.sh generate-root`. Harness files and `agent-docs/**` disappear, `AGENTS.md` becomes the minimal guide, and `target/judo-cli.jar` is unchanged.
+3. Rollback: revert the template commits and re-release. The generator re-creates the removed files on the next `generate-root`.
 
 ## Open Questions
 
-- Where model-derived `agent-docs/domain/**` lives long-term (stays in the template now; the plugin might index it). This doesn't affect this change's tasks.
+_(none)_

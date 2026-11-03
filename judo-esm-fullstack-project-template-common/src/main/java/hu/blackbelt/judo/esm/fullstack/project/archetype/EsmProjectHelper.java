@@ -165,27 +165,4 @@ public class EsmProjectHelper extends StaticMethodValueResolver {
         return model.getName().toLowerCase() + (projectPostfix != null ? projectPostfix : "") + "-theme";
     }
 
-    /**
-     * Renders a relative markdown link: {@code [linkText](targetPath)}.
-     *
-     * @param targetPath relative path to the target document
-     * @param linkText   text to display
-     * @param context    ignored; kept so existing template call sites need no change
-     * @return markdown link
-     */
-    public static String docLink(String targetPath, String linkText, String context) {
-        return "[" + linkText + "](" + targetPath + ")";
-    }
-
-    /**
-     * Renders a link to the local hub document: {@code [linkText](./README.md)}.
-     *
-     * @param linkText text to display
-     * @param context  ignored; kept so existing template call sites need no change
-     * @return markdown link to ./README.md
-     */
-    public static String localHubLink(String linkText, String context) {
-        return "[" + linkText + "](./README.md)";
-    }
-
 }
