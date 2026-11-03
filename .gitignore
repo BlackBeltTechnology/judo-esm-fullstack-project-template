@@ -61,12 +61,8 @@ wercker.env
 **/.flattened-pom.xml
 
 .obsidian/
-.claude/agents/gsd-*
-.claude/commands/gsd/
-.claude/get-shit-done/
-.claude/gsd-file-manifest.json
-.claude/hooks/gsd-*
-.claude/hooks/gsd-context-monitor.js
-.claude/commands/opsx
-.claude/skills/openspec-*.md
-.claude/settings.json
+
+# --- pi generated state (JNG-6349): never commit ---
+.pi/dashboard/
+.pi/memory/
+.pi/**/*.log

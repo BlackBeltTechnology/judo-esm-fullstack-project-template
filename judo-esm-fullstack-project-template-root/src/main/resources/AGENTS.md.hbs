@@ -1,319 +1,70 @@
-# JUDO AI Assistant -- Universal Entry Point
+# {{ model.name }}
 
-This is the universal entry point for AI assistants working on JUDO projects. Every user request is assessed for scope and routed to the appropriate workflow. You do not need to memorize command names -- describe what you want and the routing logic below will determine the best path.
+## Project Overview
 
-## Request Routing
+{{ model.name }} is a JUDO fullstack application generated from the ESM model
+`model/{{ lowerCase model.name }}.model`. The backend, REST API, database schema
+and React frontend are generated from that model; hand-written code lives in the
+customization points the generator leaves for it.
 
-When you receive a user message in the context of a JUDO project, assess the request scope before taking any action. Follow this decision tree for every message:
+> This file is generated once and then owned by you (it is listed in
+> `.generator-ignore`). Keep it lean: it loads into every agent turn.
 
-### Step 1: Check for Keyword Overrides
+## Code Instructions
 
-Keyword overrides always take precedence over scope assessment. Scan the user message for these phrases:
+Behavioral guidelines to reduce common coding mistakes. Bias toward caution over
+speed. For trivial tasks, use judgment.
 
-| Keywords | Route | Action |
-|----------|-------|--------|
-| "quick fix", "just fix", "simple change" | Force mini-apply | Skip scope assessment, go directly to Mini-Apply Execution |
-| "full change", "do the full thing" | Force full pipeline | Skip scope assessment, go directly to Full Pipeline Routing |
+### 1. Think Before Coding
 
-If no keyword override matches, proceed to Step 2.
+- State assumptions explicitly. If uncertain, ask.
+- If multiple interpretations exist, present them; don't pick silently.
+- If a simpler approach exists, say so. Push back when warranted.
+- Never speculate about code you have not opened. Read the specific file first.
+- Before any major change, confirm the plan.
 
-### Step 2: Assess Scope Signals
+### 2. Simplicity First
 
-Analyze the user message for scope indicators:
+- Minimum code that solves the problem. Nothing speculative.
+- No features beyond what was asked; no abstractions for single-use code.
+- No error handling for impossible scenarios.
+- DRY: extract a shared helper when a pattern repeats; don't pre-extract for one call site.
 
-**SMALL signals** (route to mini-apply):
-- Single file mentioned, single entity/concept
-- Fix/patch language: "fix", "patch", "typo", "rename", "add a field", "update this", "change the"
-- No cross-domain implications (change stays within one domain: model, backend, or frontend)
-- Effort estimate: 1-2 tasks
+### 3. Surgical Changes
 
-**LARGE signals** (route to full pipeline):
-- Multiple domains mentioned (model + backend, backend + frontend, etc.)
-- Feature language: "new feature", "implement", "redesign", "refactor", "add workflow", "create system"
-- Architectural implications, requires research
-- Cross-cutting concerns (auth, permissions, new entities with full CRUD)
+- Touch only what you must. Match existing style.
+- Don't refactor things that aren't broken.
+- Remove imports/variables your changes made unused; leave pre-existing dead code (mention it).
+- Every changed line traces directly to the request.
+- Never edit generated files; change the model or the customization point instead.
 
-**STATUS signals** (route to dashboard):
-- Status phrasing: "what's the status", "show me progress", "dashboard", "list changes", "what am I working on"
-- No code change intent, only wants visibility
+### 4. Goal-Driven Execution (TDD)
 
-**DISCUSS signals** (route to discuss command):
-- Design Q&A language: "discuss", "design decisions", "fill gaps", "clarify design"
-- Gap resolution: "proposal has gaps", "unresolved decisions", "design questions"
-- User wants to refine proposal or pre-proposal design before execution
+- Turn tasks into verifiable goals with explicit success criteria.
+- Write or update tests first, verify they fail, then write the minimal implementation to pass.
+- For multi-step tasks, state a brief plan with a verify step each.
 
-**RESEARCH signals** (route to research command):
-- Question phrasing: "how does", "explain", "show me how"
-- Investigation language: "research", "investigate", "understand", "analyze"
-- Wants deeper understanding before making changes
+### 5. Communication
 
-### Step 3: Route
+- Give a high-level explanation of what changed; don't dump diffs without summary.
 
-Based on the scope assessment:
+## Changing the Model
 
-- **SMALL** -> Show confirmation: "I'd route this to mini-apply (quick fix, ~1-2 tasks). Proceed?"
-  - Wait for user confirmation before executing
-- **LARGE** -> Recommend commands (see Full Pipeline Routing below)
-  - Do NOT auto-execute the full pipeline
-- **STATUS** -> Run the dashboard directly:
-  ```bash
-  python3 .claude/scripts/judospec_registry.py status
-  ```
-  Display the output and stop. No command invocation needed.
-- **DISCUSS** -> Suggest: `/judospec:discuss <change-id>` for design Q&A or gap resolution
-- **RESEARCH** -> Suggest: `/judospec:research <topic>`
-- **UNCERTAIN** -> Ask: "This looks like it could be small or large. Quick fix or full pipeline?"
+- Read and change the ESM model only through the model CLI:
+  `java -jar target/judo-cli.jar --help`.
+- Never hand-edit or parse the `model/*.model` XML.
+- `target/judo-cli.jar` is downloaded by `./judo.sh generate-root`; run it first if the jar is missing.
+- After a model change, regenerate (`./judo.sh generate`) and build.
 
-### Step 4: Magnitude Guard
-
-Even when small-change keywords are present, check for magnitude signals that indicate a larger scope:
-
-- Quantifiers: "all", "every", "each", numbers > 3 (e.g., "rename 15 fields")
-- Cross-domain terms: mentions of both model and code, both backend and frontend
-- Plural scope: "entities" (not "entity"), "endpoints" (not "endpoint"), "components" (not "component")
-
-If magnitude signals are present alongside small-change keywords, escalate to UNCERTAIN and ask the user.
-
----
-
-## Mini-Apply Execution
-
-When the user confirms a quick change (or keyword override forces mini-apply), execute the following steps inline. Mini-apply is a lightweight execution path for small changes (1-2 tasks) that runs directly without the full research/proposal/apply pipeline.
-
-### Step 1: Scaffold Quick Change
+## Commands
 
 ```bash
-python3 .claude/scripts/template_manager.py --command mini-apply --slug <slug> --title "<title>" --description "<1-2 sentence scope>" --create
+./judo.sh generate-root   # regenerate the project root (and download target/judo-cli.jar)
+./judo.sh generate        # regenerate the application from the model
+./judo.sh build           # build the project, running the tests
+./judo.sh start           # run the application with postgresql and keycloak
+./judo.sh stop            # stop the application and its containers
+./judo.sh status          # show container status
 ```
 
-Where `<slug>` is a short kebab-case identifier derived from the user's request (e.g., "add-displayname-to-customer"), `<title>` is the human-readable change title, and `<description>` is the scope line.
-
-This script creates the `judospec/quick/<slug>/` directory, registers the change in the JUDOSPEC registry, and generates a `proposal.md` template.
-
-### Step 2: Fill In Proposal
-
-Open `judospec/quick/<slug>/proposal.md` (created by template_manager.py in Step 1) and fill in:
-1. The task table rows with concrete task descriptions and agent assignments
-2. The acceptance criteria based on the user's request
-
-Constraints:
-- Maximum 2 tasks
-- Each task must map to a single agent
-- Acceptance criteria must be verifiable
-
-### Step 3: Dispatch Agents
-
-Dispatch agents via the Task tool for each task in the proposal (1-2 tasks, sequential execution):
-
-```
-Execute quick change task: <task description>
-
-Agent: <agent-name>
-Change: judospec/quick/<slug>/
-```
-
-After each agent completes, update the task status in the proposal to "complete" or "failed".
-
-### Step 4: Run Verification
-
-Dispatch `judo-verifier` to check the acceptance criteria from the proposal:
-
-```
-Verify quick change: <slug>
-
-Check acceptance criteria from judospec/quick/<slug>/proposal.md.
-```
-
-### Step 5: Handle Verification Failure
-
-If verification fails (gaps found):
-1. Dispatch `judo-change-backpropagator` for ONE retry attempt
-2. Re-run the fix tasks
-3. Re-verify
-4. If the retry also fails: STOP and report the remaining gaps to the user
-   - Do NOT attempt further retries
-   - Let the user decide next steps
-
-### Step 6: Update Quick State
-
-Update the quick state tracking and archive the registry entry:
-
-```bash
-python3 .claude/scripts/update_quick_state.py --slug <slug> --description "<short description>" --status <complete/failed> --archive
-```
-
-This appends a new row to `judospec/quick-state.md` (creates the file if needed) and updates the registry to mark the change as archived.
-
-### Step 7: Display Completion Summary
-
-Output a brief summary:
-
-```
-Quick change complete: <title>
-  Tasks: <completed>/<total>
-  Verification: <passed/failed>
-  Directory: judospec/quick/<slug>/
-```
-
-### Mini-Apply Constraints
-
-These constraints are non-negotiable:
-- **No model finalize** -- mini-apply does not run the 6-step model finalize sequence
-- **No E2E testing** -- mini-apply does not dispatch E2E test agents
-- **No git commit delegation** -- mini-apply does not spawn judo-git-manager; the user commits manually if desired
-- **Max 1 backpropagation retry** -- if one retry does not fix verification gaps, stop and report
-- **Max 2 tasks** -- if the change requires more than 2 tasks, it should use the full pipeline
-
----
-
-## Full Pipeline Routing
-
-When routing to the full pipeline, check the current state of the change and recommend the next appropriate command. Do NOT auto-execute the full pipeline -- always recommend the next command and let the user invoke it.
-
-### State-Aware Recommendations
-
-Query the registry and check the `judospec/changes/` directory to determine where the user is in the pipeline:
-
-```bash
-CHANGE_ID=$(python3 .claude/scripts/judospec_registry.py get-active)
-```
-
-| Current State | Recommendation |
-|---------------|----------------|
-| No research exists | "I'd suggest `/judospec:research <topic>` to start." |
-| Research exists, no proposal | "Research is complete. Run `/judospec:proposal` next. Or run `/judospec:discuss <change-id>` to review design decisions before proposing." |
-| Proposal exists, has GAP markers | "Your proposal has unresolved design decisions. Run `/judospec:discuss <change-id>` to fill them." |
-| Proposal exists, not applied | "Proposal ready. Run `/judospec:apply <change-id>` to execute. Or run `/judospec:discuss <change-id>` to review and fill any design gaps." |
-| Applied, needs verification | "Apply completed. Check verification results in `judospec/changes/<id>/verification.md`." |
-| Applied, verification passed | "Change is ready for review. Archive when done: `/judospec:archive <change-id>`." |
-
-### Example Interactions
-
-**User:** "Implement a complete order management system"
-**Response:** "This looks like a larger change. I'd suggest starting with `/judospec:research order management` to gather context, then `/judospec:proposal` to create the execution plan."
-
-**User:** "The customer search is broken, it ignores case"
-**Response:** "I'd route this to mini-apply (quick fix, ~1-2 tasks). Proceed?"
-
-**User:** "Full change -- redesign the permissions model"
-**Response (keyword override):** "Routing to full pipeline. I'd suggest `/judospec:research permissions model` to start."
-
----
-
-## Available Commands Reference
-
-| Command | Purpose | When to Use |
-|---------|---------|-------------|
-| `/judospec:research` | Research codebase before changes | Starting a new change, need to understand current state |
-| `/judospec:proposal` | Create change proposal from research | Research complete, need execution plan |
-| `/judospec:discuss` | Interactive design Q&A | Before proposal (specify design decisions) or after (fill gaps) |
-| `/judospec:apply` | Execute proposal tasks with agent orchestration | Proposal ready, execute the change |
-| `/judospec:status` | Check status of active changes | Mid-change, need to see progress or task state |
-| `/judospec:archive` | Archive completed changes | Change done, clean up state |
-| `/judospec:config` | Configure model tiers and settings | Adjust agent model assignments or workflow settings |
-| `/judospec:help` | Show available commands and guidance | Need help navigating the workflow |
-
----
-
-## Project Change History
-
-For a quick overview of what has changed in the project, check these locations:
-
-| Location | Contents |
-|----------|----------|
-| `judospec/summaries/` | Per-change summary files generated after each apply — includes scope, affected domains, key decisions, and artifacts produced |
-| `judospec/CHANGELOG` | Chronological log of all completed changes — one-line entries with change ID, title, date, and status |
-
-These are the fastest way to understand recent project evolution without reading individual change artifacts.
-
----
-
-## Subagent Delegation
-
-JUDO projects include specialized AI subagents for different domains. **Always delegate work to the appropriate subagent** rather than implementing directly.
-
-### Available Subagents
-
-| Subagent | Purpose | Tier | Use When |
-|----------|---------|------|----------|
-| `judo-model-designer` | ESM model queries and mutations via CLI | implementation | Need model information, entity definitions, relationships |
-| `judo-model-researcher` | Research ESM model structure and patterns | reasoning | Need deep analysis of model architecture |
-| `judo-backend-developer` | Java backend implementation | implementation | Custom operations, interceptors, DAOs |
-| `judo-backend-researcher` | Research backend codebase patterns | reasoning | Need to understand backend architecture before changes |
-| `judo-frontend-developer` | React/TypeScript UI customization | implementation | Custom hooks, theming, i18n, form handling |
-| `judo-frontend-researcher` | Research frontend codebase patterns | reasoning | Need to understand frontend architecture before changes |
-| `judo-proposal-writer` | Create structured change proposals | reasoning | Transform research into execution plans |
-| `judo-verifier` | Verify implementation against acceptance criteria | reasoning | Post-implementation verification |
-| `judo-change-backpropagator` | Fix verification gaps with targeted tasks | implementation | Verification found gaps, need fix tasks |
-| `judo-integration-testing` | Backend integration tests | utility | @JudoTest patterns, DAO testing, service validation |
-| `judo-e2e-testing` | Playwright E2E tests | utility | Browser automation, form/table interactions, CRUD workflows |
-| `judo-research-summarizer` | Synthesize multi-domain research results | utility | Combine researcher outputs into unified summary |
-| `judo-git-manager` | Git operations and commit management | utility | Commit changes, branch management |
-| `judo-summarizer` | Generate structured change summary from artifacts | utility | Apply completion, summarize what changed and why |
-| `judo-archiver` | Merge change knowledge and append changelog | utility | Archive phase, research merge and changelog entry |
-
-See individual agent files in `.claude/agents/` for detailed guidance on each specialization.
-
----
-
-## Critical Rule: Model Query Mandate
-
-### NEVER read `.model` XML files directly
-
-The ESM model files are large, complex XML documents. **Always use the `judo-model-designer` subagent** for model queries and mutations.
-
-**Correct pattern:**
-```bash
-# Delegate to judo-model-designer for model queries
-judo_cli graphql '{ esm { entitytypes { items { fqn name } } } }'
-judo_cli query esm EntityType --select fqn,name
-```
-
-**Incorrect patterns (PROHIBITED):**
-```bash
-cat model.model | grep -o '<EntityType [^>]*>'
-# Any manual XML parsing or file reading
-```
-
-### Delegation Examples
-
-**When you need model information:**
-```
-Do not: Read model.model XML file to find entities
-Do: Delegate to judo-model-designer with a CLI query
-```
-
-**When you need backend implementation:**
-```
-Do not: Write Java custom operation directly
-Do: Delegate to judo-backend-developer subagent
-```
-
-**When you need frontend hooks:**
-```
-Do not: Modify generated React components directly
-Do: Delegate to judo-frontend-developer subagent
-```
-
-**When you need to build the project:**
-```
-Do not: Run ./judo.sh build directly
-Do: Delegate to judo-verifier (has full build access and judo-deployment-docs skill)
-Exception: judo-frontend-developer may run ./judo.sh build -f for frontend-only builds
-```
-
----
-
-## JUDOSPEC Configuration
-
-JUDOSPEC workflow behavior is configured via `.claude/settings.json`. The workflow section contains `max_concurrent` (agent parallelism limit) and `auto_commit` (automatic git commit after apply). Model tier assignments control which AI model each subagent uses.
-
-Model tier assignments control which AI model each subagent uses:
-
-| Tier | Default Model | Agents |
-|------|---------------|--------|
-| reasoning | opus | verifier, proposal-writer, model-researcher, backend-researcher, frontend-researcher |
-| implementation | sonnet | backend-developer, frontend-developer, model-designer, change-backpropagator |
-| utility | haiku | git-manager, integration-testing, e2e-testing, research-summarizer, summarizer, archiver |
-
-Use `/judospec:config` to view or modify tier assignments.
+All commands and options are listed in the `print-help` usage block at the top of `judo.sh`.
