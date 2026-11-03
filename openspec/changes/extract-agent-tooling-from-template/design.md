@@ -79,7 +79,7 @@ Delete all 74 `agent-docs/**` yaml entries and their `.hbs` sources, including `
 
 ## Risks / Trade-offs
 
-- **[Risk] Existing projects keep regenerating `AGENTS.md`.** Their `.generator-ignore` is user-owned (it lists itself), so it never gains the new `AGENTS.md` line. Their old `AGENTS.md` is overwritten with the minimal one, and any later edit trips the checksum guard. → Mitigation: release note step "add `AGENTS.md` to `.generator-ignore` before or after upgrading". Until then, `./judo.sh generate-root` reports the file clearly.
+- **[Risk] Existing projects keep regenerating `AGENTS.md`.** Their `.generator-ignore` is user-owned (it lists itself), so it never gains the new `AGENTS.md` line. Their old `AGENTS.md` is overwritten with the minimal one, and every later `generate-root` overwrites it again, losing edits (verified on an upgraded test project). → Mitigation: release note step "add `AGENTS.md` to `.generator-ignore` before or after upgrading".
 - **[Risk] Upgrade deletes `.claude/**`** files that users customised but did not list in `.generator-ignore`. → Mitigation: those were generator-tracked, so customising them already broke checksums. The release note tells users to add anything they want to keep to `.generator-ignore` first.
 - **[Risk] D1 ordering assumption is wrong**, i.e. `.generator-ignore` is written before the ignore list is read. → Mitigation: task 2.1 tests it first. Fallback: ship `AGENTS.md` only via `/judo-init` and drop the template output (needs a spec update).
 - **[Risk] Upgrade deletes generated `agent-docs/**`.** → Mitigation: the release note points to `judo-blueprint` and tells users to list any customised doc in `.generator-ignore` first.

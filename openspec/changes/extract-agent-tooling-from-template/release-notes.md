@@ -14,7 +14,7 @@ Files the generator never tracked (for example `judospec/changes/**`) are left a
 **Before upgrading:**
 
 - Add anything you want to keep to `.generator-ignore`.
-- Add `AGENTS.md` to `.generator-ignore`. New projects get it there automatically. Existing projects don't, because `.generator-ignore` is user-owned. Without the entry, `generate-root` replaces your `AGENTS.md` with the new minimal one, and later edits trip the checksum check.
+- Add `AGENTS.md` to `.generator-ignore`. New projects get it there automatically. Existing projects don't, because `.generator-ignore` is user-owned. Without the entry, every `generate-root` replaces `AGENTS.md` with the generated version, so your edits are lost.
 
 **What stays the same:** `generateAgentCli=true` still downloads `target/judo-cli.jar` on `generate-root`, unchanged.
 
