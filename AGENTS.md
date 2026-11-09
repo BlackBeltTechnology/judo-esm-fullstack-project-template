@@ -359,3 +359,7 @@ Templates can be:
 - https://github.com/BlackBeltTechnology/judo-meta-esm - ESM metamodel documentation
 - https://github.com/BlackBeltTechnology/judo-community - JUDO community hub
 - https://internal-documentation.judo.technology - JUDO platform documentation
+
+## commons-lang3 (JNG-6430)
+
+Helpers use `org.apache.commons.lang3.StringUtils` (`capitalize`/`uncapitalize`); root `pom.xml` shared `<dependencies>` adds `commons-lang3:3.14.0` next to `handlebars`. Was handlebars' shaded `com.github.jknack.handlebars.internal.lang3`, absent in handlebars 4.4.0 → `NoClassDefFoundError` when a newer handlebars wins on the generator classpath.
