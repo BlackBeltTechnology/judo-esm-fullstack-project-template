@@ -388,7 +388,7 @@ When using this template with `judo-esm-generator-maven-plugin`, the following p
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
-| `frontendType` | Frontend framework (`react`) | `react` |
+| `frontendType` | Frontend implementation (`react` or `runtime`) | `react` |
 | `sqlDialects` | Database types (comma-separated: `postgresql`, `hsqldb`) | `postgresql` |
 | `defaultLanguage` | Default UI language | `en` |
 | `appScope` | NPM scope for frontend packages | `@example` |
@@ -398,6 +398,16 @@ When using this template with `judo-esm-generator-maven-plugin`, the following p
 | `authenticationUrl` | Keycloak authentication URL | `http://localhost:8080` |
 | `muiLicensePlan` | Material-UI license plan | `community` |
 | `validateModels` | Enable model validation during build | `true` |
+
+#### Frontend Selection
+
+A project has exactly one frontend implementation, chosen by `frontendType`:
+
+- `react` generates the React frontend (`frontend-react`, Maven profile `build-frontend-react`).
+- `runtime` builds the model-driven runtime frontend (`frontend-runtime`, Maven profile `build-frontend-runtime`).
+- `react,runtime` fails generation: the runtime frontend cannot be combined with another implementation. Any other value also fails, listing the supported values.
+
+Both implementations serve each actor at `/{model}/{actor}` (or the single-actor application path), so switching does not change URLs. The declared implementation is built by default; pass `-DskipFrontendReact` or `-DskipFrontendRuntime` to skip it in a single build.
 
 ### Module Generation Flags
 

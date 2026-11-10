@@ -5,6 +5,7 @@ import hu.blackbelt.judo.generator.commons.ThreadLocalContextHolder;
 import hu.blackbelt.judo.generator.commons.annotations.ContextAccessor;
 import hu.blackbelt.judo.generator.commons.annotations.TemplateHelper;
 
+import java.util.Collection;
 import java.util.Map;
 
 /**
@@ -34,6 +35,7 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
     public static final String GENERATE_WEBROOT_MODULE = "generateWebrootModule";
     public static final String GENERATE_DEFAULT_WEBROOT_CONTENT = "generateWebrootContent";
     public static final String GENERATE_OPEN_API_ANNOTATIONS = "generateOpenApiAnnotations";
+    public static final String FRONTEND_TYPE = "frontendType";
     public static final String BASE_URL = "baseUrl";
     public static final String AUTHENTICATION_URL = "authenticationUrl";
     public static final String SPECIFICATION_VERSION_NUMBER = "specificationVersionNumber";
@@ -176,6 +178,35 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
 
     public static synchronized Boolean isGenerateOpenApiAnnotations() {
         return Boolean.parseBoolean((String) ThreadLocalContextHolder.getVariable(GENERATE_OPEN_API_ANNOTATIONS));
+    }
+
+    /**
+     * The declared frontend implementations, resolved from the {@code frontendType} context variable.
+     *
+     * @return the declared implementations, in declaration order
+     */
+    public static synchronized Collection<String> frontendTypes() {
+        return EsmProjectHelper.resolveFrontendType((String) ThreadLocalContextHolder.getVariable(FRONTEND_TYPE));
+    }
+
+    /**
+     * Whether the classic generated React frontend is generated: it must be declared and frontend generation
+     * must be enabled.
+     *
+     * @return {@code true} when the React frontend is generated
+     */
+    public static synchronized Boolean shouldGenerateReactFrontend() {
+        return shouldGenerateFrontendModule() && frontendTypes().contains(EsmProjectHelper.REACT_FRONTEND_TYPE);
+    }
+
+    /**
+     * Whether the model-driven runtime frontend is generated: it must be declared and frontend generation
+     * must be enabled. It is never enabled implicitly.
+     *
+     * @return {@code true} when the runtime frontend is generated
+     */
+    public static synchronized Boolean shouldGenerateRuntimeFrontend() {
+        return shouldGenerateFrontendModule() && frontendTypes().contains(EsmProjectHelper.RUNTIME_FRONTEND_TYPE);
     }
 
     public static synchronized String getBaseUrl() {
