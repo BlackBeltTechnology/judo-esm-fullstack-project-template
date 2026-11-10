@@ -508,6 +508,48 @@
                     </build>
                 </profile>
 
+        {{# if (shouldGenerateAgentCli) }}
+        <profile>
+            <id>download-cli-for-generate-root</id>
+            <activation>
+                <property>
+                    <name>generateRoot</name>
+                </property>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-dependency-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>download-judo-cli-for-generate-root</id>
+                                <phase>validate</phase>
+                                <inherited>false</inherited>
+                                <goals><goal>copy</goal></goals>
+                                <configuration>
+                                    <overWriteReleases>true</overWriteReleases>
+                                    <overWriteSnapshots>true</overWriteSnapshots>
+                                    <artifactItems>
+                                        <artifactItem>
+                                            <groupId>hu.blackbelt.judo.runtime</groupId>
+                                            <artifactId>judo-model-cli</artifactId>
+                                            <version>${judo-model-cli-version}</version>
+                                            <classifier>standalone</classifier>
+                                            <type>jar</type>
+                                            <outputDirectory>${project.basedir}/target</outputDirectory>
+                                            <destFileName>judo-cli.jar</destFileName>
+                                        </artifactItem>
+                                    </artifactItems>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        {{/ if }}
+
         <profile>
             <id>generate-application</id>
             <activation>

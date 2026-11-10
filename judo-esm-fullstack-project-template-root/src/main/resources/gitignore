@@ -60,8 +60,5 @@ app.*.map.json
 # Maven
 .flattened-pom.xml
 
-# JUDO Model CLI (downloaded on demand)
-tools/judo-cli.jar
-
 # Profiler
 .profiler
