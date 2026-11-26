@@ -1,7 +1,7 @@
 # runtime-frontend-configuration Specification
 
 ## Purpose
-TBD - created by archiving change drop-branch-runtime-path-namespacing. Update Purpose after archive.
+How the runtime frontend gets its configuration (served path, resources, redirects, development ports) from the project, and how a deployment can override it.
 
 ## Requirements
 

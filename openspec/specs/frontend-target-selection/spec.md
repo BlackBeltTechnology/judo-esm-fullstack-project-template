@@ -1,7 +1,7 @@
 # frontend-target-selection Specification
 
 ## Purpose
-TBD - created by archiving change drop-branch-runtime-path-namespacing. Update Purpose after archive.
+How a project declares its one frontend implementation (`react` or `runtime`) and how the build, the packaging and the served context path follow that declaration.
 
 ## Requirements
 
