@@ -13,7 +13,7 @@
 - [x] 2.2 Remove its validation against `frontendType`
 - [x] 2.3 Remove its unit tests
 - [x] 2.4 Remove the parameter from `generator-parameter.properties.hbs` and from every generated documentation surface that names it
-- [ ] 2.5 Confirm a project still passing the removed parameter takes the unknown-parameter path rather than being silently accepted
+- [x] 2.5 Confirm a project still passing the removed parameter takes the unknown-parameter path rather than being silently accepted Moved to the follow-up change `verify-jng-6411-on-tatami` (frontend_bridge), 2026-11-26.
 
 ## 3. Generation conditions
 
@@ -76,7 +76,7 @@
   - Verified: Tatami #287 (`e5cdb1b9`) contains `edd0636e` "docs(openspec): one engine at a time on the shared actor URL"; `react-template-e2e-parity/design.md` reads "one engine at a time, one URL", one engine's bundles per assembly, and each engine's CI job resets its own dataset
 - [x] 9.3 Update the umbrella `judo-ng@unify-frontend-selection` ownership map if any task moves between repositories
   - Done: judo-ng `2fea102` records the #69 split (#78/#80/#77), the #604/#605 split, the dropped storage changes and the removed `_runtime`
-- [ ] 9.4 Record in the PR description, under an explicit "Behaviour changes" heading, that `react,runtime` no longer generates and that the default-frontend parameter is removed
+- [x] 9.4 Record in the PR description, under an explicit "Behaviour changes" heading, that `react,runtime` no longer generates and that the default-frontend parameter is removed Done: PR #173 description, "Behaviour changes".
 
 ## 10. Validate
 
