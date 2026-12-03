@@ -1,20 +1,27 @@
 ## ADDED Requirements
 
-### Requirement: The Northwind project SHALL build through the YAML pipeline
-The template-test generator executions SHALL pass `judoTatamiPipelineVersion` =
-`${judo-tatami-pipeline-version}` and leave `usePipeline` unset (default `true`). The `generatorTest`
-invoker build of the generated Northwind project SHALL run the model build through `judo-pipeline-maven-plugin`.
+### Requirement: The generated Northwind project SHALL actually be built
+The `generatorTest` invoker execution SHALL point at the generated Northwind project directory through a defined
+property, and the build SHALL produce a non-empty invoker report. Today `${generatedProjectDirectory}` is
+undefined.
+
+#### Scenario: Invoker builds the generated project
+- **WHEN** `mvn clean install` runs the template-test module with the `generatorTest` profile
+- **THEN** `target/invoker-reports` contains a result for the generated Northwind project, and it is successful
+
+### Requirement: The Northwind project SHALL build through the YAML pipeline by default
+The template-test generator configuration (root and application) SHALL pass
+`judoTatamiPipelineVersion` = `${judo-tatami-pipeline-version}` and leave `usePipeline` unset.
 
 #### Scenario: Default generation builds on the pipeline
-- **WHEN** `mvn clean install` runs the template-test module with the `generatorTest` profile
-- **THEN** the generated `application/model/pipeline.yaml` exists
-- **AND** the invoker build succeeds with the model module running `judo-pipeline-maven-plugin:execute`
+- **WHEN** the invoker builds the generated Northwind project
+- **THEN** its model module runs `judo-pipeline-maven-plugin:execute` and the build succeeds
 
-### Requirement: The workflow fallback SHALL stay generatable
-The template test SHALL include a generation check with `usePipeline=false`. The check SHALL assert that the
-workflow layout is produced and that no `pipeline.yaml` is generated.
+### Requirement: The workflow fallback SHALL stay byte-identical
+The template test SHALL generate Northwind a second time with `usePipeline=false` into a separate directory.
+That output SHALL equal the baseline produced by the current develop template, after replacing every
+`[0-9]{8}_[0-9]{6}_[0-9a-f]{8}_[A-Za-z0-9_]+` version stamp with a constant.
 
 #### Scenario: Opt-out generation
 - **WHEN** the template test generates Northwind with `usePipeline=false`
-- **THEN** no `application/model/pipeline.yaml` exists
-- **AND** `application/model/pom.xml` declares `judo-tatami-workflow-maven-plugin`
+- **THEN** no `application/model/pipeline.yaml` exists and the normalised `diff -r` against the baseline is empty

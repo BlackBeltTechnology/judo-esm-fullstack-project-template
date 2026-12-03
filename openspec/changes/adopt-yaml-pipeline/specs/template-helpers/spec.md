@@ -1,14 +1,31 @@
 ## ADDED Requirements
 
-### Requirement: The usePipeline flag SHALL default to true
+### Requirement: The usePipeline flag SHALL default to true and require the model module
 `StoredVariableHelper` SHALL expose `USE_PIPELINE = "usePipeline"` and `shouldUsePipeline()`. The method SHALL
-return `true` when no context variable is set, and the parsed boolean otherwise. Templates SHALL test it as
-`{{# if shouldUsePipeline }}`, the same way they test the `shouldGenerate*` flags.
+return `false` whenever `shouldGenerateModelModule()` is `false`. Otherwise it SHALL return `true` when no
+context variable is set, and the parsed boolean when one is set. Templates SHALL test it as
+`{{# if shouldUsePipeline }}` and the registry as `#shouldUsePipeline()`.
 
 #### Scenario: Default when unset
-- **WHEN** no `usePipeline` value is set in `ThreadLocalContextHolder`
+- **WHEN** neither `usePipeline` nor `generateModelModule` is set in `ThreadLocalContextHolder`
 - **THEN** `shouldUsePipeline()` returns `true`
 
 #### Scenario: Explicit opt-out
 - **WHEN** `usePipeline` is set to `"false"`
 - **THEN** `shouldUsePipeline()` returns `false`
+
+#### Scenario: No model module means no pipeline
+- **WHEN** `usePipeline` is unset and `generateModelModule` is `"false"`
+- **THEN** `shouldUsePipeline()` returns `false`
+
+### Requirement: The dialects helper SHALL turn the dialect parameter into a list
+`dialects(String sqlDialects)` SHALL split the value on `,`, trim each entry, drop empty entries and keep
+the order. A null or empty value SHALL yield `["hsqldb"]`, the current `dialectList` default.
+
+#### Scenario: Comma list with spaces
+- **WHEN** `dialects("postgresql, hsqldb")` is called
+- **THEN** it returns `["postgresql", "hsqldb"]`
+
+#### Scenario: Unset
+- **WHEN** `dialects(null)` is called
+- **THEN** it returns `["hsqldb"]`
