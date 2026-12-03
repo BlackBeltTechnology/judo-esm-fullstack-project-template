@@ -4,11 +4,13 @@
   - set `projectsDirectory` (today `${generatedProjectDirectory}`, undefined) and `cloneProjectsTo` (today `${integrationTestDirectory}`, undefined) to defined paths under `target/`;
   - set `pomIncludes` = `pom.xml`, so the generated Northwind **root** is invoked, not `*/pom.xml` children.
 
+  - state the invoker `goals` and skip properties explicitly (e.g. skip docker images and the e2e/playwright run), so the build is reproducible in CI; record which skips are used.
+
   Run `mvn clean install` (Java 21) on the unchanged templates and confirm that `target/invoker-reports` holds one successful result for the generated root. If the workflow-mode Northwind build is red today, stop and report before continuing.
 - [ ] 1.1 Generate the C2 baseline: Northwind with the **current develop template** (root + application) and commit it as a test resource (`src/test/resources/baseline-workflow/`), excluding `.generated-files*` and with version stamps normalised.
-- [ ] 1.2 Add a generation pair with `usePipeline=false`, set through a `generator-parameter.properties` in the parameter directory, into `target/test-classes/esm/root-workflow`. Add a check that excludes `.generated-files*`, normalises `[0-9]{8}_[0-9]{6}_[0-9a-f]{8}_[A-Za-z0-9_]+` to a constant and compares with `diff -r` against the 1.1 baseline (empty diff). It passes today; it guards every `{{ else }}` branch.
+- [ ] 1.2 Add a generation pair (root and application executions) with `usePipeline=false` into `target/test-classes/esm/root-workflow`. Each execution's `parameterDirectory` points at `src/test/resources/workflow-params/`, which holds a `generator-parameter.properties` with `usePipeline=false`; the default executions do not use it. Add a check that excludes `.generated-files*`, normalises `[0-9]{8}_[0-9]{6}_[0-9a-f]{8}_[A-Za-z0-9_]+` to a constant and compares with `diff -r` against the 1.1 baseline (empty diff). It passes today; it guards every `{{ else }}` branch.
 - [ ] 1.3 Add a JUnit test class to `judo-esm-fullstack-project-template-test` (new `src/test/java`, JUnit 5, `test` phase, after generation). It reads `target/test-classes/esm/root` and asserts:
-  - `application/model/pipeline.yaml` exists, with one `ui-react-<actorPath>` / `ui-typescript-rest-<actorPath>` entry per Northwind actor;
+  - `application/model/pipeline.yaml` exists and **parses** (SnakeYAML), with one `ui-react-<actorPath>` / `ui-typescript-rest-<actorPath>` entry per Northwind actor and `asm2rdbms.dialects` as maps whose `name`s equal the test's `sqlDialects`;
   - `application/model/pom.xml` has `judo-pipeline-maven-plugin` with `config`, `esm`, `modelVersion` and `destination` inside the `!skipModels` profile, and no `judo-tatami-workflow-maven-plugin`;
   - the `sdk|internal|rest|app|frontend-react/<actor>|e2e/<actor>` poms have no `<goal>generate</goal>`;
   - `frontend-react/model/pom.xml` has `copy-ui-model`;
@@ -38,25 +40,25 @@
 - [ ] 4.1 `model/pipeline.yaml.hbs`:
   - header comment;
   - `engine: ZETA`, `parallel: true`;
-  - the 11 stages, with `asm2rdbms.dialects` via `{{# each (dialects sqlDialects) }}`;
+  - the 11 stages, with `asm2rdbms.dialects` rendered as map entries `- name: {{ this }}` via `{{# each (dialects sqlDialects) }}` (`parseDialects` drops plain strings silently);
   - `validation` (`enabled: ${pipeline.validateModels}`, `framework: zeta`);
   - `properties` with the eight `rdbms*` keys.
-- [ ] 4.2 PSM generators `psm-sdk`, `psm-internal`, `psm-rest`, `psm-app`, each guarded by its `shouldGenerate*Module`. Every entry carries:
+- [ ] 4.2 PSM generators `psm-sdk`, `psm-internal`, `psm-rest`, `psm-app`, each guarded by its `shouldGenerate*Module` and each rendered from its own fragment `model/pipeline.yaml.generator-<name>.fragment.hbs`. Every entry carries:
   - `name`; `enabled: ${pipeline.generate.psm}`; `engine: psm`;
   - `type`, `uris` and `templateParameters` from today's `generate` execution in `sdk|internal|rest|app/pom.xml.hbs`;
   - `contextAccessor` and `scanPackages` where that execution has them (psm-rest);
   - `classpath`: the execution's plugin `<dependencies>` plus the implicit-realm helper URIs (`sdk-core-operation` for internal/app, `sdk-core-osgi` for app);
   - `targetDirectory` = old destination; `validateChecksum: ${pipeline.validateChecksum}`.
-- [ ] 4.3 UI generators per actor (`{{# each actorTypes as |actorType| }}`): `ui-react-<actorPath>`, `ui-typescript-rest-<actorPath>` (frontend flag), `ui-e2e-<actorPath>` (e2e flag). Every entry carries:
+- [ ] 4.3 UI generators per actor (`{{# each actorTypes as |actorType| }}`): `ui-react-<actorPath>`, `ui-typescript-rest-<actorPath>` (frontend flag), `ui-e2e-<actorPath>` (e2e flag), each rendered from its own fragment `model/pipeline.yaml.generator-ui-<kind>.fragment.hbs` with the actor in context. Every entry carries:
   - `enabled` (the matching alias); `engine: ui`;
   - `type`, `uris`, `scanPackages` and `applications` from today's actor-pom executions;
-  - override URIs from the `overrideDirectory` parameter with today's default;
-  - `classpath` from those executions' plugin `<dependencies>`;
+  - override URIs from the `overrideDirectory` parameter when it is a plain relative path, else today's default (master D3);
+  - `classpath`: the reference subset (ui-react, ui-typescript-rest: `judo-ui-typescript-rest-commons`; ui-e2e: `judo-ui-react`, `judo-ui-typescript-rest-commons`);
   - `targetDirectory` = old destination; the e2e target follows today's `generation-target` default;
   - `parameterFiles` = `../frontend-react/<actorPath>/generator-parameter.properties` for the two frontend generators, none for e2e;
-  - `templateParameters` for ui-react from the **same parameters and defaults** as `frontend-react/actor/pom.xml.properties-definition.fragment.hbs` (`appVersion`, `muiLicensePlan`, `appScope` only when set), plus `uiMetaVersion`, `nodeInstallDir`, `appModelName`, `nodeVersion`, `pnpmVersion`, then the `generator-template-parameters` fragment;
+  - `templateParameters` for ui-react from the **same parameters and defaults** as `frontend-react/actor/pom.xml.properties-definition.fragment.hbs` (`appVersion`, `muiLicensePlan`, `appScope` only when set), plus `uiMetaVersion`, `nodeInstallDir`, `appModelName`, `nodeVersion`, `pnpmVersion`;
   - `validateChecksum: ${pipeline.validateChecksum}`.
-- [ ] 4.4 Empty fragment files `model/pipeline.yaml.generator-template-parameters.fragment.hbs` and `model/pipeline.yaml.extra-generators.fragment.hbs`, included as in the pom fragment convention.
+- [ ] 4.4 The seven generator fragment files (4.2/4.3) and an empty `model/pipeline.yaml.extra-generators.fragment.hbs`, included as in the pom fragment convention. Add a test that an override of one generator fragment changes only that entry.
 - [ ] 4.5 Verify on judo-tatami-pipeline develop that generator `enabled: ${…}` is expanded and parsed as a boolean (as `validation.enabled` is). If not, stop and report: D8 then needs an upstream change.
 - [ ] 4.6 Register `model/pipeline.yaml` in the application `fullstack-project.yaml` (`#shouldUsePipeline()`). Separate registration task.
 
@@ -66,8 +68,7 @@
   - inside the existing `create-models` (`!skipModels`) profile: `judo-pipeline-maven-plugin:execute` with `config`, `esm` (honouring the `esmModel` override as today), `modelVersion` (`${model-version}`) and `destination` (`target/generated-resources/model`);
   - properties: `pipeline.validateModels`, `pipeline.validateChecksum`, `pipeline.generate.{psm,uiReact,uiServices,uiE2e}` (default `true`), `node-version`, `pnpm-version`, `node-install-dir`, the three UI template versions;
   - profiles that set the aliases to `false` (master D8 table: `skipGeneratePsm`, `skipGenerateFrontendReact|skipFrontendReact|skipReact`, `skipGenerateServices|skipFrontendReact|skipReact`, `skipGenerateE2E|skipE2E`);
-  - `maven-enforcer` `requireProperty judo-tatami-pipeline-version` with `regex` `\S+` (message: run judo.sh update);
-  - `maven-clean-plugin` filesets deleting `../sdk|internal|rest/target/generated-sources`;
+  - inside the same `!skipModels` profile: `maven-clean-plugin` filesets deleting `../sdk|internal|rest/target/generated-sources`;
   - bundle resource filter `!*-ui.*`;
   - fragment includes `model/pom.xml.extra-{properties,plugins,profiles}.fragment.hbs`, with the empty fragment files added.
 - [ ] 5.2 `frontend-react/model/pom.xml.hbs` and `e2e/model/pom.xml.hbs`, pipeline branch: `maven-resources-plugin:copy-resources` (`copy-ui-model`) of `${model-name}-ui.model` / `-ui.json` from `application/model/target/generated-resources/model`, plus a `provided` dependency on `${project.groupId}:<artifactId>-application-model`.
@@ -99,8 +100,11 @@
   - `-DvalidateModels=false` disables pipeline validation (plugin log);
   - a forced checksum mismatch passes with `-DvalidateChecksum=false`;
   - `-DskipGenerateFrontendReact` runs no `ui-react-*` generator;
-  - `-DskipReact -DskipFrontendModel -DskipE2E` runs no UI generator.
-- [ ] 7.4 Generated sources in `app/src/main/java`, `sdk|internal|rest/target/generated-sources`, `frontend-react/<actor>` and `e2e/<actor>`, and the `.generated-files-*` written there, equal a `usePipeline=false` build file for file, apart from documented ordering and version fields.
+  - `judo.sh build -F` runs no `ui-react-*` / `ui-typescript-rest-*` generator;
+  - after a full build, `mvn clean install -DskipModels` and `judo.sh build -M` succeed on the kept sources;
+  - a blank `judo-tatami-pipeline-version` fails at plugin resolution (README maps it to `judo.sh update`).
+- [ ] 7.4 Generated sources in `app/src/main/java`, `sdk|internal|rest/target/generated-sources`, `frontend-react/<actor>` and `e2e/<actor>`, and the `.generated-files-*` written there, equal a `usePipeline=false` build file for file. Record every remaining difference per file (ordering, version fields) in the task note; that list feeds the README rollback note.
+- [ ] 7.7 Schema safety of a mode switch: run the schema module's incremental comparison (judo-rdbms-schema) between the RDBMS models of both modes for Northwind. It must report no change. If it reports any, stop: this blocks the `usePipeline=true` default (master Migration Plan).
 - [ ] 7.5 `judo.sh` modes in the generated project:
   - frontend-only build runs no PSM generator;
   - `-M` prints the generation note;
@@ -115,7 +119,10 @@
   - merge `judo.sh` by hand when it is protected;
   - protect a hand-written `generator-parameter.properties` before regenerating;
   - customise through the model-pom and pipeline fragments;
-  - `usePipeline=false` in `generator-parameter.properties` opts out;
+  - `usePipeline=false` in `generator-parameter.properties` opts out; on rollback, customisations held in pipeline-only fragments must be re-applied to the workflow-mode poms;
+  - module-pom properties used as template variables move to the generator fragment or `model/pom.xml.extra-properties.fragment.hbs`;
+  - a blank `judo-tatami-pipeline-version` plugin-resolution error means: run `judo.sh update`;
+  - `-M` after `prune` or a fresh clone needs one full build first;
   - `-DdialectList` / `-DuseCache` / `-Drdbms*` have no effect in pipeline mode; there is no UI validation;
   - a new custom operation needs a build that includes `application/model` (not `-a`).
 - [ ] 8.3 Update the directory `AGENTS.md` rows for the new and changed templates and helpers.
@@ -123,5 +130,6 @@
   - drop its pipeline-pom `.generator-ignore` entries and its hand-written `application/model/pipeline.yaml`;
   - protect its `generator-parameter.properties`;
   - move the model-pom CLI profile into `model/pom.xml.extra-profiles.fragment.hbs`;
+  - move its guice generation (psm-internal) into an overridden `model/pipeline.yaml.generator-psm-internal.fragment.hbs`;
   - merge the `judo.sh` pipeline branch;
   - regenerate.

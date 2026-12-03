@@ -35,15 +35,23 @@ instead of the `judo-tatami-workflow-maven-plugin` and `judo-tatami-client-workf
 - **WHEN** the root templates are generated with defaults
 - **THEN** the root `pom.xml` lifecycle-mapping has a `pluginExecutionFilter` for `judo-pipeline-maven-plugin` goal `execute`, and none for the two workflow plugins
 
-### Requirement: pipeline.yaml SHALL expose fragment hooks
-`model/pipeline.yaml.hbs` SHALL include `model/pipeline.yaml.generator-template-parameters.fragment.hbs` inside
-every UI generator's `templateParameters`, and `model/pipeline.yaml.extra-generators.fragment.hbs` at the end of
-`generators`. Both are empty by default and overridable through `generator-overrides`, like the existing pom
-fragments.
+### Requirement: pipeline.yaml SHALL expose one fragment per generator
+`model/pipeline.yaml.hbs` SHALL render each generator entry from its own fragment, overridable (replaced)
+through `generator-overrides`:
+- `model/pipeline.yaml.generator-psm-sdk.fragment.hbs`, `…generator-psm-internal…`, `…generator-psm-rest…`,
+  `…generator-psm-app…`;
+- `…generator-ui-react…`, `…generator-ui-typescript-rest…`, `…generator-ui-e2e…` (rendered per actor with the
+  actor in context).
 
-#### Scenario: Default fragments add nothing
+It SHALL also include `model/pipeline.yaml.extra-generators.fragment.hbs` (empty) at the end of `generators`.
+
+#### Scenario: Default fragments render the template generators only
 - **WHEN** the templates are generated with no overrides
-- **THEN** `pipeline.yaml` contains only the template-defined generators and parameters
+- **THEN** `pipeline.yaml` contains exactly the template-defined generators
+
+#### Scenario: Overriding one generator
+- **WHEN** a project overrides `model/pipeline.yaml.generator-psm-internal.fragment.hbs` to add a URI
+- **THEN** only the psm-internal entry changes in the regenerated `pipeline.yaml`
 
 ### Requirement: Pipeline-mode generated files SHALL stay tracked
 In pipeline mode, the `ignoredFiles` of the generated root pom's `synchronize-application-gitignore` SHALL
