@@ -44,3 +44,21 @@ fragments.
 #### Scenario: Default fragments add nothing
 - **WHEN** the templates are generated with no overrides
 - **THEN** `pipeline.yaml` contains only the template-defined generators and parameters
+
+### Requirement: Pipeline-mode generated files SHALL stay tracked
+In pipeline mode, the `ignoredFiles` of the generated root pom's `synchronize-application-gitignore` SHALL
+also list `model/pipeline.yaml` and `**/generator-parameter.properties`, so they are never written to
+`application/.gitignore`. Workflow mode keeps today's list.
+
+#### Scenario: Pipeline config is committable
+- **WHEN** a generated project in pipeline mode runs `synchronizeGitignore`
+- **THEN** `application/.gitignore` lists neither `model/pipeline.yaml` nor any `generator-parameter.properties`
+
+### Requirement: The model pom SHALL expose fragment hooks in pipeline mode
+The pipeline branch of `model/pom.xml.hbs` SHALL include `model/pom.xml.extra-properties.fragment.hbs`,
+`model/pom.xml.extra-plugins.fragment.hbs` and `model/pom.xml.extra-profiles.fragment.hbs`. All three are
+empty by default and overridable through `generator-overrides`.
+
+#### Scenario: Project-specific model-pom profile without .generator-ignore
+- **WHEN** a project puts a profile into `generator-overrides/model/pom.xml.extra-profiles.fragment.hbs` and regenerates
+- **THEN** the generated `application/model/pom.xml` contains that profile and stays generator-owned

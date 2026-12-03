@@ -20,12 +20,13 @@ context variable is set, and the parsed boolean when one is set. Templates SHALL
 
 ### Requirement: The dialects helper SHALL turn the dialect parameter into a list
 `dialects(String sqlDialects)` SHALL split the value on `,`, trim each entry, drop empty entries and keep
-the order. A null or empty value SHALL yield `["hsqldb"]`, the current `dialectList` default.
+the order. When the result is empty (null, empty, or only separators and whitespace) it SHALL yield
+`["hsqldb"]`, the current `dialectList` default.
 
 #### Scenario: Comma list with spaces
 - **WHEN** `dialects("postgresql, hsqldb")` is called
 - **THEN** it returns `["postgresql", "hsqldb"]`
 
-#### Scenario: Unset
-- **WHEN** `dialects(null)` is called
+#### Scenario: Unset or blank
+- **WHEN** `dialects(null)`, `dialects("")` or `dialects(" , ")` is called
 - **THEN** it returns `["hsqldb"]`
