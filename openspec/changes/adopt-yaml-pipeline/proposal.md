@@ -16,8 +16,8 @@ This module implements the master change. Template-local changes:
 - `StoredVariableHelper`:
   - new `usePipeline` flag, `shouldUsePipeline()` (default `true`, always `false` without the model module);
   - new `dialects(sqlDialects)` helper.
-- New template `model/pipeline.yaml.hbs`, plus two fragment hooks (`generator-template-parameters`,
-  `extra-generators`).
+- New template `model/pipeline.yaml.hbs`, with one overridable fragment per generator plus
+  `extra-generators`; model-pom fragments (properties, plugins, profiles).
 - Pipeline branches in:
   - `model/pom.xml.hbs`, `frontend-react/model/pom.xml.hbs`, `e2e/model/pom.xml.hbs`;
   - `sdk|internal|rest|app/pom.xml.hbs`, `frontend-react/actor/pom.xml.hbs`, `e2e/actor/pom.xml.hbs`;

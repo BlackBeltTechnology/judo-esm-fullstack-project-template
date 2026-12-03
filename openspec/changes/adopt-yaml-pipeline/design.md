@@ -15,7 +15,7 @@ byte-identical `usePipeline=false` guarantee (master D2); it goes to a separate 
 |---|---|
 | D1 flag | `StoredVariableHelper` (`USE_PIPELINE`, `shouldUsePipeline()`) |
 | D2 branching | every touched `.hbs`: `{{# if shouldUsePipeline }} … {{ else }}<today's text>{{/ if }}` |
-| D3 pipeline.yaml | `model/pipeline.yaml.hbs`, `model/pipeline.yaml.generator-template-parameters.fragment.hbs`, `model/pipeline.yaml.extra-generators.fragment.hbs`, helper `dialects()` |
+| D3 pipeline.yaml | `model/pipeline.yaml.hbs`, seven `model/pipeline.yaml.generator-<name>.fragment.hbs`, `model/pipeline.yaml.extra-generators.fragment.hbs`, helper `dialects()` |
 | D4 model properties | `model/pom.xml.hbs` (pipeline branch: aliases, node/pnpm, UI template versions, enforcer) |
 | D5 placeholders | `frontend-react/generator-overrides/{ui-react,ui-typescript}/gitkeep`, `frontend-react/actor/generator-parameter.properties` |
 | D6 versions | `pom.xml.judo-properties-definition.fragment.hbs`, root `pom.xml` pin, `judo-esm-fullstack-project-template-test/pom.xml` |
