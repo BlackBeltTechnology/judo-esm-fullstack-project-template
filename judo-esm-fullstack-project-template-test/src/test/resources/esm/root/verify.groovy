@@ -1,7 +1,7 @@
 /*
  * Invoker post-build checks of the generated Northwind project, pipeline layout (master change adopt-yaml-pipeline;
  * test-plan TP-20 .. TP-24). Copied next to the generated root pom by process-test-resources; not a template.
- * Runs further offline Maven builds in the cloned project, then builds the usePipeline=false tree (root-workflow)
+ * Runs further Maven builds in the cloned project, then builds the usePipeline=false tree (root-workflow)
  * and compares the generated sources of both modes (TP-21, task 7.4).
  */
 import java.nio.file.Files
@@ -14,15 +14,55 @@ String mvn = new File(mvnHome, 'bin/mvn').absolutePath
 List<String> skips = ['-DskipDocker=true', '-DskipSchemaDocker=true', '-DkarafOfflineZip=false', '-DskipInstallE2E=true']
 
 def fail = { String message -> throw new AssertionError(message) }
-def check = { boolean condition, String message -> if (!condition) fail(message) }
+String lastUnexpected = null // tail of the last nested build with an unexpected outcome (see run)
+def check = { boolean condition, String message ->
+    if (!condition) fail(lastUnexpected ? message + '\n' + lastUnexpected : message)
+}
 
-/** Runs Maven offline in dir, output to logName under the project root; returns [exitCode, log]. */
-def run = { File dir, String logName, List<String> args ->
+/*
+ * Nested builds inherit the outer (invoker) build the way the invoker's own build does: the same Maven installation
+ * (maven.home), local repository, user/global settings and offline mode (script variables from the test pom). They
+ * are not forced offline: the usePipeline=false build needs workflow-only plugins (judo-tatami-workflow,
+ * judo-tatami-client-workflow, PSM/UI generator plugins) that the pipeline-mode build never resolved.
+ */
+/** A script variable from the test pom, written as [value] (see there); null when absent or unresolved. */
+def scriptVariable = { String name ->
+    if (!binding.hasVariable(name)) return null
+    String value = binding.getVariable(name)?.toString()?.trim()
+    value = value?.startsWith('[') && value.endsWith(']') ? value[1..-2].trim() : value
+    (!value || value == 'null' || value.startsWith('${')) ? null : value
+}
+List<String> inherited = ['-B', "-Dmaven.repo.local=${localRepositoryPath}".toString()]
+String userSettings = scriptVariable('userSettingsFile')
+String globalSettings = scriptVariable('globalSettingsFile')
+if (userSettings && new File(userSettings).isFile()) inherited += ['-s', userSettings]
+if (globalSettings && new File(globalSettings).isFile()) inherited += ['-gs', globalSettings]
+if (scriptVariable('outerOffline') == 'true') inherited << '-o'
+println "verify: nested builds use ${mvn} ${inherited.join(' ')}"
+
+/** The last lines of a nested build log, for the script log and for failure messages. */
+def tail = { File log, int count ->
+    List<String> all = log.exists() ? log.readLines() : []
+    (["---- last ${Math.min(count, all.size())} of ${all.size()} lines of ${log.absolutePath} ----".toString()]
+            + all.takeRight(count) + ["---- end of ${log.name} ----".toString()]).join('\n')
+}
+
+/**
+ * Runs Maven in dir, output to logName under the project root; returns [exitCode, log]. Keeps and prints the log tail when
+ * the outcome is not the expected one (expectSuccess=false for the runs that must fail).
+ */
+def run = { File dir, String logName, List<String> args, boolean expectSuccess = true ->
     File log = new File(root, logName)
-    List<String> command = [mvn, '-o', '-B', "-Dmaven.repo.local=${localRepositoryPath}".toString()] + args
+    List<String> command = [mvn] + inherited + args
     ProcessBuilder pb = new ProcessBuilder(command).directory(dir).redirectErrorStream(true).redirectOutput(log)
     int exit = pb.start().waitFor()
     println "verify: ${command.drop(1).join(' ')} (in ${root.toPath().relativize(dir.toPath())}) -> ${exit}, see ${logName}"
+    if ((exit == 0) != expectSuccess) {
+        // The invoker shows only the failure message on the console (streamLogs=false): any failing check after
+        // this run carries the tail (see check), so CI shows the nested build's cause.
+        lastUnexpected = tail(log, 150)
+        println lastUnexpected
+    }
     [exit, log.text]
 }
 def generatorsRun = { String log -> (log =~ /generator ([a-z0-9_-]+) timing/).collect { it[1] } as Set }
@@ -140,7 +180,7 @@ edited << '\n// hand edit (verify.groovy TP-23b)\n'
 def (int e23b, String l23b) = run(model, 'verify-tp23b.log', ['install', '-DvalidateChecksum=false', '-DskipGenerateFrontendReact', '-DskipGenerateServices', '-DskipGenerateE2E'])
 check(e23b == 0, 'TP-23b: -DvalidateChecksum=false build failed on a hand-edited generated file')
 edited << '\n// hand edit again\n'
-def (int e23bStrict, String l23bStrict) = run(model, 'verify-tp23b-strict.log', ['install', '-DskipGenerateFrontendReact', '-DskipGenerateServices', '-DskipGenerateE2E'])
+def (int e23bStrict, String l23bStrict) = run(model, 'verify-tp23b-strict.log', ['install', '-DskipGenerateFrontendReact', '-DskipGenerateServices', '-DskipGenerateE2E'], false)
 check(e23bStrict != 0 && l23bStrict.contains('manual changes'), 'TP-23b: checksum validation did not detect the hand edit')
 edited.delete() // regenerated below
 def (int eRegen, String lRegen) = run(model, 'verify-regenerate.log', ['install', '-DvalidateChecksum=false'])
@@ -152,7 +192,7 @@ check(e23d == 0, 'TP-23d: clean install -DskipModels of sdk/internal/rest failed
 ['sdk', 'internal', 'rest'].each { check(new File(application, "${it}/target/generated-sources/hu").isDirectory(), "TP-23d: ${it} generated sources deleted by clean") }
 
 // ---------- TP-22: blank judo-tatami-pipeline-version fails at plugin resolution ----------
-def (int e22, String l22) = run(model, 'verify-tp22.log', ['install', '-Djudo-tatami-pipeline-version='])
+def (int e22, String l22) = run(model, 'verify-tp22.log', ['install', '-Djudo-tatami-pipeline-version='], false)
 check(e22 != 0 && l22.contains('judo-pipeline-maven-plugin') && generatorsRun(l22).isEmpty(), 'TP-22: blank pipeline version did not fail before the pipeline')
 
 println 'verify: TP-20..TP-24 passed'

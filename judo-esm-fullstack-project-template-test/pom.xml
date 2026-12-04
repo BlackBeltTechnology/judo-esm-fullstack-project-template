@@ -659,7 +659,7 @@
                             Skips: docker images (skipDocker, skipSchemaDocker), the offline Karaf zip
                             (karafOfflineZip=false) and the e2e playwright install (skipInstallE2E).
                             The e2e module itself (generation, checksums) stays in the reactor.
-                            verify.groovy then rebuilds parts of the clone offline (TP-20..TP-24) and builds the
+                            verify.groovy then rebuilds parts of the clone (TP-20..TP-24; same Maven home, local repo, settings, offline mode) and builds the
                             usePipeline=false tree (target/it/northwind-workflow) to compare generated sources (TP-21).
                         -->
                         <configuration>
@@ -680,6 +680,13 @@
                             </properties>
                             <!-- verify.groovy (src/test/resources/esm/root): TP-20..TP-24 checks in the cloned project -->
                             <postBuildHookScript>verify</postBuildHookScript>
+                            <!-- verify.groovy's nested builds inherit these (same settings / offline mode as this build);
+                                 [..] makes the File/Boolean values strings (scriptVariables is a String map) -->
+                            <scriptVariables>
+                                <userSettingsFile>[${session.request.userSettingsFile}]</userSettingsFile>
+                                <globalSettingsFile>[${session.request.globalSettingsFile}]</globalSettingsFile>
+                                <outerOffline>[${settings.offline}]</outerOffline>
+                            </scriptVariables>
                             <streamLogs>false</streamLogs>
                             <showErrors>true</showErrors>
                         </configuration>
