@@ -625,11 +625,13 @@
                                         <loadproperties srcFile="${basedir}/src/test/resources/feature-versions.properties" prefix="fv."/>
                                         <fail unless="fv.judo-tatami-client-version" message="feature-versions.properties: judo-tatami-client-version missing"/>
                                         <fail unless="fv.judo-tatami-pipeline-version" message="feature-versions.properties: judo-tatami-pipeline-version missing"/>
+                                        <fail unless="fv.judo-tatami-version" message="feature-versions.properties: judo-tatami-version missing"/>
                                         <propertyfile file="${fv.versions}">
                                             <entry key="judo-tatami-client-version" value="${fv.judo-tatami-client-version}"/>
                                             <entry key="judo-tatami-pipeline-version" value="${fv.judo-tatami-pipeline-version}"/>
+                                            <entry key="judo-tatami-version" value="${fv.judo-tatami-version}"/>
                                         </propertyfile>
-                                        <echo message="feature-versions: judo-tatami-client-version=${fv.judo-tatami-client-version}, judo-tatami-pipeline-version=${fv.judo-tatami-pipeline-version} -> ${fv.versions}"/>
+                                        <echo message="feature-versions: judo-tatami-client-version=${fv.judo-tatami-client-version}, judo-tatami-pipeline-version=${fv.judo-tatami-pipeline-version}, judo-tatami-version=${fv.judo-tatami-version} -> ${fv.versions}"/>
                                     </target>
                                 </configuration>
                             </execution>
@@ -686,6 +688,8 @@
                                 <userSettingsFile>[${session.request.userSettingsFile}]</userSettingsFile>
                                 <globalSettingsFile>[${session.request.globalSettingsFile}]</globalSettingsFile>
                                 <outerOffline>[${settings.offline}]</outerOffline>
+                                <!-- TP-39 expected realm versions (absent after closeout 8.5) -->
+                                <featureRealmVersions>[${basedir}/src/test/resources/feature-versions-plugin-realms.properties]</featureRealmVersions>
                             </scriptVariables>
                             <streamLogs>false</streamLogs>
                             <showErrors>true</showErrors>

@@ -1,6 +1,6 @@
 /*
  * Invoker post-build checks of the generated Northwind project, pipeline layout (master change adopt-yaml-pipeline;
- * test-plan TP-20 .. TP-24). Copied next to the generated root pom by process-test-resources; not a template.
+ * test-plan TP-20 .. TP-24, TP-39). Copied next to the generated root pom by process-test-resources; not a template.
  * Runs further Maven builds in the cloned project, then builds the usePipeline=false tree (root-workflow)
  * and compares the generated sources of both modes (TP-21, task 7.4).
  */
@@ -148,6 +148,46 @@ dirs.each { String d ->
 }
 println "verify: TP-21 recorded differences (task 7.4): ${recorded.size()} files"
 check(differences.isEmpty(), "TP-21: generated sources differ between the layouts:\n  " + differences.join('\n  '))
+
+// ---------- TP-39 (master D11): the fixed judo-meta versions reach both model-build plugin realms ----------
+// Expected versions: src/test/resources/feature-versions-plugin-realms.properties (artifactId=version, group
+// hu.blackbelt.judo.meta); absent after closeout 8.5 together with feature-versions.properties.
+String realmVersionsFile = scriptVariable('featureRealmVersions')
+if (realmVersionsFile && new File(realmVersionsFile).isFile()) {
+    Properties expectedRealm = new Properties()
+    new File(realmVersionsFile).withInputStream { expectedRealm.load(it) }
+    check(!expectedRealm.isEmpty(), "TP-39: ${realmVersionsFile} is empty")
+    /** plugin artifactId -> (artifactId -> version) of hu.blackbelt.judo.meta artifacts in its realm. */
+    def realms = { File modelDir, String logName ->
+        File output = new File(root, logName.replace('.log', '.txt'))
+        output.delete()
+        def (int exit, String log) = run(modelDir, logName, ['org.apache.maven.plugins:maven-dependency-plugin:3.8.1:resolve-plugins',
+                '-DexcludeArtifactIds=lifecycle-mapping', "-DoutputFile=${output.absolutePath}".toString()])
+        check(exit == 0 && output.isFile(), "TP-39: resolve-plugins failed in ${modelDir}")
+        Map<String, Map<String, String>> result = [:]
+        String plugin = null
+        output.eachLine { String line ->
+            def p = line =~ /^   [^\s:]+:([^\s:]+):maven-plugin:(\S+)$/
+            if (p.matches()) { plugin = p[0][1]; result[plugin] = [:]; return }
+            def d = line =~ /^      hu\.blackbelt\.judo\.meta:([^\s:]+):jar:([^\s:]+)(:\S+)?$/
+            if (plugin && d.matches()) result[plugin][d[0][1]] = d[0][2]
+        }
+        result
+    }
+    [['pipeline', new File(application, 'model'), 'judo-pipeline-maven-plugin'],
+     ['usePipeline=false', new File(workflow, 'application/model'), 'judo-tatami-workflow-maven-plugin']].each { mode, File dir, String plugin ->
+        Map<String, Map<String, String>> found = realms(dir, "verify-tp39-${mode == 'pipeline' ? 'pipeline' : 'workflow'}.log")
+        check(found.containsKey(plugin), "TP-39 (${mode}): no ${plugin} realm in application/model, plugins: ${found.keySet()}")
+        expectedRealm.stringPropertyNames().sort().each { String artifact ->
+            String actual = found[plugin][artifact]
+            check(actual == expectedRealm.getProperty(artifact),
+                    "TP-39 (${mode}): ${plugin} realm has ${artifact}:${actual}, expected ${expectedRealm.getProperty(artifact)}")
+            println "verify: TP-39 (${mode}) ${plugin} realm: ${artifact}:${actual}"
+        }
+    }
+} else {
+    println 'verify: TP-39 skipped: no feature-versions-plugin-realms.properties (after closeout 8.5)'
+}
 File model = new File(application, 'model')
 // The frontend build reformats generated files after their checksum is recorded (both layouts), so the reruns of
 // the model module pass -DvalidateChecksum=false unless checksum validation is the subject.
