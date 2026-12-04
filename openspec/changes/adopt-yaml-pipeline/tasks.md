@@ -114,25 +114,43 @@ Master change: openspec/changes/adopt-yaml-pipeline/ (proposal, design D1–D8, 
 
 ## M7. Verify
 
-- [ ] 7.1 `mvn clean install` (Java 21):
+- [x] 7.1 `mvn clean install` (Java 21):
   - the 1.3/1.4/1.5 tests pass;
   - the invoker builds generated Northwind on the pipeline layout (report present and green) with `clean install`, which also proves master D4b.
-- [ ] 7.2 The 1.2 normalised diff against the baseline is empty.
-- [ ] 7.3 In the generated Northwind project:
+  Done 2026-12-04: common 20 tests, template-test 26 JUnit tests green; invoker `Passed: 1` on the pipeline layout (Northwind 27 modules, ~1:55 min; workflow layout ~1:54 min). `verify.groovy` (invoker `postBuildHookScript`, copied from `src/test/resources/esm/root`) checks TP-20..TP-24 and TP-21 in the clone; template-test module 6:49 min.
+- [x] 7.2 The 1.2 normalised diff against the baseline is empty.
+- [x] 7.3 In the generated Northwind project:
   - `-DvalidateModels=false` disables pipeline validation (plugin log);
   - a forced checksum mismatch passes with `-DvalidateChecksum=false`;
   - `-DskipGenerateFrontendReact` runs no `ui-react-*` generator;
   - `judo.sh build -F` runs no `ui-react-*` / `ui-typescript-rest-*` generator;
   - after a full build, `mvn clean install -DskipModels` and `judo.sh build -M` succeed on the kept sources;
   - a blank `judo-tatami-pipeline-version` fails at plugin resolution (README maps it to `judo.sh update`).
-- [ ] 7.4 Generated sources in `app/src/main/java`, `sdk|internal|rest/target/generated-sources`, `frontend-react/<actor>` and `e2e/<actor>`, and the `.generated-files-*` written there, equal a `usePipeline=false` build file for file. Record every remaining difference per file (ordering, version fields) in the task note; that list feeds the README rollback note.
-- [ ] 7.7 Schema safety of a mode switch: run the schema module's incremental comparison (judo-rdbms-schema) between the RDBMS models of both modes for Northwind. It must report no change. If it reports any, stop: this blocks the `usePipeline=true` default (master Migration Plan).
-- [ ] 7.5 `judo.sh` modes in the generated project:
+  Done (manually and in `verify.groovy`):
+  - `-DvalidateModels=true` logs `Starting Zeta ESM validation`; the template-test Northwind default (`validateModels=false`) does not (the alias reaches the plugin);
+  - hand-edited generated file: passes with `-DvalidateChecksum=false`, fails with `There are manual changes` without it;
+  - `-DskipGenerateFrontendReact`: no `ui-react-*`, all others run; `-DskipReact -DskipFrontendModel` (`-F`): no `ui-react-*` / `ui-typescript-rest-*`; `-DskipGeneratePsm`: no `psm-*`;
+  - `clean install -DskipModels -pl application/sdk,application/internal,application/rest` keeps and compiles the model-generated sources (D4b); `install -DskipModels` of the full reactor and `judo.sh build -M -F -KA -S` succeed (the note is printed).
+    **Deviation:** a full-reactor `mvn clean install -DskipModels` fails in `application/model` (`maven-bundle-plugin`: `Include-Resource` input `target/generated-resources/model` does not exist) — identically in the `usePipeline=false` layout (verified on the workflow-mode Northwind build), so pre-existing and not changed here (a `-/model=` optional resource would ship an empty model bundle silently);
+  - blank `judo-tatami-pipeline-version`: Maven fails at POM processing (`'build.plugins.plugin.version' for hu.blackbelt.judo.tatami:judo-pipeline-maven-plugin must be a valid version but is ''`), no generator runs.
+  - Pre-existing, both layouts: a second build without `-DvalidateChecksum=false` (`judo.sh -i`) fails on `There are manual changes` in `frontend-react/<actor>`: the frontend `format code` (biome) step runs after the module's `checksum` goal (same `process-sources` phase). Verified on the workflow-mode build; not changed here.
+- [x] 7.4 Generated sources in `app/src/main/java`, `sdk|internal|rest/target/generated-sources`, `frontend-react/<actor>` and `e2e/<actor>`, and the `.generated-files-*` written there, equal a `usePipeline=false` build file for file. Record every remaining difference per file (ordering, version fields) in the task note; that list feeds the README rollback note.
+  Done (TP-21 in `verify.groovy`, Northwind both layouts, same feature versions). Equal file for file: `app/src/main/java`, `sdk|internal|rest/target/generated-sources` (incl. `.generated-files*`), every `e2e/<actor>`. Remaining differences, all in `frontend-react/<actor>` (UI model built in memory by the pipeline vs the workflow's saved model):
+  - `src/services/data-api/model/<Class>.ts`: the pipeline adds `export type <Class>Attributes = '';` (+ blank line) for classes without attributes (5 actors, 3-5 files each; types only);
+  - `src/pages/<Actor>/DashboardPage/index.tsx`: one blank line fewer after the imports (5 actors);
+  - `src/utilities/application/generate-alternative-applications.ts`, `public/i18n/application_default.json`, `application_en-US.json`: alternative-application order (`northwind__auth_internal_user`);
+  - the `.generated-files-*` / `src/services/.generated-files-*` checksums of those files;
+  - pipeline-only `generator-parameter.properties`; build outputs (`node_modules`, `dist`, `target`, `tsconfig.tsbuildinfo`) excluded.
+- [x] 7.7 Schema safety of a mode switch: run the schema module's incremental comparison (judo-rdbms-schema) between the RDBMS models of both modes for Northwind. It must report no change. If it reports any, stop: this blocks the `usePipeline=true` default (master Migration Plan).
+  Done: `judo-rdbms-schema-maven-plugin:1.0.0.20261203_131641_c4551c7e_develop:generate -DbaseModel=<workflow northwind-rdbms_hsqldb.model> -DupdateModel=<pipeline northwind-rdbms_hsqldb.model> -DdbType=hsqldb` -> `Database is identical, no changes needed`; all 9 generated changesets empty. The model files themselves differ byte-wise (order), the `liquibase_hsqldb.changelog.xml` too (1830 diff lines, ordering). Stop-gate not hit.
+- [x] 7.5 `judo.sh` modes in the generated project:
   - frontend-only build runs no PSM generator;
   - `-M` prints the generation note;
   - a fresh `git clone` of the generated project builds without regenerating (pipeline.yaml, `gitkeep` and parameter files tracked).
-- [ ] 7.6 Generate with `generateSingleActorApplication=true`: the UI generator targets are unchanged.
+  Done: `judo.sh build -f -i -q` ran 15 UI generators and no `psm-*`; `-M` prints the note; a `git clone` of the built project lists `model/pipeline.yaml`, both `gitkeep` and the 5 parameter files and builds green with `mvn clean install` (1:41 min, no regeneration step).
+- [x] 7.6 Generate with `generateSingleActorApplication=true`: the UI generator targets are unchanged.
 
+  Done: TP-17 (`singleactor` variant) — targets equal.
 ## M8. Docs and downstream
 
 - [ ] 8.1 Update `doc/use_tatami_pipeline.md` to the shipped state: default `usePipeline`, generated `pipeline.yaml`, fragment hooks, skip aliases, fallback. Remove the obsolete to-be sections (closes the doc part of JNG-6453).
@@ -159,78 +177,80 @@ Master change: openspec/changes/adopt-yaml-pipeline/ (proposal, design D1–D8, 
 
 ## F. Folded test tasks (test-plan.md, automated rows)
 
-- [ ] Add unit test: DT flag — in judo-esm-fullstack-project-template-common/src/test/java; copy harness glue from
+Done 2026-12-04. Where: TP-1/TP-2 (+ `pipelineOverrideDirectory`) `judo-esm-fullstack-project-template-common/src/test/java/.../StoredVariableHelperTest`; TP-3..TP-14, TP-16..TP-19 `judo-esm-fullstack-project-template-test/src/test/java/.../PipelineLayoutTest` (variant generations `variants/{nomodel,norest,nofrontend,singleactor,overrides}` in the test pom; expectations read from the same run's workflow-mode poms); TP-15 `WorkflowByteIdentityTest`; TP-34 `FeatureVersionsTest`; TP-20..TP-24 (+ `-F`) `src/test/resources/esm/root/verify.groovy` (invoker post-build hook). TP-23d checks D4b with `-pl application/sdk,application/internal,application/rest` (see 7.3 deviation).
+
+- [x] Add unit test: DT flag — in judo-esm-fullstack-project-template-common/src/test/java; copy harness glue from
       template/judo-psm-generator-sdk-core/judo-psm-generator-sdk-core-api/src/test/java/hu/blackbelt/judo/psm/generator/sdk/core/api/StaticNavigationHelperTest.java; Triple: context {unset, `usePipeline=false`, `usePipeline=true`} × `generateModelModule` {unset, `false`} / `StoredVariableHelper.shouldUsePipeline()` / `true` only for (unset or true) with model module unset; `false` in the other four cells
       (test-plan #TP-1)
-- [ ] Add unit test: BVA dialects — in judo-esm-fullstack-project-template-common/src/test/java; copy harness glue from
+- [x] Add unit test: BVA dialects — in judo-esm-fullstack-project-template-common/src/test/java; copy harness glue from
       template/judo-psm-generator-sdk-core/judo-psm-generator-sdk-core-api/src/test/java/hu/blackbelt/judo/psm/generator/sdk/core/api/StaticNavigationHelperTest.java; Triple: `dialects("postgresql, hsqldb")`, `dialects("hsqldb")`, `dialects(null)`, `dialects("")`, `dialects(" , ")`, `dialects("postgresql,,hsqldb ")` / call / `[postgresql, hsqldb]`, `[hsqldb]`, `[hsqldb]`, `[hsqldb]`, `[hsqldb]`, `[postgresql, hsqldb]`
       (test-plan #TP-2)
-- [ ] Add unit test: EP default layout — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
+- [x] Add unit test: EP default layout — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-api/src/test/java/hu/blackbelt/judo/pipeline/DialectConfigTest.java (YAML/config assertions; parse with SnakeYAML like ConfigTranslatorTest.java); Triple: Northwind generated with defaults / read `application/model/pom.xml` / `judo-pipeline-maven-plugin` execution with `config`, `esm`, `modelVersion` = `${model-version}`, `destination` = `${project.basedir}/target/generated-resources/model`, inside the `!skipModels` profile; no `judo-tatami-workflow-maven-plugin`
       (test-plan #TP-3)
-- [ ] Add unit test: EP pipeline.yaml — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
+- [x] Add unit test: EP pipeline.yaml — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-api/src/test/java/hu/blackbelt/judo/pipeline/DialectConfigTest.java (YAML/config assertions; parse with SnakeYAML like ConfigTranslatorTest.java); Triple: same / parse `application/model/pipeline.yaml` with SnakeYAML / `engine: ZETA`; the 11 stage keys enabled; `validation.enabled` = `${pipeline.validateModels}`; `asm2rdbms.dialects` maps whose `name`s equal the test's `sqlDialects` in order; 8 `rdbms*` properties
       (test-plan #TP-4)
-- [ ] Add unit test: EP per-actor generators — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
+- [x] Add unit test: EP per-actor generators — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-api/src/test/java/hu/blackbelt/judo/pipeline/DialectConfigTest.java (YAML/config assertions; parse with SnakeYAML like ConfigTranslatorTest.java); Triple: Northwind actor types A1..An / parse `pipeline.yaml` / for each actor exactly one `ui-react-<pathName>` and one `ui-typescript-rest-<pathName>` with `applications: [<actor>]`, `targetDirectory` `../frontend-react/<pathName>` resp. `…/src/services`, `parameterFiles` `../frontend-react/<pathName>/generator-parameter.properties`; one `ui-e2e-<pathName>` per actor when e2e is on; generator names unique
       (test-plan #TP-5)
-- [ ] Add unit test: EP PSM generators — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
+- [x] Add unit test: EP PSM generators — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-api/src/test/java/hu/blackbelt/judo/pipeline/DialectConfigTest.java (YAML/config assertions; parse with SnakeYAML like ConfigTranslatorTest.java); Triple: same / parse / `psm-sdk`, `psm-internal`, `psm-rest`, `psm-app` present with `engine: psm`, `type`, `uris` and `templateParameters` equal to today's `generate` executions; psm-rest has `contextAccessor` and `scanPackages`; psm-internal and psm-app list the helper `classpath` URIs; `targetDirectory` = `../sdk|internal|rest/target/generated-sources`, `../app/src/main/java`; every generator has `validateChecksum: ${pipeline.validateChecksum}`
       (test-plan #TP-6)
-- [ ] Add unit test: DT module flags — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
+- [x] Add unit test: DT module flags — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-api/src/test/java/hu/blackbelt/judo/pipeline/DialectConfigTest.java (YAML/config assertions; parse with SnakeYAML like ConfigTranslatorTest.java); Triple: generation with `generateRestModule=false`, and separately `generateFrontendModule=false` / parse `pipeline.yaml` / no `psm-rest`; resp. no `ui-react-*` / `ui-typescript-rest-*`, no override `gitkeep`, no actor parameter file
       (test-plan #TP-7)
-- [ ] Add unit test: EP module poms — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
+- [x] Add unit test: EP module poms — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-api/src/test/java/hu/blackbelt/judo/pipeline/DialectConfigTest.java (YAML/config assertions; parse with SnakeYAML like ConfigTranslatorTest.java); Triple: default generation / read `sdk`, `internal`, `rest`, `app`, every `frontend-react/<actor>` and `e2e/<actor>` pom / no `<goal>generate</goal>`; `checksum`, `resetChecksum`, `synchronizeGitignore` executions still present; a comment points to `application/model/pipeline.yaml`
       (test-plan #TP-8)
-- [ ] Add unit test: EP UI model hand-off — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
+- [x] Add unit test: EP UI model hand-off — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-api/src/test/java/hu/blackbelt/judo/pipeline/DialectConfigTest.java (YAML/config assertions; parse with SnakeYAML like ConfigTranslatorTest.java); Triple: default generation / read `frontend-react/model/pom.xml` and `e2e/model/pom.xml` / no `judo-tatami-client-workflow-maven-plugin`; a `copy-ui-model` `copy-resources` of `${model-name}-ui.model` and `-ui.json` from `application/model/target/generated-resources/model`; a `provided` dependency on `<artifactId>-application-model`
       (test-plan #TP-9)
-- [ ] Add unit test: EP model-module properties — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
+- [x] Add unit test: EP model-module properties — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-api/src/test/java/hu/blackbelt/judo/pipeline/DialectConfigTest.java (YAML/config assertions; parse with SnakeYAML like ConfigTranslatorTest.java); Triple: default generation / read the model pom properties / defines `pipeline.validateModels`, `pipeline.validateChecksum`, `pipeline.generate.{psm,uiReact,uiServices,uiE2e}` = `true`, `node-version`, `pnpm-version`, `node-install-dir` and the three UI template versions; every `${…}` key used in `pipeline.yaml` resolves to a property defined in `application/pom.xml` or the model pom
       (test-plan #TP-10)
-- [ ] Add unit test: DT skip profiles — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
+- [x] Add unit test: DT skip profiles — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-api/src/test/java/hu/blackbelt/judo/pipeline/DialectConfigTest.java (YAML/config assertions; parse with SnakeYAML like ConfigTranslatorTest.java); Triple: default generation / read the model pom profiles / `skipGeneratePsm` → `psm=false`; `skipGenerateFrontendReact`, `skipFrontendReact`, `skipReact`, `skipFrontendModel` → `uiReact=false`; `skipGenerateServices`, `skipFrontendReact`, `skipReact`, `skipFrontendModel` → `uiServices=false`; `skipGenerateE2E`, `skipE2E` → `uiE2e=false`
       (test-plan #TP-11)
-- [ ] Add unit test: EP clean — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
+- [x] Add unit test: EP clean — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-api/src/test/java/hu/blackbelt/judo/pipeline/DialectConfigTest.java (YAML/config assertions; parse with SnakeYAML like ConfigTranslatorTest.java); Triple: default generation / read the `sdk|internal|rest` and model poms / `sdk|internal|rest` `maven-clean-plugin` default execution excludes `generated-sources/**`; the model pom's `!skipModels` profile deletes `../sdk|internal|rest/target/generated-sources`
       (test-plan #TP-12)
-- [ ] Add unit test: EP tracked files — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
+- [x] Add unit test: EP tracked files — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-api/src/test/java/hu/blackbelt/judo/pipeline/DialectConfigTest.java (YAML/config assertions; parse with SnakeYAML like ConfigTranslatorTest.java); Triple: default generation / read the generated root pom `synchronize-application-gitignore` / `ignoredFiles` contains `model/pipeline.yaml` and `**/generator-parameter.properties`; override `gitkeep` files and per-actor `generator-parameter.properties` exist
       (test-plan #TP-13)
-- [ ] Add unit test: EP root pom / version — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
+- [x] Add unit test: EP root pom / version — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-api/src/test/java/hu/blackbelt/judo/pipeline/DialectConfigTest.java (YAML/config assertions; parse with SnakeYAML like ConfigTranslatorTest.java); Triple: default generation with `judoTatamiPipelineVersion=V` / read root pom and `application/pom.xml` / root lifecycle-mapping has `judo-pipeline-maven-plugin` `execute` and no workflow plugin filters; `application/pom.xml` defines `judo-tatami-pipeline-version` = V; the model pom does not redefine it
       (test-plan #TP-14)
-- [ ] Add unit test: REG workflow byte-identity — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
+- [x] Add unit test: REG workflow byte-identity — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-api/src/test/java/hu/blackbelt/judo/pipeline/DialectConfigTest.java (YAML/config assertions; parse with SnakeYAML like ConfigTranslatorTest.java); Triple: Northwind generated with `usePipeline=false` through `workflow-params/generator-parameter.properties` (root + application executions) / exclude `.generated-files*`, normalise `[0-9]{8}_[0-9]{6}_[0-9a-f]{8}_[A-Za-z0-9_]+`, `diff -r` against `baseline-workflow/` / empty diff; no `pipeline.yaml`, no override `gitkeep`, no actor parameter file
       (test-plan #TP-15)
-- [ ] Add unit test: EP no model module — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
+- [x] Add unit test: EP no model module — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-api/src/test/java/hu/blackbelt/judo/pipeline/DialectConfigTest.java (YAML/config assertions; parse with SnakeYAML like ConfigTranslatorTest.java); Triple: generation with `generateModelModule=false` (`usePipeline` unset) / read module poms / no `pipeline.yaml`; `sdk|internal|rest|app` and actor poms keep their `generate` executions
       (test-plan #TP-16)
-- [ ] Add unit test: EP single actor — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
+- [x] Add unit test: EP single actor — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-api/src/test/java/hu/blackbelt/judo/pipeline/DialectConfigTest.java (YAML/config assertions; parse with SnakeYAML like ConfigTranslatorTest.java); Triple: generation with `generateSingleActorApplication=true` / parse `pipeline.yaml` / UI generator `targetDirectory` values equal the multi-actor ones for that actor
       (test-plan #TP-17)
-- [ ] Add unit test: EP fragment override — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
+- [x] Add unit test: EP fragment override — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-api/src/test/java/hu/blackbelt/judo/pipeline/DialectConfigTest.java (YAML/config assertions; parse with SnakeYAML like ConfigTranslatorTest.java); Triple: generation with a `generator-overrides/model/pipeline.yaml.generator-psm-internal.fragment.hbs` that adds one URI, and with an empty override dir / parse both `pipeline.yaml` / only the psm-internal entry differs, by exactly that URI; without overrides only template generators exist
       (test-plan #TP-18)
-- [ ] Add unit test: EP model-pom fragment — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
+- [x] Add unit test: EP model-pom fragment — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-api/src/test/java/hu/blackbelt/judo/pipeline/DialectConfigTest.java (YAML/config assertions; parse with SnakeYAML like ConfigTranslatorTest.java); Triple: generation with `generator-overrides/model/pom.xml.extra-profiles.fragment.hbs` holding one profile / read the model pom / the profile appears once; in `usePipeline=false` generation it does not appear
       (test-plan #TP-19)
-- [ ] Add itest test: EP generated build — in judo-esm-fullstack-project-template-test generatorTest invoker build (verify.groovy / build-log checks); copy harness glue from
+- [x] Add itest test: EP generated build — in judo-esm-fullstack-project-template-test generatorTest invoker build (verify.groovy / build-log checks); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-maven-plugin-test/pom.xml (inline plugin executions + checks) and this module's judo-esm-fullstack-project-template-test/pom.xml generatorTest profile; Triple: the default-generated Northwind project / invoker `clean install` with the stated goals and skips / invoker report exists and is successful; the model module log shows `judo-pipeline-maven-plugin:…:execute`; sdk/internal/rest compile the generated sources (proves the D4b clean handling)
       (test-plan #TP-20)
-- [ ] Add itest test: REG generated sources equal — in judo-esm-fullstack-project-template-test generatorTest invoker build (verify.groovy / build-log checks); copy harness glue from
+- [x] Add itest test: REG generated sources equal — in judo-esm-fullstack-project-template-test generatorTest invoker build (verify.groovy / build-log checks); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-maven-plugin-test/pom.xml (inline plugin executions + checks) and this module's judo-esm-fullstack-project-template-test/pom.xml generatorTest profile; Triple: Northwind built in pipeline mode and in `usePipeline=false` mode / compare `app/src/main/java`, `sdk|internal|rest/target/generated-sources`, `frontend-react/<actor>`, `e2e/<actor>` and their `.generated-files-*` / equal file for file except the differences recorded in task 7.4 (ordering, version fields)
       (test-plan #TP-21)
-- [ ] Add itest test: ERR blank version — in judo-esm-fullstack-project-template-test generatorTest invoker build (verify.groovy / build-log checks); copy harness glue from
+- [x] Add itest test: ERR blank version — in judo-esm-fullstack-project-template-test generatorTest invoker build (verify.groovy / build-log checks); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-maven-plugin-test/pom.xml (inline plugin executions + checks) and this module's judo-esm-fullstack-project-template-test/pom.xml generatorTest profile; Triple: generated Northwind with `judo-tatami-pipeline-version` rendered blank / build the model module / the build fails before any pipeline work with Maven naming `judo-pipeline-maven-plugin`; no generated sources written
       (test-plan #TP-22)
-- [ ] Add itest test: DT build switches — in judo-esm-fullstack-project-template-test generatorTest invoker build (verify.groovy / build-log checks); copy harness glue from
+- [x] Add itest test: DT build switches — in judo-esm-fullstack-project-template-test generatorTest invoker build (verify.groovy / build-log checks); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-maven-plugin-test/pom.xml (inline plugin executions + checks) and this module's judo-esm-fullstack-project-template-test/pom.xml generatorTest profile; Triple: generated Northwind after one full build / run with (a) `-DvalidateModels=false`, (b) `-DvalidateChecksum=false` and one generated file edited, (c) `-DskipGenerateFrontendReact`, (d) `-DskipModels` after `clean` / (a) plugin log shows validation disabled; (b) build succeeds despite the edit; (c) log shows no `ui-react-*` generator run, others run; (d) build succeeds on the kept sources
       (test-plan #TP-23)
-- [ ] Add itest test: ERR generator enabled expansion — in judo-esm-fullstack-project-template-test generatorTest invoker build (verify.groovy / build-log checks); copy harness glue from
+- [x] Add itest test: ERR generator enabled expansion — in judo-esm-fullstack-project-template-test generatorTest invoker build (verify.groovy / build-log checks); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-maven-plugin-test/pom.xml (inline plugin executions + checks) and this module's judo-esm-fullstack-project-template-test/pom.xml generatorTest profile; Triple: pipeline-mode Northwind with `-DskipGeneratePsm` / build the model module / no `psm-*` generator runs and the UI generators do; if `enabled: ${…}` is not expanded, the run fails → stop-gate (task 4.5)
       (test-plan #TP-24)
-- [ ] Add unit test: EP feature versions reach generation — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
+- [x] Add unit test: EP feature versions reach generation — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-api/src/test/java/hu/blackbelt/judo/pipeline/DialectConfigTest.java (properties/config assertions); Triple: template-test on the feature branch with `src/test/resources/feature-versions.properties` present / `update-judo-versions` then the profile's `<propertyfile>` merge / the merged keys reach `judo-version.properties` and the generated `application/pom.xml` (the test skips via Assume when the file is absent; the absent arm is closeout 8.5)
       (test-plan #TP-34)
