@@ -163,6 +163,230 @@
                             </templateParameters>
                         </configuration>
                     </execution>
+
+                    <!-- Workflow fallback (usePipeline=false), generation only: compared with the committed baseline
+                         src/test/resources/baseline-workflow (WorkflowByteIdentityTest). usePipeline comes from
+                         workflow-params/generator-parameter.properties; files outrank templateParameters. -->
+                    <execution>
+                        <id>execute-esm-test-model-root-workflow</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-root:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/root-workflow</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                                <parameterFile>${basedir}/src/test/resources/workflow-params/generator-parameter.properties</parameterFile>
+                            </parameterFiles>
+                        </configuration>
+                    </execution>
+
+                    <execution>
+                        <id>execute-esm-test-model-application-workflow</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                                <!-- pipeline-only fragment overrides must not change workflow output -->
+                                <uri>${basedir}/src/test/resources/overrides</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/root-workflow/application</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                                <parameterFile>${basedir}/src/test/resources/workflow-params/generator-parameter.properties</parameterFile>
+                            </parameterFiles>
+                            <contextAccessor>hu.blackbelt.judo.esm.fullstack.project.archetype.StoredVariableHelper</contextAccessor>
+                            <templateParameters>
+                                <artifactId>${project.artifactId}.itest.northwind</artifactId>
+                                <groupId>${project.groupId}</groupId>
+                                <version>${project.version}</version>
+                                <projectPostfix>-application</projectPostfix>
+
+                                <modelGroupId>hu.blackbelt.judo.tatami</modelGroupId>
+                                <modelArtifactId>judo-tatami-northwind-esm</modelArtifactId>
+                                <modelVersion>${judo-tatami-version}</modelVersion>
+
+                                <sqlDialects>hsqldb</sqlDialects>
+                                <ignoreOpenAPI>true</ignoreOpenAPI>
+                                <validateModels>false</validateModels>
+
+
+                                <judoDaoApiVersion>${judo-dao-api-version}</judoDaoApiVersion>
+                                <judoDispatcherApiVersion>${judo-dispatcher-api-version}</judoDispatcherApiVersion>
+                                <judoSdkCommonVersion>${judo-sdk-common-version}</judoSdkCommonVersion>
+                                <mapperVersion>${mapper-version}</mapperVersion>
+
+                                <judoTatamiVersion>${judo-tatami-version}</judoTatamiVersion>
+                                <judoPlatformVersion>${judo-platform-version}</judoPlatformVersion>
+                                <judoRdbmsSchemaVersion>${judo-rdbms-schema-version}</judoRdbmsSchemaVersion>
+                                <judoTatamiClientVersion>${judo-tatami-client-version}</judoTatamiClientVersion>
+
+                                <judoMetaUiVersion>${judo-meta-ui-version}</judoMetaUiVersion>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <judoUiTypescriptRestTemplateVersion>${judo-ui-typescript-rest-template-version}</judoUiTypescriptRestTemplateVersion>
+                                <judoUiReactTemplateVersion>${judo-ui-react-template-version}</judoUiReactTemplateVersion>
+                                <frontendType>${frontendType}</frontendType>
+                                <javaCompiler>ecj</javaCompiler>
+
+                                <generateInterceptorModule>true</generateInterceptorModule>
+                                <generateE2eModule>true</generateE2eModule>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
+                    <!-- Variant (generateModelModule=false, TP-16): application templates only, into target/test-classes/esm/variants/nomodel.
+                         Inherits the plugin-level templateParameters; asserted by the JUnit content tests. -->
+                    <execution>
+                        <id>execute-esm-test-model-application-nomodel</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/nomodel</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateModelModule>false</generateModelModule>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
+                    <!-- Variant (generateRestModule=false, TP-7): application templates only, into target/test-classes/esm/variants/norest.
+                         Inherits the plugin-level templateParameters; asserted by the JUnit content tests. -->
+                    <execution>
+                        <id>execute-esm-test-model-application-norest</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/norest</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateRestModule>false</generateRestModule>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
+                    <!-- Variant (generateFrontendModule=false, TP-7): application templates only, into target/test-classes/esm/variants/nofrontend.
+                         Inherits the plugin-level templateParameters; asserted by the JUnit content tests. -->
+                    <execution>
+                        <id>execute-esm-test-model-application-nofrontend</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/nofrontend</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateFrontendModule>false</generateFrontendModule>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
+                    <!-- Variant (generateSingleActorApplication=true, TP-17): application templates only, into target/test-classes/esm/variants/singleactor.
+                         Inherits the plugin-level templateParameters; asserted by the JUnit content tests. -->
+                    <execution>
+                        <id>execute-esm-test-model-application-singleactor</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/singleactor</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateSingleActorApplication>true</generateSingleActorApplication>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
+                    <!-- Variant (generator-overrides fragments, TP-18/TP-19): application templates only, into target/test-classes/esm/variants/overrides.
+                         Inherits the plugin-level templateParameters; asserted by the JUnit content tests. -->
+                    <execution>
+                        <id>execute-esm-test-model-application-overrides</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                                <uri>${basedir}/src/test/resources/overrides</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/overrides</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
                 </executions>
 
                 <dependencies>
@@ -239,6 +463,20 @@
         <dependency>
             <groupId>hu.blackbelt.judo.template</groupId>
             <artifactId>judo-esm-fullstack-project-template-application</artifactId>
+        </dependency>
+
+        <!-- Content tests on the generated trees (test phase, after generate-sources) -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.9.1</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.yaml</groupId>
+            <artifactId>snakeyaml</artifactId>
+            <version>2.2</version>
+            <scope>test</scope>
         </dependency>
 
     </dependencies>
@@ -341,6 +579,52 @@
                 </build>
             </profile>
             -->
+
+        <!--
+            Feature-branch versions (master design D10). Active only while src/test/resources/feature-versions.properties
+            exists: after update-judo-versions (validate) has rewritten the root judo-version.properties from the
+            judo-versions channel, this writes the file's keys over it (initialize), before generation reads it.
+            The file is deleted in the merge handoff (task 8.5); without it the profile is inert.
+        -->
+        <profile>
+            <id>feature-versions</id>
+            <activation>
+                <file>
+                    <exists>${basedir}/src/test/resources/feature-versions.properties</exists>
+                </file>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-antrun-plugin</artifactId>
+                        <version>3.1.0</version>
+                        <executions>
+                            <execution>
+                                <id>merge-feature-versions</id>
+                                <phase>initialize</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <configuration>
+                                    <target>
+                                        <property name="fv.versions" location="${basedir}/target/test-classes/esm/root/judo-version.properties"/>
+                                        <loadproperties srcFile="${basedir}/src/test/resources/feature-versions.properties" prefix="fv."/>
+                                        <fail unless="fv.judo-tatami-client-version" message="feature-versions.properties: judo-tatami-client-version missing"/>
+                                        <fail unless="fv.judo-tatami-pipeline-version" message="feature-versions.properties: judo-tatami-pipeline-version missing"/>
+                                        <propertyfile file="${fv.versions}">
+                                            <entry key="judo-tatami-client-version" value="${fv.judo-tatami-client-version}"/>
+                                            <entry key="judo-tatami-pipeline-version" value="${fv.judo-tatami-pipeline-version}"/>
+                                        </propertyfile>
+                                        <echo message="feature-versions: judo-tatami-client-version=${fv.judo-tatami-client-version}, judo-tatami-pipeline-version=${fv.judo-tatami-pipeline-version} -> ${fv.versions}"/>
+                                    </target>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
 
         <profile>
             <id>generatorTest</id>
