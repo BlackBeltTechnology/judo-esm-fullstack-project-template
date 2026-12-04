@@ -153,8 +153,8 @@ Master change: openspec/changes/adopt-yaml-pipeline/ (proposal, design D1–D8, 
   Done: TP-17 (`singleactor` variant) — targets equal.
 ## M8. Docs and downstream
 
-- [ ] 8.1 Update `doc/use_tatami_pipeline.md` to the shipped state: default `usePipeline`, generated `pipeline.yaml`, fragment hooks, skip aliases, fallback. Remove the obsolete to-be sections (closes the doc part of JNG-6453).
-- [ ] 8.2 README migration note (master Migration Plan):
+- [x] 8.1 Update `doc/use_tatami_pipeline.md` to the shipped state: default `usePipeline`, generated `pipeline.yaml`, fragment hooks, skip aliases, fallback. Remove the obsolete to-be sections (closes the doc part of JNG-6453).
+- [x] 8.2 README migration note (master Migration Plan):
   - the 8 + 2-per-actor poms leave `.generator-ignore` together; partial protection is a hazard;
   - merge `judo.sh` by hand when it is protected;
   - protect a hand-written `generator-parameter.properties` before regenerating;
@@ -165,8 +165,10 @@ Master change: openspec/changes/adopt-yaml-pipeline/ (proposal, design D1–D8, 
   - `-M` after `prune` or a fresh clone needs one full build first;
   - `-DdialectList` / `-DuseCache` / `-Drdbms*` have no effect in pipeline mode; there is no UI validation;
   - a new custom operation needs a build that includes `application/model` (not `-a`).
-- [ ] 8.3 Update the directory `AGENTS.md` rows for the new and changed templates and helpers.
+- [x] 8.3 Update the directory `AGENTS.md` rows for the new and changed templates and helpers.
+  Done: new `AGENTS.md` for `-common` archetype main/test packages, `-test` module, its test java package and `src/test/resources`; template records for `-application` and `-root` live at module level (an `AGENTS.md` under `src/main/resources` would be packaged into the template jar).
 - [ ] 8.5 Merge handoff, after the judo-tatami-client and judo-tatami-pipeline PRs are merged and their develop versions are in the judo-versions channel: delete `src/test/resources/feature-versions.properties` in a last commit and confirm that the template-test builds green on the channel (the absent arm of TP-34). Printed in feature-ship's merge sequence; never earlier.
+  Not done (by design): waits for the judo-tatami-client / judo-tatami-pipeline merges; `feature-versions.properties` stays.
 - [ ] 8.4 After release: open a RackInspect follow-up to:
   - drop its pipeline-pom `.generator-ignore` entries and its hand-written `application/model/pipeline.yaml`;
   - protect its `generator-parameter.properties`;
@@ -175,6 +177,7 @@ Master change: openspec/changes/adopt-yaml-pipeline/ (proposal, design D1–D8, 
   - merge the `judo.sh` pipeline branch;
   - regenerate.
 
+  Not done (by design): after release.
 ## F. Folded test tasks (test-plan.md, automated rows)
 
 Done 2026-12-04. Where: TP-1/TP-2 (+ `pipelineOverrideDirectory`) `judo-esm-fullstack-project-template-common/src/test/java/.../StoredVariableHelperTest`; TP-3..TP-14, TP-16..TP-19 `judo-esm-fullstack-project-template-test/src/test/java/.../PipelineLayoutTest` (variant generations `variants/{nomodel,norest,nofrontend,singleactor,overrides}` in the test pom; expectations read from the same run's workflow-mode poms); TP-15 `WorkflowByteIdentityTest`; TP-34 `FeatureVersionsTest`; TP-20..TP-24 (+ `-F`) `src/test/resources/esm/root/verify.groovy` (invoker post-build hook). TP-23d checks D4b with `-pl application/sdk,application/internal,application/rest` (see 7.3 deviation).
