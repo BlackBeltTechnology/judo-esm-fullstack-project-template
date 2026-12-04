@@ -5,7 +5,11 @@ import hu.blackbelt.judo.generator.commons.ThreadLocalContextHolder;
 import hu.blackbelt.judo.generator.commons.annotations.ContextAccessor;
 import hu.blackbelt.judo.generator.commons.annotations.TemplateHelper;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * The handlebars context inaccessible in helpers / value resolvers
@@ -39,6 +43,12 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
     public static final String SPECIFICATION_VERSION_NUMBER = "specificationVersionNumber";
 
     public static final String GENERATE_AGENT_CLI = "generateAgentCli";
+
+    /** Pipeline layout switch (master change adopt-yaml-pipeline, D1). */
+    public static final String USE_PIPELINE = "usePipeline";
+
+    static final String DEFAULT_DIALECT = "hsqldb";
+    static final String DEFAULT_PIPELINE_OVERRIDE_DIRECTORY = "../frontend-react/generator-overrides";
 
     public static void bindContext(Map<String, ?> context) {
         ThreadLocalContextHolder.bindContext(context);
@@ -188,6 +198,54 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
 
     public static synchronized String getSpecificationVersionNumber() {
         return (String) ThreadLocalContextHolder.getVariable(SPECIFICATION_VERSION_NUMBER);
+    }
+
+    /**
+     * Whether the generated project builds models and runs the code generators in one
+     * {@code judo-pipeline-maven-plugin:execute} run (application/model/pipeline.yaml). Default {@code true};
+     * always {@code false} without the model module, which hosts the pipeline run.
+     */
+    public static synchronized Boolean shouldUsePipeline() {
+        if (!shouldGenerateModelModule()) {
+            return false;
+        }
+        if (ThreadLocalContextHolder.getVariable(USE_PIPELINE) == null) {
+            return true;
+        }
+        return Boolean.parseBoolean((String) ThreadLocalContextHolder.getVariable(USE_PIPELINE));
+    }
+
+    /**
+     * The {@code sqlDialects} parameter as a list: split on {@code ,}, trimmed, empty entries dropped, order kept;
+     * {@code [hsqldb]} (today's {@code dialectList} default) when nothing is left.
+     */
+    public static List<String> dialects(String sqlDialects) {
+        List<String> result = sqlDialects == null ? new ArrayList<>() : Arrays.stream(sqlDialects.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toList());
+        return result.isEmpty() ? List.of(DEFAULT_DIALECT) : result;
+    }
+
+    /**
+     * The frontend override directory seen from application/model (where pipeline.yaml paths resolve). Only a plain
+     * path relative to frontend-react is taken over; blank, absolute or Maven-expression values
+     * (e.g. {@code ${project.parent.basedir}/...}, which do not resolve in the model module) give the default
+     * {@code ../frontend-react/generator-overrides}.
+     */
+    public static String pipelineOverrideDirectory(String overrideDirectory) {
+        if (overrideDirectory == null) {
+            return DEFAULT_PIPELINE_OVERRIDE_DIRECTORY;
+        }
+        String value = overrideDirectory.trim();
+        if (value.isEmpty() || value.contains("${") || value.startsWith("/") || value.startsWith("~")
+                || value.contains("\\") || value.matches("^[A-Za-z]:.*")) {
+            return DEFAULT_PIPELINE_OVERRIDE_DIRECTORY;
+        }
+        while (value.endsWith("/")) {
+            value = value.substring(0, value.length() - 1);
+        }
+        return "../frontend-react/" + value;
     }
 
     public static synchronized Boolean shouldGenerateAgentCli() {

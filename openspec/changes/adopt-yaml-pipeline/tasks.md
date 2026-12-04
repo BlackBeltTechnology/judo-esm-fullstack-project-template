@@ -38,8 +38,9 @@ Master change: openspec/changes/adopt-yaml-pipeline/ (proposal, design D1–D8, 
 
 ## M2. Helpers
 
-- [ ] 2.1 `StoredVariableHelper`: `USE_PIPELINE = "usePipeline"` and `shouldUsePipeline()`. Default `true`; always `false` when `shouldGenerateModelModule()` is `false`. The 1.5 tests pass.
-- [ ] 2.2 Helper `dialects(String)`: split on `,`, trim, drop empties, keep order, empty result -> `["hsqldb"]`. The 1.5 tests pass.
+- [x] 2.1 `StoredVariableHelper`: `USE_PIPELINE = "usePipeline"` and `shouldUsePipeline()`. Default `true`; always `false` when `shouldGenerateModelModule()` is `false`. The 1.5 tests pass.
+- [x] 2.2 Helper `dialects(String)`: split on `,`, trim, drop empties, keep order, empty result -> `["hsqldb"]`. The 1.5 tests pass.
+  Also `pipelineOverrideDirectory(String)` (master D3 "plain relative `overrideDirectory`"; blank, absolute or `${…}` -> `../frontend-react/generator-overrides`), tested in `StoredVariableHelperTest` (20 cases green).
 
 ## M3. Version wiring
 
