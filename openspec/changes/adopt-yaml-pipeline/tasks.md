@@ -53,19 +53,19 @@ Master change: openspec/changes/adopt-yaml-pipeline/ (proposal, design D1–D8, 
 
 ## M4. pipeline.yaml template
 
-- [ ] 4.1 `model/pipeline.yaml.hbs`:
+- [x] 4.1 `model/pipeline.yaml.hbs`:
   - header comment;
   - `engine: ZETA`, `parallel: true`;
   - the 11 stages, with `asm2rdbms.dialects` rendered as map entries `- name: {{ this }}` via `{{# each (dialects sqlDialects) }}` (`parseDialects` drops plain strings silently);
   - `validation` (`enabled: ${pipeline.validateModels}`, `framework: zeta`);
   - `properties` with the eight `rdbms*` keys.
-- [ ] 4.2 PSM generators `psm-sdk`, `psm-internal`, `psm-rest`, `psm-app`, each guarded by its `shouldGenerate*Module` and each rendered from its own fragment `model/pipeline.yaml.generator-<name>.fragment.hbs`. Every entry carries:
+- [x] 4.2 PSM generators `psm-sdk`, `psm-internal`, `psm-rest`, `psm-app`, each guarded by its `shouldGenerate*Module` and each rendered from its own fragment `model/pipeline.yaml.generator-<name>.fragment.hbs`. Every entry carries:
   - `name`; `enabled: ${pipeline.generate.psm}`; `engine: psm`;
   - `type`, `uris` and `templateParameters` from today's `generate` execution in `sdk|internal|rest|app/pom.xml.hbs`;
   - `contextAccessor` and `scanPackages` where that execution has them (psm-rest);
   - `classpath`: the execution's plugin `<dependencies>` plus the implicit-realm helper URIs (`sdk-core-operation` for internal/app, `sdk-core-osgi` for app);
   - `targetDirectory` = old destination; `validateChecksum: ${pipeline.validateChecksum}`.
-- [ ] 4.3 UI generators per actor (`{{# each actorTypes as |actorType| }}`): `ui-react-<actorPath>`, `ui-typescript-rest-<actorPath>` (frontend flag), `ui-e2e-<actorPath>` (e2e flag), each rendered from its own fragment `model/pipeline.yaml.generator-ui-<kind>.fragment.hbs` with the actor in context. Every entry carries:
+- [x] 4.3 UI generators per actor (`{{# each actorTypes as |actorType| }}`): `ui-react-<actorPath>`, `ui-typescript-rest-<actorPath>` (frontend flag), `ui-e2e-<actorPath>` (e2e flag), each rendered from its own fragment `model/pipeline.yaml.generator-ui-<kind>.fragment.hbs` with the actor in context. Every entry carries:
   - `enabled` (the matching alias); `engine: ui`;
   - `type`, `uris`, `scanPackages` and `applications` from today's actor-pom executions;
   - override URIs from the `overrideDirectory` parameter when it is a plain relative path, else today's default (master D3);
@@ -74,9 +74,12 @@ Master change: openspec/changes/adopt-yaml-pipeline/ (proposal, design D1–D8, 
   - `parameterFiles` = `../frontend-react/<actorPath>/generator-parameter.properties` for the two frontend generators, none for e2e;
   - `templateParameters` for ui-react from the **same parameters and defaults** as `frontend-react/actor/pom.xml.properties-definition.fragment.hbs` (`appVersion`, `muiLicensePlan`, `appScope` only when set), plus `uiMetaVersion`, `nodeInstallDir`, `appModelName`, `nodeVersion`, `pnpmVersion`;
   - `validateChecksum: ${pipeline.validateChecksum}`.
-- [ ] 4.4 The seven generator fragment files (4.2/4.3) and an empty `model/pipeline.yaml.extra-generators.fragment.hbs`, included as in the pom fragment convention. Add a test that an override of one generator fragment changes only that entry.
-- [ ] 4.5 Verify on judo-tatami-pipeline develop that generator `enabled: ${…}` is expanded and parsed as a boolean (as `validation.enabled` is). If not, stop and report: D8 then needs an upstream change.
-- [ ] 4.6 Register `model/pipeline.yaml` in the application `fullstack-project.yaml` (`#shouldUsePipeline()`). Separate registration task.
+  Done: the override URI comes from the new helper `pipelineOverrideDirectory overrideDirectory`; the actor reaches the fragment as the partial hash `actorType=actorType`. `PipelineLayoutTest` compares every PSM/UI entry with the workflow-mode module/actor pom `generate` executions of the same run (TP-5, TP-6).
+- [x] 4.4 The seven generator fragment files (4.2/4.3) and an empty `model/pipeline.yaml.extra-generators.fragment.hbs`, included as in the pom fragment convention. Add a test that an override of one generator fragment changes only that entry.
+  Done: `PipelineLayoutTest.overridingOneGeneratorFragmentChangesOnlyThatEntry` (TP-18) on the `overrides` variant (`src/test/resources/overrides/model/pipeline.yaml.generator-psm-internal.fragment.hbs` adds the guice URI).
+- [x] 4.5 Verify on judo-tatami-pipeline develop that generator `enabled: ${…}` is expanded and parsed as a boolean (as `validation.enabled` is). If not, stop and report: D8 then needs an upstream change.
+  Done (source, judo-tatami-pipeline `69fa7470` = feature build 1.1.0.20261204_064904_69fa7470): `PipelineMojo.loadConfig` passes `project.*` + `project.getProperties()` (effective, incl. active-profile properties) to `YamlConfigLoader.load`, which runs `expandProperties` over the **whole** map (generators included) before `parseConfig`; generator `enabled` is read by `getBoolean(genData, "enabled", null)` = `Boolean.parseBoolean`, and `GeneratorConfig.isEnabled()` -> `ConfigTranslator` -> `GeneratorWorkConfig.enabled`, filtered by `GeneratorRunner`. Stop-gate not hit. Runtime proof: TP-24 in 7.3.
+- [x] 4.6 Register `model/pipeline.yaml` in the application `fullstack-project.yaml` (`#shouldUsePipeline()`). Separate registration task.
 
 ## M5. Pom and script templates (standalone branch-tag lines; `else` = today's text verbatim)
 

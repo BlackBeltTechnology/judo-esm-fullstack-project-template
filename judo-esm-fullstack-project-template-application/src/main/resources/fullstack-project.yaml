@@ -402,6 +402,12 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateModelModule()"
 
+  - name: model/pipeline.yaml
+    pathExpression: "'model/pipeline.yaml'"
+    templateName: model/pipeline.yaml.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldUsePipeline()"
+
   ###############################################
   # schema
   ###############################################
