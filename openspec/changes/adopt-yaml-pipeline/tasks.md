@@ -168,7 +168,8 @@ Master change: openspec/changes/adopt-yaml-pipeline/ (proposal, design D1–D8, 
   - a new custom operation needs a build that includes `application/model` (not `-a`).
 - [x] 8.3 Update the directory `AGENTS.md` rows for the new and changed templates and helpers.
   Done: new `AGENTS.md` for `-common` archetype main/test packages, `-test` module, its test java package and `src/test/resources`; template records for `-application` and `-root` live at module level (an `AGENTS.md` under `src/main/resources` would be packaged into the template jar).
-- [ ] 8.5 Merge handoff, after the judo-tatami-client and judo-tatami-pipeline PRs are merged and their develop versions are in the judo-versions channel: delete `src/test/resources/feature-versions.properties` in a last commit and confirm that the template-test builds green on the channel (the absent arm of TP-34). Printed in feature-ship's merge sequence; never earlier.
+- [ ] 1.0c Scope expansion 2 (JNG-6461, master D11): in `src/test/resources/feature-versions.properties` set `judo-tatami-pipeline-version` and add `judo-tatami-version` = the new feature CI versions (built on the fixed judo-meta-esm / judo-meta-expression-asm); re-run the module build incl. invoker and verify.groovy (TP-20..TP-24) and TP-39.
+- [ ] 8.5 Merge handoff, after the judo-meta-esm, judo-meta-expression-asm, judo-tatami, judo-tatami-client and judo-tatami-pipeline PRs are merged and their develop versions are in the judo-versions channel: delete `src/test/resources/feature-versions.properties` in a last commit and confirm that the template-test builds green on the channel (the absent arm of TP-34). Printed in feature-ship's merge sequence; never earlier.
   Not done (by design): waits for the judo-tatami-client / judo-tatami-pipeline merges; `feature-versions.properties` stays.
 - [ ] 8.4 After release: open a RackInspect follow-up to:
   - drop its pipeline-pom `.generator-ignore` entries and its hand-written `application/model/pipeline.yaml`;
@@ -258,3 +259,6 @@ Done 2026-12-04. Where: TP-1/TP-2 (+ `pipelineOverrideDirectory`) `judo-esm-full
 - [x] Add unit test: EP feature versions reach generation — in judo-esm-fullstack-project-template-test/src/test/java (JUnit, after generation); copy harness glue from
       runtime/judo-tatami-pipeline/judo-pipeline-api/src/test/java/hu/blackbelt/judo/pipeline/DialectConfigTest.java (properties/config assertions); Triple: template-test on the feature branch with `src/test/resources/feature-versions.properties` present / `update-judo-versions` then the profile's `<propertyfile>` merge / the merged keys reach `judo-version.properties` and the generated `application/pom.xml` (the test skips via Assume when the file is absent; the absent arm is closeout 8.5)
       (test-plan #TP-34)
+- [ ] Add itest test: EP fixed versions in plugin realms — in the template-test invoker verify.groovy; copy harness glue from
+      judo-esm-fullstack-project-template-test/src/test/resources/esm/root/verify.groovy (nested builds); Triple: generated Northwind, pipeline mode and usePipeline=false / `mvn dependency:resolve-plugins` (or -X) in application/model / both plugin realms (judo-pipeline-maven-plugin, judo-tatami-workflow-maven-plugin) contain the feature versions of adapter.asm and meta.esm.model
+      (test-plan #TP-39)
