@@ -109,8 +109,8 @@ Master change: openspec/changes/adopt-yaml-pipeline/ (proposal, design D1–D8, 
 
 ## M6. Pipeline-only placeholder files
 
-- [ ] 6.1 Copy templates `frontend-react/generator-overrides/ui-react/gitkeep`, `frontend-react/generator-overrides/ui-typescript/gitkeep` (template convention: no leading dot), and an actor template `frontend-react/actor/generator-parameter.properties` (comment header, no keys).
-- [ ] 6.2 Register them in `fullstack-project.yaml` with `#shouldUsePipeline() && #shouldGenerateFrontendModule()`; the parameter file is `actorTypeBased: true`. Separate registration task. Fragment files (model-pom and pipeline fragments) are `{{> }}` partials and are NOT registered (master D7 corrections).
+- [x] 6.1 Copy templates `frontend-react/generator-overrides/ui-react/gitkeep`, `frontend-react/generator-overrides/ui-typescript/gitkeep` (template convention: no leading dot), and an actor template `frontend-react/actor/generator-parameter.properties` (comment header, no keys).
+- [x] 6.2 Register them in `fullstack-project.yaml` with `#shouldUsePipeline() && #shouldGenerateFrontendModule()`; the parameter file is `actorTypeBased: true`. Separate registration task. Fragment files (model-pom and pipeline fragments) are `{{> }}` partials and are NOT registered (master D7 corrections).
 
 ## M7. Verify
 
