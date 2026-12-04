@@ -18,6 +18,17 @@
     <build>
         <plugins>
             <plugin>
+                <!-- WorkflowByteIdentityTest: the generated root pom's <revision> is this module's version (the
+                     generation's "version" template parameter), which CI sets with -Drevision. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <templateTestProjectVersion>${project.version}</templateTestProjectVersion>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <plugin>
                 <groupId>hu.blackbelt.judo</groupId>
                 <artifactId>judo-version-updater-maven-plugin</artifactId>
                 <version>${judo-version-updater-maven-plugin-version}</version>

@@ -17,7 +17,7 @@
     <packaging>pom</packaging>
 
     <properties>
-        <revision>1.0.0-SNAPSHOT</revision>
+        <revision>@project.version@</revision>
         <judo-meta-esm-version>1.2.0.V</judo-meta-esm-version>
         <judo-esm-fullstack-project-template-version>1.0.0.V</judo-esm-fullstack-project-template-version>
         <judo-version-updater-maven-plugin-version>1.0.0.V</judo-version-updater-maven-plugin-version>

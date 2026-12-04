@@ -83,9 +83,18 @@ final class GeneratedTrees {
 
     /** Bytes decoded 1:1 (ISO-8859-1) so binary files survive; version stamps replaced by {@code V}. */
     static String normalised(Path file) {
+        return normalised(raw(file));
+    }
+
+    /** Version stamps replaced by {@code V}. */
+    static String normalised(String content) {
+        return VERSION_STAMP.matcher(content).replaceAll("V");
+    }
+
+    /** Bytes decoded 1:1 (ISO-8859-1). */
+    static String raw(Path file) {
         try {
-            String content = new String(Files.readAllBytes(file), StandardCharsets.ISO_8859_1);
-            return VERSION_STAMP.matcher(content).replaceAll("V");
+            return new String(Files.readAllBytes(file), StandardCharsets.ISO_8859_1);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

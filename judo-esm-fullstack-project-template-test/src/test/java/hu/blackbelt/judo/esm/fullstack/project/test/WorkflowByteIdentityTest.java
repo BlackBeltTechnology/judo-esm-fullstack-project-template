@@ -38,8 +38,25 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * develop template before this change ({@code src/test/resources/baseline-workflow}), after excluding
  * {@code .generated-files*} and normalising version stamps. In the baseline, file names starting with {@code .git}
  * are stored with a leading {@code _} so git does not interpret them.
+ * <p>
+ * The root {@code pom.xml}'s {@code <revision>} is the generation's {@code version} parameter, i.e. this module's
+ * {@code ${project.version}} ({@code 1.0.0-SNAPSHOT} locally, {@code -Drevision=…} in CI). Exactly that element with
+ * exactly that value is replaced by {@link #PROJECT_VERSION_TOKEN}, which the baseline holds.
  */
 class WorkflowByteIdentityTest {
+
+    static final String PROJECT_VERSION_TOKEN = "@project.version@";
+
+    /** The generated root pom's {@code <revision>}, only when it holds exactly the build's project version. */
+    static String revisionTokenised(String rootPom, String projectVersion) {
+        String revision = "<revision>" + projectVersion + "</revision>";
+        int at = rootPom.indexOf(revision);
+        if (at < 0 || rootPom.indexOf(revision, at + 1) >= 0) {
+            return rootPom; // absent or ambiguous: left as is, so the comparison reports it
+        }
+        return rootPom.substring(0, at) + "<revision>" + PROJECT_VERSION_TOKEN + "</revision>"
+                + rootPom.substring(at + revision.length());
+    }
 
     static String baselineName(String relativePath) {
         int slash = relativePath.lastIndexOf('/');
@@ -56,6 +73,9 @@ class WorkflowByteIdentityTest {
         Map<String, Path> generatedFiles = GeneratedTrees.files(generated);
         Map<String, Path> baselineFiles = GeneratedTrees.files(baseline);
 
+        String projectVersion = System.getProperty("templateTestProjectVersion");
+        assertTrue(projectVersion != null && !projectVersion.isBlank(), "templateTestProjectVersion not set (surefire)");
+
         List<String> differences = new ArrayList<>();
         TreeSet<String> baselineNames = new TreeSet<>(baselineFiles.keySet());
         for (Map.Entry<String, Path> e : generatedFiles.entrySet()) {
@@ -66,7 +86,10 @@ class WorkflowByteIdentityTest {
                 continue;
             }
             baselineNames.remove(name);
-            if (!GeneratedTrees.normalised(e.getValue()).equals(GeneratedTrees.normalised(expected))) {
+            String raw = GeneratedTrees.raw(e.getValue());
+            String actual = GeneratedTrees.normalised(
+                    "pom.xml".equals(e.getKey()) ? revisionTokenised(raw, projectVersion) : raw);
+            if (!actual.equals(GeneratedTrees.normalised(expected))) {
                 differences.add("differs: " + e.getKey());
             }
         }
