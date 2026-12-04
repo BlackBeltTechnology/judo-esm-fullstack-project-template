@@ -9,6 +9,9 @@
 <judo-platform-version>{{ judoPlatformVersion }}</judo-platform-version>
 <judo-rdbms-schema-version>{{ judoRdbmsSchemaVersion }}</judo-rdbms-schema-version>
 <judo-tatami-client-version>{{ judoTatamiClientVersion }}</judo-tatami-client-version>
+{{# if shouldUsePipeline }}
+<judo-tatami-pipeline-version>{{ judoTatamiPipelineVersion }}</judo-tatami-pipeline-version>
+{{/ if }}
 
 <judo-meta-ui-version>{{ judoMetaUiVersion }}</judo-meta-ui-version>
 <judo-meta-psm-version>{{ judoMetaPsmVersion }}</judo-meta-psm-version>
