@@ -115,11 +115,20 @@
                             <type>fullstack-project</type>
                             <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
                             <destination>${basedir}/target/test-classes/esm/root/application</destination>
+                            <!-- The versions the generated root pom's generate-application reads from the root
+                                 judo-version.properties (written by update-judo-versions). Only that file: the root
+                                 generator-parameter.properties would override the test parameters below. -->
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
                             <contextAccessor>hu.blackbelt.judo.esm.fullstack.project.archetype.StoredVariableHelper</contextAccessor>
                             <templateParameters>
                                 <artifactId>${project.artifactId}.itest.northwind</artifactId>
                                 <groupId>${project.groupId}</groupId>
                                 <version>${project.version}</version>
+                                <!-- = the generated root pom's generate-application execution; without it the
+                                     application pom has the root pom's coordinates and the reactor cannot resolve -->
+                                <projectPostfix>-application</projectPostfix>
 
                                 <modelGroupId>hu.blackbelt.judo.tatami</modelGroupId>
                                 <modelArtifactId>judo-tatami-northwind-esm</modelArtifactId>
@@ -163,6 +172,40 @@
                         <version>${judo-meta-esm-version}</version>
                     </dependency>
                 </dependencies>
+            </plugin>
+
+            <!-- The generated project reads its ESM model from model/${model-name}.model, as a real project does. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.6.1</version>
+                <executions>
+                    <execution>
+                        <id>copy-northwind-esm-model</id>
+                        <phase>process-test-resources</phase>
+                        <goals>
+                            <goal>unpack</goal>
+                        </goals>
+                        <configuration>
+                            <artifactItems>
+                                <artifactItem>
+                                    <groupId>hu.blackbelt.judo.meta</groupId>
+                                    <artifactId>hu.blackbelt.judo.meta.esm.model.northwind</artifactId>
+                                    <version>${judo-meta-esm-version}</version>
+                                    <type>jar</type>
+                                    <includes>northwind-esm.model</includes>
+                                    <outputDirectory>${project.build.directory}/test-classes/esm/root/model</outputDirectory>
+                                    <fileMappers>
+                                        <org.codehaus.plexus.components.io.filemappers.RegExpFileMapper>
+                                            <pattern>^northwind-esm\.model$</pattern>
+                                            <replacement>northwind.model</replacement>
+                                        </org.codehaus.plexus.components.io.filemappers.RegExpFileMapper>
+                                    </fileMappers>
+                                </artifactItem>
+                            </artifactItems>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
 
             <!--
@@ -314,16 +357,37 @@
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-invoker-plugin</artifactId>
                         <version>3.6.0</version>
+                        <!--
+                            Builds the generated Northwind project (root pom.xml, which pulls in application/).
+                            Skips: docker images (skipDocker, skipSchemaDocker), the offline Karaf zip
+                            (karafOfflineZip=false) and the e2e playwright install (skipInstallE2E).
+                            The e2e module itself (generation, checksums) stays in the reactor.
+                        -->
                         <configuration>
-                            <projectsDirectory>${generatedProjectDirectory}</projectsDirectory>
-                            <cloneProjectsTo>${integrationTestDirectory}</cloneProjectsTo>
+                            <projectsDirectory>${project.build.directory}/test-classes/esm/root</projectsDirectory>
+                            <cloneProjectsTo>${project.build.directory}/it/northwind</cloneProjectsTo>
+                            <pomIncludes>
+                                <pomInclude>pom.xml</pomInclude>
+                            </pomIncludes>
+                            <goals>
+                                <goal>clean</goal>
+                                <goal>install</goal>
+                            </goals>
+                            <properties>
+                                <skipDocker>true</skipDocker>
+                                <skipSchemaDocker>true</skipSchemaDocker>
+                                <karafOfflineZip>false</karafOfflineZip>
+                                <skipInstallE2E>true</skipInstallE2E>
+                            </properties>
+                            <streamLogs>false</streamLogs>
+                            <showErrors>true</showErrors>
                         </configuration>
                         <executions>
                             <execution>
                                 <id>integration-test</id>
                                 <goals>
-                                    <goal>install</goal>
                                     <goal>run</goal>
+                                    <goal>verify</goal>
                                 </goals>
                             </execution>
                         </executions>
