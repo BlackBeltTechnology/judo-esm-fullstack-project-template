@@ -423,6 +423,44 @@ These boolean parameters (managed by `StoredVariableHelper`) control which modul
 | `generateWebrootModule` | `true` | Webroot module (disabled when single-actor is on) |
 | `generateWebrootContent` | `true` | Default webroot content |
 | `generateAgentCli` | `false` | Download `judo-cli.jar` (model CLI) into `target/` on `generate-root` |
+| `usePipeline` | `true` | Build models and run all code generators in one `judo-pipeline-maven-plugin` run (`application/model/pipeline.yaml`); always `false` when `generateModelModule=false`. See [doc/use_tatami_pipeline.md](doc/use_tatami_pipeline.md) |
+
+### Migrating a Project to the Pipeline Layout
+
+Regenerating with this template switches a project to the pipeline layout (`usePipeline=true`). Details:
+[doc/use_tatami_pipeline.md](doc/use_tatami_pipeline.md).
+
+1. Run `judo.sh update`: it bumps the template version and writes `judo-tatami-pipeline-version` into
+   `judo-version.properties`. A build that fails at plugin resolution with Maven naming
+   `judo-pipeline-maven-plugin` and an empty version means this key is missing: run `judo.sh update`.
+2. These poms move together; remove **all** of them from `.generator-ignore` / `application/.generator-ignore`, or
+   none (a partially protected set is half-migrated, e.g. a workflow-mode model pom with regenerated module poms
+   generates nothing): root `pom.xml`; `application/model/pom.xml`, `frontend-react/model/pom.xml`,
+   `e2e/model/pom.xml`; `sdk|internal|rest|app/pom.xml`; `frontend-react/<actor>/pom.xml` and `e2e/<actor>/pom.xml`
+   for every actor.
+3. A protected `judo.sh` is merged by hand: frontend-only build installs `application/model` with
+   `-DskipGeneratePsm` first; `-M` prints that generation is skipped.
+4. **Before** regenerating, add an existing hand-written `frontend-react/<actor>/generator-parameter.properties` to
+   that actor's `.generator-ignore`; the template writes an empty placeholder (the pipeline requires the file).
+5. Delete a hand-written `application/model/pipeline.yaml`, regenerate and diff.
+6. Re-apply customisations through fragments in `application/generator-overrides/`:
+   `model/pom.xml.extra-{properties,plugins,profiles}.fragment.hbs` and
+   `model/pipeline.yaml.generator-<name>.fragment.hbs` / `model/pipeline.yaml.extra-generators.fragment.hbs`.
+   Module-pom properties that generators read as template variables move into the generator fragment or
+   `model/pom.xml.extra-properties.fragment.hbs`. A frontend `overrideDirectory` set to a Maven expression is not
+   taken over (only plain paths relative to `frontend-react`).
+
+Behaviour changes:
+- `-M` / `-DskipModels` skips code generation too; after `judo.sh prune` or on a fresh clone run one full build
+  first.
+- A new custom operation needs a build that includes `application/model` (not `judo.sh -a`).
+- `-DdialectList`, `-DuseCache` and `-Drdbms*` have no effect (change `sqlDialects` / `rdbms*` and regenerate);
+  reckless mode's database must be one of `sqlDialects`. There is no UI model validation.
+
+Opt out / rollback: `usePipeline=false` in `generator-parameter.properties` (or pin the previous template version).
+Customisations held only in the pipeline fragments are not rendered in the workflow layout and must be re-applied
+to the workflow-mode poms. The database is not touched; generated RDBMS / Liquibase files and their
+`.generated-files-*` checksums can change order between the layouts.
 
 ---
 

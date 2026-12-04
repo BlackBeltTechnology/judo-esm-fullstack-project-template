@@ -41,6 +41,10 @@
                         <artifactId>judo-ui-generator-maven-plugin</artifactId>
                         <version>${judo-meta-ui-version}</version>
                         <executions>
+{{# if shouldUsePipeline }}
+                            <!-- Code generation runs in application/model (pipeline.yaml generator ui-e2e-{{ pathName actorType.fQName }}, see
+                                 application/model/pipeline.yaml); this plugin keeps the checksum bookkeeping only. -->
+{{ else }}
                             <execution>
                                 <id>execute-ui-e2e-template-generation</id>
                                 <phase>generate-sources</phase>
@@ -66,6 +70,7 @@
                                     <validateChecksum>${validateChecksum}</validateChecksum>
                                 </configuration>
                             </execution>
+{{/ if }}
 
                             <execution>
                                 <id>synchronize-ui-e2e-template-gitignore</id>
@@ -104,6 +109,7 @@
                             </execution>
 
                         </executions>
+{{# unless shouldUsePipeline }}
                         <dependencies>
                             <dependency>
                                 <groupId>hu.blackbelt.judo.meta</groupId>
@@ -126,6 +132,7 @@
                                 <version>${judo-ui-e2e-template-version}</version>
                             </dependency>
                         </dependencies>
+{{/ unless }}
                     </plugin>
                 </plugins>
             </build>
