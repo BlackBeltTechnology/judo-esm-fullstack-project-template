@@ -21,12 +21,39 @@
                 <groupId>org.apache.felix</groupId>
                 <artifactId>maven-bundle-plugin</artifactId>
             </plugin>
+{{# if shouldUsePipeline }}
+            <!-- target/generated-sources is written by application/model (pipeline.yaml), earlier in the same reactor
+                 build: keep it on clean. application/model deletes it in its own clean (profile create-models). -->
+            <plugin>
+                <artifactId>maven-clean-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>default-clean</id>
+                        <configuration>
+                            <excludeDefaultDirectories>true</excludeDefaultDirectories>
+                            <filesets>
+                                <fileset>
+                                    <directory>${project.build.directory}</directory>
+                                    <excludes>
+                                        <exclude>generated-sources/**</exclude>
+                                    </excludes>
+                                </fileset>
+                            </filesets>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+{{/ if }}
             <plugin>
                 <groupId>hu.blackbelt.judo.meta</groupId>
                 <artifactId>judo-psm-generator-maven-plugin</artifactId>
                 <version>${judo-meta-psm-version}</version>
                 <executions>
 
+{{# if shouldUsePipeline }}
+                    <!-- Code generation runs in application/model (pipeline.yaml generator psm-internal, see
+                         application/model/pipeline.yaml); this plugin keeps the checksum bookkeeping only. -->
+{{ else }}
                     <execution>
                         <id>execute-psm-internal-generation</id>
                         <phase>generate-sources</phase>
@@ -56,6 +83,7 @@
                             <validateChecksum>${validateChecksum}</validateChecksum>
                         </configuration>
                     </execution>
+{{/ if }}
 
                     <execution>
                         <id>synchronize-internal-sdk-gitignore</id>

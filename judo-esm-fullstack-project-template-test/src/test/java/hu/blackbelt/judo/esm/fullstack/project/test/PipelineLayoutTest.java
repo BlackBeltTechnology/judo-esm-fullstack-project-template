@@ -465,14 +465,29 @@ class PipelineLayoutTest {
         defined.addAll(Poms.properties(Poms.nodes(Poms.parse(app().resolve("pom.xml")), "/project/properties").get(0)).keySet());
         defined.addAll(List.of("project.basedir", "project.build.directory", "project.version", "project.artifactId",
                 "project.groupId"));
-        Matcher m = PROPERTY_REF.matcher(GeneratedTrees.read(app().resolve("model/pipeline.yaml")));
+        // the loader expands ${...} in parsed values (comments are not read)
+        List<String> values = new ArrayList<>();
+        collectScalars(pipeline(app()), values);
         Set<String> undefined = new TreeSet<>();
-        while (m.find()) {
-            if (!defined.contains(m.group(1))) {
-                undefined.add(m.group(1));
+        for (String value : values) {
+            Matcher m = PROPERTY_REF.matcher(value);
+            while (m.find()) {
+                if (!defined.contains(m.group(1))) {
+                    undefined.add(m.group(1));
+                }
             }
         }
         assertTrue(undefined.isEmpty(), "pipeline.yaml references undefined properties: " + undefined);
+    }
+
+    static void collectScalars(Object node, List<String> values) {
+        if (node instanceof Map) {
+            ((Map<?, ?>) node).values().forEach(v -> collectScalars(v, values));
+        } else if (node instanceof List) {
+            ((List<?>) node).forEach(v -> collectScalars(v, values));
+        } else if (node != null) {
+            values.add(String.valueOf(node));
+        }
     }
 
     // ---------- TP-11: skip profiles ----------

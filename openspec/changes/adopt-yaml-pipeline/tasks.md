@@ -83,22 +83,25 @@ Master change: openspec/changes/adopt-yaml-pipeline/ (proposal, design D1–D8, 
 
 ## M5. Pom and script templates (standalone branch-tag lines; `else` = today's text verbatim)
 
-- [ ] 5.1 `model/pom.xml.hbs`, pipeline branch:
+- [x] 5.1 `model/pom.xml.hbs`, pipeline branch:
   - inside the existing `create-models` (`!skipModels`) profile: `judo-pipeline-maven-plugin:execute` with `config`, `esm` (honouring the `esmModel` override as today), `modelVersion` (`${model-version}`) and `destination` (`target/generated-resources/model`);
   - properties: `pipeline.validateModels`, `pipeline.validateChecksum`, `pipeline.generate.{psm,uiReact,uiServices,uiE2e}` (default `true`), `node-version`, `pnpm-version`, `node-install-dir`, the three UI template versions;
   - profiles that set the aliases to `false` (master D8 table: `skipGeneratePsm`, `skipGenerateFrontendReact|skipFrontendReact|skipReact`, `skipGenerateServices|skipFrontendReact|skipReact`, `skipGenerateE2E|skipE2E`);
   - inside the same `!skipModels` profile: `maven-clean-plugin` filesets deleting `../sdk|internal|rest/target/generated-sources`;
   - bundle resource filter `!*-ui.*`;
   - fragment includes `model/pom.xml.extra-{properties,plugins,profiles}.fragment.hbs`, with the empty fragment files added.
-- [ ] 5.2 `frontend-react/model/pom.xml.hbs` and `e2e/model/pom.xml.hbs`, pipeline branch: `maven-resources-plugin:copy-resources` (`copy-ui-model`) of `${model-name}-ui.model` / `-ui.json` from `application/model/target/generated-resources/model`, plus a `provided` dependency on `${project.groupId}:<artifactId>-application-model`.
-- [ ] 5.3 `sdk`, `internal`, `rest`, `app` `pom.xml.hbs`, pipeline branch:
+  Done: one skip profile per switch (`pipeline-skip-*`), including `skipFrontendModel` (master D8 table / spec; the task text omitted it). Clean filesets live in the pipeline plugin's sibling `maven-clean-plugin` inside `create-models`, one per enabled sdk/internal/rest module.
+- [x] 5.2 `frontend-react/model/pom.xml.hbs` and `e2e/model/pom.xml.hbs`, pipeline branch: `maven-resources-plugin:copy-resources` (`copy-ui-model`) of `${model-name}-ui.model` / `-ui.json` from `application/model/target/generated-resources/model`, plus a `provided` dependency on `${project.groupId}:<artifactId>-application-model`.
+  Done: the copy reads `${project.basedir}/../../model/target/generated-resources/model` (RackInspect uses `${maven.multiModuleProjectDirectory}/application/...`; the relative path also works when `application/` is built on its own).
+- [x] 5.3 `sdk`, `internal`, `rest`, `app` `pom.xml.hbs`, pipeline branch:
   - no `generate` execution; keep the checksum, resetChecksum and synchronizeGitignore executions; add a comment pointing to `application/model/pipeline.yaml`;
   - `sdk|internal|rest`: the `maven-clean-plugin` default execution excludes `generated-sources/**`.
-- [ ] 5.4 `frontend-react/actor/pom.xml.hbs` and `e2e/actor/pom.xml.hbs`, pipeline branch: no `generate` executions and no generator-only plugin dependencies. Keep the checksum-related executions and the properties other plugins read. Add the same comment.
-- [ ] 5.5 Root `pom.xml.hbs`:
+- [x] 5.4 `frontend-react/actor/pom.xml.hbs` and `e2e/actor/pom.xml.hbs`, pipeline branch: no `generate` executions and no generator-only plugin dependencies. Keep the checksum-related executions and the properties other plugins read. Add the same comment.
+  Done: plugin `<dependencies>` wrapped in `{{# unless shouldUsePipeline }}`; the generate execution replaced by the comment in pipeline mode.
+- [x] 5.5 Root `pom.xml.hbs`:
   - m2e mapping for `judo-pipeline-maven-plugin:execute` in the pipeline branch, today's two workflow mappings in the `else` branch;
   - the application `ignoredFiles` gains `model/pipeline.yaml,**/generator-parameter.properties` in pipeline mode.
-- [ ] 5.6 Root `judo.sh.hbs`, pipeline branch (master D8):
+- [x] 5.6 Root `judo.sh.hbs`, pipeline branch (master D8):
   - frontend-only build installs `application/model` with `-DskipGeneratePsm` first;
   - `-a` unchanged;
   - `-M` prints that generation is skipped too;

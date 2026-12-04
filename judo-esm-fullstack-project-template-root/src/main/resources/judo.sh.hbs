@@ -848,6 +848,11 @@ build () {
         	-DskipPrepareNodeJS"
     fi
     if [ $buildBackend -eq 0 -a $buildFrontend -eq 1 ]; then
+{{# if shouldUsePipeline }}
+        # The UI model and the UI sources come from the YAML pipeline in application/model (pipeline.yaml);
+        # frontend-react/model only copies the UI model. -DskipGeneratePsm keeps the backend sources untouched.
+        mvnd install -f ${APP_DIR}/model -DskipGeneratePsm $args $mavenVersionArg || exit
+{{/ if }}
         mvnd install -f ${APP_DIR}/frontend-react $args $mavenVersionArg || exit
     elif [ $buildBackend -eq 1 -a $buildAppModule -eq 1 ]; then
         local modulenames=$(calculate_modules 0 0 1 0 {{# if (shouldGenerateInterceptorModule) }} 1{{/ if }})
@@ -861,6 +866,9 @@ build () {
             args="$args -DskipReact -DskipFrontendModel -DskipPrepareNodeJS"
         fi
         if [ $buildModel -eq 0 ]; then
+{{# if shouldUsePipeline }}
+            echo "Skipping models: code generation (application/model/pipeline.yaml) is skipped too, the sources of the last full build are used"
+{{/ if }}
             args="$args -DskipModels"
         fi
         if [ $buildKaraf -eq 0 ]; then
