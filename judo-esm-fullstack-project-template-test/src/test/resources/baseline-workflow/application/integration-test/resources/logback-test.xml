@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<configuration>
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern
+            >%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- Set root logger level -->
+    <root level="INFO">
+        <appender-ref ref="STDOUT" />
+    </root>
+
+    <!-- Test specific loggers -->
+    <logger name="hu.blackbelt.northwind" level="DEBUG" />
+    <logger name="org.hibernate" level="WARN" />
+    <logger name="org.hsqldb" level="WARN" />
+
+    <!-- Hide Liquibase messages -->
+    <logger name="liquibase" level="WARN" />
+    <logger name="liquibase.database" level="WARN" />
+    <logger name="liquibase.changelog" level="WARN" />
+    <logger name="liquibase.lockservice" level="WARN" />
+    <logger name="liquibase.executor" level="WARN" />
+    <logger name="liquibase.snapshot" level="WARN" />
+</configuration>

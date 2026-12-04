@@ -1,0 +1,33 @@
+  # To redefine this generator create 'model/pipeline.yaml.generator-psm-rest.fragment.hbs' in generator-overrides
+  - name: psm-rest                    # was rest/pom.xml execute-psm-rest-generation
+    enabled: ${pipeline.generate.psm}
+    engine: psm
+    type: psm-jaxrs
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-jaxrs-common:${judo-psm-generator-jaxrs-version}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-jaxrs-api:${judo-psm-generator-jaxrs-version}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-jaxrs-impl:${judo-psm-generator-jaxrs-version}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-jaxrs-osgi:${judo-psm-generator-jaxrs-version}
+    contextAccessor: hu.blackbelt.judo.psm.generator.jaxrs.api.StoredVariableHelper
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.psm.generator.jaxrs
+    targetDirectory: ../rest/target/generated-sources
+    templateParameters:
+      debugPrint: "true"
+      apiPrefix: ${project.groupId}.{{ lowerCase model.name }}.api
+      implPrefix: ${project.groupId}.{{ lowerCase model.name }}.impl
+      osgiPrefix: ${project.groupId}.{{ lowerCase model.name }}.osgi
+{{# if isGenerateOpenApiAnnotations }}
+      generateOpenApiAnnotations: "true"
+{{# if getBaseUrl }}
+      baseUrl: "{{ getBaseUrl }}"
+{{/ if }}
+{{# if getAuthenticationUrl }}
+      authenticationUrl: "{{ getAuthenticationUrl }}"
+{{/ if }}
+{{# if getSpecificationVersionNumber }}
+      specificationVersionNumber: "{{ getSpecificationVersionNumber }}"
+{{/ if }}
+{{/ if }}
+    validateChecksum: ${pipeline.validateChecksum}

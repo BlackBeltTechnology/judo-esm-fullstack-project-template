@@ -1,0 +1,113 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <!-- This is generated file. It is composed from template fragment which can be extended -->
+
+    <!-- To redefine create 'frontend-react/pom.xml.project-definition.fragment.hbs' file -->
+    <parent>
+        <artifactId>northwind-application</artifactId>
+        <groupId>hu.blackbelt.judo.template</groupId>
+        <version>${revision}</version>
+    </parent>
+    <artifactId>northwind-application-frontend-react</artifactId>
+    
+    <name>northwind frontend react reactor</name>
+    <description>northwind frontend react reactor in northwind-application</description>
+    
+    <!-- End of 'frontend-react/pom.xml.project-definition.fragment.hbs' -->
+
+    <packaging>pom</packaging>
+
+    <properties>
+        <frontend-maven-plugin-version>1.12.1</frontend-maven-plugin-version>
+        <ui-model>${basedir}/model/northwind-ui.model</ui-model>
+
+        <judo-ui-react-template-version>1.0.0.V</judo-ui-react-template-version>
+        <judo-ui-typescript-rest-template-version>1.0.0.V</judo-ui-typescript-rest-template-version>
+
+        <node-version>24.13.1</node-version>
+        <pnpm-version>10.15.0</pnpm-version>
+
+        <node-install-dir>${maven.multiModuleProjectDirectory}/.nodejs</node-install-dir>
+
+        <!-- To define create 'frontend-react/pom.xml.properties-definition.fragment.hbs' file -->
+        <!-- End of 'frontend-react/pom.xml.properties-definition.fragment.hbs' -->
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>hu.blackbelt.judo.meta</groupId>
+            <artifactId>judo-ui-generator-maven-plugin</artifactId>
+            <version>${judo-meta-ui-version}</version>
+        </dependency>
+        <dependency>
+            <groupId>hu.blackbelt.judo.generator</groupId>
+            <artifactId>judo-ui-react</artifactId>
+            <version>${judo-ui-react-template-version}</version>
+        </dependency>
+    </dependencies>
+
+    <profiles>
+        <profile>
+            <id>build-frontend-react-model</id>
+            <activation>
+                <property>
+                    <name>!skipFrontendModel</name>
+                </property>
+            </activation>
+
+            <modules>
+                <module>model</module>
+            </modules>
+        </profile>
+
+        <profile>
+            <id>prepare-nodejs</id>
+            <activation>
+                <property>
+                    <name>!skipPrepareNodeJS</name>
+                </property>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>com.github.eirslett</groupId>
+                        <artifactId>frontend-maven-plugin</artifactId>
+                        <version>${frontend-maven-plugin-version}</version>
+                        <executions>
+                            <execution>
+                                <id>install node and pnpm</id>
+                                <goals>
+                                    <goal>install-node-and-pnpm</goal>
+                                </goals>
+                                <phase>generate-resources</phase>
+                            </execution>
+                        </executions>
+                        <configuration>
+                            <nodeVersion>v${node-version}</nodeVersion>
+                            <pnpmVersion>${pnpm-version}</pnpmVersion>
+                            <installDirectory>${node-install-dir}</installDirectory>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <profile>
+            <id>build-react</id>
+            <activation>
+                <property>
+                    <name>!skipReact</name>
+                </property>
+            </activation>
+
+            <modules>
+                    <module>northwind__admin</module>
+                    <module>northwind__auth_external_user</module>
+                    <module>northwind__auth_internal_user</module>
+                    <module>northwind__external_user</module>
+                    <module>northwind__internal_user</module>
+            </modules>
+        </profile>
+    </profiles>
+</project>

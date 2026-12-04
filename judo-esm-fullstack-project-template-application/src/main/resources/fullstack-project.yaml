@@ -402,6 +402,12 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateModelModule()"
 
+  - name: model/pipeline.yaml
+    pathExpression: "'model/pipeline.yaml'"
+    templateName: model/pipeline.yaml.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldUsePipeline()"
+
   ###############################################
   # schema
   ###############################################
@@ -501,6 +507,29 @@ templates:
     templateName: frontend-react/actor/pom.xml.hbs
     actorTypeBased: true
     conditionExpression: "#shouldGenerateFrontendModule()"
+
+  # Pipeline layout only (usePipeline): parameterFiles of the actor's ui-react / ui-typescript-rest generators
+  - name: frontend-react/actor/generator-parameter.properties
+    pathExpression: "'frontend-react/' + #pathName(#actorType.fQName) + '/generator-parameter.properties'"
+    templateName: frontend-react/actor/generator-parameter.properties
+    actorTypeBased: true
+    copy: true
+    conditionExpression: "#shouldUsePipeline() && #shouldGenerateFrontendModule()"
+
+  # Pipeline layout only (usePipeline): the override URIs listed in model/pipeline.yaml must resolve
+  - name: frontend-react/generator-overrides/ui-react/gitkeep
+    pathExpression: "'frontend-react/generator-overrides/ui-react/gitkeep'"
+    templateName: frontend-react/generator-overrides/ui-react/gitkeep
+    actorTypeBased: false
+    copy: true
+    conditionExpression: "#shouldUsePipeline() && #shouldGenerateFrontendModule()"
+
+  - name: frontend-react/generator-overrides/ui-typescript/gitkeep
+    pathExpression: "'frontend-react/generator-overrides/ui-typescript/gitkeep'"
+    templateName: frontend-react/generator-overrides/ui-typescript/gitkeep
+    actorTypeBased: false
+    copy: true
+    conditionExpression: "#shouldUsePipeline() && #shouldGenerateFrontendModule()"
 
   - name: frontend-react/model/pom.xml
     pathExpression: "'frontend-react/model/pom.xml'"
