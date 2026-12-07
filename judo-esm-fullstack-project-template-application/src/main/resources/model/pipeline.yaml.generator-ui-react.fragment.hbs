@@ -1,0 +1,31 @@
+  # To redefine this generator create 'model/pipeline.yaml.generator-ui-react.fragment.hbs' in generator-overrides
+  - name: ui-react-{{ pathName actorType.fQName }}
+    # was frontend-react/{{ pathName actorType.fQName }} execute-ui-react-template-generation
+    enabled: ${pipeline.generate.uiReact}
+    engine: ui
+    type: ui-react
+    applications: [{{ actorType.name }}]
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-react:${judo-ui-react-template-version}
+      - {{ pipelineOverrideDirectory overrideDirectory }}/ui-react
+    classpath:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-commons:${judo-ui-typescript-rest-template-version}
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.ui.generator.typescript.rest.commons
+      - hu.blackbelt.judo.ui.generator.react
+    targetDirectory: ../frontend-react/{{ pathName actorType.fQName }}
+    parameterFiles:                   # the old plugin read it from the module dir if present; the pipeline requires it
+      - ../frontend-react/{{ pathName actorType.fQName }}/generator-parameter.properties
+    templateParameters:               # = frontend-react/{{ pathName actorType.fQName }}/pom.xml properties
+      uiMetaVersion: ${judo-meta-ui-version}
+      nodeInstallDir: ${node-install-dir}
+      appModelName: ${model-name}
+{{# if appScope }}
+      appScope: "{{ appScope }}"
+{{/ if }}
+      appVersion: "{{# if appVersion }}{{ appVersion }}{{ else }}1.0.0{{/ if }}"
+      nodeVersion: ${node-version}
+      muiLicensePlan: "{{# if muiLicensePlan }}{{ muiLicensePlan }}{{ else }}community{{/ if }}"
+      pnpmVersion: ${pnpm-version}    # the old plugin got it from the frontend pom's pnpm-version (camel-cased)
+    validateChecksum: ${pipeline.validateChecksum}

@@ -1,0 +1,21 @@
+  # To redefine this generator create 'model/pipeline.yaml.generator-ui-typescript-rest.fragment.hbs' in generator-overrides
+  - name: ui-typescript-rest-{{ pathName actorType.fQName }}
+    # was frontend-react/{{ pathName actorType.fQName }} execute-ui-services-generation
+    enabled: ${pipeline.generate.uiServices}
+    engine: ui
+    type: ui-typescript-rest
+    applications: [{{ actorType.name }}]
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-api:${judo-ui-typescript-rest-template-version}
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-service:${judo-ui-typescript-rest-template-version}
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-axios:${judo-ui-typescript-rest-template-version}
+      - {{ pipelineOverrideDirectory overrideDirectory }}/ui-typescript
+    classpath:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-commons:${judo-ui-typescript-rest-template-version}
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.ui.generator.typescript.rest
+    targetDirectory: ../frontend-react/{{ pathName actorType.fQName }}/src/services
+    parameterFiles:                   # same module dir as ui-react, so the old plugin read the same file
+      - ../frontend-react/{{ pathName actorType.fQName }}/generator-parameter.properties
+    validateChecksum: ${pipeline.validateChecksum}

@@ -1,0 +1,70 @@
+# judo-tatami-pipeline configuration for {{ model.name }} (judo-pipeline-maven-plugin:execute, see pom.xml).
+# One run builds every model: the server-side models (sdk / internal / app / rest / schema) and the
+# UI model, which frontend-react/model and e2e/model copy from target/generated-resources/model.
+# It also runs every code generator (generators:), which used to be `generate` executions in the module poms.
+# ${...} is filled from this module's Maven properties (see pom.xml for the pipeline.* aliases).
+# Generated file: customise a generator through generator-overrides/model/pipeline.yaml.generator-<name>.fragment.hbs,
+# add generators through generator-overrides/model/pipeline.yaml.extra-generators.fragment.hbs.
+
+engine: ZETA
+parallel: true
+
+stages:             # keys = PipelineStage names, case-insensitive
+  esm2psm:          { enabled: true }
+  psm2asm:          { enabled: true }
+  psm2measure:      { enabled: true }
+  asm2expression:   { enabled: true }
+  asm2query:        { enabled: true }
+  asm2keycloak:     { enabled: true }
+  asm2script:       { enabled: true }
+  script2operation: { enabled: true }
+  asm2rdbms:
+    enabled: true
+    dialects:       # = sqlDialects generation parameter (-DdialectList has no effect here)
+{{# each (dialects sqlDialects) as |dialect| }}
+      - name: {{ dialect }}
+{{/ each }}
+  rdbms2liquibase:  { enabled: true }
+  esm2ui:           { enabled: true }
+
+validation:         # ESM, PSM, ASM and expression validation; the pipeline has no UI validation
+  enabled: ${pipeline.validateModels}   # alias in pom.xml, so -DvalidateModels=false works
+  framework: zeta
+
+properties:         # = the rdbms* properties in application/pom.xml
+  rdbmsCreateSimpleName: "${rdbmsCreateSimpleName}"
+  rdbmsNameSize: "${rdbmsNameSize}"
+  rdbmsShortNameSize: "${rdbmsShortNameSize}"
+  rdbmsTablePrefix: "${rdbmsTablePrefix}"
+  rdbmsColumnPrefix: "${rdbmsColumnPrefix}"
+  rdbmsForeignKeyPrefix: "${rdbmsForeignKeyPrefix}"
+  rdbmsInverseForeignKeyPrefix: "${rdbmsInverseForeignKeyPrefix}"
+  rdbmsJunctionTablePrefix: "${rdbmsJunctionTablePrefix}"
+
+# Code generators: one entry per former `generate` execution (the module poms keep checksum /
+# resetChecksum / synchronizeGitignore). Relative paths resolve from this module, so every target is
+# ../<module>/... and stays exactly the old destination: its .generator-ignore and .generated-files-* live there.
+# enabled / validateChecksum use the pom aliases (skip switches, judo.sh build -i / reckless).
+generators:
+{{# if shouldGenerateSdkModule }}
+{{> model/pipeline.yaml.generator-psm-sdk.fragment.hbs }}
+{{/ if }}
+{{# if shouldGenerateInternalModule }}
+{{> model/pipeline.yaml.generator-psm-internal.fragment.hbs }}
+{{/ if }}
+{{# if shouldGenerateRestModule }}
+{{> model/pipeline.yaml.generator-psm-rest.fragment.hbs }}
+{{/ if }}
+{{# if shouldGenerateApplicationModule }}
+{{> model/pipeline.yaml.generator-psm-app.fragment.hbs }}
+{{/ if }}
+{{# each actorTypes as |actorType| }}
+{{# if shouldGenerateFrontendModule }}
+{{> model/pipeline.yaml.generator-ui-react.fragment.hbs actorType=actorType }}
+{{> model/pipeline.yaml.generator-ui-typescript-rest.fragment.hbs actorType=actorType }}
+{{/ if }}
+{{# if shouldGenerateE2EModule }}
+{{> model/pipeline.yaml.generator-ui-e2e.fragment.hbs actorType=actorType }}
+{{/ if }}
+{{/ each }}
+{{> model/pipeline.yaml.extra-generators.fragment.hbs }}
