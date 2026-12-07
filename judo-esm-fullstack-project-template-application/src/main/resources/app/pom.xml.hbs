@@ -25,6 +25,10 @@
                 <artifactId>judo-psm-generator-maven-plugin</artifactId>
                 <version>${judo-meta-psm-version}</version>
                 <executions>
+{{# if shouldUsePipeline }}
+                    <!-- Code generation runs in application/model (pipeline.yaml generator psm-app, see
+                         application/model/pipeline.yaml); this plugin keeps the checksum bookkeeping only. -->
+{{ else }}
                     <execution>
                         <id>execute-psm-app-generation</id>
                         <phase>generate-sources</phase>
@@ -48,6 +52,7 @@
                             <validateChecksum>${validateChecksum}</validateChecksum>
                         </configuration>
                     </execution>
+{{/ if }}
 
                     <execution>
                         <id>synchronize-psm-app-gitignore</id>

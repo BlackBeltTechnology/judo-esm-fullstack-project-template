@@ -191,6 +191,22 @@
                                 </action>
                             </pluginExecution>
 
+{{# if shouldUsePipeline }}
+                            <!-- hu.blackbelt.judo.tatami:judo-pipeline-maven-plugin -->
+                            <pluginExecution>
+                                <pluginExecutionFilter>
+                                    <groupId>hu.blackbelt.judo.tatami</groupId>
+                                    <artifactId>judo-pipeline-maven-plugin</artifactId>
+                                    <versionRange>[1.0.0,)</versionRange>
+                                    <goals>
+                                        <goal>execute</goal>
+                                    </goals>
+                                </pluginExecutionFilter>
+                                <action>
+                                    <ignore />
+                                </action>
+                            </pluginExecution>
+{{ else }}
                             <!-- hu.blackbelt.judo.tatami:judo-tatami-workflow-maven-plugin -->
                             <pluginExecution>
                                 <pluginExecutionFilter>
@@ -205,6 +221,7 @@
                                     <ignore />
                                 </action>
                             </pluginExecution>
+{{/ if }}
 
                             <!-- com.google.cloud.tools:jib-maven-plugin -->
                             <pluginExecution>
@@ -270,6 +287,7 @@
                                 </action>
                             </pluginExecution>
 
+{{# unless shouldUsePipeline }}
                             <!-- hu.blackbelt.judo.tatami:judo-tatami-client-workflow-maven-plugin -->
                             <pluginExecution>
                                 <pluginExecutionFilter>
@@ -284,6 +302,7 @@
                                     <ignore />
                                 </action>
                             </pluginExecution>
+{{/ unless }}
 
                             <!-- hu.blackbelt.judo.meta:judo-ui-generator-maven-plugin -->
                             <pluginExecution>
@@ -627,7 +646,11 @@
                                         ${basedir}/model/{{ createdModelName }}.model
                                     </esm>
                                     <destination>${basedir}/application</destination>
+{{# if shouldUsePipeline }}
+                                    <ignoredFiles>pom.xml,**/pom.xml,**/gitkeep,karaf-features/src/main/feature/feature.xml,model/pipeline.yaml,**/generator-parameter.properties</ignoredFiles>
+{{ else }}
                                     <ignoredFiles>pom.xml,**/pom.xml,**/gitkeep,karaf-features/src/main/feature/feature.xml</ignoredFiles>
+{{/ if }}
                                 </configuration>
                             </execution>
 

@@ -1,0 +1,19 @@
+  # To redefine this generator create 'model/pipeline.yaml.generator-ui-e2e.fragment.hbs' in generator-overrides
+  - name: ui-e2e-{{ pathName actorType.fQName }}
+    # was e2e/{{ pathName actorType.fQName }} execute-ui-e2e-template-generation
+    enabled: ${pipeline.generate.uiE2e}
+    engine: ui
+    type: playwright-e2e
+    applications: [{{ actorType.name }}]
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-playwright-e2e-template:${judo-ui-e2e-template-version}
+    classpath:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-react:${judo-ui-react-template-version}
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-commons:${judo-ui-typescript-rest-template-version}
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.ui.generator.react
+      - hu.blackbelt.judo.ui.generator.typescript.rest.commons
+      - hu.blackbelt.judo.ui.generator.playwright
+    targetDirectory: ../e2e/{{ pathName actorType.fQName }}
+    validateChecksum: ${pipeline.validateChecksum}
