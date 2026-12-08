@@ -400,6 +400,37 @@
                             </templateParameters>
                         </configuration>
                     </execution>
+
+                    <!-- Variant (Northwind with launcher + e2e, JNG-6466 TP-11/TP-12/TP-15): application templates only, into
+                         target/test-classes/esm/variants/northwind-launcher. Reference for the HUMAN-only launcher/e2e byte
+                         identity (baseline-pipeline) and for the systemActorFrontends opt-in comparison.
+                         See change: system-actor-no-frontend. -->
+                    <execution>
+                        <id>execute-esm-test-model-application-northwind-launcher</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/northwind-launcher</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateLauncherModule>true</generateLauncherModule>
+                                <generateE2eModule>true</generateE2eModule>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
                 </executions>
 
                 <dependencies>
