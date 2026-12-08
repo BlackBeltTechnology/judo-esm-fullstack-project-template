@@ -834,6 +834,8 @@
                                     <outputDirectory>${project.build.directory}/fixtures/base</outputDirectory>
                                 </artifactItem>
                             </artifactItems>
+                            <!-- own markers: the same artifact is unpacked again by copy-northwind-esm-model (process-test-resources) -->
+                            <markersDirectory>${project.build.directory}/fixtures/markers</markersDirectory>
                         </configuration>
                     </execution>
                 </executions>
