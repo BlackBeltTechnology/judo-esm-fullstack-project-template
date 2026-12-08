@@ -458,25 +458,25 @@ templates:
     templateName: e2e/gitignore
     actorTypeBased: false
     copy: true
-    conditionExpression: "#shouldGenerateE2EModule()"
+    conditionExpression: "#shouldGenerateE2EModule() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   - name: e2e/pom.xml
     pathExpression: "'e2e/pom.xml'"
     templateName: e2e/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: "#shouldGenerateE2EModule()"
+    conditionExpression: "#shouldGenerateE2EModule() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   - name: e2e/actor/pom.xml
     pathExpression: "'e2e/' + #pathName(#actorType.fQName) + '/pom.xml'"
     templateName: e2e/actor/pom.xml.hbs
     actorTypeBased: true
-    conditionExpression: "#shouldGenerateE2EModule()"
+    conditionExpression: "#shouldGenerateE2EModule() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: e2e/model/pom.xml
     pathExpression: "'e2e/model/pom.xml'"
     templateName: e2e/model/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: "#shouldGenerateE2EModule()"
+    conditionExpression: "#shouldGenerateE2EModule() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   ###############################################
   # frontend - react
@@ -487,26 +487,26 @@ templates:
     templateName: frontend-react/gitignore
     actorTypeBased: false
     copy: true
-    conditionExpression: "#shouldGenerateFrontendModule()"
+    conditionExpression: "#shouldGenerateFrontendModule() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   - name: frontend-react/pom.xml
     pathExpression: "'frontend-react/pom.xml'"
     templateName: frontend-react/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: "#shouldGenerateFrontendModule()"
+    conditionExpression: "#shouldGenerateFrontendModule() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   - name: frontend-react/actor/.generator-ignore
     pathExpression: "'frontend-react/' + #pathName(#actorType.fQName) + '/.generator-ignore'"
     templateName: frontend-react/actor/generator-ignore
     actorTypeBased: true
     copy: true
-    conditionExpression: "#shouldGenerateFrontendModule()"
+    conditionExpression: "#shouldGenerateFrontendModule() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: frontend-react/actor/pom.xml
     pathExpression: "'frontend-react/' + #pathName(#actorType.fQName) + '/pom.xml'"
     templateName: frontend-react/actor/pom.xml.hbs
     actorTypeBased: true
-    conditionExpression: "#shouldGenerateFrontendModule()"
+    conditionExpression: "#shouldGenerateFrontendModule() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   # Pipeline layout only (usePipeline): parameterFiles of the actor's ui-react / ui-typescript-rest generators
   - name: frontend-react/actor/generator-parameter.properties
@@ -514,7 +514,7 @@ templates:
     templateName: frontend-react/actor/generator-parameter.properties
     actorTypeBased: true
     copy: true
-    conditionExpression: "#shouldUsePipeline() && #shouldGenerateFrontendModule()"
+    conditionExpression: "#shouldUsePipeline() && #shouldGenerateFrontendModule() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   # Pipeline layout only (usePipeline): the override URIs listed in model/pipeline.yaml must resolve
   - name: frontend-react/generator-overrides/ui-react/gitkeep
@@ -522,33 +522,33 @@ templates:
     templateName: frontend-react/generator-overrides/ui-react/gitkeep
     actorTypeBased: false
     copy: true
-    conditionExpression: "#shouldUsePipeline() && #shouldGenerateFrontendModule()"
+    conditionExpression: "#shouldUsePipeline() && #shouldGenerateFrontendModule() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   - name: frontend-react/generator-overrides/ui-typescript/gitkeep
     pathExpression: "'frontend-react/generator-overrides/ui-typescript/gitkeep'"
     templateName: frontend-react/generator-overrides/ui-typescript/gitkeep
     actorTypeBased: false
     copy: true
-    conditionExpression: "#shouldUsePipeline() && #shouldGenerateFrontendModule()"
+    conditionExpression: "#shouldUsePipeline() && #shouldGenerateFrontendModule() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   - name: frontend-react/model/pom.xml
     pathExpression: "'frontend-react/model/pom.xml'"
     templateName: frontend-react/model/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: "#shouldGenerateFrontendModule()"
+    conditionExpression: "#shouldGenerateFrontendModule() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   - name: frontend-react/model/gitignore
     pathExpression: "'frontend-react/model/.gitignore'"
     templateName: frontend-react/model/gitignore
     actorTypeBased: false
     copy: true
-    conditionExpression: "#shouldGenerateFrontendModule()"
+    conditionExpression: "#shouldGenerateFrontendModule() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   - name: frontend-react/README.adoc
     pathExpression: "'frontend-react/README.adoc'"
     templateName: frontend-react/README.adoc.hbs
     actorTypeBased: false
-    conditionExpression: "#shouldGenerateFrontendModule()"
+    conditionExpression: "#shouldGenerateFrontendModule() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   ###############################################
   # launcher
@@ -576,7 +576,7 @@ templates:
     pathExpression: "'launcher/Run And Open ' + #model.name + ' ' + #actorType.name + ' Frontend.launch'"
     templateName: launcher/RunFrontend.launch.hbs
     actorTypeBased: true
-    conditionExpression: "#shouldGenerateLauncherModule()"
+    conditionExpression: "#shouldGenerateLauncherModule() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: launcher/RunApplication.launch
     pathExpression: "'launcher/Run ' + #model.name + ' Application.launch'"

@@ -1,0 +1,471 @@
+# judo-tatami-pipeline configuration for northwind (judo-pipeline-maven-plugin:execute, see pom.xml).
+# One run builds every model: the server-side models (sdk / internal / app / rest / schema) and the
+# UI model, which frontend-react/model and e2e/model copy from target/generated-resources/model.
+# It also runs every code generator (generators:), which used to be `generate` executions in the module poms.
+# ${...} is filled from this module's Maven properties (see pom.xml for the pipeline.* aliases).
+# Generated file: customise a generator through generator-overrides/model/pipeline.yaml.generator-<name>.fragment.hbs,
+# add generators through generator-overrides/model/pipeline.yaml.extra-generators.fragment.hbs.
+
+engine: ZETA
+parallel: true
+
+stages:             # keys = PipelineStage names, case-insensitive
+  esm2psm:          { enabled: true }
+  psm2asm:          { enabled: true }
+  psm2measure:      { enabled: true }
+  asm2expression:   { enabled: true }
+  asm2query:        { enabled: true }
+  asm2keycloak:     { enabled: true }
+  asm2script:       { enabled: true }
+  script2operation: { enabled: true }
+  asm2rdbms:
+    enabled: true
+    dialects:       # = sqlDialects generation parameter (-DdialectList has no effect here)
+      - name: hsqldb
+  rdbms2liquibase:  { enabled: true }
+  esm2ui:           { enabled: true }
+
+validation:         # ESM, PSM, ASM and expression validation; the pipeline has no UI validation
+  enabled: ${pipeline.validateModels}   # alias in pom.xml, so -DvalidateModels=false works
+  framework: zeta
+
+properties:         # = the rdbms* properties in application/pom.xml
+  rdbmsCreateSimpleName: "${rdbmsCreateSimpleName}"
+  rdbmsNameSize: "${rdbmsNameSize}"
+  rdbmsShortNameSize: "${rdbmsShortNameSize}"
+  rdbmsTablePrefix: "${rdbmsTablePrefix}"
+  rdbmsColumnPrefix: "${rdbmsColumnPrefix}"
+  rdbmsForeignKeyPrefix: "${rdbmsForeignKeyPrefix}"
+  rdbmsInverseForeignKeyPrefix: "${rdbmsInverseForeignKeyPrefix}"
+  rdbmsJunctionTablePrefix: "${rdbmsJunctionTablePrefix}"
+
+# Code generators: one entry per former `generate` execution (the module poms keep checksum /
+# resetChecksum / synchronizeGitignore). Relative paths resolve from this module, so every target is
+# ../<module>/... and stays exactly the old destination: its .generator-ignore and .generated-files-* live there.
+# enabled / validateChecksum use the pom aliases (skip switches, judo.sh build -i / reckless).
+generators:
+  # To redefine this generator create 'model/pipeline.yaml.generator-psm-sdk.fragment.hbs' in generator-overrides
+  - name: psm-sdk                     # was sdk/pom.xml execute-psm-sdk-generation
+    enabled: ${pipeline.generate.psm}
+    engine: psm
+    type: psm-sdk-core
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-common:${judo-psm-generator-sdk-core-version}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-api:${judo-psm-generator-sdk-core-version}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-operation:${judo-psm-generator-sdk-core-version}
+    targetDirectory: ../sdk/target/generated-sources
+    templateParameters:
+      apiPrefix: ${project.groupId}.northwind.api
+      operationPrefix: ${project.groupId}.northwind.operation
+      generateOptionalTypes: "true"
+      generatePayloadValidator: "true"
+      identifierType: java.io.Serializable
+    validateChecksum: ${pipeline.validateChecksum}
+  # To redefine this generator create 'model/pipeline.yaml.generator-psm-internal.fragment.hbs' in generator-overrides
+  - name: psm-internal                # was internal/pom.xml execute-psm-internal-generation
+    enabled: ${pipeline.generate.psm}
+    engine: psm
+    type: psm-sdk-core
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-common:${judo-psm-generator-sdk-core-version}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-impl:${judo-psm-generator-sdk-core-version}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-osgi:${judo-psm-generator-sdk-core-version}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-internal-wrapper:${judo-psm-generator-sdk-core-version}
+    classpath:                        # helpers only (OperationHelper); the old plugin found them through the plugin
+      # realm it shared with the sdk module's execution
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-operation:${judo-psm-generator-sdk-core-version}
+    targetDirectory: ../internal/target/generated-sources
+    templateParameters:
+      apiPrefix: ${project.groupId}.northwind.api
+      implPrefix: ${project.groupId}.northwind.impl
+      operationPrefix: ${project.groupId}.northwind.operation
+      internalWrapperPrefix: ${project.groupId}.northwind.internal
+      osgiPrefix: ${project.groupId}.northwind.osgi
+      generateOptionalTypes: "true"
+      generatePayloadValidator: "true"
+      identifierType: java.io.Serializable
+    validateChecksum: ${pipeline.validateChecksum}
+  # To redefine this generator create 'model/pipeline.yaml.generator-psm-rest.fragment.hbs' in generator-overrides
+  - name: psm-rest                    # was rest/pom.xml execute-psm-rest-generation
+    enabled: ${pipeline.generate.psm}
+    engine: psm
+    type: psm-jaxrs
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-jaxrs-common:${judo-psm-generator-jaxrs-version}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-jaxrs-api:${judo-psm-generator-jaxrs-version}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-jaxrs-impl:${judo-psm-generator-jaxrs-version}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-jaxrs-osgi:${judo-psm-generator-jaxrs-version}
+    contextAccessor: hu.blackbelt.judo.psm.generator.jaxrs.api.StoredVariableHelper
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.psm.generator.jaxrs
+    targetDirectory: ../rest/target/generated-sources
+    templateParameters:
+      debugPrint: "true"
+      apiPrefix: ${project.groupId}.northwind.api
+      implPrefix: ${project.groupId}.northwind.impl
+      osgiPrefix: ${project.groupId}.northwind.osgi
+      generateOpenApiAnnotations: "true"
+      baseUrl: "http://localhost:8181"
+      authenticationUrl: "http://localhost:8080"
+      specificationVersionNumber: "1.0.0"
+    validateChecksum: ${pipeline.validateChecksum}
+  # To redefine this generator create 'model/pipeline.yaml.generator-psm-app.fragment.hbs' in generator-overrides
+  - name: psm-app                     # was app/pom.xml execute-psm-app-generation (tracked sources)
+    enabled: ${pipeline.generate.psm}
+    engine: psm
+    type: psm-sdk-core
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-common:${judo-psm-generator-sdk-core-version}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-empty-custom-operation-osgi:${judo-psm-generator-sdk-core-version}
+    classpath:                        # helpers only, see psm-internal (+ the osgi helpers)
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-operation:${judo-psm-generator-sdk-core-version}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-osgi:${judo-psm-generator-sdk-core-version}
+    targetDirectory: ../app/src/main/java
+    templateParameters:
+      apiPrefix: ${project.groupId}.northwind.api
+      operationPrefix: ${project.groupId}.northwind.operation
+      osgiPrefix: ${project.groupId}.northwind.osgi
+      emptyCustomOperationOsgiPrefix: ${project.groupId}.northwind.custom
+    validateChecksum: ${pipeline.validateChecksum}
+  # To redefine this generator create 'model/pipeline.yaml.generator-ui-react.fragment.hbs' in generator-overrides
+  - name: ui-react-northwind__admin
+    # was frontend-react/northwind__admin execute-ui-react-template-generation
+    enabled: ${pipeline.generate.uiReact}
+    engine: ui
+    type: ui-react
+    applications: [Admin]
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-react:${judo-ui-react-template-version}
+      - ../frontend-react/generator-overrides/ui-react
+    classpath:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-commons:${judo-ui-typescript-rest-template-version}
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.ui.generator.typescript.rest.commons
+      - hu.blackbelt.judo.ui.generator.react
+    targetDirectory: ../frontend-react/northwind__admin
+    parameterFiles:                   # the old plugin read it from the module dir if present; the pipeline requires it
+      - ../frontend-react/northwind__admin/generator-parameter.properties
+    templateParameters:               # = frontend-react/northwind__admin/pom.xml properties
+      uiMetaVersion: ${judo-meta-ui-version}
+      nodeInstallDir: ${node-install-dir}
+      appModelName: ${model-name}
+      appVersion: "1.0.0"
+      nodeVersion: ${node-version}
+      muiLicensePlan: "community"
+      pnpmVersion: ${pnpm-version}    # the old plugin got it from the frontend pom's pnpm-version (camel-cased)
+    validateChecksum: ${pipeline.validateChecksum}
+  # To redefine this generator create 'model/pipeline.yaml.generator-ui-typescript-rest.fragment.hbs' in generator-overrides
+  - name: ui-typescript-rest-northwind__admin
+    # was frontend-react/northwind__admin execute-ui-services-generation
+    enabled: ${pipeline.generate.uiServices}
+    engine: ui
+    type: ui-typescript-rest
+    applications: [Admin]
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-api:${judo-ui-typescript-rest-template-version}
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-service:${judo-ui-typescript-rest-template-version}
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-axios:${judo-ui-typescript-rest-template-version}
+      - ../frontend-react/generator-overrides/ui-typescript
+    classpath:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-commons:${judo-ui-typescript-rest-template-version}
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.ui.generator.typescript.rest
+    targetDirectory: ../frontend-react/northwind__admin/src/services
+    parameterFiles:                   # same module dir as ui-react, so the old plugin read the same file
+      - ../frontend-react/northwind__admin/generator-parameter.properties
+    validateChecksum: ${pipeline.validateChecksum}
+  # To redefine this generator create 'model/pipeline.yaml.generator-ui-e2e.fragment.hbs' in generator-overrides
+  - name: ui-e2e-northwind__admin
+    # was e2e/northwind__admin execute-ui-e2e-template-generation
+    enabled: ${pipeline.generate.uiE2e}
+    engine: ui
+    type: playwright-e2e
+    applications: [Admin]
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-playwright-e2e-template:${judo-ui-e2e-template-version}
+    classpath:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-react:${judo-ui-react-template-version}
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-commons:${judo-ui-typescript-rest-template-version}
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.ui.generator.react
+      - hu.blackbelt.judo.ui.generator.typescript.rest.commons
+      - hu.blackbelt.judo.ui.generator.playwright
+    targetDirectory: ../e2e/northwind__admin
+    validateChecksum: ${pipeline.validateChecksum}
+  # To redefine this generator create 'model/pipeline.yaml.generator-ui-react.fragment.hbs' in generator-overrides
+  - name: ui-react-northwind__auth_external_user
+    # was frontend-react/northwind__auth_external_user execute-ui-react-template-generation
+    enabled: ${pipeline.generate.uiReact}
+    engine: ui
+    type: ui-react
+    applications: [AuthExternalUser]
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-react:${judo-ui-react-template-version}
+      - ../frontend-react/generator-overrides/ui-react
+    classpath:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-commons:${judo-ui-typescript-rest-template-version}
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.ui.generator.typescript.rest.commons
+      - hu.blackbelt.judo.ui.generator.react
+    targetDirectory: ../frontend-react/northwind__auth_external_user
+    parameterFiles:                   # the old plugin read it from the module dir if present; the pipeline requires it
+      - ../frontend-react/northwind__auth_external_user/generator-parameter.properties
+    templateParameters:               # = frontend-react/northwind__auth_external_user/pom.xml properties
+      uiMetaVersion: ${judo-meta-ui-version}
+      nodeInstallDir: ${node-install-dir}
+      appModelName: ${model-name}
+      appVersion: "1.0.0"
+      nodeVersion: ${node-version}
+      muiLicensePlan: "community"
+      pnpmVersion: ${pnpm-version}    # the old plugin got it from the frontend pom's pnpm-version (camel-cased)
+    validateChecksum: ${pipeline.validateChecksum}
+  # To redefine this generator create 'model/pipeline.yaml.generator-ui-typescript-rest.fragment.hbs' in generator-overrides
+  - name: ui-typescript-rest-northwind__auth_external_user
+    # was frontend-react/northwind__auth_external_user execute-ui-services-generation
+    enabled: ${pipeline.generate.uiServices}
+    engine: ui
+    type: ui-typescript-rest
+    applications: [AuthExternalUser]
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-api:${judo-ui-typescript-rest-template-version}
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-service:${judo-ui-typescript-rest-template-version}
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-axios:${judo-ui-typescript-rest-template-version}
+      - ../frontend-react/generator-overrides/ui-typescript
+    classpath:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-commons:${judo-ui-typescript-rest-template-version}
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.ui.generator.typescript.rest
+    targetDirectory: ../frontend-react/northwind__auth_external_user/src/services
+    parameterFiles:                   # same module dir as ui-react, so the old plugin read the same file
+      - ../frontend-react/northwind__auth_external_user/generator-parameter.properties
+    validateChecksum: ${pipeline.validateChecksum}
+  # To redefine this generator create 'model/pipeline.yaml.generator-ui-e2e.fragment.hbs' in generator-overrides
+  - name: ui-e2e-northwind__auth_external_user
+    # was e2e/northwind__auth_external_user execute-ui-e2e-template-generation
+    enabled: ${pipeline.generate.uiE2e}
+    engine: ui
+    type: playwright-e2e
+    applications: [AuthExternalUser]
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-playwright-e2e-template:${judo-ui-e2e-template-version}
+    classpath:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-react:${judo-ui-react-template-version}
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-commons:${judo-ui-typescript-rest-template-version}
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.ui.generator.react
+      - hu.blackbelt.judo.ui.generator.typescript.rest.commons
+      - hu.blackbelt.judo.ui.generator.playwright
+    targetDirectory: ../e2e/northwind__auth_external_user
+    validateChecksum: ${pipeline.validateChecksum}
+  # To redefine this generator create 'model/pipeline.yaml.generator-ui-react.fragment.hbs' in generator-overrides
+  - name: ui-react-northwind__auth_internal_user
+    # was frontend-react/northwind__auth_internal_user execute-ui-react-template-generation
+    enabled: ${pipeline.generate.uiReact}
+    engine: ui
+    type: ui-react
+    applications: [AuthInternalUser]
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-react:${judo-ui-react-template-version}
+      - ../frontend-react/generator-overrides/ui-react
+    classpath:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-commons:${judo-ui-typescript-rest-template-version}
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.ui.generator.typescript.rest.commons
+      - hu.blackbelt.judo.ui.generator.react
+    targetDirectory: ../frontend-react/northwind__auth_internal_user
+    parameterFiles:                   # the old plugin read it from the module dir if present; the pipeline requires it
+      - ../frontend-react/northwind__auth_internal_user/generator-parameter.properties
+    templateParameters:               # = frontend-react/northwind__auth_internal_user/pom.xml properties
+      uiMetaVersion: ${judo-meta-ui-version}
+      nodeInstallDir: ${node-install-dir}
+      appModelName: ${model-name}
+      appVersion: "1.0.0"
+      nodeVersion: ${node-version}
+      muiLicensePlan: "community"
+      pnpmVersion: ${pnpm-version}    # the old plugin got it from the frontend pom's pnpm-version (camel-cased)
+    validateChecksum: ${pipeline.validateChecksum}
+  # To redefine this generator create 'model/pipeline.yaml.generator-ui-typescript-rest.fragment.hbs' in generator-overrides
+  - name: ui-typescript-rest-northwind__auth_internal_user
+    # was frontend-react/northwind__auth_internal_user execute-ui-services-generation
+    enabled: ${pipeline.generate.uiServices}
+    engine: ui
+    type: ui-typescript-rest
+    applications: [AuthInternalUser]
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-api:${judo-ui-typescript-rest-template-version}
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-service:${judo-ui-typescript-rest-template-version}
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-axios:${judo-ui-typescript-rest-template-version}
+      - ../frontend-react/generator-overrides/ui-typescript
+    classpath:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-commons:${judo-ui-typescript-rest-template-version}
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.ui.generator.typescript.rest
+    targetDirectory: ../frontend-react/northwind__auth_internal_user/src/services
+    parameterFiles:                   # same module dir as ui-react, so the old plugin read the same file
+      - ../frontend-react/northwind__auth_internal_user/generator-parameter.properties
+    validateChecksum: ${pipeline.validateChecksum}
+  # To redefine this generator create 'model/pipeline.yaml.generator-ui-e2e.fragment.hbs' in generator-overrides
+  - name: ui-e2e-northwind__auth_internal_user
+    # was e2e/northwind__auth_internal_user execute-ui-e2e-template-generation
+    enabled: ${pipeline.generate.uiE2e}
+    engine: ui
+    type: playwright-e2e
+    applications: [AuthInternalUser]
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-playwright-e2e-template:${judo-ui-e2e-template-version}
+    classpath:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-react:${judo-ui-react-template-version}
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-commons:${judo-ui-typescript-rest-template-version}
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.ui.generator.react
+      - hu.blackbelt.judo.ui.generator.typescript.rest.commons
+      - hu.blackbelt.judo.ui.generator.playwright
+    targetDirectory: ../e2e/northwind__auth_internal_user
+    validateChecksum: ${pipeline.validateChecksum}
+  # To redefine this generator create 'model/pipeline.yaml.generator-ui-react.fragment.hbs' in generator-overrides
+  - name: ui-react-northwind__external_user
+    # was frontend-react/northwind__external_user execute-ui-react-template-generation
+    enabled: ${pipeline.generate.uiReact}
+    engine: ui
+    type: ui-react
+    applications: [ExternalUser]
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-react:${judo-ui-react-template-version}
+      - ../frontend-react/generator-overrides/ui-react
+    classpath:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-commons:${judo-ui-typescript-rest-template-version}
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.ui.generator.typescript.rest.commons
+      - hu.blackbelt.judo.ui.generator.react
+    targetDirectory: ../frontend-react/northwind__external_user
+    parameterFiles:                   # the old plugin read it from the module dir if present; the pipeline requires it
+      - ../frontend-react/northwind__external_user/generator-parameter.properties
+    templateParameters:               # = frontend-react/northwind__external_user/pom.xml properties
+      uiMetaVersion: ${judo-meta-ui-version}
+      nodeInstallDir: ${node-install-dir}
+      appModelName: ${model-name}
+      appVersion: "1.0.0"
+      nodeVersion: ${node-version}
+      muiLicensePlan: "community"
+      pnpmVersion: ${pnpm-version}    # the old plugin got it from the frontend pom's pnpm-version (camel-cased)
+    validateChecksum: ${pipeline.validateChecksum}
+  # To redefine this generator create 'model/pipeline.yaml.generator-ui-typescript-rest.fragment.hbs' in generator-overrides
+  - name: ui-typescript-rest-northwind__external_user
+    # was frontend-react/northwind__external_user execute-ui-services-generation
+    enabled: ${pipeline.generate.uiServices}
+    engine: ui
+    type: ui-typescript-rest
+    applications: [ExternalUser]
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-api:${judo-ui-typescript-rest-template-version}
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-service:${judo-ui-typescript-rest-template-version}
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-axios:${judo-ui-typescript-rest-template-version}
+      - ../frontend-react/generator-overrides/ui-typescript
+    classpath:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-commons:${judo-ui-typescript-rest-template-version}
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.ui.generator.typescript.rest
+    targetDirectory: ../frontend-react/northwind__external_user/src/services
+    parameterFiles:                   # same module dir as ui-react, so the old plugin read the same file
+      - ../frontend-react/northwind__external_user/generator-parameter.properties
+    validateChecksum: ${pipeline.validateChecksum}
+  # To redefine this generator create 'model/pipeline.yaml.generator-ui-e2e.fragment.hbs' in generator-overrides
+  - name: ui-e2e-northwind__external_user
+    # was e2e/northwind__external_user execute-ui-e2e-template-generation
+    enabled: ${pipeline.generate.uiE2e}
+    engine: ui
+    type: playwright-e2e
+    applications: [ExternalUser]
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-playwright-e2e-template:${judo-ui-e2e-template-version}
+    classpath:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-react:${judo-ui-react-template-version}
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-commons:${judo-ui-typescript-rest-template-version}
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.ui.generator.react
+      - hu.blackbelt.judo.ui.generator.typescript.rest.commons
+      - hu.blackbelt.judo.ui.generator.playwright
+    targetDirectory: ../e2e/northwind__external_user
+    validateChecksum: ${pipeline.validateChecksum}
+  # To redefine this generator create 'model/pipeline.yaml.generator-ui-react.fragment.hbs' in generator-overrides
+  - name: ui-react-northwind__internal_user
+    # was frontend-react/northwind__internal_user execute-ui-react-template-generation
+    enabled: ${pipeline.generate.uiReact}
+    engine: ui
+    type: ui-react
+    applications: [InternalUser]
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-react:${judo-ui-react-template-version}
+      - ../frontend-react/generator-overrides/ui-react
+    classpath:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-commons:${judo-ui-typescript-rest-template-version}
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.ui.generator.typescript.rest.commons
+      - hu.blackbelt.judo.ui.generator.react
+    targetDirectory: ../frontend-react/northwind__internal_user
+    parameterFiles:                   # the old plugin read it from the module dir if present; the pipeline requires it
+      - ../frontend-react/northwind__internal_user/generator-parameter.properties
+    templateParameters:               # = frontend-react/northwind__internal_user/pom.xml properties
+      uiMetaVersion: ${judo-meta-ui-version}
+      nodeInstallDir: ${node-install-dir}
+      appModelName: ${model-name}
+      appVersion: "1.0.0"
+      nodeVersion: ${node-version}
+      muiLicensePlan: "community"
+      pnpmVersion: ${pnpm-version}    # the old plugin got it from the frontend pom's pnpm-version (camel-cased)
+    validateChecksum: ${pipeline.validateChecksum}
+  # To redefine this generator create 'model/pipeline.yaml.generator-ui-typescript-rest.fragment.hbs' in generator-overrides
+  - name: ui-typescript-rest-northwind__internal_user
+    # was frontend-react/northwind__internal_user execute-ui-services-generation
+    enabled: ${pipeline.generate.uiServices}
+    engine: ui
+    type: ui-typescript-rest
+    applications: [InternalUser]
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-api:${judo-ui-typescript-rest-template-version}
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-service:${judo-ui-typescript-rest-template-version}
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-axios:${judo-ui-typescript-rest-template-version}
+      - ../frontend-react/generator-overrides/ui-typescript
+    classpath:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-commons:${judo-ui-typescript-rest-template-version}
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.ui.generator.typescript.rest
+    targetDirectory: ../frontend-react/northwind__internal_user/src/services
+    parameterFiles:                   # same module dir as ui-react, so the old plugin read the same file
+      - ../frontend-react/northwind__internal_user/generator-parameter.properties
+    validateChecksum: ${pipeline.validateChecksum}
+  # To redefine this generator create 'model/pipeline.yaml.generator-ui-e2e.fragment.hbs' in generator-overrides
+  - name: ui-e2e-northwind__internal_user
+    # was e2e/northwind__internal_user execute-ui-e2e-template-generation
+    enabled: ${pipeline.generate.uiE2e}
+    engine: ui
+    type: playwright-e2e
+    applications: [InternalUser]
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-playwright-e2e-template:${judo-ui-e2e-template-version}
+    classpath:
+      - mvn:hu.blackbelt.judo.generator:judo-ui-react:${judo-ui-react-template-version}
+      - mvn:hu.blackbelt.judo.generator:judo-ui-typescript-rest-commons:${judo-ui-typescript-rest-template-version}
+    scanPackages:
+      - hu.blackbelt.judo.generator.commons
+      - hu.blackbelt.judo.ui.generator.react
+      - hu.blackbelt.judo.ui.generator.typescript.rest.commons
+      - hu.blackbelt.judo.ui.generator.playwright
+    targetDirectory: ../e2e/northwind__internal_user
+    validateChecksum: ${pipeline.validateChecksum}
+  # To add generators create 'model/pipeline.yaml.extra-generators.fragment.hbs' in generator-overrides

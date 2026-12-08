@@ -31,7 +31,7 @@ The pom.xml contains the model and all actors as a submodule.
 The model project. It creates the UI model from ESM model and stores it in the model directory(basedir). This UI model
 is used by actors.
 
-{{# each actorTypes as |actorType| }}
+{{# each (frontendActorTypes actorTypes) as |actorType| }}
 - `{{ plainName actorType.fQName }}`
 +
 {{ actorType.name }} actor
