@@ -9,6 +9,7 @@ The `judo-esm-fullstack-project-template-application` module contains applicatio
 - In the test module, this template is invoked in a separate generator execution (`execute-esm-test-model-application`) that outputs to `target/test-classes/esm/root/application/`
 ## Requirements
 ### Requirement: Application templates SHALL generate per-application artifacts
+The application templates SHALL generate the per-application (per actor type) artifacts of the generated project's application layer.
 
 #### Scenario: Application template execution
 - **GIVEN** an ESM model with defined actor types and application configuration
@@ -16,6 +17,7 @@ The `judo-esm-fullstack-project-template-application` module contains applicatio
 - **THEN** application-specific files (module POMs, configuration, source scaffolding) are generated in the application subdirectory
 
 ### Requirement: Application module SHALL depend on common helpers
+The application template module SHALL depend on the common helper module (`-common`) for its template helpers.
 
 #### Scenario: Helper availability during generation
 - **GIVEN** the application module is used alongside the common module in generator URI list
@@ -23,6 +25,7 @@ The `judo-esm-fullstack-project-template-application` module contains applicatio
 - **THEN** the helpers resolve correctly because `StoredVariableHelper` is registered as `contextAccessor` and `EsmProjectHelper` methods are available
 
 ### Requirement: Application templates SHALL be independently packageable as an OSGi bundle
+The application templates SHALL be packageable and deployable as an independent OSGi bundle.
 
 #### Scenario: OSGi bundle packaging
 - **GIVEN** the application module's `pom.xml` with `<packaging>bundle</packaging>`
