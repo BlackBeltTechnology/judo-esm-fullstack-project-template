@@ -38,7 +38,7 @@ Part of feature: **system-actor-no-frontend**
 - [x] 1.3.12 Add unit test: parameter inert without frontend-side modules — copy harness glue from `PipelineLayoutTest.java`; Triple: `inert` / generate + read tree / build passes even though the engine renders every frontend-side template; no `frontend-react/`, `e2e/`, `launcher/` (test-plan #TP-19)
 
 ### 1.4 Docs and records
-- [ ] 1.4.1 Document `systemActorFrontends` in the template `README.md` parameter table and `doc/`; release-note text (BREAKING, opt-in, delete leftover folders, drop workarounds) — not in generated root files
-- [ ] 1.4.2 Module openspec change with deltas for `template-helpers`, `template-application`, `template-resources`, `template-test`; update directory `AGENTS.md` rows for every touched file
+- [x] 1.4.1 Document `systemActorFrontends` in the template `README.md` parameter table and `doc/`; release-note text (BREAKING, opt-in, delete leftover folders, drop workarounds) — not in generated root files
+- [x] 1.4.2 Module openspec change with deltas for `template-helpers`, `template-application`, `template-resources`, `template-test`; update directory `AGENTS.md` rows for every touched file
 
 
