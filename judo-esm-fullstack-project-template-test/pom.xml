@@ -606,6 +606,35 @@
                         </configuration>
                     </execution>
 
+                    <!-- Variant (all five actors SYSTEM, usePipeline=false; TP-14 workflow layout). -->
+                    <execution>
+                        <id>execute-esm-test-model-application-systemonly-workflow</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>${basedir}/target/fixtures/northwind-systemonly.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/systemonly-workflow</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateLauncherModule>true</generateLauncherModule>
+                                <generateE2eModule>true</generateE2eModule>
+                                <usePipeline>false</usePipeline>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
                     <!-- Variant (all frontend-side modules off, bogus systemActorFrontends: parameter is inert; TP-19). -->
                     <execution>
                         <id>execute-esm-test-model-application-inert</id>

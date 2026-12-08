@@ -33,6 +33,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -59,6 +61,11 @@ class SystemActorFrontendTest {
             "northwind__auth_external_user", "AuthExternalUser",
             "northwind__auth_internal_user", "AuthInternalUser",
             "northwind__internal_user", "InternalUser"));
+
+    /** One ui-react / ui-typescript-rest / ui-e2e generator block of ExternalUser in pipeline.yaml, with its override comment. */
+    static final Pattern EXTERNAL_USER_UI_GENERATOR = Pattern.compile(
+            "(?m)^  # To redefine this generator[^\\n]*\\n  - name: (?:ui-react|ui-typescript-rest|ui-e2e)-" + E
+                    + "\\n(?:(?!  # To redefine|  - name:).*\\n?)*");
 
     // ---------- helpers ----------
 
@@ -228,17 +235,16 @@ class SystemActorFrontendTest {
                 differences(system, northwind,
                         n -> !under(n, "frontend-react", "e2e", "launcher", "karaf-features", "model/pipeline.yaml")));
 
-        // pipeline.yaml: Northwind's without exactly ExternalUser's three UI generators
-        Map<String, Object> expected = GeneratedTrees.yaml(northwind.resolve("model/pipeline.yaml"));
-        @SuppressWarnings("unchecked")
-        List<Map<String, Object>> expectedGenerators = (List<Map<String, Object>>) expected.get("generators");
-        List<String> removed = new ArrayList<>(List.of("ui-react-" + E, "ui-typescript-rest-" + E, "ui-e2e-" + E));
-        List<Map<String, Object>> kept = expectedGenerators.stream()
-                .filter(g -> !removed.remove((String) g.get("name")))
-                .collect(Collectors.toList());
-        assertTrue(removed.isEmpty(), "Northwind misses generators " + removed);
-        expected.put("generators", kept);
-        assertEquals(expected, GeneratedTrees.yaml(system.resolve("model/pipeline.yaml")));
+        // pipeline.yaml: Northwind's text without exactly ExternalUser's three UI generator blocks (comment + entry)
+        String pipeline = GeneratedTrees.normalised(northwind.resolve("model/pipeline.yaml"));
+        Matcher blocks = EXTERNAL_USER_UI_GENERATOR.matcher(pipeline);
+        int count = 0;
+        while (blocks.find()) {
+            count++;
+        }
+        assertEquals(3, count, "Northwind pipeline.yaml: ExternalUser ui-* generator blocks");
+        assertEquals(EXTERNAL_USER_UI_GENERATOR.matcher(pipeline).replaceAll(""),
+                GeneratedTrees.normalised(system.resolve("model/pipeline.yaml")));
 
         // Karaf: Northwind's files without ExternalUser's frontend dependency / bundle
         String pom = GeneratedTrees.normalised(northwind.resolve("karaf-features/pom.xml"));
@@ -277,6 +283,20 @@ class SystemActorFrontendTest {
     @Test
     void systemOnlyModelHasNoFrontendModules() {
         Path tree = variant("systemonly");
+        assertNoFrontendSide(tree);
+        assertTrue(generatorNames(tree).stream().noneMatch(n -> n.startsWith("ui-")), generatorNames(tree).toString());
+    }
+
+    // TP-14 (workflow layout, usePipeline=false)
+    @Test
+    void systemOnlyModelHasNoFrontendModulesInTheWorkflowLayout() {
+        Path tree = variant("systemonly-workflow");
+        assertNoFrontendSide(tree);
+        assertFalse(Files.exists(tree.resolve("model/pipeline.yaml")), "no pipeline-only file in workflow mode");
+    }
+
+    /** No frontend/e2e directory, module, Karaf entry or launcher; every listed {@code <module>} exists (TP-14). */
+    static void assertNoFrontendSide(Path tree) {
         assertFalse(Files.exists(tree.resolve("frontend-react")), "frontend-react/");
         assertFalse(Files.exists(tree.resolve("e2e")), "e2e/");
         for (Path pom : poms(tree)) {
@@ -287,11 +307,11 @@ class SystemActorFrontendTest {
                 assertTrue(Files.isDirectory(pom.getParent().resolve(module)), where + " does not exist");
             }
         }
-        assertTrue(generatorNames(tree).stream().noneMatch(n -> n.startsWith("ui-")), generatorNames(tree).toString());
         for (String file : List.of("karaf-features/pom.xml", "karaf-features/src/main/feature/feature.xml")) {
             assertFalse(GeneratedTrees.read(tree.resolve(file)).contains("frontend-"), file + " has a frontend entry");
         }
-        assertFalse(Files.exists(tree.resolve("frontend-react/generator-overrides")));
+        assertTrue(GeneratedTrees.files(tree).keySet().stream().noneMatch(n -> n.startsWith("launcher/Run And Open")),
+                "frontend launcher generated");
     }
 
     // ---------- TP-17: upgrade ----------
