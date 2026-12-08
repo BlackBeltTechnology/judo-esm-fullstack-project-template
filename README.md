@@ -424,6 +424,7 @@ These boolean parameters (managed by `StoredVariableHelper`) control which modul
 | `generateWebrootContent` | `true` | Default webroot content |
 | `generateAgentCli` | `false` | Download `judo-cli.jar` (model CLI) into `target/` on `generate-root` |
 | `usePipeline` | `true` | Build models and run all code generators in one `judo-pipeline-maven-plugin` run (`application/model/pipeline.yaml`); always `false` when `generateModelModule=false`. See [doc/use_tatami_pipeline.md](doc/use_tatami_pipeline.md) |
+| `systemActorFrontends` | *(empty)* | Comma-separated fully qualified names of the `SYSTEM` actors that get a frontend (React, e2e, launcher, Karaf bundle, UI generators). `HUMAN` actors always do. Checked against the model when a frontend-side module is generated. See [doc/system_actor_frontends.md](doc/system_actor_frontends.md) |
 
 ### Migrating a Project to the Pipeline Layout
 

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<features name="judo-platform-${project.version}"
+    xmlns="http://karaf.apache.org/xmlns/features/v1.5.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://karaf.apache.org/xmlns/features/v1.5.0 http://karaf.apache.org/xmlns/features/v1.5.0">
+
+    <repository>mvn:hu.blackbelt.judo.platform/judo-platform-karaf-features/${judo-platform-version}/xml/features</repository>
+    <repository>mvn:hu.blackbelt.judo.platform/judo-platform-sdk-karaf-features/${judo-platform-version}/xml/features</repository>
+    <!-- To define create 'karaf-features/src/main/feature/feature.xml.extra-repositories.fragment.hbs' file -->
+    <!-- End of 'karaf-features/src/main/feature/feature.xml.extra-repositories.fragment.hbs' -->
+
+    <feature name="northwind-application-judo-platform-prototype" version="${project.version}" description="JUDO Platform - northwind-application" install="false">
+        <feature>judo-platform-default-sdk</feature>
+
+        <bundle>mvn:org.apache.tika/tika-core/1.28.5</bundle>
+        <bundle>mvn:org.apache.tika/tika-parsers/1.28.5</bundle>
+        <bundle>mvn:org.apache.pdfbox/pdfbox/2.0.13</bundle>
+        <bundle>mvn:org.apache.pdfbox/fontbox/2.0.13</bundle>
+        <bundle>mvn:org.apache.pdfbox/jempbox/1.8.17</bundle>
+
+        <bundle>mvn:io.swagger.core.v3/swagger-annotations/2.2.8</bundle>
+
+        <bundle>mvn:org.json/json/20170516</bundle>
+        <bundle>mvn:org.apache.sling/org.apache.sling.commons.johnzon/1.1.2</bundle>
+        <bundle>mvn:org.apache.sling/org.apache.sling.commons.mime/2.2.2</bundle>
+        <bundle>mvn:org.apache.sling/org.apache.sling.commons.osgi/2.4.2</bundle>
+
+        <!-- To define create 'karaf-features/src/main/feature/feature.xml.extra-bundles.fragment.hbs' file -->
+        <!-- End of 'karaf-features/src/main/feature/feature.xml.extra-bundles.fragment.hbs' -->
+
+        <!-- To define create 'karaf-features/src/main/feature/feature.xml.model-bundles.fragment.hbs' file -->
+        <bundle>mvn:hu.blackbelt.judo.template/northwind-application-model/${project.version}</bundle>
+        <bundle>mvn:hu.blackbelt.judo.template/northwind-application-model/${project.version}/jar/script2operation</bundle>
+        <bundle>mvn:hu.blackbelt.judo.template/northwind-application-rest/${project.version}</bundle>
+        <bundle>mvn:hu.blackbelt.judo.template/northwind-application-sdk/${project.version}</bundle>
+        <bundle>mvn:hu.blackbelt.judo.template/northwind-application-internal/${project.version}</bundle>
+        <bundle>mvn:hu.blackbelt.judo.template/northwind-application-app/${project.version}</bundle>
+        <bundle>mvn:hu.blackbelt.judo.template/northwind-application-interceptors/${project.version}</bundle>
+        <bundle>mvn:hu.blackbelt.judo.template/northwind-application-web-root/${project.version}</bundle>
+        
+        <bundle>mvn:hu.blackbelt.judo.template/northwind-application-frontend-react-northwind__admin/${project.version}</bundle>
+        <bundle>mvn:hu.blackbelt.judo.template/northwind-application-frontend-react-northwind__auth_external_user/${project.version}</bundle>
+        <bundle>mvn:hu.blackbelt.judo.template/northwind-application-frontend-react-northwind__auth_internal_user/${project.version}</bundle>
+        <bundle>mvn:hu.blackbelt.judo.template/northwind-application-frontend-react-northwind__external_user/${project.version}</bundle>
+        <bundle>mvn:hu.blackbelt.judo.template/northwind-application-frontend-react-northwind__internal_user/${project.version}</bundle>
+        
+        <!-- End of 'karaf-features/src/main/feature/feature.xml.model-bundles.fragment.hbs' -->
+
+    </feature>
+
+</features>

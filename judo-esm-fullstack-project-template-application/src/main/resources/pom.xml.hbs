@@ -299,6 +299,7 @@
         {{/ or }}
 
         {{# if shouldGenerateFrontendModule }}
+        {{# if (hasFrontendActors model) }}
         <profile>
             <id>build-frontend-react</id>
             <activation>
@@ -316,8 +317,10 @@
             </modules>
         </profile>
         {{/ if }}
+        {{/ if }}
 
         {{# if shouldGenerateE2EModule }}
+        {{# if (hasFrontendActors model) }}
         <profile>
             <id>build-e2e</id>
             <activation>
@@ -330,6 +333,7 @@
                 <module>e2e</module>
             </modules>
         </profile>
+        {{/ if }}
         {{/ if }}
 
         {{# if shouldGenerateDockerModule }}

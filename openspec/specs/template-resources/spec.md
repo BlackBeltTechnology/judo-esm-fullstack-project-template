@@ -7,8 +7,11 @@ The `judo-esm-fullstack-project-template-root` module contains all Handlebars te
 - **`fullstack-project.yaml`** — Central registry declaring every output file: its path expression, template source, whether it's actor-type-based, whether it's copied verbatim or processed through Handlebars, and optional file permissions.
 - **`.hbs` files** — Handlebars templates organized into directories: root-level project files (pom.xml, judo.sh, configuration, a minimal `AGENTS.md`) and `generator-overrides/` (user customization hooks).
 - Packaged as an OSGi bundle and consumed by `judo-esm-generator-maven-plugin` at generation time.
+
 ## Requirements
+
 ### Requirement: Template registry SHALL declare all generated output files
+Template registry SHALL declare all generated output files.
 
 #### Scenario: Standard Handlebars template entry
 - **GIVEN** a template entry in `fullstack-project.yaml` with `templateName: pom.xml.hbs` and `pathExpression: "'pom.xml'"`
@@ -31,6 +34,7 @@ The `judo-esm-fullstack-project-template-root` module contains all Handlebars te
 - **THEN** the output file has the specified Unix permissions
 
 ### Requirement: Templates SHALL produce valid output for the Northwind reference model
+Templates SHALL produce valid output for the Northwind reference model.
 
 #### Scenario: Root-level project generation
 - **GIVEN** the Northwind ESM model and standard template parameters
@@ -38,6 +42,7 @@ The `judo-esm-fullstack-project-template-root` module contains all Handlebars te
 - **THEN** a valid Maven multi-module project structure is produced with correct `pom.xml`, build scripts, and configuration files
 
 ### Requirement: Fragment templates SHALL be composable into parent templates
+Fragment templates SHALL be composable into parent templates.
 
 #### Scenario: POM fragment inclusion
 - **GIVEN** fragment templates like `pom.xml.properties-definition.fragment.hbs` and `pom.xml.extra-modules.fragment.hbs`
@@ -199,3 +204,18 @@ empty by default and overridable through `generator-overrides`.
 - **WHEN** a project puts a profile into `generator-overrides/model/pom.xml.extra-profiles.fragment.hbs` and regenerates
 - **THEN** the generated `application/model/pom.xml` contains that profile and stays generator-owned
 
+### Requirement: The registry SHALL gate frontend-side entries by frontend actor and validated parameter
+The registry `fullstack-project.yaml` SHALL gate its frontend-side entries as follows: the 5 per-actor frontend-side entries (`frontend-react/actor/.generator-ignore`,
+`frontend-react/actor/pom.xml`, `frontend-react/actor/generator-parameter.properties`, `e2e/actor/pom.xml`,
+`launcher/RunFrontend.launch`) SHALL append `&& #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)`
+to their existing condition; the 10 other `frontend-react/*` and `e2e/*` entries SHALL append
+`&& #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)`. The validating helper SHALL be evaluated
+only after the module flag (SpEL short-circuit) and SHALL NOT be called from Handlebars.
+
+#### Scenario: Module off, parameter inert
+- **WHEN** the frontend, e2e and launcher modules are all disabled and `systemActorFrontends` names an unknown actor
+- **THEN** generation succeeds and creates no `frontend-react/`, `e2e/` or `launcher/` file
+
+#### Scenario: Unknown entry with the frontend module on
+- **WHEN** the frontend module is enabled and `systemActorFrontends` names an unknown actor
+- **THEN** generation fails with the ERROR message of `systemActorFrontendsValid`

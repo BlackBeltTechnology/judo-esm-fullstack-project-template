@@ -186,7 +186,8 @@
 {{/ if }}
 
 {{# if shouldGenerateFrontendModule }}
-{{# each actorTypes as |actorType| }}
+{{# if (hasFrontendActors model) }}
+{{# each (frontendActorTypes actorTypes) as |actorType| }}
     {{# each (resolveFrontendType frontendType) as |frontendName| }}
         <dependency>
             <groupId>{{ groupId }}</groupId>
@@ -195,6 +196,7 @@
         </dependency>
     {{/ each }}
 {{/ each }}
+{{/ if }}
 {{/ if }}
 
         {{> karaf-features/pom.xml.extra-dependencies.fragment.hbs }}

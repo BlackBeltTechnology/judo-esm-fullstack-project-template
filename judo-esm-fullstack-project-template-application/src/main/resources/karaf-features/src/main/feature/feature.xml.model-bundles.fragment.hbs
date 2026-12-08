@@ -23,11 +23,13 @@
 {{/ if }}
 
 {{# if shouldGenerateFrontendModule }}
-{{# each actorTypes as |actorType| }}
+{{# if (hasFrontendActors model) }}
+{{# each (frontendActorTypes actorTypes) as |actorType| }}
     {{# each (resolveFrontendType frontendType) as |frontendName| }}
 <bundle>mvn:{{ groupId }}/{{ lowerCase model.name }}{{ projectPostfix }}-frontend-{{ frontendName }}-{{ pathName actorType.fQName }}/${project.version}</bundle>
     {{/ each }}
 {{/ each }}
+{{/ if }}
 {{/ if }}
 
 <!-- End of 'karaf-features/src/main/feature/feature.xml.model-bundles.fragment.hbs' -->
