@@ -112,9 +112,16 @@ final class GeneratedTrees {
         }
     }
 
-    /** Actor directory names (frontend-react/<actorPath>), from the generated application tree. */
+    /**
+     * Actor directory names (frontend-react/<actorPath>), from the generated application tree; empty when the tree
+     * has no {@code frontend-react} directory (no frontend actor, JNG-6466).
+     */
     static List<String> frontendActors(Path application) {
-        try (Stream<Path> list = Files.list(application.resolve("frontend-react"))) {
+        Path frontend = application.resolve("frontend-react");
+        if (!Files.isDirectory(frontend)) {
+            return List.of();
+        }
+        try (Stream<Path> list = Files.list(frontend)) {
             return list.filter(Files::isDirectory)
                     .map(p -> p.getFileName().toString())
                     .filter(n -> !n.equals("model") && !n.equals("generator-overrides"))

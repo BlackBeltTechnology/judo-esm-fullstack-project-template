@@ -1,0 +1,58 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- To redefine project definition create 'frontend-react/model/pom.xml.project-definition.fragment.override.hbs' file -->
+    <parent>
+        <groupId>hu.blackbelt.judo.template</groupId>
+        <artifactId>northwind-application-frontend-react</artifactId>
+        <version>${revision}</version>
+    </parent>
+    <artifactId>northwind-application-frontend-react-model</artifactId>
+    <name>northwind - frontend react model</name>
+    <description>northwind - frontend react model</description>
+    <!-- End of 'frontend-react/model/pom.xml.project-definition.fragment.override.hbs' -->
+
+    <packaging>pom</packaging>
+
+    <!-- The UI model comes from the YAML pipeline run in application/model (pipeline.yaml, esm2ui).
+         The dependency only orders the reactor: application/model must finish before this copy. -->
+    <dependencies>
+        <dependency>
+            <groupId>hu.blackbelt.judo.template</groupId>
+            <artifactId>northwind-application-model</artifactId>
+            <version>${project.version}</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <artifactId>maven-resources-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>copy-ui-model</id>
+                        <phase>compile</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${basedir}</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${project.basedir}/../../model/target/generated-resources/model</directory>
+                                    <filtering>false</filtering>
+                                    <includes>
+                                        <include>${model-name}-ui.model</include>
+                                        <include>${model-name}-ui.json</include>
+                                    </includes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
