@@ -431,6 +431,350 @@
                             </templateParameters>
                         </configuration>
                     </execution>
+
+                    <!-- Variant (Northwind with launcher + e2e, usePipeline=false; reference for systemactor-workflow, TP-13). See change: system-actor-no-frontend. -->
+                    <execution>
+                        <id>execute-esm-test-model-application-northwind-launcher-workflow</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/northwind-launcher-workflow</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateLauncherModule>true</generateLauncherModule>
+                                <generateE2eModule>true</generateE2eModule>
+                                <usePipeline>false</usePipeline>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
+                    <!-- Variant (ExternalUser is a SYSTEM actor, no systemActorFrontends; TP-8..TP-10, TP-12). Fixture: target/fixtures (initialize). See change: system-actor-no-frontend. -->
+                    <execution>
+                        <id>execute-esm-test-model-application-systemactor</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>${basedir}/target/fixtures/northwind-system.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/systemactor</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateLauncherModule>true</generateLauncherModule>
+                                <generateE2eModule>true</generateE2eModule>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
+                    <!-- Variant (ExternalUser SYSTEM, listed in systemActorFrontends; TP-11, TP-12). -->
+                    <execution>
+                        <id>execute-esm-test-model-application-systemactor-optin</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>${basedir}/target/fixtures/northwind-system.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/systemactor-optin</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateLauncherModule>true</generateLauncherModule>
+                                <generateE2eModule>true</generateE2eModule>
+                                <systemActorFrontends>northwind::ExternalUser</systemActorFrontends>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
+                    <!-- Variant (ExternalUser SYSTEM, usePipeline=false; TP-13). -->
+                    <execution>
+                        <id>execute-esm-test-model-application-systemactor-workflow</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>${basedir}/target/fixtures/northwind-system.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/systemactor-workflow</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateLauncherModule>true</generateLauncherModule>
+                                <generateE2eModule>true</generateE2eModule>
+                                <usePipeline>false</usePipeline>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
+                    <!-- Variant (ExternalUser SYSTEM, generator actors filter = ExternalUser only; TP-18). -->
+                    <execution>
+                        <id>execute-esm-test-model-application-systemactor-filtered</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>${basedir}/target/fixtures/northwind-system.model</esm>
+                            <actors>
+                                <actor>northwind::ExternalUser</actor>
+                            </actors>
+                            <destination>${basedir}/target/test-classes/esm/variants/systemactor-filtered</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateLauncherModule>true</generateLauncherModule>
+                                <generateE2eModule>true</generateE2eModule>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
+                    <!-- Variant (all five actors SYSTEM; TP-14). -->
+                    <execution>
+                        <id>execute-esm-test-model-application-systemonly</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>${basedir}/target/fixtures/northwind-systemonly.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/systemonly</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateLauncherModule>true</generateLauncherModule>
+                                <generateE2eModule>true</generateE2eModule>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
+                    <!-- Variant (all frontend-side modules off, bogus systemActorFrontends: parameter is inert; TP-19). -->
+                    <execution>
+                        <id>execute-esm-test-model-application-inert</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>${basedir}/target/fixtures/northwind-system.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/inert</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateFrontendModule>false</generateFrontendModule>
+                                <generateE2eModule>false</generateE2eModule>
+                                <generateLauncherModule>false</generateLauncherModule>
+                                <systemActorFrontends>m::NoSuch</systemActorFrontends>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
+                    <!-- Variant (upgrade, TP-17): Northwind generated into upgrade/, then the SYSTEM fixture over it (same directory, executions run in order). -->
+                    <execution>
+                        <id>execute-esm-test-model-application-upgrade-1</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/upgrade</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateLauncherModule>true</generateLauncherModule>
+                                <generateE2eModule>true</generateE2eModule>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
+                    <execution>
+                        <id>execute-esm-test-model-application-upgrade-2</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>${basedir}/target/fixtures/northwind-system.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/upgrade</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateLauncherModule>true</generateLauncherModule>
+                                <generateE2eModule>true</generateE2eModule>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
+                    <!-- Variant (upgrade-filtered, TP-17): as upgrade/, then a further run with the actors filter = InternalUser. -->
+                    <execution>
+                        <id>execute-esm-test-model-application-upgrade-filtered-1</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/upgrade-filtered</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateLauncherModule>true</generateLauncherModule>
+                                <generateE2eModule>true</generateE2eModule>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
+                    <execution>
+                        <id>execute-esm-test-model-application-upgrade-filtered-2</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>${basedir}/target/fixtures/northwind-system.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/upgrade-filtered</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateLauncherModule>true</generateLauncherModule>
+                                <generateE2eModule>true</generateE2eModule>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
+                    <execution>
+                        <id>execute-esm-test-model-application-upgrade-filtered-3</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>${basedir}/target/fixtures/northwind-system.model</esm>
+                            <actors>
+                                <actor>northwind::InternalUser</actor>
+                            </actors>
+                            <destination>${basedir}/target/test-classes/esm/variants/upgrade-filtered</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateLauncherModule>true</generateLauncherModule>
+                                <generateE2eModule>true</generateE2eModule>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
                 </executions>
 
                 <dependencies>
@@ -471,6 +815,72 @@
                                     </fileMappers>
                                 </artifactItem>
                             </artifactItems>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>unpack-northwind-esm-fixture</id>
+                        <phase>initialize</phase>
+                        <goals>
+                            <goal>unpack</goal>
+                        </goals>
+                        <configuration>
+                            <artifactItems>
+                                <artifactItem>
+                                    <groupId>hu.blackbelt.judo.meta</groupId>
+                                    <artifactId>hu.blackbelt.judo.meta.esm.model.northwind</artifactId>
+                                    <version>${judo-meta-esm-version}</version>
+                                    <type>jar</type>
+                                    <includes>northwind-esm.model</includes>
+                                    <outputDirectory>${project.build.directory}/fixtures/base</outputDirectory>
+                                </artifactItem>
+                            </artifactItems>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- JNG-6466 fixtures: Northwind has HUMAN actors only. Own directory target/fixtures (never esm/root/model, which
+                 the Northwind invoker build uses); initialize runs before every generate-sources generation.
+                 See change: system-actor-no-frontend. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>create-system-actor-fixtures</id>
+                        <phase>initialize</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <property name="fx.base" location="${project.build.directory}/fixtures/base/northwind-esm.model"/>
+                                <property name="fx.system" location="${project.build.directory}/fixtures/northwind-system.model"/>
+                                <property name="fx.systemonly" location="${project.build.directory}/fixtures/northwind-systemonly.model"/>
+                                <!-- ExternalUser only -->
+                                <copy file="${fx.base}" tofile="${fx.system}" overwrite="true"/>
+                                <replaceregexp file="${fx.system}" byline="true"
+                                               match="(name=&quot;ExternalUser&quot;[^&gt;]*kind=&quot;)HUMAN&quot;"
+                                               replace="\1SYSTEM&quot;"/>
+                                <!-- all actors -->
+                                <copy file="${fx.base}" tofile="${fx.systemonly}" overwrite="true"/>
+                                <replaceregexp file="${fx.systemonly}" byline="true"
+                                               match="kind=&quot;HUMAN&quot;" replace="kind=&quot;SYSTEM&quot;"/>
+                                <fail message="fixture rewrite failed: ExternalUser is not SYSTEM in ${fx.system}">
+                                    <condition>
+                                        <not>
+                                            <resourcecontains resource="${fx.system}"
+                                                              substring="name=&quot;ExternalUser&quot; realm=&quot;&quot; anonymous=&quot;true&quot; kind=&quot;SYSTEM&quot;"/>
+                                        </not>
+                                    </condition>
+                                </fail>
+                                <fail message="fixture rewrite failed: HUMAN actor left in ${fx.systemonly}">
+                                    <condition>
+                                        <resourcecontains resource="${fx.systemonly}" substring="kind=&quot;HUMAN&quot;"/>
+                                    </condition>
+                                </fail>
+                            </target>
                         </configuration>
                     </execution>
                 </executions>
