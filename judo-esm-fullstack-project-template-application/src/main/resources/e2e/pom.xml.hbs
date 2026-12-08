@@ -104,7 +104,7 @@
             </activation>
 
             <modules>
-                {{# each actorTypes as |actorType| }}
+                {{# each (frontendActorTypes actorTypes) as |actorType| }}
                     <module>{{ pathName actorType.fQName }}</module>
                 {{/ each }}
             </modules>
