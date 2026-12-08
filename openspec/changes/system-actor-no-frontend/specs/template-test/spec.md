@@ -7,7 +7,7 @@ The `-test` module SHALL derive `target/fixtures/northwind-system.model` (`Exter
 `northwind-systemonly.model` (all actors SYSTEM) from the Northwind ESM model in the `initialize` phase, in its own
 directory, never in `esm/root/model`. Generation-only variants (application templates, `validateModels=false`,
 launcher and e2e on) SHALL cover: `northwind-launcher`, `northwind-launcher-workflow`, `systemactor`,
-`systemactor-optin`, `systemactor-workflow`, `systemactor-filtered`, `systemonly`, `inert`, `upgrade`,
+`systemactor-optin`, `systemactor-workflow`, `systemactor-filtered`, `systemonly`, `systemonly-workflow`, `inert`, `upgrade`,
 `upgrade-filtered`.
 
 #### Scenario: Fixture rewrite
@@ -16,7 +16,7 @@ launcher and e2e on) SHALL cover: `northwind-launcher`, `northwind-launcher-work
 
 ### Requirement: SystemActorFrontendTest SHALL assert the frontend selection on the generated trees
 `SystemActorFrontendTest` SHALL assert, on the variants above: per-actor files, aggregators, UI generators (TP-8..TP-10),
-opt-in equal to Northwind (TP-11), backend unchanged (TP-12), the workflow layout (TP-13), a SYSTEM-only model with
+opt-in equal to Northwind (TP-11), backend unchanged (TP-12), the workflow layout (TP-13), a SYSTEM-only model, in both layouts, with
 every `<module>` existing (TP-14), the upgrade clean-up (TP-17), the actor-filtered run (TP-18) and the inert
 parameter (TP-19).
 
