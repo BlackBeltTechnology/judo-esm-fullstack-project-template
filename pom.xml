@@ -46,14 +46,14 @@
         <slf4j-version>2.0.16</slf4j-version>
         <log4j.configuration>log4j.properties</log4j.configuration>
 
-        <judo-generator-commons-version>1.0.0.20261205_231438_c6c6a42f_develop</judo-generator-commons-version>
-        <judo-meta-esm-version>1.2.0.20261207_100356_4c38555e_develop</judo-meta-esm-version>
-        <judo-tatami-version>1.1.0.20261207_170838_c9c947d6_develop</judo-tatami-version>
+        <judo-generator-commons-version>1.0.0.20261208_192036_76b5503e_develop</judo-generator-commons-version>
+        <judo-meta-esm-version>1.2.0.20261209_042711_9e55be34_develop</judo-meta-esm-version>
+        <judo-tatami-version>1.1.0.20261209_050024_0947c037_develop</judo-tatami-version>
         <!-- judoTatamiPipelineVersion of the template-test (pipeline layout); = versions develop. Not a project-meta
              dependency, so the [Release] Updating versions commits do not refresh it; the generated projects and the
              template-test take the real value from judo-version.properties (update-judo-versions / judo.sh update). -->
         <judo-tatami-pipeline-version>1.1.0.20261207_103930_f97355f8_develop</judo-tatami-pipeline-version>
-		<judo-version-updater-maven-plugin-version>1.0.0.20260311_102218_9249f043_develop</judo-version-updater-maven-plugin-version>
+		<judo-version-updater-maven-plugin-version>1.0.0.20261208_194612_b6e309a3_develop</judo-version-updater-maven-plugin-version>
 
         <surefire-version>3.5.1</surefire-version>
         <!--suppress UnresolvedMavenProperty -->
