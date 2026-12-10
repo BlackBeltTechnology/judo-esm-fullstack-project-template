@@ -93,6 +93,29 @@ class StoredVariableHelperTest {
         assertEquals(expected, StoredVariableHelper.shouldUsePipeline());
     }
 
+    // generateGuiceModules {unset, false, true} x generateInternalModule {unset, false}.
+    // See change: backport-rackinspect-generic-fixes.
+    @ParameterizedTest(name = "generateGuiceModules={0}, generateInternalModule={1} -> {2}")
+    @CsvSource({
+            "<unset>, <unset>, true",
+            "true,    <unset>, true",
+            "false,   <unset>, false",
+            "<unset>, false,   false",
+            "true,    false,   false",
+            "false,   false,   false"
+    })
+    void shouldGenerateGuiceModules(String generateGuiceModules, String generateInternalModule, boolean expected) {
+        Map<String, Object> context = new HashMap<>();
+        if (!UNSET.equals(generateGuiceModules)) {
+            context.put(StoredVariableHelper.GENERATE_GUICE_MODULES, generateGuiceModules);
+        }
+        if (!UNSET.equals(generateInternalModule)) {
+            context.put(StoredVariableHelper.GENERATE_INTERNAL_MODULE, generateInternalModule);
+        }
+        StoredVariableHelper.bindContext(context);
+        assertEquals(expected, StoredVariableHelper.shouldGenerateGuiceModules());
+    }
+
     static Stream<Arguments> dialectValues() {
         return Stream.of(
                 Arguments.of("postgresql, hsqldb", List.of("postgresql", "hsqldb")),

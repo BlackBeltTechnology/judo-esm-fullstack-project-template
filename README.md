@@ -392,7 +392,7 @@ When using this template with `judo-esm-generator-maven-plugin`, the following p
 | `sqlDialects` | Database types (comma-separated: `postgresql`, `hsqldb`) | `postgresql` |
 | `defaultLanguage` | Default UI language | `en` |
 | `appScope` | NPM scope for frontend packages | `@example` |
-| `tablePageLimit` | Default table pagination size | `10` |
+| `tablePageLimit` | Not read by the UI generators: the table page size comes from the UI model (`rowsPerPage`, else `10`); not passed to the actor parameter files | - |
 | `generateOpenApiAnnotations` | Include OpenAPI documentation | `true` |
 | `baseUrl` | Backend base URL | `http://localhost:8181` |
 | `authenticationUrl` | Keycloak authentication URL | `http://localhost:8080` |
@@ -410,6 +410,7 @@ These boolean parameters (managed by `StoredVariableHelper`) control which modul
 | `generateApplicationModule` | `true` | Application module |
 | `generateRestModule` | `true` | REST API module |
 | `generateInternalModule` | `true` | Internal module |
+| `generateGuiceModules` | `true` | Guice DAO modules (`<groupId>.<model>.guice.<Model>DaoModules`) in the internal module: `judo-psm-generator-sdk-core-guice` template + `guicePrefix` on the internal SDK generation, `guice` (`provided`) dependency; always `false` without the internal module |
 | `generateFrontendModule` | `true` | React frontend module |
 | `generateE2eModule` | `false` | End-to-end test module |
 | `generateIntegrationTestModule` | `true` | Integration test module |
@@ -441,8 +442,10 @@ Regenerating with this template switches a project to the pipeline layout (`useP
    for every actor.
 3. A protected `judo.sh` is merged by hand: frontend-only build installs `application/model` with
    `-DskipGeneratePsm` first; `-M` prints that generation is skipped.
-4. **Before** regenerating, add an existing hand-written `frontend-react/<actor>/generator-parameter.properties` to
-   that actor's `.generator-ignore`; the template writes an empty placeholder (the pipeline requires the file).
+4. Move the keys of a hand-written `frontend-react/<actor>/generator-parameter.properties` (`useTableRowHighlighting`,
+   `useTableContextMenus`, `useInlineColumnFilters`, `customComponentAnnotationPrefix`, `debugPrint`) to the root
+   `generator-parameter.properties`; the template rewrites the actor file from them on every generation (the pipeline
+   requires the file). Remove the file from the actor's `.generator-ignore` if it is listed there.
 5. Delete a hand-written `application/model/pipeline.yaml`, regenerate and diff.
 6. Re-apply customisations through fragments in `application/generator-overrides/`:
    `model/pom.xml.extra-{properties,plugins,profiles}.fragment.hbs` and

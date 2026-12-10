@@ -71,6 +71,7 @@ generators:
       - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-impl:${judo-psm-generator-sdk-core-version}
       - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-osgi:${judo-psm-generator-sdk-core-version}
       - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-internal-wrapper:${judo-psm-generator-sdk-core-version}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-guice:${judo-psm-generator-sdk-core-version}
     classpath:                        # helpers only (OperationHelper); the old plugin found them through the plugin
       # realm it shared with the sdk module's execution
       - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-operation:${judo-psm-generator-sdk-core-version}
@@ -81,6 +82,7 @@ generators:
       operationPrefix: ${project.groupId}.northwind.operation
       internalWrapperPrefix: ${project.groupId}.northwind.internal
       osgiPrefix: ${project.groupId}.northwind.osgi
+      guicePrefix: ${project.groupId}.northwind.guice
       generateOptionalTypes: "true"
       generatePayloadValidator: "true"
       identifierType: java.io.Serializable
