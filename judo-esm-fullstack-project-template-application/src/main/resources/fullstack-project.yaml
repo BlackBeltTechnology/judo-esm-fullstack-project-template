@@ -508,12 +508,12 @@ templates:
     actorTypeBased: true
     conditionExpression: "#shouldGenerateFrontendModule() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
-  # Pipeline layout only (usePipeline): parameterFiles of the actor's ui-react / ui-typescript-rest generators
+  # Pipeline layout only (usePipeline): parameterFiles of the actor's ui-react / ui-typescript-rest generators;
+  # rendered from the root UI generator keys on every generation
   - name: frontend-react/actor/generator-parameter.properties
     pathExpression: "'frontend-react/' + #pathName(#actorType.fQName) + '/generator-parameter.properties'"
-    templateName: frontend-react/actor/generator-parameter.properties
+    templateName: frontend-react/actor/generator-parameter.properties.hbs
     actorTypeBased: true
-    copy: true
     conditionExpression: "#shouldUsePipeline() && #shouldGenerateFrontendModule() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   # Pipeline layout only (usePipeline): the override URIs listed in model/pipeline.yaml must resolve

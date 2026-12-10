@@ -34,6 +34,8 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
     public static final String GENERATE_APPLICATION_MODULE = "generateApplicationModule";
     public static final String GENERATE_REST_MODULE = "generateRestModule";
     public static final String GENERATE_INTERNAL_MODULE = "generateInternalModule";
+    /** Guice DAO modules in the internal SDK (JNG-6467, change backport-rackinspect-generic-fixes D5). */
+    public static final String GENERATE_GUICE_MODULES = "generateGuiceModules";
     public static final String GENERATE_FRONTEND_MODULE = "generateFrontendModule";
     public static final String GENERATE_E2E_MODULE = "generateE2eModule";
 
@@ -158,6 +160,20 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
             return true;
         }
         return Boolean.parseBoolean((String) ThreadLocalContextHolder.getVariable(GENERATE_INTERNAL_MODULE));
+    }
+
+    /**
+     * Whether the internal SDK generation also produces the Guice DAO modules ({@code judo-psm-generator-sdk-core-guice}).
+     * Default {@code true}; always {@code false} without the internal module.
+     */
+    public static synchronized Boolean shouldGenerateGuiceModules() {
+        if (!shouldGenerateInternalModule()) {
+            return false;
+        }
+        if (ThreadLocalContextHolder.getVariable(GENERATE_GUICE_MODULES) == null) {
+            return true;
+        }
+        return Boolean.parseBoolean((String) ThreadLocalContextHolder.getVariable(GENERATE_GUICE_MODULES));
     }
 
     public static synchronized Boolean shouldGenerateFrontendModule() {

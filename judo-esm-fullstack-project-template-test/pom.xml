@@ -317,6 +317,64 @@
                         </configuration>
                     </execution>
 
+                    <!-- Variant (generateGuiceModules=false): application templates only, into target/test-classes/esm/variants/noguice.
+                         Inherits the plugin-level templateParameters; asserted by GenericFixesTest. See change: backport-rackinspect-generic-fixes. -->
+                    <execution>
+                        <id>execute-esm-test-model-application-noguice</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/noguice</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateGuiceModules>false</generateGuiceModules>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
+                    <!-- Variant (root UI generator keys set): application templates only, into target/test-classes/esm/variants/uikeys.
+                         Asserted by GenericFixesTest. See change: backport-rackinspect-generic-fixes. -->
+                    <execution>
+                        <id>execute-esm-test-model-application-uikeys</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/uikeys</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <useTableRowHighlighting>true</useTableRowHighlighting>
+                                <customComponentAnnotationPrefix>a&amp;b</customComponentAnnotationPrefix>
+                                <tablePageLimit>25</tablePageLimit>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
                     <!-- Variant (generateFrontendModule=false, TP-7): application templates only, into target/test-classes/esm/variants/nofrontend.
                          Inherits the plugin-level templateParameters; asserted by the JUnit content tests. -->
                     <execution>

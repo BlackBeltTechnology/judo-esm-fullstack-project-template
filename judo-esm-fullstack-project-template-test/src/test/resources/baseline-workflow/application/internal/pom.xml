@@ -41,6 +41,7 @@
                                 <uri>mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-impl:${judo-psm-generator-sdk-core-version}</uri>
                                 <uri>mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-osgi:${judo-psm-generator-sdk-core-version}</uri>
                                 <uri>mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-internal-wrapper:${judo-psm-generator-sdk-core-version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-guice:${judo-psm-generator-sdk-core-version}</uri>
                             </uris>
                             <type>psm-sdk-core</type>
                             <templateParameters>
@@ -49,6 +50,7 @@
                                 <operationPrefix>${project.groupId}.northwind.operation</operationPrefix>
                                 <internalWrapperPrefix>${project.groupId}.northwind.internal</internalWrapperPrefix>
                                 <osgiPrefix>${project.groupId}.northwind.osgi</osgiPrefix>
+                                <guicePrefix>${project.groupId}.northwind.guice</guicePrefix>
                                 <generateOptionalTypes>true</generateOptionalTypes>
                                 <generatePayloadValidator>true</generatePayloadValidator>
                                 <identifierType>java.io.Serializable</identifierType>
@@ -174,6 +176,21 @@
             <groupId>hu.blackbelt.judo.generator</groupId>
             <artifactId>judo-psm-generator-sdk-core-internal-wrapper</artifactId>
             <version>${judo-psm-generator-sdk-core-version}</version>
+        </dependency>
+
+        <!-- Guice DAO modules generated into the guice package (generateGuiceModules); Guice itself reaches the Karaf
+             feature through the JUDO runtime, so it is only provided here. -->
+        <dependency>
+            <groupId>hu.blackbelt.judo.generator</groupId>
+            <artifactId>judo-psm-generator-sdk-core-guice</artifactId>
+            <version>${judo-psm-generator-sdk-core-version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.google.inject</groupId>
+            <artifactId>guice</artifactId>
+            <version>5.1.0</version>
+            <scope>provided</scope>
         </dependency>
 
     </dependencies>
