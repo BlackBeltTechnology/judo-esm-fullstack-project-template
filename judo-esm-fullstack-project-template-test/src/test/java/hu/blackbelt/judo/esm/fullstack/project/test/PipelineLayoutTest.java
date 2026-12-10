@@ -617,7 +617,7 @@ class PipelineLayoutTest {
         assertEquals(before, after, "only uris differ");
         assertTrue(addedUris.containsAll(originalUris));
         addedUris.removeAll(originalUris);
-        assertEquals(List.of(String.format(SDK_CORE, "guice")), addedUris);
+        assertEquals(List.of(String.format(SDK_CORE, "spring")), addedUris);
     }
 
     @Test

@@ -66,3 +66,6 @@ wercker.env
 .pi/dashboard/
 .pi/memory/
 .pi/**/*.log
+
+# CodeGraph local symbol index (machine-local)
+.codegraph/

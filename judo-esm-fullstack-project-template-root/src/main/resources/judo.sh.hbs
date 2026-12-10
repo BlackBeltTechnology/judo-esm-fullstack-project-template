@@ -399,7 +399,7 @@ docker_instance_running () {
     local INSTANCE_NAME=$1
 
     # Test running instance is presented or doesn't
-    local INSTANCE_RUNNING=$(docker ps | grep $INSTANCE_NAME | sed -e 's/^[[:space:]]*//')
+    local INSTANCE_RUNNING=$(docker ps -q --filter "name=^${INSTANCE_NAME}\$")
 
     if [ ! -z "$INSTANCE_RUNNING" ]; then
         return 1;
@@ -423,7 +423,7 @@ stop_docker_instance () {
 # 1 - instance name
 docker_instance_exists () {
     local INSTANCE_NAME=$1
-    local INSTANCE_EXIST=$(docker ps -a | grep $INSTANCE_NAME | sed -e 's/^[[:space:]]*//')
+    local INSTANCE_EXIST=$(docker ps -aq --filter "name=^${INSTANCE_NAME}\$")
     if [ ! -z "$INSTANCE_EXIST" ]; then
        return 1;
     fi
@@ -682,7 +682,7 @@ install_bundles () {
 # 1 - volume name
 docker_volume_exists () {
     local VOLUME_NAME=$1
-    local VOLUME_EXIST=$(docker volume ls | grep $VOLUME_NAME | sed -e 's/^[[:space:]]*//')
+    local VOLUME_EXIST=$(docker volume ls -q --filter "name=^${VOLUME_NAME}\$")
     if [ ! -z "$VOLUME_EXIST" ]; then
         return 1;
     fi
@@ -715,7 +715,7 @@ remove_docker_volume () {
 
 docker_network_exists () {
     local NETWORK_NAME=$1
-    local NETWORK_EXIST=$(docker network ls | grep $NETWORK_NAME | sed -e 's/^[[:space:]]*//')
+    local NETWORK_EXIST=$(docker network ls -q --filter "name=^${NETWORK_NAME}\$")
     if [ ! -z "$NETWORK_EXIST" ]; then
         return 1;
     fi
@@ -996,7 +996,7 @@ if [ -z ${keycloak_name} ]; then
 fi
 
 MODEL_DIR=$(cd "$(dirname "${model_dir:-$MODEL_DIR}")"; pwd)/$(basename "${model_dir:-$MODEL_DIR}")
-SCHEMA_DIR=$(cd "$(dirname "${schema_dir:-$MODEL_DIR}")"; pwd)/$(basename "${schema_dir:-$MODEL_DIR}")
+SCHEMA_DIR=$(cd "$(dirname "${schema_dir:-$APP_DIR}")"; pwd)/$(basename "${schema_dir:-$APP_DIR}")
 
 echo "Schema name: ${schema_name} Directory: ${SCHEMA_DIR}"
 
