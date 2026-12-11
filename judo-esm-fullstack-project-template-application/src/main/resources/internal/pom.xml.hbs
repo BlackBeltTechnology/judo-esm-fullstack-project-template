@@ -20,6 +20,14 @@
             <plugin>
                 <groupId>org.apache.felix</groupId>
                 <artifactId>maven-bundle-plugin</artifactId>
+{{# if shouldGenerateGuiceModules }}
+                <configuration>
+                    <instructions>
+                        <_exportcontents>!${project.groupId}.{{ lowerCase model.name }}.guice, !*.internal*, !*.impl*, *</_exportcontents>
+                        <Import-Package>!com.google.inject, ${osgi-default-import}, *</Import-Package>
+                    </instructions>
+                </configuration>
+{{/ if }}
             </plugin>
 {{# if shouldUsePipeline }}
             <!-- target/generated-sources is written by application/model (pipeline.yaml), earlier in the same reactor
