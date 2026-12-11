@@ -20,6 +20,12 @@
             <plugin>
                 <groupId>org.apache.felix</groupId>
                 <artifactId>maven-bundle-plugin</artifactId>
+                <configuration>
+                    <instructions>
+                        <_exportcontents>!${project.groupId}.northwind.guice, !*.internal*, !*.impl*, *</_exportcontents>
+                        <Import-Package>!com.google.inject, ${osgi-default-import}, *</Import-Package>
+                    </instructions>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>hu.blackbelt.judo.meta</groupId>

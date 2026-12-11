@@ -81,6 +81,19 @@ class GenericFixesTest {
     }
 
     @Test
+    void internalBundleKeepsGuiceOutOfTheOsgiMetadata() {
+        for (Path application : List.of(app(), workflowApp())) {
+            Document pom = Poms.parse(application.resolve("internal/pom.xml"));
+            String instructions = "/project/build/plugins/plugin[artifactId='maven-bundle-plugin']/configuration/instructions/";
+            assertEquals(List.of("!${project.groupId}.northwind.guice, !*.internal*, !*.impl*, *"),
+                    Poms.texts(pom, instructions + "_exportcontents"), application.toString());
+            assertEquals(List.of("!com.google.inject, ${osgi-default-import}, *"),
+                    Poms.texts(pom, instructions + "Import-Package"), application.toString());
+            assertEquals(List.of(), Poms.texts(pom, instructions + "Export-Package"), application.toString());
+        }
+    }
+
+    @Test
     void guiceGenerationCanBeTurnedOff() {
         Path application = variant("noguice");
         String pipeline = GeneratedTrees.read(application.resolve("model/pipeline.yaml"));
@@ -90,6 +103,7 @@ class GenericFixesTest {
             assertFalse(text.contains("guicePrefix"), text);
             assertFalse(text.contains("com.google.inject"), text);
         }
+        assertFalse(internalPom.contains("_exportcontents"), internalPom);
     }
 
     // ---------- D2 / D3: judo.sh ----------
