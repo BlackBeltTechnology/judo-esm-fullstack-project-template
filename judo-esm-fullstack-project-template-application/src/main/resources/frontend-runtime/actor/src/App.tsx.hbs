@@ -1,0 +1,46 @@
+import { JudoRuntime } from "@judo/app-shell";
+import { API_CONFIG, OIDC_CONFIG } from "./config";
+import { buildCustomizations } from "./customizations";
+import { TRANSLATION_KEY_MAP } from "./generated/_translation-key-map";
+
+const customizations = buildCustomizations();
+
+// The actor bundle serves its own resources at the root of whatever context path it is
+// deployed on, so the application observes that path instead of asserting it.
+const basePath = new URL(document.baseURI).pathname.replace(/\/$/, "");
+
+export function App() {
+	return (
+		<JudoRuntime
+			modelSource={`${basePath}/models/{{ model.name }}-ui.model`}
+			config=\{{
+				// muiProLicenseKey: import.meta.env.VITE_MUI_LICENSE_KEY,
+				api: {
+					baseUrl: API_CONFIG.baseUrl,
+				},
+				auth: {
+					oidc: OIDC_CONFIG,
+				},
+				router: {
+					basePath: basePath,
+				},
+				features: {
+					forceShowTotalCountForLazyTables: true,
+				},
+				i18n: {
+					locales: {
+						"en-US": "English",
+						"hu-HU": "Magyar",
+					},
+					localeLoader: (locale) =>
+						fetch(import.meta.env.BASE_URL + "locales/" + locale + ".json").then((r) => r.json()),
+					translationKeyMap: TRANSLATION_KEY_MAP,
+					persistLocale: true,
+				},
+			}}
+			customizations={customizations}
+		/>
+	);
+}
+
+export default App;

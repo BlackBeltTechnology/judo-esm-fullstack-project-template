@@ -1,0 +1,52 @@
+{
+	"name": "@judo/frontend-runtime-{{ pathName actorType.fQName }}",
+	"version": "0.1.0",
+	"private": true,
+	"description": "{{ model.name }} - {{ actorType.name }} JUDO UI Runtime app",
+	"type": "module",
+	"scripts": {
+		"prepare": "pnpm run copy-models && pnpm run generate",
+		"dev": "vite",
+		"build": "tsgo --noEmit && vite build",
+		"build:fast": "vite build",
+		"preview": "vite preview",
+		"copy-models": "mkdir -p public/models && cp ../model/{{ model.name }}-ui.model public/models/",
+		"generate": "pnpm exec judo-codegen generate --model ../model/{{ model.name }}-ui.model --outDir ./src/generated --app {{ actorType.name }}",
+		"type-check": "tsgo --noEmit"
+	},
+	"dependencies": {
+		"@emotion/react": "^11.14.0",
+		"@emotion/styled": "^11.14.1",
+		"@judo/actions": "0.45.0",
+		"@judo/app-shell": "0.45.0",
+		"@judo/auth": "0.45.0",
+		"@judo/codegen": "0.45.0",
+		"@judo/components": "0.45.0",
+		"@judo/core": "0.45.0",
+		"@judo/feedback": "0.45.0",
+		"@judo/guards": "0.45.0",
+		"@judo/i18n": "0.45.0",
+		"@judo/model-api": "0.45.0",
+		"@judo/model-loader": "0.45.0",
+		"@judo/model-parser": "0.45.0",
+		"@judo/test-ids": "0.45.0",
+		"@mdi/font": "^7.4.47",
+		"@mui/icons-material": "^9.6.0",
+		"@mui/material": "^9.6.0",
+		"@mui/x-data-grid-pro": "^9.18.0",
+		"@mui/x-license": "^9.18.0",
+		"i18next": "^27.2.10",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
+		"react-i18next": "^18.0.3",
+		"react-router": "^8.5.3"
+	},
+	"devDependencies": {
+		"@types/react": "^19.3.3",
+		"@types/react-dom": "^19.3.0",
+		"@vitejs/plugin-react": "^5.1.4",
+		"@typescript/native-preview": "latest",
+		"typescript": "^5.9.3",
+		"vite": "npm:rolldown-vite@7.3.1"
+	}
+}
