@@ -41,6 +41,7 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
@@ -213,6 +214,93 @@ class WrapperFilesTest {
             assertTrue(batch.size() > 10, cmd + " batch part: " + batch.size() + " lines");
             assertEquals(Set.of(), undefinedLabels(batch), cmd + " calls or jumps to labels it does not define");
         }
+    }
+
+    static final Pattern FOR_F_COMMAND = Pattern.compile("(?i)\\bfor\\s+/f\\s+\"[^\"]*usebackq[^\"]*\"\\s+%%\\w\\s+in\\s+\\(`([^`]*)`\\)");
+
+    // review finding B2: for /f runs its command through cmd /c, which strips the outer quotes of a line that starts
+    // with a quote and holds more than two; a project path with a space then breaks. "call" keeps the quotes.
+    @Test
+    void cmdForFCommandsStartingWithAQuoteAreCalled() {
+        Path root = GeneratedTrees.root();
+        for (String cmd : List.of("mvnw.cmd", "pnpmw.cmd")) {
+            int found = 0;
+            for (String line : batchLines(root.resolve(cmd))) {
+                if (line.trim().regionMatches(true, 0, "rem ", 0, 4)) {
+                    continue;
+                }
+                Matcher m = FOR_F_COMMAND.matcher(line);
+                while (m.find()) {
+                    found++;
+                    String command = m.group(1);
+                    if (command.startsWith("\"")) {
+                        fail(cmd + ": for /f command starts with a quote, it must start with call: " + line);
+                    }
+                }
+            }
+            if (cmd.equals("pnpmw.cmd")) {
+                assertTrue(found >= 2, "pnpmw.cmd for /f commands recognised: " + found);
+            }
+        }
+    }
+
+    /** The last non-blank, non-comment line before the line index. */
+    static String previousCodeLine(List<String> batch, int index) {
+        for (int i = index - 1; i >= 0; i--) {
+            String t = batch.get(i).trim();
+            if (t.isEmpty() || t.regionMatches(true, 0, "rem ", 0, 4) || t.equalsIgnoreCase("rem")
+                    || t.regionMatches(true, 0, "@rem", 0, 4) || t.startsWith("::")) {
+                continue;
+            }
+            return t;
+        }
+        return "";
+    }
+
+    static boolean isCodeLine(String line) {
+        String t = line.trim();
+        return !(t.isEmpty() || t.regionMatches(true, 0, "rem ", 0, 4) || t.equalsIgnoreCase("rem")
+                || t.regionMatches(true, 0, "@rem", 0, 4) || t.startsWith("::"));
+    }
+
+    // review finding N5: a subroutine label reached by falling through from the code above runs it by accident
+    @Test
+    void cmdSubroutineLabelsAreNotReachedByFallThrough() {
+        Path root = GeneratedTrees.root();
+        for (String cmd : List.of("mvnw.cmd", "pnpmw.cmd")) {
+            List<String> batch = batchLines(root.resolve(cmd));
+            Set<String> callTargets = new HashSet<>();
+            for (String line : batch) {
+                if (isCodeLine(line)) {
+                    Matcher call = CALL_TARGET.matcher(line.trim());
+                    while (call.find()) {
+                        callTargets.add(call.group(1).toLowerCase());
+                    }
+                }
+            }
+            if (cmd.equals("pnpmw.cmd")) {
+                callTargets.addAll(Set.of("install", "run"));
+                assertTrue(callTargets.contains("check"), "pnpmw.cmd calls :check: " + callTargets);
+            }
+            for (int i = 0; i < batch.size(); i++) {
+                Matcher label = LABEL.matcher(batch.get(i).trim());
+                if (!label.matches() || !callTargets.contains(label.group(1).toLowerCase())) {
+                    continue;
+                }
+                String previous = previousCodeLine(batch, i);
+                assertTrue(previous.matches("(?i)(exit\\s+/b\\b.*|goto\\s+.*)"),
+                        cmd + ": the code before :" + label.group(1) + " can fall through into it: '" + previous + "'");
+            }
+        }
+        List<String> pnpmw = batchLines(root.resolve("pnpmw.cmd"));
+        String lastLabel = null;
+        for (String line : pnpmw) {
+            Matcher label = LABEL.matcher(line.trim());
+            if (label.matches()) {
+                lastLabel = label.group(1);
+            }
+        }
+        assertEquals("run", lastLabel, "pnpmw.cmd: :run is the last label");
     }
 
     @Test

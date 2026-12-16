@@ -38,16 +38,18 @@ if "%PNPMW_TOOLCHAIN_OK%"=="1" goto run
 echo pnpmw: after the installation %NODEJS_DIR% does not hold Node v%PNPMW_NODE_VERSION% and pnpm %PNPMW_PNPM_VERSION%. 1>&2
 exit /b 1
 
+rem "call" in the for /f commands: cmd /c strips the outer quotes of a command line that starts with a quote and
+rem holds more than two, which breaks a project path with a space.
 rem :check sets PNPMW_TOOLCHAIN_OK=1 when .nodejs\ holds the pinned node (its --version) and pnpm (its package.json).
 :check
 set "PNPMW_TOOLCHAIN_OK=0"
 if not exist "%PNPMW_NODE%" exit /b 0
 if not exist "%PNPMW_PNPM_PACKAGE%\package.json" exit /b 0
 set "PNPMW_INSTALLED_NODE="
-for /f "usebackq delims=" %%V in (`"%PNPMW_NODE%" --version 2^>nul`) do if not defined PNPMW_INSTALLED_NODE set "PNPMW_INSTALLED_NODE=%%V"
+for /f "usebackq delims=" %%V in (`call "%PNPMW_NODE%" --version 2^>nul`) do if not defined PNPMW_INSTALLED_NODE set "PNPMW_INSTALLED_NODE=%%V"
 if not "%PNPMW_INSTALLED_NODE%"=="v%PNPMW_NODE_VERSION%" exit /b 0
 set "PNPMW_INSTALLED_PNPM="
-for /f "usebackq delims=" %%V in (`"%PNPMW_NODE%" -p "require(process.argv[1]).version" "%PNPMW_PNPM_PACKAGE%\package.json" 2^>nul`) do if not defined PNPMW_INSTALLED_PNPM set "PNPMW_INSTALLED_PNPM=%%V"
+for /f "usebackq delims=" %%V in (`call "%PNPMW_NODE%" -p "require(process.argv[1]).version" "%PNPMW_PNPM_PACKAGE%\package.json" 2^>nul`) do if not defined PNPMW_INSTALLED_PNPM set "PNPMW_INSTALLED_PNPM=%%V"
 if not "%PNPMW_INSTALLED_PNPM%"=="%PNPMW_PNPM_VERSION%" exit /b 0
 set "PNPMW_TOOLCHAIN_OK=1"
 exit /b 0
