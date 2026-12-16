@@ -604,20 +604,6 @@ templates:
     actorTypeBased: true
     conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
-  - name: frontend-runtime/actor/vitest.config.ts
-    pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/vitest.config.ts'"
-    templateName: frontend-runtime/actor/vitest.config.ts
-    actorTypeBased: true
-    copy: true
-    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
-
-  - name: frontend-runtime/actor/LICENSE
-    pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/LICENSE'"
-    templateName: frontend-runtime/actor/LICENSE
-    actorTypeBased: true
-    copy: true
-    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
-
   - name: frontend-runtime/actor/README.md
     pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/README.md'"
     templateName: frontend-runtime/actor/README.md

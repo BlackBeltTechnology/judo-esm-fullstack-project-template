@@ -10,9 +10,6 @@
 		"build": "tsgo --noEmit && vite build",
 		"build:fast": "vite build",
 		"preview": "vite preview",
-		"test": "vitest run",
-		"test:watch": "vitest",
-		"test:coverage": "vitest run --coverage",
 		"copy-models": "mkdir -p public/models && cp ../model/{{ model.name }}-ui.model public/models/",
 		"generate": "pnpm exec judo-codegen generate --model ../model/{{ model.name }}-ui.model --outDir ./src/generated --app {{ actorType.name }}",
 		"type-check": "tsgo --noEmit"
@@ -45,17 +42,11 @@
 		"react-router": "^7.13.0"
 	},
 	"devDependencies": {
-		"@judo/codegen": "^0.1.0",
-		"@judo/testing": "^0.1.0",
-		"@testing-library/react": "^16.3.2",
-		"@testing-library/user-event": "^14.6.1",
 		"@types/react": "^19.2.14",
 		"@types/react-dom": "^19.2.3",
 		"@vitejs/plugin-react": "^5.1.4",
-		"@vitest/coverage-v8": "^4.0.18",
 		"@typescript/native-preview": "latest",
 		"typescript": "^5.9.3",
-		"vite": "npm:rolldown-vite@7.3.1",
-		"vitest": "^4.0.18"
+		"vite": "npm:rolldown-vite@7.3.1"
 	}
 }
