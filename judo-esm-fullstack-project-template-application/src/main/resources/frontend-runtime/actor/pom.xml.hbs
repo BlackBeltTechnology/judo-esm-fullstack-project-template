@@ -1,0 +1,119 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    {{> frontend-runtime/actor/pom.xml.project-definition.fragment.hbs }}
+
+    <packaging>bundle</packaging>
+
+    <properties>
+        {{> frontend-runtime/actor/pom.xml.properties-definition.fragment.hbs }}
+        <ui-model>${project.parent.basedir}/model/${model-name}-ui.model</ui-model>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>{{ groupId }}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-frontend-runtime-model</artifactId>
+            <version>${project.version}</version>
+            <type>pom</type>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.felix</groupId>
+                <artifactId>maven-bundle-plugin</artifactId>
+                <configuration>
+                    <instructions>
+                        {{# if shouldGenerateSingleActorApplication }}
+                        {{# if singleApplicationPath }}
+                        <Web-ContextPath>{{ singleApplicationPath }}</Web-ContextPath>
+                        {{ else }}
+                        <Web-ContextPath>/</Web-ContextPath>
+                        {{/ if }}
+                        {{ else }}
+                        <Web-ContextPath>/${model-name}_runtime/${actor-name}</Web-ContextPath>
+                        {{/ if }}
+                        <Include-Resource>
+                            /=${project.basedir}/dist
+                        </Include-Resource>
+                    </instructions>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>com.github.eirslett</groupId>
+                <artifactId>frontend-maven-plugin</artifactId>
+                <version>${frontend-maven-plugin-version}</version>
+                <configuration>
+                    <nodeVersion>v${node-version}</nodeVersion>
+                    <pnpmVersion>${pnpm-version}</pnpmVersion>
+                    <installDirectory>${node-install-dir}</installDirectory>
+                    <workingDirectory>${basedir}</workingDirectory>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>pnpm-install</id>
+                        <goals>
+                            <goal>pnpm</goal>
+                        </goals>
+                        <phase>compile</phase>
+                        <configuration>
+                            <arguments>install --ignore-scripts</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>pnpm-prepare</id>
+                        <goals>
+                            <goal>pnpm</goal>
+                        </goals>
+                        <phase>compile</phase>
+                        <configuration>
+                            <arguments>run prepare</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>pnpm-build</id>
+                        <goals>
+                            <goal>pnpm</goal>
+                        </goals>
+                        <phase>compile</phase>
+                        <configuration>
+                            <arguments>run build</arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>com.google.code.maven-replacer-plugin</groupId>
+                <artifactId>replacer</artifactId>
+                <version>1.5.2</version>
+                <executions>
+                    <execution>
+                        <id>frontend-index-url-replace</id>
+                        <phase>compile</phase>
+                        <goals>
+                            <goal>replace</goal>
+                        </goals>
+                        <configuration>
+                            <basedir>${project.basedir}/dist</basedir>
+                            <includes>
+                                <include>index.html</include>
+                            </includes>
+                            <replacements>
+                                <replacement>
+                                    <token><![CDATA[<base href="/">]]></token>
+                                    <value><![CDATA[<base href="/${model-name}/${actor-name}/">]]></value>
+                                </replacement>
+                            </replacements>
+                            <regex>false</regex>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
