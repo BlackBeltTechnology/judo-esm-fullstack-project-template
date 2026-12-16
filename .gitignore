@@ -69,3 +69,7 @@ wercker.env
 
 # CodeGraph local symbol index (machine-local)
 .codegraph/
+
+# local tooling output
+context-budget.json
+.nodejs/
