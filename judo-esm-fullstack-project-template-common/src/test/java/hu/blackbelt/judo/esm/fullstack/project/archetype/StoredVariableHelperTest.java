@@ -316,4 +316,114 @@ class StoredVariableHelperTest {
         assertTrue(StoredVariableHelper.systemActorFrontendsValid(model));
         assertEquals(subset, StoredVariableHelper.frontendActorTypes(subset));
     }
+
+    // ---------- project-local-toolchain (JNG-6469): custom-frontend validation ----------
+
+    private static final String CUSTOM_FRONTEND_DIR = "customFrontendDir";
+    private static final String CUSTOM_FRONTEND_DIST = "customFrontendDist";
+
+    private static void bindCustomFrontend(String... keyValues) {
+        Map<String, Object> context = new HashMap<>();
+        for (int i = 0; i < keyValues.length; i += 2) {
+            context.put(keyValues[i], keyValues[i + 1]);
+        }
+        StoredVariableHelper.bindContext(context);
+    }
+
+    /** Every web-root / single-actor accessor: each runs the custom-frontend validation first. */
+    private static Map<String, java.util.function.Supplier<Boolean>> webrootAccessors() {
+        Map<String, java.util.function.Supplier<Boolean>> accessors = new java.util.LinkedHashMap<>();
+        accessors.put("shouldGenerateSingleActorApplication", StoredVariableHelper::shouldGenerateSingleActorApplication);
+        accessors.put("shouldGenerateWebrootModule", StoredVariableHelper::shouldGenerateWebrootModule);
+        accessors.put("shouldGenerateDefaultWebrootContent", StoredVariableHelper::shouldGenerateDefaultWebrootContent);
+        return accessors;
+    }
+
+    static Stream<Arguments> customFrontendConflicts() {
+        return Stream.of(
+                Arguments.of("generateSingleActorApplication", "true"),
+                Arguments.of("generateWebrootModule", "false"),
+                Arguments.of("generateWebrootContent", "true"));
+    }
+
+    // TP-59: customFrontendDir x {generateSingleActorApplication=true, generateWebrootModule=false,
+    // generateWebrootContent=true}: every accessor, three times each, throws one and the same message naming both parameters
+    @ParameterizedTest(name = "customFrontendDir + {0}={1}")
+    @MethodSource("customFrontendConflicts")
+    void customFrontendConflictsFailDeterministically(String parameter, String value) {
+        bindCustomFrontend(CUSTOM_FRONTEND_DIR, "frontend-custom", parameter, value);
+        List<String> messages = new ArrayList<>();
+        List<ILoggingEvent> errors = captureErrors(() ->
+                webrootAccessors().forEach((name, accessor) -> {
+                    for (int i = 0; i < 3; i++) {
+                        messages.add(assertThrows(IllegalArgumentException.class, accessor::get, name).getMessage());
+                    }
+                }));
+        assertEquals(9, messages.size());
+        String message = messages.get(0);
+        assertTrue(message.contains(CUSTOM_FRONTEND_DIR) && message.contains(parameter), message);
+        messages.forEach(m -> assertEquals(message, m));
+        assertEquals(9, errors.size(), "every failure is logged at ERROR");
+        errors.forEach(e -> assertEquals(Level.ERROR, e.getLevel()));
+        errors.forEach(e -> assertEquals(message, e.getFormattedMessage()));
+    }
+
+    // The same settings are fine while customFrontendDir is unset or empty
+    @ParameterizedTest(name = "no customFrontendDir ({0}) + {1}={2}")
+    @CsvSource({
+            "<unset>, generateSingleActorApplication, true",
+            "'',      generateSingleActorApplication, true",
+            "<unset>, generateWebrootModule,          false",
+            "'',      generateWebrootModule,          false"
+    })
+    void conflictingSettingsAreFineWithoutCustomFrontend(String dir, String parameter, String value) {
+        if (UNSET.equals(dir)) {
+            bindCustomFrontend(parameter, value);
+        } else {
+            bindCustomFrontend(CUSTOM_FRONTEND_DIR, dir, parameter, value);
+        }
+        webrootAccessors().values().forEach(accessor -> assertDoesNotThrow(accessor::get));
+    }
+
+    static Stream<Arguments> invalidCustomFrontendDirs() {
+        return Stream.of(
+                Arguments.of("../ui"),
+                Arguments.of("frontend-react"),
+                Arguments.of("web-root/src"),
+                Arguments.of("."),
+                Arguments.of("  "),
+                Arguments.of("C:\\ui"),
+                Arguments.of("a\\b"),
+                Arguments.of("/abs"));
+    }
+
+    // TP-60: invalid customFrontendDir values fail naming the parameter, in every accessor
+    @ParameterizedTest(name = "customFrontendDir=''{0}'' is rejected")
+    @MethodSource("invalidCustomFrontendDirs")
+    void invalidCustomFrontendDirFailsNamingTheParameter(String dir) {
+        bindCustomFrontend(CUSTOM_FRONTEND_DIR, dir);
+        webrootAccessors().forEach((name, accessor) -> {
+            IllegalArgumentException e = assertThrows(IllegalArgumentException.class, accessor::get, name);
+            assertTrue(e.getMessage().contains(CUSTOM_FRONTEND_DIR), e.getMessage());
+        });
+    }
+
+    // TP-60: customFrontendDist is validated with a valid directory
+    @ParameterizedTest(name = "customFrontendDist=''{0}'' is rejected")
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"../out", "/abs", "C:\\out", "a\\b", ".", "  "})
+    void invalidCustomFrontendDistFailsNamingTheParameter(String dist) {
+        bindCustomFrontend(CUSTOM_FRONTEND_DIR, "frontend-custom", CUSTOM_FRONTEND_DIST, dist);
+        webrootAccessors().forEach((name, accessor) -> {
+            IllegalArgumentException e = assertThrows(IllegalArgumentException.class, accessor::get, name);
+            assertTrue(e.getMessage().contains(CUSTOM_FRONTEND_DIST), e.getMessage());
+        });
+    }
+
+    // TP-60: valid values succeed
+    @ParameterizedTest(name = "customFrontendDir=''{0}'' is accepted")
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"frontend-custom", "ui/app"})
+    void validCustomFrontendDirsSucceed(String dir) {
+        bindCustomFrontend(CUSTOM_FRONTEND_DIR, dir, CUSTOM_FRONTEND_DIST, "build/out");
+        webrootAccessors().values().forEach(accessor -> assertDoesNotThrow(accessor::get));
+    }
 }

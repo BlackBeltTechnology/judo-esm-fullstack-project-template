@@ -91,6 +91,44 @@ final class GeneratedTrees {
         return VERSION_STAMP.matcher(content).replaceAll("V");
     }
 
+    /** The file's bytes. */
+    static byte[] bytes(Path file) {
+        assertTrue(Files.isRegularFile(file), "file missing: " + file);
+        try {
+            return Files.readAllBytes(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Relative paths tracked in the tree's own {@code .generated-files} (generator checksum file), path -> md5. */
+    static Map<String, String> trackedFiles(Path tree) {
+        Map<String, String> result = new TreeMap<>();
+        for (String line : read(tree.resolve(".generated-files")).split("\\R")) {
+            int comma = line.lastIndexOf(',');
+            if (comma > 0) {
+                result.put(line.substring(0, comma), line.substring(comma + 1).trim());
+            }
+        }
+        return result;
+    }
+
+    /** The entries between {@code # JUDO GENERATOR BLOCK START} and {@code # JUDO GENERATOR BLOCK END} (empty without block). */
+    static List<String> generatorBlock(String gitignore) {
+        List<String> block = new java.util.ArrayList<>();
+        boolean inside = false;
+        for (String line : gitignore.split("\\R")) {
+            if (line.trim().equals("# JUDO GENERATOR BLOCK START")) {
+                inside = true;
+            } else if (line.trim().equals("# JUDO GENERATOR BLOCK END")) {
+                inside = false;
+            } else if (inside && !line.isBlank()) {
+                block.add(line.trim());
+            }
+        }
+        return block;
+    }
+
     /** Bytes decoded 1:1 (ISO-8859-1). */
     static String raw(Path file) {
         try {

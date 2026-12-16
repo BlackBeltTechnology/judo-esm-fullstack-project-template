@@ -62,6 +62,36 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
     /** Comma-separated fully qualified names of the SYSTEM actors that get a frontend (JNG-6466, design D3). */
     public static final String SYSTEM_ACTOR_FRONTENDS = "systemActorFrontends";
 
+    /**
+     * Opt-in custom frontend of the ESM {@code web-root} module (change project-local-toolchain, master D7): the
+     * directory relative to {@code application/}; empty/unset = off. {@code customFrontendDist} is its build output
+     * relative to that directory (default {@code dist}); ignored while the custom frontend is off.
+     */
+    public static final String CUSTOM_FRONTEND_DIR = "customFrontendDir";
+    public static final String CUSTOM_FRONTEND_DIST = "customFrontendDist";
+
+    /** Toolchain parameters (change project-local-toolchain, master D1/D4/D6); one default each, defined here only. */
+    public static final String MAVEN_VERSION = "mavenVersion";
+    public static final String MAVEN_REPO_URL = "mavenRepoUrl";
+    public static final String NODE_VERSION = "nodeVersion";
+    public static final String PNPM_VERSION = "pnpmVersion";
+    public static final String SDKMAN_JAVA = "sdkmanJava";
+    public static final String SDKMAN_MVND = "sdkmanMvnd";
+
+    public static final String DEFAULT_MAVEN_VERSION = "3.9.10";
+    public static final String DEFAULT_MAVEN_REPO_URL = "https://repo.maven.apache.org/maven2";
+    public static final String DEFAULT_NODE_VERSION = "24.13.1";
+    public static final String DEFAULT_PNPM_VERSION = "10.15.0";
+    public static final String DEFAULT_FRONTEND_PLUGIN_VERSION = "1.12.1";
+    public static final String DEFAULT_SDKMAN_JAVA = "21.0.7-zulu";
+    public static final String DEFAULT_SDKMAN_MVND = "1.0.2";
+    public static final String DEFAULT_CUSTOM_FRONTEND_DIST = "dist";
+
+    /** Directories of {@code application/} the templates generate: a custom frontend must not lie in or equal them. */
+    static final List<String> GENERATED_APPLICATION_DIRECTORIES = List.of("model", "sdk", "internal", "rest", "app",
+            "interceptors", "schema", "docker", "karaf-features", "karaf-offline", "keycloak-theme", "launcher",
+            "integration-test", "frontend-react", "e2e", "web-root", "generator-overrides");
+
     private static final Logger LOG = LoggerFactory.getLogger(StoredVariableHelper.class);
 
     static final String DEFAULT_DIALECT = "hsqldb";
@@ -184,7 +214,8 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
     }
 
     public static synchronized Boolean shouldGenerateSingleActorApplication() {
-            if (ThreadLocalContextHolder.getVariable(GENERATE_WEBROOT_MODULE) != null &&
+        validateCustomFrontend();
+        if (ThreadLocalContextHolder.getVariable(GENERATE_WEBROOT_MODULE) != null &&
                 Boolean.parseBoolean((String) ThreadLocalContextHolder.getVariable(GENERATE_DEFAULT_WEBROOT_CONTENT))) {
             throw new IllegalArgumentException("Do not use 'generateSingleActorApplication' with 'generateWebrootModule'");
         }
@@ -196,6 +227,7 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
     }
 
     public static synchronized Boolean shouldGenerateWebrootModule() {
+        validateCustomFrontend();
         if (shouldGenerateSingleActorApplication()) {
             return false;
         }
@@ -205,14 +237,186 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
         return Boolean.parseBoolean((String) ThreadLocalContextHolder.getVariable(GENERATE_WEBROOT_MODULE));
     }
 
+    /** The default web-root content (bootstrap, index page, ...): off while a custom frontend is configured. */
     public static synchronized Boolean shouldGenerateDefaultWebrootContent() {
+        validateCustomFrontend();
         if (!shouldGenerateWebrootModule()) {
+            return false;
+        }
+        if (isCustomFrontendConfigured()) {
             return false;
         }
         if (ThreadLocalContextHolder.getVariable(GENERATE_DEFAULT_WEBROOT_CONTENT) == null) {
             return true;
         }
         return Boolean.parseBoolean((String) ThreadLocalContextHolder.getVariable(GENERATE_DEFAULT_WEBROOT_CONTENT));
+    }
+
+    // ---------- custom frontend of the web-root module (master D7) ----------
+
+    private static String variable(String name) {
+        Object value = ThreadLocalContextHolder.getVariable(name);
+        return value == null ? null : String.valueOf(value);
+    }
+
+    /** {@code customFrontendDir} is set (non-empty, also when blank: that is rejected by the validation). */
+    private static boolean isCustomFrontendConfigured() {
+        String dir = variable(CUSTOM_FRONTEND_DIR);
+        return dir != null && !dir.isEmpty();
+    }
+
+    /**
+     * Whether the {@code web-root} module builds a custom frontend ({@code customFrontendDir} set). Validated like every
+     * web-root accessor. For SpEL conditions and templates.
+     */
+    public static synchronized Boolean shouldUseCustomFrontend() {
+        validateCustomFrontend();
+        return isCustomFrontendConfigured();
+    }
+
+    /** The validated {@code customFrontendDir} (relative to {@code application/}, no trailing slash); {@code ""} when off. */
+    public static synchronized String customFrontendDirectory() {
+        validateCustomFrontend();
+        return isCustomFrontendConfigured() ? normalisePath(variable(CUSTOM_FRONTEND_DIR)) : "";
+    }
+
+    /** The validated {@code customFrontendDist} (relative to the custom frontend); {@code dist} when unset or off. */
+    public static synchronized String customFrontendDistDirectory() {
+        validateCustomFrontend();
+        String dist = variable(CUSTOM_FRONTEND_DIST);
+        if (!isCustomFrontendConfigured() || dist == null || dist.isEmpty()) {
+            return DEFAULT_CUSTOM_FRONTEND_DIST;
+        }
+        return normalisePath(dist);
+    }
+
+    private static String normalisePath(String value) {
+        String path = value.trim();
+        while (path.endsWith("/") && path.length() > 1) {
+            path = path.substring(0, path.length() - 1);
+        }
+        return path;
+    }
+
+    /** Why a relative path parameter is not acceptable, or {@code null}. */
+    private static String pathProblem(String value, boolean checkGeneratedDirectories) {
+        String path = value.trim();
+        if (path.isEmpty()) {
+            return "is blank";
+        }
+        if (path.startsWith("/") || path.startsWith("~") || path.matches("^[A-Za-z]:.*")) {
+            return "must be relative, not absolute or drive-qualified";
+        }
+        if (path.contains("\\")) {
+            return "must not contain a backslash (use '/')";
+        }
+        String normalised = normalisePath(path);
+        for (String segment : normalised.split("/", -1)) {
+            if (segment.equals("..")) {
+                return "must not contain '..'";
+            }
+            if (segment.isEmpty() || segment.equals(".")) {
+                return "must be a plain relative path without empty or '.' segments";
+            }
+        }
+        if (checkGeneratedDirectories) {
+            String first = normalised.split("/", -1)[0];
+            if (GENERATED_APPLICATION_DIRECTORIES.contains(first)) {
+                return "must not lie in or equal the generated directory '" + first + "'";
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The shared validation of the custom frontend settings, run first by every web-root / single-actor accessor
+     * (templates render concurrently and several evaluate those accessors, so whichever evaluates first throws the same
+     * message). Only when {@code customFrontendDir} is non-empty: it must not be combined with
+     * {@code generateSingleActorApplication=true}, {@code generateWebrootModule=false} or an explicit
+     * {@code generateWebrootContent=true}, and both path parameters must be plain relative paths. The message is
+     * logged at ERROR first, because the engine rethrows a failed template expression without its cause.
+     */
+    private static void validateCustomFrontend() {
+        if (!isCustomFrontendConfigured()) {
+            return;
+        }
+        List<String> problems = new ArrayList<>();
+        String dir = variable(CUSTOM_FRONTEND_DIR);
+        if (Boolean.parseBoolean(variable(GENERATE_SINGLE_ACTOR_APPLICATION))) {
+            problems.add(CUSTOM_FRONTEND_DIR + " cannot be combined with " + GENERATE_SINGLE_ACTOR_APPLICATION
+                    + "=true: the single actor application has no web-root module");
+        }
+        String webrootModule = variable(GENERATE_WEBROOT_MODULE);
+        if (webrootModule != null && !Boolean.parseBoolean(webrootModule)) {
+            problems.add(CUSTOM_FRONTEND_DIR + " needs the web-root module, but " + GENERATE_WEBROOT_MODULE
+                    + "=false");
+        }
+        if (Boolean.parseBoolean(variable(GENERATE_DEFAULT_WEBROOT_CONTENT))) {
+            problems.add(CUSTOM_FRONTEND_DIR + " replaces the default web-root content, but "
+                    + GENERATE_DEFAULT_WEBROOT_CONTENT + "=true");
+        }
+        String dirProblem = pathProblem(dir, true);
+        if (dirProblem != null) {
+            problems.add(CUSTOM_FRONTEND_DIR + "='" + dir + "' " + dirProblem);
+        }
+        String dist = variable(CUSTOM_FRONTEND_DIST);
+        if (dist != null && !dist.isEmpty()) {
+            String distProblem = pathProblem(dist, false);
+            if (distProblem != null) {
+                problems.add(CUSTOM_FRONTEND_DIST + "='" + dist + "' " + distProblem);
+            }
+        }
+        if (!problems.isEmpty()) {
+            String message = "Invalid custom frontend settings: " + String.join("; ", problems);
+            LOG.error(message);
+            throw new IllegalArgumentException(message);
+        }
+    }
+
+    // ---------- toolchain defaults and parameters (master D1/D4/D6) ----------
+
+    private static String parameterOrDefault(String name, String defaultValue) {
+        String value = variable(name);
+        return value == null || value.isBlank() ? defaultValue : value.trim();
+    }
+
+    /** Maven version the generated wrapper downloads: {@code mavenVersion}, default {@value #DEFAULT_MAVEN_VERSION}. */
+    public static synchronized String toolchainMavenVersion() {
+        return parameterOrDefault(MAVEN_VERSION, DEFAULT_MAVEN_VERSION);
+    }
+
+    /** Repository the wrapper downloads Maven from: {@code mavenRepoUrl} without trailing slash, default Maven Central. */
+    public static synchronized String toolchainMavenRepoUrl() {
+        String url = parameterOrDefault(MAVEN_REPO_URL, DEFAULT_MAVEN_REPO_URL);
+        while (url.endsWith("/")) {
+            url = url.substring(0, url.length() - 1);
+        }
+        return url;
+    }
+
+    /** Node version of every generated pin: {@code nodeVersion}, default {@value #DEFAULT_NODE_VERSION}. */
+    public static synchronized String toolchainNodeVersion() {
+        return parameterOrDefault(NODE_VERSION, DEFAULT_NODE_VERSION);
+    }
+
+    /** pnpm version of every generated pin: {@code pnpmVersion}, default {@value #DEFAULT_PNPM_VERSION}. */
+    public static synchronized String toolchainPnpmVersion() {
+        return parameterOrDefault(PNPM_VERSION, DEFAULT_PNPM_VERSION);
+    }
+
+    /** The frontend-maven-plugin version used by every pom and by {@code pnpmw} (one literal, defined here). */
+    public static synchronized String toolchainFrontendPluginVersion() {
+        return DEFAULT_FRONTEND_PLUGIN_VERSION;
+    }
+
+    /** JDK pinned in {@code .sdkmanrc}: {@code sdkmanJava}, default {@value #DEFAULT_SDKMAN_JAVA}. */
+    public static synchronized String toolchainSdkmanJava() {
+        return parameterOrDefault(SDKMAN_JAVA, DEFAULT_SDKMAN_JAVA);
+    }
+
+    /** mvnd pinned in {@code .sdkmanrc}: {@code sdkmanMvnd}, default {@value #DEFAULT_SDKMAN_MVND}. */
+    public static synchronized String toolchainSdkmanMvnd() {
+        return parameterOrDefault(SDKMAN_MVND, DEFAULT_SDKMAN_MVND);
     }
 
     public static synchronized Boolean isGenerateOpenApiAnnotations() {
