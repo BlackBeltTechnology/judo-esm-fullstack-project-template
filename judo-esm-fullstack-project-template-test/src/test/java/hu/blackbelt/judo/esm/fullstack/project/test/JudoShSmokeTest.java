@@ -34,7 +34,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Smoke run of the generated {@code judo.sh} (change project-local-toolchain, master D3/D4/D13; test-plan TP-10,
- * TP-21 .. TP-24, TP-26, TP-31 .. TP-33): Maven selection through {@code JUDO_MVN}, version evaluation, sdkman calls.
+ * TP-21 .. TP-24, TP-26, TP-31 .. TP-33; change mvnd-default M1..M5): Maven selection through {@code JUDO_MVN} (mvnd
+ * by default, the wrapper as switch and fallback), version evaluation, sdkman calls. Tests that need the wrapper as
+ * the Maven (real {@code generate-root}, sdkman scenarios) run without an {@code mvnd} on {@code PATH}.
  * Maven itself is replaced by a recorder where the scenario only observes which Maven is called.
  */
 class JudoShSmokeTest {
@@ -53,16 +55,85 @@ class JudoShSmokeTest {
         return env.log("maven.log");
     }
 
-    // TP-21: default selection: every Maven call hits the project's mvnw, mvnd is never called
+    /** Lines of stderr that carry a Maven selection notice (they all name JUDO_MVN). */
+    static List<String> notices(SmokeEnv.Result result) {
+        return SmokeEnv.nonEmptyLines(result.err()).stream().filter(l -> l.contains("JUDO_MVN")).toList();
+    }
+
+    // TP-21 (change mvnd-default): unset JUDO_MVN with mvnd available: build and daemon stop/purge go to mvnd, no notice
     @Test
-    void defaultSelectionUsesMvnw() throws Exception {
+    void defaultSelectionUsesMvnd() throws Exception {
         SmokeEnv env = SmokeEnv.create("select-default").recordMaven(false);
-        SmokeEnv.Result result = env.run(env.other, judoSh(env.project, CHEAP_BUILD));
+        SmokeEnv.Result result = env.run(env.other, SmokeEnv.vars("JUDO_MVN", null), judoSh(env.project, CHEAP_BUILD));
+        assertEquals(0, result.exit(), SmokeEnv.describe(result));
+        List<String> calls = env.log("mvnd.log");
+        assertTrue(calls.stream().anyMatch(l -> l.contains("--purge") && l.contains("--stop")), "daemon stop/purge on mvnd: " + calls);
+        assertTrue(calls.stream().anyMatch(l -> l.contains("install") && l.contains("-f")), "build on mvnd: " + calls);
+        assertEquals(List.of(), mavenCalls(env), "mvnw never called");
+        assertFalse(result.all().contains("JUDO_MVN"), "no notice for the default mvnd: " + SmokeEnv.describe(result));
+    }
+
+    // TP-21b: unset JUDO_MVN without mvnd: every Maven call hits the project's mvnw, no daemon command, one stderr notice
+    @Test
+    void defaultSelectionFallsBackToMvnwWithOneNotice() throws Exception {
+        SmokeEnv env = SmokeEnv.create("select-fallback").recordMaven(false).withoutMvnd();
+        SmokeEnv.Result result = env.run(env.other, SmokeEnv.vars("JUDO_MVN", null), judoSh(env.project, CHEAP_BUILD));
         assertEquals(0, result.exit(), SmokeEnv.describe(result));
         assertEquals(1, mavenCalls(env).size(), mavenCalls(env).toString());
         assertTrue(mavenCalls(env).get(0).contains("install"), mavenCalls(env).get(0));
+        assertFalse(mavenCalls(env).get(0).contains("--stop"), "no daemon command with the wrapper: " + mavenCalls(env));
         assertEquals(List.of(), env.log("mvnd.log"), "mvnd never called");
-        assertFalse(result.all().contains("JUDO_MVN"), "no notice without JUDO_MVN: " + SmokeEnv.describe(result));
+        assertEquals(1, notices(result).size(), "exactly one notice on stderr: " + SmokeEnv.describe(result));
+        assertTrue(notices(result).get(0).contains("JUDO_MVN=mvnw"), "the notice names the switch: " + notices(result));
+        assertTrue(notices(result).get(0).contains("mvnw"), "the notice names the fallback: " + notices(result));
+        assertFalse(result.out().contains("JUDO_MVN"), "never on stdout: " + SmokeEnv.describe(result));
+    }
+
+    // TP-21c: mvnd that only sdk env puts on PATH is selected (resolved after the sdkman step), no notice
+    @Test
+    void mvndMadeAvailableBySdkEnvIsUsed() throws Exception {
+        SmokeEnv env = SmokeEnv.create("select-sdk-mvnd").recordMaven(false).withMvndFromSdkEnv();
+        SmokeEnv.Result result = env.run(env.other, SmokeEnv.vars("JUDO_SDKMAN", null, "JUDO_MVN", null),
+                judoSh(env.project, CHEAP_BUILD));
+        assertEquals(0, result.exit(), SmokeEnv.describe(result));
+        assertEquals(List.of(), mavenCalls(env), "mvnw never called");
+        List<String> calls = env.log("mvnd.log");
+        assertTrue(calls.stream().anyMatch(l -> l.contains("--purge") && l.contains("--stop")), calls.toString());
+        assertTrue(calls.stream().anyMatch(l -> l.contains("install") && l.contains("-f")), calls.toString());
+        assertEquals(1, env.log("sdk.log").size(), env.log("sdk.log").toString());
+        assertFalse(result.all().contains("JUDO_MVN"), "no notice: " + SmokeEnv.describe(result));
+    }
+
+    // TP-21d: update refreshes sdkman first, then resolves: mvnd that appears with the refreshed pins is used
+    @Test
+    void updateResolvesAfterTheSdkmanRefresh() throws Exception {
+        SmokeEnv env = SmokeEnv.create("select-update").recordMaven(false).withMvndFromSdkEnv();
+        SmokeEnv.Result result = env.run(env.other, SmokeEnv.vars("JUDO_SDKMAN", null, "JUDO_MVN", null),
+                judoSh(env.project, "update"));
+        assertEquals(0, result.exit(), SmokeEnv.describe(result));
+        List<String> sdk = env.log("sdk.log");
+        assertTrue(sdk.get(0).endsWith("args=selfupdate") && sdk.get(sdk.size() - 1).endsWith("args=env"), sdk.toString());
+        assertEquals(List.of(), mavenCalls(env), "mvnw never called");
+        assertTrue(env.log("mvnd.log").stream().anyMatch(l -> l.contains("clean compile") && l.contains("-DupdateJudoVersions=true")),
+                env.log("mvnd.log").toString());
+        assertFalse(result.all().contains("JUDO_MVN"), "no notice: " + SmokeEnv.describe(result));
+    }
+
+    // TP-21e: JUDO_MVN=mvnw (also mvnw.cmd and the root's own path) with mvnd available: wrapper, no mvnd, one notice
+    @Test
+    void wrapperSwitchUsesMvnw() throws Exception {
+        for (String value : java.util.Arrays.asList("mvnw", "mvnw.cmd", null)) {
+            SmokeEnv env = SmokeEnv.create("select-mvnw").recordMaven(false);
+            String selected = value != null ? value : env.project.resolve("mvnw").toString();
+            SmokeEnv.Result result = env.run(env.other, SmokeEnv.vars("JUDO_MVN", selected), judoSh(env.project, CHEAP_BUILD));
+            assertEquals(0, result.exit(), selected + ": " + SmokeEnv.describe(result));
+            assertEquals(1, mavenCalls(env).size(), selected + ": " + mavenCalls(env));
+            assertTrue(mavenCalls(env).get(0).contains("install"), mavenCalls(env).get(0));
+            assertFalse(mavenCalls(env).get(0).contains("--stop"), "no daemon command with the wrapper: " + mavenCalls(env));
+            assertEquals(List.of(), env.log("mvnd.log"), selected + ": no mvnd command");
+            assertEquals(1, notices(result).size(), selected + ": exactly one notice on stderr: " + SmokeEnv.describe(result));
+            assertFalse(result.out().contains("JUDO_MVN"), selected + ": never on stdout: " + SmokeEnv.describe(result));
+        }
     }
 
     // TP-22: JUDO_MVN=mvnd (on PATH) and an absolute path: build and daemon stop/purge go to mvnd; notice once, on stderr
@@ -86,21 +157,43 @@ class JudoShSmokeTest {
         }
     }
 
-    // TP-23: an empty JUDO_MVN is unset
+    // TP-22b: an explicit mvnd that cannot be executed fails, naming the wrapper switch; no Maven runs
+    @Test
+    void explicitMvndMissingFails() throws Exception {
+        for (String value : List.of("mvnd", "/nonexistent/bin/mvnd")) {
+            SmokeEnv env = SmokeEnv.create("select-mvnd-missing").recordMaven(false).withoutMvnd();
+            SmokeEnv.Result result = env.run(env.other, SmokeEnv.vars("JUDO_MVN", value), judoSh(env.project, CHEAP_BUILD));
+            assertNotEquals(0, result.exit(), value + ": " + SmokeEnv.describe(result));
+            assertTrue(result.err().contains("JUDO_MVN=mvnw"), value + ": stderr names JUDO_MVN=mvnw: " + SmokeEnv.describe(result));
+            assertEquals(List.of(), mavenCalls(env), value + ": no Maven");
+            assertEquals(List.of(), env.log("mvnd.log"), value + ": no mvnd");
+        }
+    }
+
+    // TP-23: an empty JUDO_MVN is unset (mvnd when there is one, else the fallback)
     @Test
     void emptyJudoMvnIsUnset() throws Exception {
         SmokeEnv env = SmokeEnv.create("select-empty").recordMaven(false);
         SmokeEnv.Result result = env.run(env.other, SmokeEnv.vars("JUDO_MVN", ""), judoSh(env.project, CHEAP_BUILD));
         assertEquals(0, result.exit(), SmokeEnv.describe(result));
-        assertEquals(1, mavenCalls(env).size(), mavenCalls(env).toString());
-        assertEquals(List.of(), env.log("mvnd.log"));
+        assertEquals(List.of(), mavenCalls(env), "mvnd is used when there is one");
+        assertFalse(env.log("mvnd.log").isEmpty(), "mvnd called");
         assertFalse(result.all().contains("JUDO_MVN"), SmokeEnv.describe(result));
+
+        SmokeEnv without = SmokeEnv.create("select-empty-fallback").recordMaven(false).withoutMvnd();
+        SmokeEnv.Result fallback = without.run(without.other, SmokeEnv.vars("JUDO_MVN", ""), judoSh(without.project, CHEAP_BUILD));
+        assertEquals(0, fallback.exit(), SmokeEnv.describe(fallback));
+        assertEquals(1, mavenCalls(without).size(), mavenCalls(without).toString());
+        assertEquals(List.of(), without.log("mvnd.log"));
+        assertEquals(1, notices(fallback).size(), SmokeEnv.describe(fallback));
     }
 
-    // TP-24: any other value is rejected before anything runs
+    // TP-24: any other value (also a wrapper of another directory) is rejected before anything runs
     @Test
     void otherJudoMvnValuesAreRejected() throws Exception {
-        for (String value : List.of("mvn", "/usr/bin/true", "mvnw", "/opt/maven/bin/mvn")) {
+        SmokeEnv probe = SmokeEnv.create("select-rejected-values");
+        for (String value : List.of("mvn", "/usr/bin/true", "/opt/maven/bin/mvn", "/other/project/mvnw",
+                probe.other.resolve("mvnw").toString(), probe.other.resolve("mvnw.cmd").toString())) {
             SmokeEnv env = SmokeEnv.create("select-rejected").recordMaven(false);
             SmokeEnv.Result result = env.run(env.other, SmokeEnv.vars("JUDO_MVN", value, "JUDO_SDKMAN", null),
                     judoSh(env.project, CHEAP_BUILD));
@@ -110,6 +203,35 @@ class JudoShSmokeTest {
             assertEquals(List.of(), env.log("mvnd.log"), value + ": no mvnd");
             assertEquals(List.of(), env.log("sdk.log"), value + ": no sdk call before validation");
         }
+    }
+
+    // TP-24b: the value is validated before the no-argument usage and before any command (also one that runs no Maven)
+    @Test
+    void invalidJudoMvnIsRejectedBeforeUsageAndVersion() throws Exception {
+        SmokeEnv env = SmokeEnv.create("select-rejected-early").recordMaven(false);
+        for (String[] arguments : new String[][] {{}, {"version"}, {"status"}}) {
+            SmokeEnv.Result result = env.run(env.other, SmokeEnv.vars("JUDO_MVN", "mvn", "JUDO_SDKMAN", null),
+                    judoSh(env.project, arguments));
+            assertNotEquals(0, result.exit(), String.join(" ", arguments) + ": " + SmokeEnv.describe(result));
+            assertTrue(result.err().contains("JUDO_MVN"), SmokeEnv.describe(result));
+            assertFalse(result.out().contains("USAGE"), "no usage text: " + SmokeEnv.describe(result));
+        }
+        assertEquals(List.of(), mavenCalls(env));
+        assertEquals(List.of(), env.log("sdk.log"));
+    }
+
+    // TP-24c: commands that run no build do not resolve the selection: no mvnd needed, no notice
+    @Test
+    void versionResolvesNothing() throws Exception {
+        SmokeEnv env = SmokeEnv.create("select-version").recordMaven(false).withoutMvnd();
+        for (String value : List.of("mvnd", "mvnw")) {
+            SmokeEnv.Result result = env.run(env.other, SmokeEnv.vars("JUDO_MVN", value), judoSh(env.project, "version"));
+            assertEquals(0, result.exit(), value + ": " + SmokeEnv.describe(result));
+            assertEquals(SmokeEnv.projectVersion() + "\n", result.out(), value + ": stdout is exactly the version: " + SmokeEnv.describe(result));
+            assertEquals(List.of(), notices(result), value + ": no selection notice: " + SmokeEnv.describe(result));
+        }
+        assertEquals(List.of(), env.log("mvnd.log"), "no mvnd call");
+        assertTrue(mavenCalls(env).stream().allMatch(l -> l.contains("help:evaluate")), "only the version evaluation: " + mavenCalls(env));
     }
 
     // TP-26: version from another directory, on first use of the wrapper (Maven not downloaded yet)
@@ -143,7 +265,7 @@ class JudoShSmokeTest {
     // TP-32: a missing candidate is installed, judo.sh continues
     @Test
     void missingCandidateIsInstalled() throws Exception {
-        SmokeEnv env = SmokeEnv.create("sdk-missing").recordMaven(false);
+        SmokeEnv env = SmokeEnv.create("sdk-missing").recordMaven(false).withoutMvnd();
         SmokeEnv.Result result = env.run(env.other,
                 SmokeEnv.vars("JUDO_SDKMAN", null, "SMOKE_SDK_ENV_FAILS_ONCE", "1"), judoSh(env.project, CHEAP_BUILD));
         assertEquals(0, result.exit(), SmokeEnv.describe(result));
@@ -160,7 +282,7 @@ class JudoShSmokeTest {
     // TP-33: JUDO_SDKMAN=0 skips every sdkman call, also in update, and never downloads sdkman
     @Test
     void sdkmanCanBeSwitchedOff() throws Exception {
-        SmokeEnv env = SmokeEnv.create("sdk-off").recordMaven(false).withoutSdkman();
+        SmokeEnv env = SmokeEnv.create("sdk-off").recordMaven(false).withoutMvnd().withoutSdkman();
         Path curl = env.bin.resolve("curl");
         Files.deleteIfExists(curl);
         SmokeEnv.script(curl, "echo \"curl $*\" >> \"$SMOKE_LOGS/curl.log\"\nexit 22\n");
@@ -203,7 +325,7 @@ class JudoShSmokeTest {
     @Test
     void laterExclusionChangesApplyInOneRun() throws Exception {
         // real Maven, no recorder: a replaced mvnw would be a modified tracked file
-        SmokeEnv env = SmokeEnv.create("generate-root");
+        SmokeEnv env = SmokeEnv.create("generate-root").withoutMvnd();
         assertTrue(Files.isRegularFile(env.project.resolve("model/northwind.model")), "model present");
         assertTrue(Files.readString(env.project.resolve("pom.xml")).contains(
                 "<judo-esm-fullstack-project-template-version>" + SmokeEnv.projectVersion()), "pom on the in-tree template");
