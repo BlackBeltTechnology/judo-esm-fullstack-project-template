@@ -78,6 +78,8 @@ All commands and options are listed in the `print-help` usage block at the top o
   global Maven, pnpm, npm or npx; the wrappers download the pinned versions themselves.
 - `judo.sh` applies the project's `.sdkmanrc` (JDK, Maven daemon) itself. Before running `./mvnw` or `./pnpmw` directly,
   select the project's JDK once per shell: `sdk env` in the project root.
-- `JUDO_MVN=mvnd` makes `judo.sh` use the Maven daemon instead of `./mvnw`; `JUDO_SDKMAN=0` skips sdkman.
+- `judo.sh` builds with `mvnd` by default (JUDO_MVN unset; mvnd uses its own embedded Maven, not the pinned `mavenVersion`).
+- `JUDO_MVN=mvnw` makes `judo.sh` use `./mvnw` instead; that is also the fallback (with a notice) when no `mvnd` is available.
+  Maven commands you run directly stay `./mvnw`. `JUDO_SDKMAN=0` skips sdkman.
 - The versions are generator parameters (`mavenVersion`, `nodeVersion`, `pnpmVersion`, `sdkmanJava`, `sdkmanMvnd` in
   `generator-parameter.properties`); change them there and run `./judo.sh generate-root`, never in the generated files.

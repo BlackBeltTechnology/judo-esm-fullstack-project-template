@@ -104,15 +104,16 @@ class JudoShSmokeTest {
         assertFalse(result.all().contains("JUDO_MVN"), "no notice: " + SmokeEnv.describe(result));
     }
 
-    // TP-21d: update refreshes sdkman first, then resolves: mvnd that appears with the refreshed pins is used
+    // TP-21d: update refreshes sdkman first, then resolves: mvnd that sdk env provides only after the selfupdate is used
     @Test
     void updateResolvesAfterTheSdkmanRefresh() throws Exception {
-        SmokeEnv env = SmokeEnv.create("select-update").recordMaven(false).withMvndFromSdkEnv();
+        SmokeEnv env = SmokeEnv.create("select-update").recordMaven(false).withMvndFromSdkEnv(true);
         SmokeEnv.Result result = env.run(env.other, SmokeEnv.vars("JUDO_SDKMAN", null, "JUDO_MVN", null),
                 judoSh(env.project, "update"));
         assertEquals(0, result.exit(), SmokeEnv.describe(result));
         List<String> sdk = env.log("sdk.log");
-        assertTrue(sdk.get(0).endsWith("args=selfupdate") && sdk.get(sdk.size() - 1).endsWith("args=env"), sdk.toString());
+        assertTrue(sdk.size() >= 2 && sdk.get(sdk.size() - 2).endsWith("args=selfupdate") && sdk.get(sdk.size() - 1).endsWith("args=env"),
+                "selfupdate, then the pins again: " + sdk);
         assertEquals(List.of(), mavenCalls(env), "mvnw never called");
         assertTrue(env.log("mvnd.log").stream().anyMatch(l -> l.contains("clean compile") && l.contains("-DupdateJudoVersions=true")),
                 env.log("mvnd.log").toString());
@@ -223,7 +224,8 @@ class JudoShSmokeTest {
     // TP-24c: commands that run no build do not resolve the selection: no mvnd needed, no notice
     @Test
     void versionResolvesNothing() throws Exception {
-        SmokeEnv env = SmokeEnv.create("select-version").recordMaven(false).withoutMvnd();
+        // the real wrapper evaluates the version (the recorder only answers the exact help:evaluate goal)
+        SmokeEnv env = SmokeEnv.create("select-version").withoutMvnd();
         for (String value : List.of("mvnd", "mvnw")) {
             SmokeEnv.Result result = env.run(env.other, SmokeEnv.vars("JUDO_MVN", value), judoSh(env.project, "version"));
             assertEquals(0, result.exit(), value + ": " + SmokeEnv.describe(result));
@@ -231,7 +233,6 @@ class JudoShSmokeTest {
             assertEquals(List.of(), notices(result), value + ": no selection notice: " + SmokeEnv.describe(result));
         }
         assertEquals(List.of(), env.log("mvnd.log"), "no mvnd call");
-        assertTrue(mavenCalls(env).stream().allMatch(l -> l.contains("help:evaluate")), "only the version evaluation: " + mavenCalls(env));
     }
 
     // TP-26: version from another directory, on first use of the wrapper (Maven not downloaded yet)
