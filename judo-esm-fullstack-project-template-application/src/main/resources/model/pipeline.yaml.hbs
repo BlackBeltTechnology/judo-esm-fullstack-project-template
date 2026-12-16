@@ -59,7 +59,7 @@ generators:
 {{> model/pipeline.yaml.generator-psm-app.fragment.hbs }}
 {{/ if }}
 {{# each (frontendActorTypes actorTypes) as |actorType| }}
-{{# if shouldGenerateFrontendModule }}
+{{# if shouldGenerateReactFrontend }}
 {{# if (hasFrontendActors model) }}
 {{> model/pipeline.yaml.generator-ui-react.fragment.hbs actorType=actorType }}
 {{> model/pipeline.yaml.generator-ui-typescript-rest.fragment.hbs actorType=actorType }}
