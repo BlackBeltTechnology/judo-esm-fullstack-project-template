@@ -65,6 +65,19 @@ speed. For trivial tasks, use judgment.
 ./judo.sh start           # run the application with postgresql and keycloak
 ./judo.sh stop            # stop the application and its containers
 ./judo.sh status          # show container status
+./judo.sh version         # print the project version
+./mvnw clean install      # Maven, directly (a module: ./mvnw -f application/<module> ...)
+./pnpmw -C application/frontend-react/<actor> run <script>   # pnpm of a generated frontend
 ```
 
 All commands and options are listed in the `print-help` usage block at the top of `judo.sh`.
+
+## Toolchain
+
+- Use only the project's wrappers: `./judo.sh`, `./mvnw` (Maven) and `./pnpmw` (pnpm, Node). Never call or install a
+  global Maven, pnpm, npm or npx; the wrappers download the pinned versions themselves.
+- `judo.sh` applies the project's `.sdkmanrc` (JDK, Maven daemon) itself. Before running `./mvnw` or `./pnpmw` directly,
+  select the project's JDK once per shell: `sdk env` in the project root.
+- `JUDO_MVN=mvnd` makes `judo.sh` use the Maven daemon instead of `./mvnw`; `JUDO_SDKMAN=0` skips sdkman.
+- The versions are generator parameters (`mavenVersion`, `nodeVersion`, `pnpmVersion`, `sdkmanJava`, `sdkmanMvnd` in
+  `generator-parameter.properties`); change them there and run `./judo.sh generate-root`, never in the generated files.
