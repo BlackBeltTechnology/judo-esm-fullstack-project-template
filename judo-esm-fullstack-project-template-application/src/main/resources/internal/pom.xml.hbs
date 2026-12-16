@@ -20,13 +20,48 @@
             <plugin>
                 <groupId>org.apache.felix</groupId>
                 <artifactId>maven-bundle-plugin</artifactId>
+{{# if shouldGenerateGuiceModules }}
+                <configuration>
+                    <instructions>
+                        <_exportcontents>!${project.groupId}.{{ lowerCase model.name }}.guice, !*.internal*, !*.impl*, *</_exportcontents>
+                        <Import-Package>!com.google.inject, ${osgi-default-import}, *</Import-Package>
+                    </instructions>
+                </configuration>
+{{/ if }}
             </plugin>
+{{# if shouldUsePipeline }}
+            <!-- target/generated-sources is written by application/model (pipeline.yaml), earlier in the same reactor
+                 build: keep it on clean. application/model deletes it in its own clean (profile create-models). -->
+            <plugin>
+                <artifactId>maven-clean-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>default-clean</id>
+                        <configuration>
+                            <excludeDefaultDirectories>true</excludeDefaultDirectories>
+                            <filesets>
+                                <fileset>
+                                    <directory>${project.build.directory}</directory>
+                                    <excludes>
+                                        <exclude>generated-sources/**</exclude>
+                                    </excludes>
+                                </fileset>
+                            </filesets>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+{{/ if }}
             <plugin>
                 <groupId>hu.blackbelt.judo.meta</groupId>
                 <artifactId>judo-psm-generator-maven-plugin</artifactId>
                 <version>${judo-meta-psm-version}</version>
                 <executions>
 
+{{# if shouldUsePipeline }}
+                    <!-- Code generation runs in application/model (pipeline.yaml generator psm-internal, see
+                         application/model/pipeline.yaml); this plugin keeps the checksum bookkeeping only. -->
+{{ else }}
                     <execution>
                         <id>execute-psm-internal-generation</id>
                         <phase>generate-sources</phase>
@@ -41,6 +76,9 @@
                                 <uri>mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-impl:${judo-psm-generator-sdk-core-version}</uri>
                                 <uri>mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-osgi:${judo-psm-generator-sdk-core-version}</uri>
                                 <uri>mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-internal-wrapper:${judo-psm-generator-sdk-core-version}</uri>
+{{# if shouldGenerateGuiceModules }}
+                                <uri>mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-guice:${judo-psm-generator-sdk-core-version}</uri>
+{{/ if }}
                             </uris>
                             <type>psm-sdk-core</type>
                             <templateParameters>
@@ -49,6 +87,9 @@
                                 <operationPrefix>${project.groupId}.{{ lowerCase model.name }}.operation</operationPrefix>
                                 <internalWrapperPrefix>${project.groupId}.{{ lowerCase model.name }}.internal</internalWrapperPrefix>
                                 <osgiPrefix>${project.groupId}.{{ lowerCase model.name }}.osgi</osgiPrefix>
+{{# if shouldGenerateGuiceModules }}
+                                <guicePrefix>${project.groupId}.{{ lowerCase model.name }}.guice</guicePrefix>
+{{/ if }}
                                 <generateOptionalTypes>true</generateOptionalTypes>
                                 <generatePayloadValidator>true</generatePayloadValidator>
                                 <identifierType>java.io.Serializable</identifierType>
@@ -56,6 +97,7 @@
                             <validateChecksum>${validateChecksum}</validateChecksum>
                         </configuration>
                     </execution>
+{{/ if }}
 
                     <execution>
                         <id>synchronize-internal-sdk-gitignore</id>
@@ -175,6 +217,23 @@
             <artifactId>judo-psm-generator-sdk-core-internal-wrapper</artifactId>
             <version>${judo-psm-generator-sdk-core-version}</version>
         </dependency>
+{{# if shouldGenerateGuiceModules }}
+
+        <!-- Guice DAO modules generated into the guice package (generateGuiceModules); Guice itself reaches the Karaf
+             feature through the JUDO runtime, so it is only provided here. -->
+        <dependency>
+            <groupId>hu.blackbelt.judo.generator</groupId>
+            <artifactId>judo-psm-generator-sdk-core-guice</artifactId>
+            <version>${judo-psm-generator-sdk-core-version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.google.inject</groupId>
+            <artifactId>guice</artifactId>
+            <version>5.1.0</version>
+            <scope>provided</scope>
+        </dependency>
+{{/ if }}
 
     </dependencies>
 </project>

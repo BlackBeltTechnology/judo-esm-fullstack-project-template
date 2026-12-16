@@ -7,8 +7,11 @@ The `judo-esm-fullstack-project-template-root` module contains all Handlebars te
 - **`fullstack-project.yaml`** — Central registry declaring every output file: its path expression, template source, whether it's actor-type-based, whether it's copied verbatim or processed through Handlebars, and optional file permissions.
 - **`.hbs` files** — Handlebars templates organized into directories: root-level project files (pom.xml, judo.sh, configuration, a minimal `AGENTS.md`) and `generator-overrides/` (user customization hooks).
 - Packaged as an OSGi bundle and consumed by `judo-esm-generator-maven-plugin` at generation time.
+
 ## Requirements
+
 ### Requirement: Template registry SHALL declare all generated output files
+Template registry SHALL declare all generated output files.
 
 #### Scenario: Standard Handlebars template entry
 - **GIVEN** a template entry in `fullstack-project.yaml` with `templateName: pom.xml.hbs` and `pathExpression: "'pom.xml'"`
@@ -31,6 +34,7 @@ The `judo-esm-fullstack-project-template-root` module contains all Handlebars te
 - **THEN** the output file has the specified Unix permissions
 
 ### Requirement: Templates SHALL produce valid output for the Northwind reference model
+Templates SHALL produce valid output for the Northwind reference model.
 
 #### Scenario: Root-level project generation
 - **GIVEN** the Northwind ESM model and standard template parameters
@@ -38,6 +42,7 @@ The `judo-esm-fullstack-project-template-root` module contains all Handlebars te
 - **THEN** a valid Maven multi-module project structure is produced with correct `pom.xml`, build scripts, and configuration files
 
 ### Requirement: Fragment templates SHALL be composable into parent templates
+Fragment templates SHALL be composable into parent templates.
 
 #### Scenario: POM fragment inclusion
 - **GIVEN** fragment templates like `pom.xml.properties-definition.fragment.hbs` and `pom.xml.extra-modules.fragment.hbs`
@@ -127,3 +132,151 @@ The template SHALL generate a root `AGENTS.md` once, with no dependency on any s
 - **GIVEN** a project first generated with this template version, whose user (or agent) has since edited `AGENTS.md`
 - **WHEN** `./judo.sh generate-root` runs
 - **THEN** the edited `AGENTS.md` is neither overwritten nor reported as a checksum mismatch
+
+### Requirement: The registry SHALL declare the pipeline-only templates conditionally
+The application `fullstack-project.yaml` SHALL register, each with `conditionExpression` containing
+`#shouldUsePipeline()`:
+- `model/pipeline.yaml` from `model/pipeline.yaml.hbs`, not actor-based;
+- `frontend-react/generator-overrides/ui-react/gitkeep` and `frontend-react/generator-overrides/ui-typescript/gitkeep`
+  (copy, not actor-based, also `#shouldGenerateFrontendModule()`);
+- `frontend-react/<actorPath>/generator-parameter.properties` (actor-based, also `#shouldGenerateFrontendModule()`).
+
+#### Scenario: Registered and rendered by default
+- **WHEN** the application templates are generated with defaults
+- **THEN** `application/model/pipeline.yaml`, both override `gitkeep` files and one `generator-parameter.properties` per frontend actor are produced
+
+#### Scenario: Not rendered in workflow mode
+- **WHEN** the application templates are generated with `usePipeline=false`, or with `generateModelModule=false`
+- **THEN** none of these files is produced
+
+### Requirement: Generated poms SHALL carry the pipeline plugin version in pipeline mode
+In pipeline mode, `pom.xml.judo-properties-definition.fragment.hbs` SHALL emit
+`<judo-tatami-pipeline-version>{{ judoTatamiPipelineVersion }}</judo-tatami-pipeline-version>`, supplied by the
+`judoTatamiPipelineVersion` template parameter. In workflow mode it SHALL emit nothing new.
+
+#### Scenario: Version reaches the model module
+- **WHEN** a project is generated with `judoTatamiPipelineVersion=1.1.0.X`
+- **THEN** `application/pom.xml` defines `judo-tatami-pipeline-version` = `1.1.0.X`
+- **AND** `application/model/pom.xml` uses `${judo-tatami-pipeline-version}` without redefining it
+
+### Requirement: The root pom SHALL map the pipeline plugin for m2e
+In pipeline mode the root `pom.xml.hbs` lifecycle-mapping SHALL ignore `judo-pipeline-maven-plugin:execute`
+instead of the `judo-tatami-workflow-maven-plugin` and `judo-tatami-client-workflow-maven-plugin`
+`default-workflow` goals. Workflow mode keeps today's mapping.
+
+#### Scenario: m2e mapping in pipeline mode
+- **WHEN** the root templates are generated with defaults
+- **THEN** the root `pom.xml` lifecycle-mapping has a `pluginExecutionFilter` for `judo-pipeline-maven-plugin` goal `execute`, and none for the two workflow plugins
+
+### Requirement: pipeline.yaml SHALL expose one fragment per generator
+`model/pipeline.yaml.hbs` SHALL render each generator entry from its own fragment, overridable (replaced)
+through `generator-overrides`:
+- `model/pipeline.yaml.generator-psm-sdk.fragment.hbs`, `…generator-psm-internal…`, `…generator-psm-rest…`,
+  `…generator-psm-app…`;
+- `…generator-ui-react…`, `…generator-ui-typescript-rest…`, `…generator-ui-e2e…` (rendered per actor with the
+  actor in context).
+
+It SHALL also include `model/pipeline.yaml.extra-generators.fragment.hbs` (empty) at the end of `generators`.
+
+#### Scenario: Default fragments render the template generators only
+- **WHEN** the templates are generated with no overrides
+- **THEN** `pipeline.yaml` contains exactly the template-defined generators
+
+#### Scenario: Overriding one generator
+- **WHEN** a project overrides `model/pipeline.yaml.generator-psm-internal.fragment.hbs` to add a URI
+- **THEN** only the psm-internal entry changes in the regenerated `pipeline.yaml`
+
+### Requirement: Pipeline-mode generated files SHALL stay tracked
+In pipeline mode, the `ignoredFiles` of the generated root pom's `synchronize-application-gitignore` SHALL
+also list `model/pipeline.yaml` and `**/generator-parameter.properties`, so they are never written to
+`application/.gitignore`. Workflow mode keeps today's list.
+
+#### Scenario: Pipeline config is committable
+- **WHEN** a generated project in pipeline mode runs `synchronizeGitignore`
+- **THEN** `application/.gitignore` lists neither `model/pipeline.yaml` nor any `generator-parameter.properties`
+
+### Requirement: The model pom SHALL expose fragment hooks in pipeline mode
+The pipeline branch of `model/pom.xml.hbs` SHALL include `model/pom.xml.extra-properties.fragment.hbs`,
+`model/pom.xml.extra-plugins.fragment.hbs` and `model/pom.xml.extra-profiles.fragment.hbs`. All three are
+empty by default and overridable through `generator-overrides`.
+
+#### Scenario: Project-specific model-pom profile without .generator-ignore
+- **WHEN** a project puts a profile into `generator-overrides/model/pom.xml.extra-profiles.fragment.hbs` and regenerates
+- **THEN** the generated `application/model/pom.xml` contains that profile and stays generator-owned
+
+### Requirement: The registry SHALL gate frontend-side entries by frontend actor and validated parameter
+The registry `fullstack-project.yaml` SHALL gate its frontend-side entries as follows: the 5 per-actor frontend-side entries (`frontend-react/actor/.generator-ignore`,
+`frontend-react/actor/pom.xml`, `frontend-react/actor/generator-parameter.properties`, `e2e/actor/pom.xml`,
+`launcher/RunFrontend.launch`) SHALL append `&& #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)`
+to their existing condition; the 10 other `frontend-react/*` and `e2e/*` entries SHALL append
+`&& #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)`. The validating helper SHALL be evaluated
+only after the module flag (SpEL short-circuit) and SHALL NOT be called from Handlebars.
+
+#### Scenario: Module off, parameter inert
+- **WHEN** the frontend, e2e and launcher modules are all disabled and `systemActorFrontends` names an unknown actor
+- **THEN** generation succeeds and creates no `frontend-react/`, `e2e/` or `launcher/` file
+
+#### Scenario: Unknown entry with the frontend module on
+- **WHEN** the frontend module is enabled and `systemActorFrontends` names an unknown actor
+- **THEN** generation fails with the ERROR message of `systemActorFrontendsValid`
+
+### Requirement: The actor parameter file SHALL carry the root UI generator keys
+
+In pipeline mode, `frontend-react/<actorPath>/generator-parameter.properties` SHALL be rendered (not copied) on every
+generation. For each of `useTableRowHighlighting`, `useTableContextMenus`, `useInlineColumnFilters`,
+`customComponentAnnotationPrefix` and `debugPrint` that is set in the generation parameters, the file SHALL contain one
+`<key>=<value>` line with that value; keys that are not set SHALL NOT appear. The file SHALL state that it is generated
+and that these keys are set in the root `generator-parameter.properties`. Its registration conditions stay unchanged.
+
+#### Scenario: Root sets a UI key
+
+- **WHEN** the project is generated with `useTableRowHighlighting=true` in the generation parameters
+- **THEN** every frontend actor's `generator-parameter.properties` contains `useTableRowHighlighting=true`
+
+#### Scenario: No UI key set
+
+- **WHEN** none of the five keys is set
+- **THEN** every frontend actor's `generator-parameter.properties` contains no `key=value` line
+
+#### Scenario: Keys that the UI generators do not read
+
+- **WHEN** the generation parameters set `tablePageLimit`
+- **THEN** no actor `generator-parameter.properties` contains `tablePageLimit`
+
+### Requirement: The root .gitignore SHALL ignore judo.sh database dumps
+
+The generated root `.gitignore` SHALL contain the pattern `*_dump_*.tar.gz`, matching the archives `./judo.sh dump`
+writes in the current directory.
+
+#### Scenario: Dump in the project root
+
+- **WHEN** `./judo.sh dump` writes `<schema_name>_dump_<timestamp>.tar.gz` in the project root
+- **THEN** `git status` does not list the archive
+
+### Requirement: The internal SDK generation SHALL include Guice modules when enabled
+
+When `generateGuiceModules` is on (default), the `psm-internal` generation SHALL use, in addition to its other template
+URIs, `judo-psm-generator-sdk-core-guice` at `${judo-psm-generator-sdk-core-version}`, and SHALL pass the template
+parameter `guicePrefix` = `${project.groupId}.<lowercase model name>.guice`. This SHALL hold for the pipeline generator
+`psm-internal` in `model/pipeline.yaml` and for the workflow execution `execute-psm-internal-generation` in
+`internal/pom.xml` alike. The generated `internal/pom.xml` SHALL then depend on
+`hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-guice` and on `com.google.inject:guice` with scope `provided`.
+When `generateGuiceModules` is off, none of these entries SHALL be generated.
+
+#### Scenario: Default generation
+
+- **WHEN** a project is generated without `generateGuiceModules`
+- **THEN** `psm-internal` lists the guice URI and `guicePrefix`, `internal/pom.xml` has both dependencies, and the
+  built `internal` module contains `<groupId>.<model>.guice.<Model>DaoModules`
+
+#### Scenario: Guice generation off
+
+- **WHEN** a project is generated with `generateGuiceModules=false`
+- **THEN** neither `model/pipeline.yaml` nor `internal/pom.xml` mentions `judo-psm-generator-sdk-core-guice`,
+  `guicePrefix` or `com.google.inject:guice`
+
+#### Scenario: Workflow layout
+
+- **WHEN** a project is generated with `usePipeline=false`
+- **THEN** `execute-psm-internal-generation` lists the same URIs and template parameters as the pipeline
+  `psm-internal` generator would, including the guice URI and `guicePrefix`

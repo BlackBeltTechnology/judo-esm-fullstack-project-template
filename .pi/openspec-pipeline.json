@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "git": { "baseBranch": "develop", "branchTemplate": "feature/{change}" },
+  "isolation": { "mode": "worktree" },
+  "tests": {
+    "levels": {
+      "unit": {
+        "category": "L1",
+        "glob": "**/src/test/java/**/*Test.java",
+        "cmd": "./mvnw clean install"
+      }
+    }
+  },
+  "verify": { "test": "./mvnw clean install", "build": "./mvnw clean install -DskipTests" },
+  "forge": { "kind": "github" }
+}

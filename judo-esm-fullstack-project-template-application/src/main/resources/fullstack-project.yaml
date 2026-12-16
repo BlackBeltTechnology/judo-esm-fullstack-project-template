@@ -401,6 +401,12 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateModelModule()"
 
+  - name: model/pipeline.yaml
+    pathExpression: "'model/pipeline.yaml'"
+    templateName: model/pipeline.yaml.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldUsePipeline()"
+
   ###############################################
   # schema
   ###############################################
@@ -451,25 +457,25 @@ templates:
     templateName: e2e/gitignore
     actorTypeBased: false
     copy: true
-    conditionExpression: "#shouldGenerateE2EModule()"
+    conditionExpression: "#shouldGenerateE2EModule() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   - name: e2e/pom.xml
     pathExpression: "'e2e/pom.xml'"
     templateName: e2e/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: "#shouldGenerateE2EModule()"
+    conditionExpression: "#shouldGenerateE2EModule() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   - name: e2e/actor/pom.xml
     pathExpression: "'e2e/' + #pathName(#actorType.fQName) + '/pom.xml'"
     templateName: e2e/actor/pom.xml.hbs
     actorTypeBased: true
-    conditionExpression: "#shouldGenerateE2EModule()"
+    conditionExpression: "#shouldGenerateE2EModule() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: e2e/model/pom.xml
     pathExpression: "'e2e/model/pom.xml'"
     templateName: e2e/model/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: "#shouldGenerateE2EModule()"
+    conditionExpression: "#shouldGenerateE2EModule() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   ###############################################
   # frontend - react
@@ -480,45 +486,68 @@ templates:
     templateName: frontend-react/gitignore
     actorTypeBased: false
     copy: true
-    conditionExpression: "#shouldGenerateReactFrontend()"
+    conditionExpression: "#shouldGenerateReactFrontend() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   - name: frontend-react/pom.xml
     pathExpression: "'frontend-react/pom.xml'"
     templateName: frontend-react/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: "#shouldGenerateReactFrontend()"
+    conditionExpression: "#shouldGenerateReactFrontend() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   - name: frontend-react/actor/.generator-ignore
     pathExpression: "'frontend-react/' + #pathName(#actorType.fQName) + '/.generator-ignore'"
     templateName: frontend-react/actor/generator-ignore
     actorTypeBased: true
     copy: true
-    conditionExpression: "#shouldGenerateReactFrontend()"
+    conditionExpression: "#shouldGenerateReactFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: frontend-react/actor/pom.xml
     pathExpression: "'frontend-react/' + #pathName(#actorType.fQName) + '/pom.xml'"
     templateName: frontend-react/actor/pom.xml.hbs
     actorTypeBased: true
-    conditionExpression: "#shouldGenerateReactFrontend()"
+    conditionExpression: "#shouldGenerateReactFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
+
+  # Pipeline layout only (usePipeline): parameterFiles of the actor's ui-react / ui-typescript-rest generators;
+  # rendered from the root UI generator keys on every generation
+  - name: frontend-react/actor/generator-parameter.properties
+    pathExpression: "'frontend-react/' + #pathName(#actorType.fQName) + '/generator-parameter.properties'"
+    templateName: frontend-react/actor/generator-parameter.properties.hbs
+    actorTypeBased: true
+    conditionExpression: "#shouldUsePipeline() && #shouldGenerateReactFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
+
+  # Pipeline layout only (usePipeline): the override URIs listed in model/pipeline.yaml must resolve
+  - name: frontend-react/generator-overrides/ui-react/gitkeep
+    pathExpression: "'frontend-react/generator-overrides/ui-react/gitkeep'"
+    templateName: frontend-react/generator-overrides/ui-react/gitkeep
+    actorTypeBased: false
+    copy: true
+    conditionExpression: "#shouldUsePipeline() && #shouldGenerateReactFrontend() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
+
+  - name: frontend-react/generator-overrides/ui-typescript/gitkeep
+    pathExpression: "'frontend-react/generator-overrides/ui-typescript/gitkeep'"
+    templateName: frontend-react/generator-overrides/ui-typescript/gitkeep
+    actorTypeBased: false
+    copy: true
+    conditionExpression: "#shouldUsePipeline() && #shouldGenerateReactFrontend() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   - name: frontend-react/model/pom.xml
     pathExpression: "'frontend-react/model/pom.xml'"
     templateName: frontend-react/model/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: "#shouldGenerateReactFrontend()"
+    conditionExpression: "#shouldGenerateReactFrontend() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   - name: frontend-react/model/gitignore
     pathExpression: "'frontend-react/model/.gitignore'"
     templateName: frontend-react/model/gitignore
     actorTypeBased: false
     copy: true
-    conditionExpression: "#shouldGenerateReactFrontend()"
+    conditionExpression: "#shouldGenerateReactFrontend() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   - name: frontend-react/README.adoc
     pathExpression: "'frontend-react/README.adoc'"
     templateName: frontend-react/README.adoc.hbs
     actorTypeBased: false
-    conditionExpression: "#shouldGenerateReactFrontend()"
+    conditionExpression: "#shouldGenerateReactFrontend() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   ###############################################
   # frontend - runtime
@@ -529,118 +558,118 @@ templates:
     templateName: frontend-runtime/gitignore
     actorTypeBased: false
     copy: true
-    conditionExpression: "#shouldGenerateRuntimeFrontend()"
+    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   - name: frontend-runtime/pom.xml
     pathExpression: "'frontend-runtime/pom.xml'"
     templateName: frontend-runtime/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: "#shouldGenerateRuntimeFrontend()"
+    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   - name: frontend-runtime/actor/pom.xml
     pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/pom.xml'"
     templateName: frontend-runtime/actor/pom.xml.hbs
     actorTypeBased: true
-    conditionExpression: "#shouldGenerateRuntimeFrontend()"
+    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: frontend-runtime/actor/index.html
     pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/index.html'"
     templateName: frontend-runtime/actor/index.html.hbs
     actorTypeBased: true
-    conditionExpression: "#shouldGenerateRuntimeFrontend()"
+    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: frontend-runtime/actor/package.json
     pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/package.json'"
     templateName: frontend-runtime/actor/package.json.hbs
     actorTypeBased: true
-    conditionExpression: "#shouldGenerateRuntimeFrontend()"
+    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: frontend-runtime/actor/public/favicon.svg
     pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/public/favicon.svg'"
     templateName: frontend-runtime/actor/public/favicon.svg
     actorTypeBased: true
     copy: true
-    conditionExpression: "#shouldGenerateRuntimeFrontend()"
+    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: frontend-runtime/actor/tsconfig.json
     pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/tsconfig.json'"
     templateName: frontend-runtime/actor/tsconfig.json
     actorTypeBased: true
     copy: true
-    conditionExpression: "#shouldGenerateRuntimeFrontend()"
+    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: frontend-runtime/actor/vite.config.ts
     pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/vite.config.ts'"
     templateName: frontend-runtime/actor/vite.config.ts.hbs
     actorTypeBased: true
-    conditionExpression: "#shouldGenerateRuntimeFrontend()"
+    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: frontend-runtime/actor/vitest.config.ts
     pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/vitest.config.ts'"
     templateName: frontend-runtime/actor/vitest.config.ts
     actorTypeBased: true
     copy: true
-    conditionExpression: "#shouldGenerateRuntimeFrontend()"
+    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: frontend-runtime/actor/LICENSE
     pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/LICENSE'"
     templateName: frontend-runtime/actor/LICENSE
     actorTypeBased: true
     copy: true
-    conditionExpression: "#shouldGenerateRuntimeFrontend()"
+    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: frontend-runtime/actor/README.md
     pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/README.md'"
     templateName: frontend-runtime/actor/README.md
     actorTypeBased: true
     copy: true
-    conditionExpression: "#shouldGenerateRuntimeFrontend()"
+    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: frontend-runtime/actor/src/config.ts
     pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/src/config.ts'"
     templateName: frontend-runtime/actor/src/config.ts.hbs
     actorTypeBased: true
-    conditionExpression: "#shouldGenerateRuntimeFrontend()"
+    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: frontend-runtime/actor/src/App.tsx
     pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/src/App.tsx'"
     templateName: frontend-runtime/actor/src/App.tsx.hbs
     actorTypeBased: true
-    conditionExpression: "#shouldGenerateRuntimeFrontend()"
+    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: frontend-runtime/actor/src/main.tsx
     pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/src/main.tsx'"
     templateName: frontend-runtime/actor/src/main.tsx
     actorTypeBased: true
     copy: true
-    conditionExpression: "#shouldGenerateRuntimeFrontend()"
+    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: frontend-runtime/actor/src/vite-env.d.ts
     pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/src/vite-env.d.ts'"
     templateName: frontend-runtime/actor/src/vite-env.d.ts
     actorTypeBased: true
     copy: true
-    conditionExpression: "#shouldGenerateRuntimeFrontend()"
+    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: frontend-runtime/actor/src/customizations/index.ts
     pathExpression: "'frontend-runtime/' + #pathName(#actorType.fQName) + '/src/customizations/index.ts'"
     templateName: frontend-runtime/actor/src/customizations/index.ts
     actorTypeBased: true
     copy: true
-    conditionExpression: "#shouldGenerateRuntimeFrontend()"
+    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: frontend-runtime/model/pom.xml
     pathExpression: "'frontend-runtime/model/pom.xml'"
     templateName: frontend-runtime/model/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: "#shouldGenerateRuntimeFrontend()"
+    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   - name: frontend-runtime/model/gitignore
     pathExpression: "'frontend-runtime/model/.gitignore'"
     templateName: frontend-runtime/model/gitignore
     actorTypeBased: false
     copy: true
-    conditionExpression: "#shouldGenerateRuntimeFrontend()"
+    conditionExpression: "#shouldGenerateRuntimeFrontend() && #systemActorFrontendsValid(#model) && #hasFrontendActors(#model)"
 
   ###############################################
   # launcher
@@ -668,7 +697,7 @@ templates:
     pathExpression: "'launcher/Run And Open ' + #model.name + ' ' + #actorType.name + ' Frontend.launch'"
     templateName: launcher/RunFrontend.launch.hbs
     actorTypeBased: true
-    conditionExpression: "#shouldGenerateLauncherModule()"
+    conditionExpression: "#shouldGenerateLauncherModule() && #systemActorFrontendsValid(#model) && #isFrontendActor(#actorType)"
 
   - name: launcher/RunApplication.launch
     pathExpression: "'launcher/Run ' + #model.name + ' Application.launch'"

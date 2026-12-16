@@ -1,0 +1,18 @@
+  # To redefine this generator create 'model/pipeline.yaml.generator-psm-app.fragment.hbs' in generator-overrides
+  - name: psm-app                     # was app/pom.xml execute-psm-app-generation (tracked sources)
+    enabled: ${pipeline.generate.psm}
+    engine: psm
+    type: psm-sdk-core
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-common:${judo-psm-generator-sdk-core-version}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-empty-custom-operation-osgi:${judo-psm-generator-sdk-core-version}
+    classpath:                        # helpers only, see psm-internal (+ the osgi helpers)
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-operation:${judo-psm-generator-sdk-core-version}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-osgi:${judo-psm-generator-sdk-core-version}
+    targetDirectory: ../app/src/main/java
+    templateParameters:
+      apiPrefix: ${project.groupId}.{{ lowerCase model.name }}.api
+      operationPrefix: ${project.groupId}.{{ lowerCase model.name }}.operation
+      osgiPrefix: ${project.groupId}.{{ lowerCase model.name }}.osgi
+      emptyCustomOperationOsgiPrefix: ${project.groupId}.{{ lowerCase model.name }}.custom
+    validateChecksum: ${pipeline.validateChecksum}

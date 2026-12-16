@@ -61,6 +61,10 @@
                         <version>${judo-meta-ui-version}</version>
 
                         <executions>
+{{# if shouldUsePipeline }}
+                            <!-- Code generation runs in application/model (pipeline.yaml generator ui-react-{{ pathName actorType.fQName }}, see
+                                 application/model/pipeline.yaml); this plugin keeps the checksum bookkeeping only. -->
+{{ else }}
                             <execution>
                                 <id>execute-ui-react-template-generation</id>
                                 <phase>generate-sources</phase>
@@ -96,6 +100,7 @@
                                     <validateChecksum>${validateChecksum}</validateChecksum>
                                 </configuration>
                             </execution>
+{{/ if }}
 
                             <execution>
                                 <id>synchronize-ui-react-template-gitignore</id>
@@ -121,6 +126,7 @@
                             </execution>
 
                         </executions>
+{{# unless shouldUsePipeline }}
                         <dependencies>
                             <dependency>
                                 <groupId>hu.blackbelt.judo.generator</groupId>
@@ -133,6 +139,7 @@
                                 <version>${judo-ui-react-template-version}</version>
                             </dependency>
                         </dependencies>
+{{/ unless }}
                     </plugin>
                 </plugins>
             </build>
@@ -153,6 +160,10 @@
                         <version>${judo-meta-ui-version}</version>
 
                         <executions>
+{{# if shouldUsePipeline }}
+                            <!-- Code generation runs in application/model (pipeline.yaml generator ui-typescript-rest-{{ pathName actorType.fQName }}, see
+                                 application/model/pipeline.yaml); this plugin keeps the checksum bookkeeping only. -->
+{{ else }}
                             <execution>
                                 <id>execute-ui-services-generation</id>
                                 <phase>generate-sources</phase>
@@ -179,6 +190,7 @@
                                     <validateChecksum>${validateChecksum}</validateChecksum>
                                 </configuration>
                             </execution>
+{{/ if }}
                             <execution>
                                 <id>synchronize-ui-service-gitignore</id>
                                 <phase>process-sources</phase>
@@ -204,6 +216,7 @@
                             </execution>
 
                         </executions>
+{{# unless shouldUsePipeline }}
                         <dependencies>
                             <dependency>
                                 <groupId>hu.blackbelt.judo.generator</groupId>
@@ -226,6 +239,7 @@
                                 <version>${judo-ui-typescript-rest-template-version}</version>
                             </dependency>
                         </dependencies>
+{{/ unless }}
                     </plugin>
                 </plugins>
             </build>

@@ -6,6 +6,48 @@
 
     <packaging>pom</packaging>
 
+{{# if shouldUsePipeline }}
+    <!-- The UI model comes from the YAML pipeline run in application/model (pipeline.yaml, esm2ui).
+         The dependency only orders the reactor: application/model must finish before this copy. -->
+    <dependencies>
+        <dependency>
+            <groupId>{{ groupId }}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-model</artifactId>
+            <version>${project.version}</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <artifactId>maven-resources-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>copy-ui-model</id>
+                        <phase>compile</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${basedir}</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${project.basedir}/../../model/target/generated-resources/model</directory>
+                                    <filtering>false</filtering>
+                                    <includes>
+                                        <include>${model-name}-ui.model</include>
+                                        <include>${model-name}-ui.json</include>
+                                    </includes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+{{ else }}
     <build>
         <plugins>
             <plugin>
@@ -31,4 +73,5 @@
             </plugin>
         </plugins>
     </build>
+{{/ if }}
 </project>

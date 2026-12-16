@@ -14,6 +14,32 @@
 
     <packaging>bundle</packaging>
 
+{{# if shouldUsePipeline }}
+    <!-- Models and code generation: one judo-pipeline-maven-plugin run configured by pipeline.yaml (profile
+         create-models). The module poms (sdk, internal, rest, app, frontend-react/*, e2e/*) no longer generate. -->
+    <properties>
+        <!-- The plugin reads raw pom properties: these aliases let -DvalidateModels / -DvalidateChecksum reach
+             pipeline.yaml (Maven applies -D inside the value). -->
+        <pipeline.validateModels>${validateModels}</pipeline.validateModels>
+        <pipeline.validateChecksum>${validateChecksum}</pipeline.validateChecksum>
+        <!-- Generator switches (enabled: in pipeline.yaml). A -D on them is ignored; the skip profiles below set
+             them to false. -->
+        <pipeline.generate.psm>true</pipeline.generate.psm>
+        <pipeline.generate.uiReact>true</pipeline.generate.uiReact>
+        <pipeline.generate.uiServices>true</pipeline.generate.uiServices>
+        <pipeline.generate.uiE2e>true</pipeline.generate.uiE2e>
+        <!-- Read by the ui generators; = frontend-react/pom.xml and e2e/pom.xml -->
+        <judo-ui-react-template-version>{{ judoUiReactTemplateVersion }}</judo-ui-react-template-version>
+        <judo-ui-typescript-rest-template-version>{{ judoUiTypescriptRestTemplateVersion }}</judo-ui-typescript-rest-template-version>
+        <judo-ui-e2e-template-version>{{ judoUiE2eTemplateVersion }}</judo-ui-e2e-template-version>
+        <node-version>{{# if nodeVersion }}{{ nodeVersion }}{{ else }}24.13.1{{/ if}}</node-version>
+        <pnpm-version>{{# if pnpmVersion }}{{ pnpmVersion }}{{ else }}10.15.0{{/ if}}</pnpm-version>
+        <node-install-dir>${maven.multiModuleProjectDirectory}/.nodejs</node-install-dir>
+
+        {{> model/pom.xml.extra-properties.fragment.hbs }}
+    </properties>
+
+{{/ if }}
     <build>
         <plugins>
             <!--
@@ -55,7 +81,11 @@
                         <Judo-Models>name=${model-name};version=${model-version}</Judo-Models>
                         <Include-Resource>
                             {maven-resources},
+{{# if shouldUsePipeline }}
+                            /model=${basedir}/target/generated-resources/model;filter:=!*-ui.*
+{{ else }}
                             /model=${basedir}/target/generated-resources/model
+{{/ if }}
                         </Include-Resource>
                     </instructions>
                 </configuration>
@@ -84,6 +114,9 @@
                 </executions>
             </plugin>
 
+{{# if shouldUsePipeline }}
+            {{> model/pom.xml.extra-plugins.fragment.hbs }}
+{{/ if }}
         </plugins>
     </build>
     <profiles>
@@ -97,6 +130,56 @@
 
             <build>
                 <plugins>
+{{# if shouldUsePipeline }}
+                    <!-- YAML pipeline: every model incl. the UI model and every code generator, configured by
+                         pipeline.yaml. frontend-react/model and e2e/model copy the UI model from the destination. -->
+                    <plugin>
+                        <groupId>hu.blackbelt.judo.tatami</groupId>
+                        <artifactId>judo-pipeline-maven-plugin</artifactId>
+                        <version>${judo-tatami-pipeline-version}</version>
+                        <executions>
+                            <execution>
+                                <id>transform-esm-file</id>
+                                <phase>generate-resources</phase>
+                                <goals>
+                                    <goal>execute</goal>
+                                </goals>
+                                <configuration>
+                                    <config>${project.basedir}/pipeline.yaml</config>
+                                    <esm>{{# if esmModel }}{{ esmModel }}{{ else }}${maven.multiModuleProjectDirectory}/model/${model-name}.model{{/ if}}</esm>
+                                    <modelVersion>${model-version}</modelVersion>
+                                    <destination>${project.basedir}/target/generated-resources/model</destination>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+
+                    <!-- The PSM generators write into ../sdk|internal|rest/target/generated-sources. Those modules keep
+                         them on clean (the reactor cleans them after this module generated); stale sources are deleted
+                         here instead, once per clean build. In this profile, so -DskipModels keeps them. -->
+                    <plugin>
+                        <artifactId>maven-clean-plugin</artifactId>
+                        <configuration>
+                            <filesets>
+{{# if shouldGenerateSdkModule }}
+                                <fileset>
+                                    <directory>${project.basedir}/../sdk/target/generated-sources</directory>
+                                </fileset>
+{{/ if }}
+{{# if shouldGenerateInternalModule }}
+                                <fileset>
+                                    <directory>${project.basedir}/../internal/target/generated-sources</directory>
+                                </fileset>
+{{/ if }}
+{{# if shouldGenerateRestModule }}
+                                <fileset>
+                                    <directory>${project.basedir}/../rest/target/generated-sources</directory>
+                                </fileset>
+{{/ if }}
+                            </filesets>
+                        </configuration>
+                    </plugin>
+{{ else }}
                     <plugin>
                         <groupId>hu.blackbelt.judo.tatami</groupId>
                         <artifactId>judo-tatami-workflow-maven-plugin</artifactId>
@@ -128,8 +211,114 @@
                             </execution>
                         </executions>
                     </plugin>
+{{/ if }}
                 </plugins>
             </build>
         </profile>
+{{# if shouldUsePipeline }}
+
+        <!-- Skip switches -> generator aliases (pipeline.yaml enabled:) -->
+        <profile>
+            <id>pipeline-skip-generate-psm</id>
+            <!-- psm-sdk, psm-internal, psm-rest, psm-app (judo.sh frontend-only build) -->
+            <activation>
+                <property>
+                    <name>skipGeneratePsm</name>
+                </property>
+            </activation>
+            <properties>
+                <pipeline.generate.psm>false</pipeline.generate.psm>
+            </properties>
+        </profile>
+        <profile>
+            <id>pipeline-skip-generate-frontend-react</id>
+            <!-- ui-react-* -->
+            <activation>
+                <property>
+                    <name>skipGenerateFrontendReact</name>
+                </property>
+            </activation>
+            <properties>
+                <pipeline.generate.uiReact>false</pipeline.generate.uiReact>
+            </properties>
+        </profile>
+        <profile>
+            <id>pipeline-skip-generate-services</id>
+            <!-- ui-typescript-rest-* -->
+            <activation>
+                <property>
+                    <name>skipGenerateServices</name>
+                </property>
+            </activation>
+            <properties>
+                <pipeline.generate.uiServices>false</pipeline.generate.uiServices>
+            </properties>
+        </profile>
+        <profile>
+            <id>pipeline-skip-frontend-react</id>
+            <!-- frontend-react module skipped: ui-react-*, ui-typescript-rest-* -->
+            <activation>
+                <property>
+                    <name>skipFrontendReact</name>
+                </property>
+            </activation>
+            <properties>
+                <pipeline.generate.uiReact>false</pipeline.generate.uiReact>
+                <pipeline.generate.uiServices>false</pipeline.generate.uiServices>
+            </properties>
+        </profile>
+        <profile>
+            <id>pipeline-skip-react</id>
+            <!-- judo.sh -F: ui-react-*, ui-typescript-rest-* -->
+            <activation>
+                <property>
+                    <name>skipReact</name>
+                </property>
+            </activation>
+            <properties>
+                <pipeline.generate.uiReact>false</pipeline.generate.uiReact>
+                <pipeline.generate.uiServices>false</pipeline.generate.uiServices>
+            </properties>
+        </profile>
+        <profile>
+            <id>pipeline-skip-frontend-model</id>
+            <!-- judo.sh -F: ui-react-*, ui-typescript-rest-* -->
+            <activation>
+                <property>
+                    <name>skipFrontendModel</name>
+                </property>
+            </activation>
+            <properties>
+                <pipeline.generate.uiReact>false</pipeline.generate.uiReact>
+                <pipeline.generate.uiServices>false</pipeline.generate.uiServices>
+            </properties>
+        </profile>
+        <profile>
+            <id>pipeline-skip-generate-e2e</id>
+            <!-- ui-e2e-* -->
+            <activation>
+                <property>
+                    <name>skipGenerateE2E</name>
+                </property>
+            </activation>
+            <properties>
+                <pipeline.generate.uiE2e>false</pipeline.generate.uiE2e>
+            </properties>
+        </profile>
+        <profile>
+            <id>pipeline-skip-e2e</id>
+            <!-- e2e module skipped: ui-e2e-* -->
+            <activation>
+                <property>
+                    <name>skipE2E</name>
+                </property>
+            </activation>
+            <properties>
+                <pipeline.generate.uiE2e>false</pipeline.generate.uiE2e>
+            </properties>
+        </profile>
+
+        {{> model/pom.xml.extra-profiles.fragment.hbs }}
+{{/ if }}
     </profiles>
 </project>

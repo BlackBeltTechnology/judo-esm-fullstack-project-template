@@ -1,0 +1,30 @@
+  # To redefine this generator create 'model/pipeline.yaml.generator-psm-internal.fragment.hbs' in generator-overrides
+  - name: psm-internal                # was internal/pom.xml execute-psm-internal-generation
+    enabled: ${pipeline.generate.psm}
+    engine: psm
+    type: psm-sdk-core
+    uris:
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-common:${judo-psm-generator-sdk-core-version}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-impl:${judo-psm-generator-sdk-core-version}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-osgi:${judo-psm-generator-sdk-core-version}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-internal-wrapper:${judo-psm-generator-sdk-core-version}
+{{# if shouldGenerateGuiceModules }}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-guice:${judo-psm-generator-sdk-core-version}
+{{/ if }}
+    classpath:                        # helpers only (OperationHelper); the old plugin found them through the plugin
+      # realm it shared with the sdk module's execution
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-operation:${judo-psm-generator-sdk-core-version}
+    targetDirectory: ../internal/target/generated-sources
+    templateParameters:
+      apiPrefix: ${project.groupId}.{{ lowerCase model.name }}.api
+      implPrefix: ${project.groupId}.{{ lowerCase model.name }}.impl
+      operationPrefix: ${project.groupId}.{{ lowerCase model.name }}.operation
+      internalWrapperPrefix: ${project.groupId}.{{ lowerCase model.name }}.internal
+      osgiPrefix: ${project.groupId}.{{ lowerCase model.name }}.osgi
+{{# if shouldGenerateGuiceModules }}
+      guicePrefix: ${project.groupId}.{{ lowerCase model.name }}.guice
+{{/ if }}
+      generateOptionalTypes: "true"
+      generatePayloadValidator: "true"
+      identifierType: java.io.Serializable
+    validateChecksum: ${pipeline.validateChecksum}

@@ -66,3 +66,10 @@ wercker.env
 .pi/dashboard/
 .pi/memory/
 .pi/**/*.log
+
+# CodeGraph local symbol index (machine-local)
+.codegraph/
+
+# local tooling output
+context-budget.json
+.nodejs/
