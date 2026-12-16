@@ -29,11 +29,11 @@ The template SHALL generate a root `AGENTS.md` once, with no dependency on any s
 ## ADDED Requirements
 
 ### Requirement: Generated developer documentation SHALL use only project-local wrappers
-The generated root and application `README.adoc`, the frontend-react, schema and keycloak-theme READMEs, `keycloak-theme/test-theme-with-compose.sh` and the `judo.sh` usage text SHALL show Maven commands only as the project's `mvnw` (or `./judo.sh`) and pnpm commands only as `./pnpmw`. They SHALL NOT instruct the reader to install or use a global Maven, Node or pnpm. They MAY mention `mvnd` only as the `JUDO_MVN` opt-in and sdkman only as the JDK/mvnd installer.
+The generated root and application `README.adoc`, the frontend-react, schema and keycloak-theme READMEs, `keycloak-theme/test-theme-with-compose.sh` and the `judo.sh` usage text SHALL show Maven commands only as the project's `mvnw` (or `./judo.sh`) and pnpm commands only as `./pnpmw`. They SHALL NOT instruct the reader to install or use a global Maven, Node or pnpm. They MAY mention `mvnd` only as the `judo.sh` default with `JUDO_MVN` and sdkman only as the JDK/mvnd installer.
 
 #### Scenario: README commands
 - **WHEN** a project is generated
-- **THEN** none of these files contains a bare `mvn`, `pnpm`, `npm` or `npx` command, and any `mvnd` mention is tied to `JUDO_MVN`
+- **THEN** none of these files contains a bare `mvn`, `pnpm`, `npm` or `npx` command, and any `mvnd` mention is tied to `judo.sh` and `JUDO_MVN`
 
 ### Requirement: The root registry SHALL declare the toolchain outputs
 The root `fullstack-project.yaml` SHALL register `mvnw`, `mvnw.cmd`, `.mvn/wrapper/maven-wrapper.properties`, `pnpmw`, `pnpmw.cmd`, `.gitattributes` and the templated `.sdkmanrc`, with executable permission for `mvnw` and `pnpmw`, in both layouts.

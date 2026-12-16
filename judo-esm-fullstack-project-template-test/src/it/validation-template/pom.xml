@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Generation-only project that must FAIL (change project-local-toolchain, master D7; test-plan TP-59 / TP-60 end to end):
+    generates the application templates of the current template version with the settings of one validation case.
+    Template of target/it-src/validation/<case>/ (src/it/validation-template, filled by the antrun execution
+    prepare-validation-projects of the test pom). The tokens between @ are replaced there.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>hu.blackbelt.judo.template.itest</groupId>
+    <artifactId>validation-@CASE@</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>hu.blackbelt.judo.meta</groupId>
+                <artifactId>judo-esm-generator-maven-plugin</artifactId>
+                <version>${judoMetaEsmVersion}</version>
+                <executions>
+                    <execution>
+                        <id>generate-validation-case</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${templateVersion}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${templateVersion}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judoMetaEsmVersion}!northwind-esm.model</esm>
+                            <contextAccessor>hu.blackbelt.judo.esm.fullstack.project.archetype.StoredVariableHelper</contextAccessor>
+                            <destination>${project.build.directory}/generated</destination>
+                            <templateParameters>
+                                <artifactId>validation-@CASE@</artifactId>
+                                <groupId>hu.blackbelt.judo.template.itest</groupId>
+                                <version>1.0.0</version>
+                                <projectPostfix>-application</projectPostfix>
+                                <modelGroupId>hu.blackbelt.judo.tatami</modelGroupId>
+                                <modelArtifactId>judo-tatami-northwind-esm</modelArtifactId>
+                                <modelVersion>1.0.0</modelVersion>
+                                <sqlDialects>hsqldb</sqlDialects>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <customFrontendDir>@DIR@</customFrontendDir>
+                                <customFrontendDist>@DIST@</customFrontendDist>
+                                <@KEY@>@VALUE@</@KEY@>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+                </executions>
+                <dependencies>
+                    <dependency>
+                        <groupId>hu.blackbelt.judo.meta</groupId>
+                        <artifactId>hu.blackbelt.judo.meta.esm.model.northwind</artifactId>
+                        <version>${judoMetaEsmVersion}</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
+        </plugins>
+    </build>
+</project>

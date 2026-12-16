@@ -10,6 +10,20 @@
     <packaging>bundle</packaging>
 
     <properties>
+{{# if (shouldUseCustomFrontend) }}
+        <!-- Custom frontend (generator parameters customFrontendDir / customFrontendDist): built with the project's pinned
+             Node and pnpm, installed into an own directory so that parallel builds never share binaries with frontend-react. -->
+        <frontend-maven-plugin-version>{{ toolchainFrontendPluginVersion }}</frontend-maven-plugin-version>
+        <node-version>{{ toolchainNodeVersion }}</node-version>
+        <pnpm-version>{{ toolchainPnpmVersion }}</pnpm-version>
+        <node-install-dir>${maven.multiModuleProjectDirectory}/.nodejs/web-root</node-install-dir>
+        <custom-frontend-dir>${project.basedir}/../{{ customFrontendDirectory }}</custom-frontend-dir>
+        <custom-frontend-dist>${project.basedir}/../{{ customFrontendDirectory }}/{{ customFrontendDistDirectory }}</custom-frontend-dist>
+        <!-- switched by the skip-* profiles below -->
+        <customFrontend.skip>false</customFrontend.skip>
+        <customFrontend.skipInstall>false</customFrontend.skipInstall>
+        <customFrontend.skipTests>false</customFrontend.skipTests>
+{{/ if }}
         {{> web-root/pom.xml.properties-definition.fragment.hbs }}
     </properties>
 
@@ -27,12 +41,107 @@
                     <instructions>
                         <Web-ContextPath>/</Web-ContextPath>
                         <Include-Resource>
+{{# if (shouldUseCustomFrontend) }}
+                            /=${project.basedir}/../{{ customFrontendDirectory }}/{{ customFrontendDistDirectory }}
+{{ else }}
                             /=${project.basedir}/src/main/resources
+{{/ if }}
                         </Include-Resource>
                     </instructions>
                 </configuration>
             </plugin>
 
+{{# if (shouldUseCustomFrontend) }}
+            <plugin>
+                <groupId>com.github.eirslett</groupId>
+                <artifactId>frontend-maven-plugin</artifactId>
+                <version>${frontend-maven-plugin-version}</version>
+                <executions>
+                    <execution>
+                        <id>custom-frontend-install-node-and-pnpm</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>install-node-and-pnpm</goal>
+                        </goals>
+                        <configuration>
+                            <nodeVersion>v${node-version}</nodeVersion>
+                            <pnpmVersion>${pnpm-version}</pnpmVersion>
+                            <installDirectory>${node-install-dir}</installDirectory>
+                            <skip>${customFrontend.skipInstall}</skip>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>custom-frontend-pnpm-install</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>pnpm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>install --frozen-lockfile</arguments>
+                            <workingDirectory>${custom-frontend-dir}</workingDirectory>
+                            <installDirectory>${node-install-dir}</installDirectory>
+                            <environmentVariables>
+                                <!-- never let pnpm download or switch to the version a package.json packageManager names -->
+                                <npm_config_manage_package_manager_versions>false</npm_config_manage_package_manager_versions>
+                            </environmentVariables>
+                            <skip>${customFrontend.skip}</skip>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>custom-frontend-build</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>pnpm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>run build</arguments>
+                            <workingDirectory>${custom-frontend-dir}</workingDirectory>
+                            <installDirectory>${node-install-dir}</installDirectory>
+                            <environmentVariables>
+                                <!-- never let pnpm download or switch to the version a package.json packageManager names -->
+                                <npm_config_manage_package_manager_versions>false</npm_config_manage_package_manager_versions>
+                            </environmentVariables>
+                            <skip>${customFrontend.skip}</skip>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>custom-frontend-test</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>pnpm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>run test</arguments>
+                            <workingDirectory>${custom-frontend-dir}</workingDirectory>
+                            <installDirectory>${node-install-dir}</installDirectory>
+                            <environmentVariables>
+                                <!-- never let pnpm download or switch to the version a package.json packageManager names -->
+                                <npm_config_manage_package_manager_versions>false</npm_config_manage_package_manager_versions>
+                            </environmentVariables>
+                            <skip>${customFrontend.skipTests}</skip>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>custom-frontend-lint</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>pnpm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>run lint</arguments>
+                            <workingDirectory>${custom-frontend-dir}</workingDirectory>
+                            <installDirectory>${node-install-dir}</installDirectory>
+                            <environmentVariables>
+                                <!-- never let pnpm download or switch to the version a package.json packageManager names -->
+                                <npm_config_manage_package_manager_versions>false</npm_config_manage_package_manager_versions>
+                            </environmentVariables>
+                            <skip>${customFrontend.skip}</skip>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+{{/ if }}
             {{> web-root/pom.xml.extra-plugins.fragment.hbs }}
 
         </plugins>
@@ -41,5 +150,133 @@
     <dependencies>
         {{> web-root/pom.xml.extra-dependencies.fragment.hbs }}
     </dependencies>
+{{# if (shouldUseCustomFrontend) }}
+
+    <profiles>
+        <!-- -DskipCustomFrontend (judo.sh build -F): no pnpm step; a missing output is replaced by a placeholder page -->
+        <profile>
+            <id>skip-custom-frontend</id>
+            <activation>
+                <property>
+                    <name>skipCustomFrontend</name>
+                    <value>true</value>
+                </property>
+            </activation>
+            <properties>
+                <customFrontend.skip>true</customFrontend.skip>
+                <customFrontend.skipInstall>true</customFrontend.skipInstall>
+                <customFrontend.skipTests>true</customFrontend.skipTests>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-antrun-plugin</artifactId>
+                        <version>3.1.0</version>
+                        <executions>
+                            <execution>
+                                <id>custom-frontend-placeholder</id>
+                                <phase>process-resources</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <configuration>
+                                    <target xmlns:if="ant:if" xmlns:unless="ant:unless">
+                                        <available property="customFrontend.dist.exists" file="${custom-frontend-dist}" type="dir"/>
+                                        <condition property="customFrontend.dist.placeholder">
+                                            <and>
+                                                <available file="${custom-frontend-dist}/index.html"/>
+                                                <resourcecontains resource="${custom-frontend-dist}/index.html"
+                                                                  substring="judo-custom-frontend-placeholder"/>
+                                            </and>
+                                        </condition>
+                                        <copy todir="${custom-frontend-dist}" unless:set="customFrontend.dist.exists">
+                                            <fileset dir="${project.basedir}/src/main/placeholder"/>
+                                        </copy>
+                                        <echo level="warning" unless:set="customFrontend.dist.exists">The custom frontend was not built (-DskipCustomFrontend) and its output {{ customFrontendDirectory }}/{{ customFrontendDistDirectory }} does not exist: a placeholder page is packaged instead. Build the frontend with: ./pnpmw -C application/{{ customFrontendDirectory }} run build</echo>
+                                        <echo level="warning" if:set="customFrontend.dist.placeholder">The custom frontend was not built (-DskipCustomFrontend); {{ customFrontendDirectory }}/{{ customFrontendDistDirectory }} still holds the placeholder page. Build the frontend with: ./pnpmw -C application/{{ customFrontendDirectory }} run build</echo>
+                                    </target>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <!-- -DskipPrepareNodeJS: no Node/pnpm installation -->
+        <profile>
+            <id>skip-custom-frontend-prepare-nodejs</id>
+            <activation>
+                <property>
+                    <name>skipPrepareNodeJS</name>
+                    <value>true</value>
+                </property>
+            </activation>
+            <properties>
+                <customFrontend.skipInstall>true</customFrontend.skipInstall>
+            </properties>
+        </profile>
+
+        <!-- -DskipTests and -Dmaven.test.skip=true skip the frontend tests (test, test:e2e); -DskipTests=false does not (the profiles match the value true, as -D<name> sets it) -->
+        <profile>
+            <id>skip-custom-frontend-tests</id>
+            <activation>
+                <property>
+                    <name>skipTests</name>
+                    <value>true</value>
+                </property>
+            </activation>
+            <properties>
+                <customFrontend.skipTests>true</customFrontend.skipTests>
+            </properties>
+        </profile>
+        <profile>
+            <id>skip-custom-frontend-tests-maven</id>
+            <activation>
+                <property>
+                    <name>maven.test.skip</name>
+                    <value>true</value>
+                </property>
+            </activation>
+            <properties>
+                <customFrontend.skipTests>true</customFrontend.skipTests>
+            </properties>
+        </profile>
+
+        <!-- the frontend's end-to-end tests: only on request (-Pcustom-frontend-e2e) -->
+        <profile>
+            <id>custom-frontend-e2e</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>com.github.eirslett</groupId>
+                        <artifactId>frontend-maven-plugin</artifactId>
+                        <version>${frontend-maven-plugin-version}</version>
+                        <executions>
+                    <execution>
+                        <id>custom-frontend-test-e2e</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>pnpm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>run test:e2e</arguments>
+                            <workingDirectory>${custom-frontend-dir}</workingDirectory>
+                            <installDirectory>${node-install-dir}</installDirectory>
+                            <environmentVariables>
+                                <!-- never let pnpm download or switch to the version a package.json packageManager names -->
+                                <npm_config_manage_package_manager_versions>false</npm_config_manage_package_manager_versions>
+                            </environmentVariables>
+                            <skip>${customFrontend.skipTests}</skip>
+                        </configuration>
+                    </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+{{/ if }}
 
 </project>
