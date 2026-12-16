@@ -33,6 +33,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -156,6 +158,83 @@ class WrapperFilesTest {
         for (String rule : List.of("*.cmd text eol=crlf", "mvnw text eol=lf", "pnpmw text eol=lf", "*.sh text eol=lf")) {
             assertTrue(rules.contains(rule), rule + " in " + rules);
         }
+    }
+
+    static final Pattern LABEL = Pattern.compile("^:([A-Za-z_][A-Za-z0-9_]*)\\s*$");
+    static final Pattern CALL_TARGET = Pattern.compile("(?i)\\bcall\\s+:([A-Za-z_][A-Za-z0-9_]*)");
+    static final Pattern GOTO_TARGET = Pattern.compile("(?i)\\bgoto\\s+:?([A-Za-z_][A-Za-z0-9_]*)");
+
+    /** The batch lines of a generated .cmd (CR stripped); mvnw.cmd carries a PowerShell part after its batch part. */
+    static List<String> batchLines(Path cmd) {
+        List<String> batch = new ArrayList<>();
+        for (String line : GeneratedTrees.read(cmd).replace("\r", "").split("\n")) {
+            if (line.startsWith(": end batch")) {
+                break;
+            }
+            batch.add(line);
+        }
+        return batch;
+    }
+
+    /** Every label a batch file calls or jumps to, minus those it does not define. EOF is built in. */
+    static Set<String> undefinedLabels(List<String> batch) {
+        Set<String> defined = new HashSet<>();
+        Set<String> used = new HashSet<>();
+        for (String line : batch) {
+            String trimmed = line.trim();
+            Matcher label = LABEL.matcher(trimmed);
+            if (label.matches()) {
+                defined.add(label.group(1).toLowerCase());
+            }
+            if (trimmed.regionMatches(true, 0, "rem ", 0, 4) || trimmed.regionMatches(true, 0, "@rem ", 0, 5)
+                    || trimmed.startsWith("::")) {
+                continue;
+            }
+            Matcher call = CALL_TARGET.matcher(trimmed);
+            while (call.find()) {
+                used.add(call.group(1).toLowerCase());
+            }
+            Matcher jump = GOTO_TARGET.matcher(trimmed);
+            while (jump.find()) {
+                used.add(jump.group(1).toLowerCase());
+            }
+        }
+        used.remove("eof");
+        used.removeAll(defined);
+        return used;
+    }
+
+    // review finding B1: a truncated pnpmw.cmd called :check/:install/:run that did not exist
+    @Test
+    void cmdWrappersDefineEveryLabelTheyUse() {
+        Path root = GeneratedTrees.root();
+        for (String cmd : List.of("mvnw.cmd", "pnpmw.cmd")) {
+            List<String> batch = batchLines(root.resolve(cmd));
+            assertTrue(batch.size() > 10, cmd + " batch part: " + batch.size() + " lines");
+            assertEquals(Set.of(), undefinedLabels(batch), cmd + " calls or jumps to labels it does not define");
+        }
+    }
+
+    @Test
+    void pnpmwCmdRunsPnpmWithArgumentsAndExitCode() {
+        List<String> batch = batchLines(GeneratedTrees.root().resolve("pnpmw.cmd")).stream()
+                .map(String::trim).filter(l -> !l.isEmpty()).collect(Collectors.toList());
+        String joined = String.join("\n", batch);
+        for (String label : List.of(":check", ":install", ":run")) {
+            assertTrue(batch.contains(label), label + " is defined");
+        }
+        assertTrue(batch.contains("set \"PNPMW_PNPM_CLI=%PNPMW_PNPM_PACKAGE%\\bin\\pnpm.cjs\""), "pnpm.cjs is the CLI");
+        assertTrue(batch.contains("set \"npm_config_manage_package_manager_versions=false\""), joined);
+        assertTrue(batch.contains("set \"PATH=%NODEJS_DIR%\\node;%PATH%\""), "pinned node first on the PATH");
+        String invocation = "\"%PNPMW_NODE%\" \"%PNPMW_PNPM_CLI%\" --config.manage-package-manager-versions=false %*";
+        assertTrue(batch.contains(invocation), "pnpm.cjs is invoked with %*: " + joined);
+        assertEquals("exit /b %ERRORLEVEL%", batch.get(batch.size() - 1), "the last line exits with pnpm's code");
+        assertEquals(invocation, batch.get(batch.size() - 2), "nothing runs between pnpm and the exit");
+        assertTrue(batch.indexOf(":run") < batch.indexOf(invocation), ":run precedes the invocation");
+        // the version check compares both pins and the install goes through mvnw.cmd
+        assertTrue(joined.contains("v%PNPMW_NODE_VERSION%") && joined.contains("%PNPMW_PNPM_VERSION%"), joined);
+        assertTrue(joined.contains("set \"PNPMW_TOOLCHAIN_OK=1\""), ":check reports success");
+        assertTrue(joined.contains("mvnw.cmd\"") && joined.contains(":install-node-and-pnpm"), ":install uses mvnw.cmd");
     }
 
     // TP-13: project rules through the .gitattributes extra fragment; generated twice without a checksum error

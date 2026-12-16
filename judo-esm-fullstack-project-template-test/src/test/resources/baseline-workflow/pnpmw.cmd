@@ -32,6 +32,28 @@ call :check
 if "%PNPMW_TOOLCHAIN_OK%"=="1" goto run
 
 call :install
+if errorlevel 1 exit /b 1
+call :check
+if "%PNPMW_TOOLCHAIN_OK%"=="1" goto run
+echo pnpmw: after the installation %NODEJS_DIR% does not hold Node v%PNPMW_NODE_VERSION% and pnpm %PNPMW_PNPM_VERSION%. 1>&2
+exit /b 1
+
+rem :check sets PNPMW_TOOLCHAIN_OK=1 when .nodejs\ holds the pinned node (its --version) and pnpm (its package.json).
+:check
+set "PNPMW_TOOLCHAIN_OK=0"
+if not exist "%PNPMW_NODE%" exit /b 0
+if not exist "%PNPMW_PNPM_PACKAGE%\package.json" exit /b 0
+set "PNPMW_INSTALLED_NODE="
+for /f "usebackq delims=" %%V in (`"%PNPMW_NODE%" --version 2^>nul`) do if not defined PNPMW_INSTALLED_NODE set "PNPMW_INSTALLED_NODE=%%V"
+if not "%PNPMW_INSTALLED_NODE%"=="v%PNPMW_NODE_VERSION%" exit /b 0
+set "PNPMW_INSTALLED_PNPM="
+for /f "usebackq delims=" %%V in (`"%PNPMW_NODE%" -p "require(process.argv[1]).version" "%PNPMW_PNPM_PACKAGE%\package.json" 2^>nul`) do if not defined PNPMW_INSTALLED_PNPM set "PNPMW_INSTALLED_PNPM=%%V"
+if not "%PNPMW_INSTALLED_PNPM%"=="%PNPMW_PNPM_VERSION%" exit /b 0
+set "PNPMW_TOOLCHAIN_OK=1"
+exit /b 0
+
+rem :install provisions .nodejs\ through mvnw.cmd (progress and Maven output on stderr); exit /b 1 when that fails.
+:install
 if exist "%PROJECT_ROOT%\mvnw.cmd" goto have_wrapper
 echo pnpmw: %PROJECT_ROOT%\mvnw.cmd is missing; run judo.sh generate-root to generate the Maven wrapper. 1>&2
 exit /b 1
@@ -48,3 +70,9 @@ call "%PROJECT_ROOT%\mvnw.cmd" -q -B -N -f "%PROJECT_ROOT%\pom.xml" com.github.e
 if not errorlevel 1 exit /b 0
 echo pnpmw: installing the toolchain through mvnw.cmd failed, see the Maven output above; nothing global is used as a fallback. 1>&2
 exit /b 1
+
+rem Scripts started by pnpm resolve "node" to the pinned one. The command line flag outranks a project .npmrc.
+:run
+set "PATH=%NODEJS_DIR%\node;%PATH%"
+"%PNPMW_NODE%" "%PNPMW_PNPM_CLI%" --config.manage-package-manager-versions=false %*
+exit /b %ERRORLEVEL%

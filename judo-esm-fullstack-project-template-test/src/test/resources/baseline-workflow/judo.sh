@@ -613,7 +613,8 @@ start_karaf () {
     if [ $watchBundles -eq 0 ]; then
         export JUDO_PLATFORM_BUNDLE_WATCHER=false
     fi
-    local VERSION_NUMBER=$(project_version) || exit
+    local VERSION_NUMBER
+    VERSION_NUMBER=$(project_version) || exit 1
 
     if [ -f ${MODEL_DIR}/judo-karaf.env ]; then
         source ${MODEL_DIR}/judo-karaf.env
@@ -804,7 +805,8 @@ get_compose_envs () {
 load_application_image () {
     local arch=$(get_arch)
 
-    local PROJECT_VERSION=$(project_version) || exit
+    local PROJECT_VERSION
+    PROJECT_VERSION=$(project_version) || exit 1
     docker load --input ${APP_DIR}/docker/target/${app_name}-application-${PROJECT_VERSION}_docker_image_${arch}.tar || exit
 }
 
@@ -1033,6 +1035,9 @@ extraMavenArgs=""
 
 original_args=( "$@" )
 
+# JUDO_MVN is checked before the profile is read or anything is printed (it reads only the environment and PROJECT_ROOT)
+resolve_maven
+
 parse_env_args
 
 if [ ! -z $profile ]; then
@@ -1062,9 +1067,9 @@ fi
 
 echo "Schema name: ${schema_name} Directory: ${SCHEMA_DIR}" >&2
 
-# Arguments and JUDO_MVN are checked before sdkman or Maven is touched
+# Arguments are parsed after the profile (a command line option such as "start -o key=value" outranks a profile
+# property); they are checked, like JUDO_MVN above, before sdkman or Maven is touched
 parse_command_args
-resolve_maven
 setup_sdkman
 echo "Java home: $(get_java_home)" >&2
 export JAVA_HOME=$(get_java_home)
