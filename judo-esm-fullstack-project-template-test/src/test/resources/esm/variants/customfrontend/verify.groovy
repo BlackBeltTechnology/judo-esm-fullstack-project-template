@@ -99,7 +99,37 @@ check(new File(fixture, 'dist/index.html').isFile(), 'TP-51: dist/index.html mis
 Map<String, String> entries = bundle()
 check(entries['index.html']?.contains('fixture-frontend-index'), "TP-51: bundle lacks the fixture index.html: ${entries.keySet()}")
 check(!entries.keySet().any { it.contains('bootstrap') }, "TP-51: default web-root content in the bundle: ${entries.keySet()}")
-check(!main.contains('ERROR'), 'main build log contains ERROR lines')
+// BEGIN errorLines
+/**
+ * The lines of a Maven log that report a build error (contain 'ERROR'), without Maven's own model-validation reports
+ * of third-party dependency POMs. While resolving a version range (here jaxb-runtime of application/karaf-features,
+ * depending on the freshness of the local repository metadata) Maven prints
+ *   [WARNING] The POM for <gav> is invalid, transitive dependencies (if any) will not be available: N problem(s) ...
+ *   [ERROR] <problem>            (N lines, optionally after a blank line)
+ * for POMs we do not control; they are not build errors. Only the N [ERROR] lines directly following such a warning are
+ * dropped, every other ERROR line still counts.
+ */
+def errorLines = { String log ->
+    List<String> errors = []
+    int reported = 0 // [ERROR] problem lines still owed to the last "POM ... is invalid" warning
+    log.readLines().each { String line ->
+        def warning = line =~ /^\[WARNING\] The POM for \S+ is invalid, transitive dependencies.*?: (\d+) problems? (?:was|were) encountered/
+        if (warning.find()) {
+            reported = warning.group(1) as int
+        } else if (line.trim().isEmpty()) {
+            // a blank line between the warning and its problem lines does not end the report
+        } else if (reported > 0 && line.startsWith('[ERROR]')) {
+            reported--
+        } else {
+            reported = 0
+            if (line.contains('ERROR')) errors << line
+        }
+    }
+    errors
+}
+// END errorLines
+List<String> mainErrors = errorLines(main)
+check(mainErrors.isEmpty(), "main build log contains ERROR lines:\n${mainErrors.join('\n')}")
 
 // ---------- TP-52: a failing frontend test fails the build in web-root test ----------
 resetFixture()
