@@ -969,7 +969,13 @@ resolve_maven () {
             local found=1
             case "$MVN" in
                 */*) [ -x "$MVN" ] && found=0 ;;
-                *)   command -v "$MVN" > /dev/null 2>&1 && found=0 ;;
+                *)
+                    if command -v "$MVN" > /dev/null 2>&1; then
+                        found=0
+                    elif [ "$MVN" = mvnd ]; then
+                        case "${OSTYPE:-}" in msys* | cygwin*) command -v mvnd.cmd > /dev/null 2>&1 && { MVN=mvnd.cmd; found=0; } ;; esac
+                    fi
+                    ;;
             esac
             if [ $found -ne 0 ]; then
                 echo "JUDO_MVN=$JUDO_MVN cannot be executed (no mvnd found). Install it (sdk env applies the project's .sdkmanrc) or build with JUDO_MVN=mvnw." >&2

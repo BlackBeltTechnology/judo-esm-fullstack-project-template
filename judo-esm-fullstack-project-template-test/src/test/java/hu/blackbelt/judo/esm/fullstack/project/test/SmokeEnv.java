@@ -326,7 +326,7 @@ final class SmokeEnv {
     /**
      * Replaces the project's {@code mvnw} by a recorder (log {@code maven.log}: working directory, arguments, MAVEN_ARGS).
      * With {@code passthrough} it then runs the real wrapper ({@code real/mvnw}); without it, it answers
-     * {@code help:evaluate} with the project version and succeeds.
+     * {@code maven-help-plugin:...:evaluate} (the version evaluation of {@code judo.sh}) with the project version and succeeds.
      */
     SmokeEnv recordMaven(boolean passthrough) throws IOException {
         // The real wrapper derives the Maven command from its own file name (mvnw -> mvn): it keeps its name and its
@@ -341,7 +341,7 @@ final class SmokeEnv {
         script(project.resolve("mvnw"), String.join("\n",
                 "echo \"mvnw|$PWD|$*|MAVEN_ARGS=$MAVEN_ARGS\" >> \"$SMOKE_LOGS/maven.log\"",
                 passthrough ? "exec \"${0%/*}/real/mvnw\" \"$@\""
-                        : "case \"$*\" in *help:evaluate*) echo " + projectVersion() + " ;; esac\nexit 0",
+                        : "case \"$*\" in *maven-help-plugin*:evaluate*) echo " + projectVersion() + " ;; esac\nexit 0",
                 ""));
         return this;
     }

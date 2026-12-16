@@ -224,7 +224,7 @@ class JudoShSmokeTest {
     // TP-24c: commands that run no build do not resolve the selection: no mvnd needed, no notice
     @Test
     void versionResolvesNothing() throws Exception {
-        // the real wrapper evaluates the version (the recorder only answers the exact help:evaluate goal)
+        // the real wrapper evaluates the version (a recorder is covered by the variant below)
         SmokeEnv env = SmokeEnv.create("select-version").withoutMvnd();
         for (String value : List.of("mvnd", "mvnw")) {
             SmokeEnv.Result result = env.run(env.other, SmokeEnv.vars("JUDO_MVN", value), judoSh(env.project, "version"));
@@ -233,6 +233,18 @@ class JudoShSmokeTest {
             assertEquals(List.of(), notices(result), value + ": no selection notice: " + SmokeEnv.describe(result));
         }
         assertEquals(List.of(), env.log("mvnd.log"), "no mvnd call");
+
+        // the recorder variant sees every Maven call: only the version evaluation, once per invocation
+        SmokeEnv recorded = SmokeEnv.create("select-version-recorded").recordMaven(false).withoutMvnd();
+        for (String value : List.of("mvnd", "mvnw")) {
+            SmokeEnv.Result result = recorded.run(recorded.other, SmokeEnv.vars("JUDO_MVN", value), judoSh(recorded.project, "version"));
+            assertEquals(0, result.exit(), value + ": " + SmokeEnv.describe(result));
+            assertEquals(SmokeEnv.projectVersion() + "\n", result.out(), value + ": stdout is exactly the version: " + SmokeEnv.describe(result));
+            assertEquals(List.of(), notices(result), value + ": no selection notice: " + SmokeEnv.describe(result));
+        }
+        assertEquals(List.of(), recorded.log("mvnd.log"), "no mvnd call");
+        assertEquals(2, mavenCalls(recorded).size(), "one Maven call per version invocation: " + mavenCalls(recorded));
+        assertTrue(mavenCalls(recorded).stream().allMatch(l -> l.contains("maven-help-plugin") && l.contains(":evaluate")), "only the version evaluation (maven-help-plugin evaluate): " + mavenCalls(recorded));
     }
 
     // TP-26: version from another directory, on first use of the wrapper (Maven not downloaded yet)
