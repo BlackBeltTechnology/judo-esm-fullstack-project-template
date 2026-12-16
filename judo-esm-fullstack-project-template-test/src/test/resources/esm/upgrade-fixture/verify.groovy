@@ -4,7 +4,9 @@
  * has just run its own "generate-root" ("-DgenerateRoot -DskipApplicationBuild compile": pass A, with the released
  * template, its generate, gitignore sync and checksum). This script then reproduces the documented upgrade:
  *
- *   pass B  the same command with the in-tree template version in judo-version.properties: the OLD pom drives the sync
+ *   update  the same command with the in-tree template version in judo-version.properties: still renders with the released
+ *           template, only the pom's template version property changes (what ./judo.sh update does);
+ *   pass B  the same command again, now with the in-tree template: the OLD pom drives the sync
  *           (this is what the previous judo.sh runs as the first "generate-root" after "update");
  *   pass C  the executions of the NEW generated pom that the new judo.sh runs once more after generation: gitignore
  *           sync, checksum reset and checksum (non-recursive, no generation).
@@ -80,6 +82,12 @@ check(recordedChecksum('.gitignore') == md5(new File(root, '.gitignore')), 'pass
 File versions = new File(root, 'judo-version.properties')
 versions.text = versions.readLines().findAll { !it.startsWith('judo-esm-fullstack-project-template-version=') }.join('\n') +
         "\njudo-esm-fullstack-project-template-version=${templateVersion}\n"
+// "./judo.sh update": the version file now names the in-tree template; this run still renders with the released template
+// (its <uris> were interpolated from the old pom) and only moves the pom's template version property.
+def (int eU, String lU) = run('upgrade-update.log', ['-DgenerateRoot', '-DskipApplicationBuild', 'compile'])
+check(eU == 0, 'update run (released template, new version property) failed')
+check(toolchain.findAll { it != '.sdkmanrc' }.every { !new File(root, it).exists() }, 'update run: still the released template')
+check(new File(root, 'pom.xml').text.contains("<judo-esm-fullstack-project-template-version>${templateVersion}<"), 'update run: the pom did not take the new template version')
 def (int eB, String lB) = run('upgrade-pass-b.log', ['-DgenerateRoot', '-DskipApplicationBuild', 'compile'])
 check(eB == 0, 'pass B (generate-root with the in-tree template and the old pom) failed')
 check(toolchain.every { new File(root, it).isFile() }, 'pass B: the in-tree template did not generate the toolchain files')

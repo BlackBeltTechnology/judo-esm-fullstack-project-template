@@ -1663,6 +1663,8 @@
                             </scriptVariables>
                             <streamLogs>false</streamLogs>
                             <showErrors>true</showErrors>
+                            <!-- one report directory per execution: every execution's verify goal sees its own runs only -->
+                            <reportsDirectory>${project.build.directory}/invoker-reports/northwind</reportsDirectory>
                         </configuration>
                         <executions>
                             <execution>
@@ -1685,6 +1687,7 @@
                                     <goal>verify</goal>
                                 </goals>
                                 <configuration>
+                                    <reportsDirectory>${project.build.directory}/invoker-reports/upgrade-fixture</reportsDirectory>
                                     <projectsDirectory>${project.build.directory}/test-classes/esm/upgrade-fixture</projectsDirectory>
                                     <cloneProjectsTo>${project.build.directory}/it/upgrade</cloneProjectsTo>
                                     <goals>
@@ -1715,6 +1718,7 @@
                                     <goal>verify</goal>
                                 </goals>
                                 <configuration>
+                                    <reportsDirectory>${project.build.directory}/invoker-reports/custom-frontend</reportsDirectory>
                                     <projectsDirectory>${project.build.directory}/test-classes/esm/variants/customfrontend</projectsDirectory>
                                     <cloneProjectsTo>${project.build.directory}/it/customfrontend</cloneProjectsTo>
                                     <goals>
@@ -1739,6 +1743,7 @@
                                     <goal>verify</goal>
                                 </goals>
                                 <configuration>
+                                    <reportsDirectory>${project.build.directory}/invoker-reports/custom-frontend-validation</reportsDirectory>
                                     <projectsDirectory>${project.build.directory}/it-src/validation</projectsDirectory>
                                     <cloneProjectsTo>${project.build.directory}/it/validation</cloneProjectsTo>
                                     <pomIncludes>

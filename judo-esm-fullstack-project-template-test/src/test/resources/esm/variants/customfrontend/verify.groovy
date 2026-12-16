@@ -106,7 +106,7 @@ resetFixture()
 new File(fixture, 'fail-test').text = 'x'
 def (int e52, String l52) = run('verify-tp52.log', webRootOnly + ['test'], false)
 check(e52 != 0 && l52.contains('fixture: test failed on request'), 'TP-52: a failing frontend test did not fail the build')
-check(l52 =~ /on project .*web-root|@ .*web-root/, 'TP-52: failure not in the web-root module')
+check((l52 =~ /on project .*web-root/).find(), 'TP-52: failure not in the web-root module')
 
 // ---------- TP-53: both test-skip properties skip test and test:e2e, lint runs ----------
 [['-DskipTests'], ['-Dmaven.test.skip=true']].each { List<String> skip ->
