@@ -16,4 +16,7 @@
       - hu.blackbelt.judo.ui.generator.typescript.rest.commons
       - hu.blackbelt.judo.ui.generator.playwright
     targetDirectory: ../e2e/{{ pathName actorType.fQName }}
+    templateParameters:               # the versions the e2e README names (= e2e/pom.xml properties)
+      nodeVersion: ${node-version}
+      pnpmVersion: ${pnpm-version}
     validateChecksum: ${pipeline.validateChecksum}
