@@ -37,6 +37,10 @@ The template-test module SHALL contain JUnit tests over the generated Northwind 
 ### Requirement: The template build SHALL execute the generated wrappers
 The template-test module SHALL run a POSIX smoke run against a freshly generated project, isolated from global tools and network (no global `mvn`, decoy `node`/`pnpm`, recording `sdk`/`mvnd` stubs, isolated `MAVEN_USER_HOME`, locally served Maven distribution, outer Maven settings), covering `mvnw`, `pnpmw`, `judo.sh` Maven selection and version evaluation, and the sdkman calls. It is skipped on Windows.
 
+#### Scenario: Maven selection of judo.sh
+- **WHEN** the smoke run exercises `judo.sh`
+- **THEN** it covers the mvnd default, mvnd that only `sdk env` provides, the fallback to `mvnw` with one notice, `JUDO_MVN=mvnw`, explicit mvnd present and missing, and rejected values
+
 #### Scenario: Smoke deviation fails the build
 - **WHEN** a generated wrapper or `judo.sh` deviates from the `project-toolchain` scenarios covered by the smoke run
 - **THEN** the template-test build fails

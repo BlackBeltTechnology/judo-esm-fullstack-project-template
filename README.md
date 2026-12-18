@@ -409,6 +409,34 @@ A project has exactly one frontend implementation, chosen by `frontendType`:
 
 Both implementations serve each actor at `/{model}/{actor}` (or the single-actor application path), so switching does not change URLs. The declared implementation is built by default; pass `-DskipFrontendReact` or `-DskipFrontendRuntime` to skip it in a single build.
 
+### Toolchain and Custom Frontend Parameters
+
+Every generated project carries its own toolchain (`mvnw`, `pnpmw`, `.sdkmanrc`); build with `./mvnw` and `./pnpmw`, never a global `mvn`/`pnpm`. `./judo.sh` builds with `mvnd` by default (it uses its own embedded Maven); `JUDO_MVN=mvnw` selects `./mvnw` instead, which is also the fallback, with a notice, when no `mvnd` is available. These generator parameters (also readable from `generator-parameter.properties` of the project) pin it. One default each, defined in `StoredVariableHelper`; a blank value counts as unset.
+
+| Parameter | Default | Controls |
+|-----------|---------|----------|
+| `mavenVersion` | `3.9.10` | Apache Maven of `./mvnw` (`.mvn/wrapper/maven-wrapper.properties`; script-only wrapper, no jar) |
+| `mavenRepoUrl` | `https://repo.maven.apache.org/maven2` | Repository (mirror) the wrapper downloads Maven from; a trailing slash is dropped |
+| `sdkmanJava` | `21.0.7-zulu` | `java` pin of the generated `.sdkmanrc` |
+| `sdkmanMvnd` | `1.0.2` | `mvnd` pin of `.sdkmanrc`, the default Maven of `./judo.sh` (Maven itself is never pinned there: that is `./mvnw`) |
+| `nodeVersion` | `24.13.1` | Node of `./pnpmw`, of the frontend modules and of the e2e module (installed into `.nodejs/`) |
+| `pnpmVersion` | `10.15.0` | pnpm of `./pnpmw` and the same modules |
+| `customFrontendDir` | *(empty = off)* | Directory, relative to `application/`, of your own frontend that `web-root` builds and packages instead of the default web-root content |
+| `customFrontendDist` | `dist` | Build output directory, relative to `customFrontendDir`; ignored while the custom frontend is off |
+
+#### Custom frontend
+
+With `customFrontendDir` set (for example `frontend-custom`), the `web-root` module builds that directory with the project's pinned Node and pnpm (installed into `.nodejs/web-root`) and packages `<customFrontendDir>/<customFrontendDist>` at `/`. The default web-root content is not generated; `customFrontendDir` conflicts with `generateSingleActorApplication=true`, `generateWebrootModule=false` and `generateWebrootContent=true`, and it must be a plain relative path that is none of the generated module directories (no `..`, no absolute or Windows path). The directory needs a `pnpm-lock.yaml` (the build runs `pnpm install --frozen-lockfile`) and a `package.json` with these scripts:
+
+| Script | Run by | Required |
+|--------|--------|----------|
+| `build` | `process-resources`; must write the output directory `customFrontendDist` | yes |
+| `test` | `test` phase (skipped by `-DskipTests` and `-Dmaven.test.skip=true`) | yes |
+| `lint` | `verify` phase | yes |
+| `test:e2e` | `verify`, only with `-Pcustom-frontend-e2e` | optional |
+
+A missing required script fails the build. `-DskipCustomFrontend` (`./judo.sh build -F`) skips every pnpm step; when the output directory is then missing, a placeholder page is copied into `<customFrontendDir>/<customFrontendDist>`. That directory therefore lies inside your frontend source tree: **add the output directory to the frontend's `.gitignore`** so the placeholder (or a build result) is never committed.
+
 ### Module Generation Flags
 
 These boolean parameters (managed by `StoredVariableHelper`) control which modules appear in the generated project:

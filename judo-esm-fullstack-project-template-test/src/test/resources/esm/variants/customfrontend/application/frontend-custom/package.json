@@ -1,0 +1,13 @@
+{
+  "name": "frontend-custom-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Minimal fixture of a custom frontend for the web-root custom-frontend lifecycle (template test only)",
+  "scripts": {
+    "build": "node scripts/run.mjs build",
+    "test": "node scripts/run.mjs test",
+    "lint": "node scripts/run.mjs lint",
+    "test:e2e": "node scripts/run.mjs test:e2e",
+    "fail3": "node -e \"process.exit(3)\""
+  }
+}

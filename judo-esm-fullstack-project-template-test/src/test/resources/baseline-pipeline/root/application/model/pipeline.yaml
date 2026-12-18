@@ -197,6 +197,9 @@ generators:
       - hu.blackbelt.judo.ui.generator.typescript.rest.commons
       - hu.blackbelt.judo.ui.generator.playwright
     targetDirectory: ../e2e/northwind__admin
+    templateParameters:               # the versions the e2e README names (= e2e/pom.xml properties)
+      nodeVersion: ${node-version}
+      pnpmVersion: ${pnpm-version}
     validateChecksum: ${pipeline.validateChecksum}
   # To redefine this generator create 'model/pipeline.yaml.generator-ui-react.fragment.hbs' in generator-overrides
   - name: ui-react-northwind__auth_external_user
@@ -265,6 +268,9 @@ generators:
       - hu.blackbelt.judo.ui.generator.typescript.rest.commons
       - hu.blackbelt.judo.ui.generator.playwright
     targetDirectory: ../e2e/northwind__auth_external_user
+    templateParameters:               # the versions the e2e README names (= e2e/pom.xml properties)
+      nodeVersion: ${node-version}
+      pnpmVersion: ${pnpm-version}
     validateChecksum: ${pipeline.validateChecksum}
   # To redefine this generator create 'model/pipeline.yaml.generator-ui-react.fragment.hbs' in generator-overrides
   - name: ui-react-northwind__auth_internal_user
@@ -333,6 +339,9 @@ generators:
       - hu.blackbelt.judo.ui.generator.typescript.rest.commons
       - hu.blackbelt.judo.ui.generator.playwright
     targetDirectory: ../e2e/northwind__auth_internal_user
+    templateParameters:               # the versions the e2e README names (= e2e/pom.xml properties)
+      nodeVersion: ${node-version}
+      pnpmVersion: ${pnpm-version}
     validateChecksum: ${pipeline.validateChecksum}
   # To redefine this generator create 'model/pipeline.yaml.generator-ui-react.fragment.hbs' in generator-overrides
   - name: ui-react-northwind__external_user
@@ -401,6 +410,9 @@ generators:
       - hu.blackbelt.judo.ui.generator.typescript.rest.commons
       - hu.blackbelt.judo.ui.generator.playwright
     targetDirectory: ../e2e/northwind__external_user
+    templateParameters:               # the versions the e2e README names (= e2e/pom.xml properties)
+      nodeVersion: ${node-version}
+      pnpmVersion: ${pnpm-version}
     validateChecksum: ${pipeline.validateChecksum}
   # To redefine this generator create 'model/pipeline.yaml.generator-ui-react.fragment.hbs' in generator-overrides
   - name: ui-react-northwind__internal_user
@@ -469,5 +481,8 @@ generators:
       - hu.blackbelt.judo.ui.generator.typescript.rest.commons
       - hu.blackbelt.judo.ui.generator.playwright
     targetDirectory: ../e2e/northwind__internal_user
+    templateParameters:               # the versions the e2e README names (= e2e/pom.xml properties)
+      nodeVersion: ${node-version}
+      pnpmVersion: ${pnpm-version}
     validateChecksum: ${pipeline.validateChecksum}
   # To add generators create 'model/pipeline.yaml.extra-generators.fragment.hbs' in generator-overrides

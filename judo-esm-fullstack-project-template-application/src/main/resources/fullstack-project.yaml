@@ -191,6 +191,15 @@ templates:
     copy: true
     conditionExpression: "#shouldGenerateDefaultWebrootContent()"
 
+  # Custom frontend (customFrontendDir, change project-local-toolchain): packaged instead of the default content above when
+  # -DskipCustomFrontend skips its build and its output does not exist
+  - name: web-root/src/main/placeholder/index.html
+    pathExpression: "'web-root/src/main/placeholder/index.html'"
+    templateName: web-root/src/main/placeholder/index.html
+    actorTypeBased: false
+    copy: true
+    conditionExpression: "#shouldGenerateWebrootModule() and #shouldUseCustomFrontend()"
+
   - name: web-root/pom.xml
     pathExpression: "'web-root/pom.xml'"
     templateName: web-root/pom.xml.hbs
