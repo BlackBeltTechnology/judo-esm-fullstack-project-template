@@ -25,13 +25,10 @@ function servingOrigin(): string {
 }
 
 /**
- * Whether to skip authentication (useful for demo without OIDC server).
- */
-export const SKIP_AUTH = import.meta.env.VITE_SKIP_AUTH === "true" || import.meta.env.DEV;
-
-/**
  * OIDC configuration for authentication.
- * Only issuerUrl is required — all other fields have sensible defaults.
+ * Only issuerUrl is required — all other fields have sensible defaults. The client ID is not set here:
+ * the runtime takes the one the backend publishes in `~meta`, else the one derived from the model,
+ * as the React frontend does.
  */
 export const OIDC_CONFIG: OidcConfig = {
 	issuerUrl: import.meta.env.VITE_OIDC_ISSUER || "{{# if getAuthenticationUrl }}{{ getAuthenticationUrl }}{{ else }}http://localhost:8080{{/ if }}",
@@ -45,56 +42,3 @@ export const OIDC_CONFIG: OidcConfig = {
 export const API_CONFIG = {
 	baseUrl: import.meta.env.VITE_API_DEFAULT_BASE_URL || servingOrigin(),
 };
-
-/**
- * A model entry represents either a built-in example model or a user-uploaded model.
- */
-export interface ModelEntry {
-	/** Display name / model name. */
-	name: string;
-	/** Where this model came from. */
-	source: "builtin" | "uploaded";
-	/** For builtin models: the URL path. For uploaded models: the raw XML content. */
-	path?: string;
-	/** For uploaded models: the raw XML content. */
-	content?: string;
-}
-
-/**
- * Available models.
- */
-export const EXAMPLE_MODELS = [
-	"{{ model.name }}",
-] as const;
-
-export type ExampleModelName = (typeof EXAMPLE_MODELS)[number];
-
-/**
- * Create ModelEntry list from the built-in example models.
- */
-export function getBuiltinModelEntries(): ModelEntry[] {
-	return EXAMPLE_MODELS.map((name) => ({
-		name,
-		source: "builtin" as const,
-		path: `/models/${name}-ui.model`,
-	}));
-}
-
-/**
- * Get the model file path for a given model name.
- */
-export function getModelPath(modelName: ExampleModelName): string {
-	return `/models/${modelName}-ui.model`;
-}
-
-/**
- * Resolve a ModelEntry to a model source suitable for JudoRuntime.
- * - Built-in models return a URL path string.
- * - Uploaded models return an async loader function that returns the XML content.
- */
-export function resolveModelSource(entry: ModelEntry): string | (() => Promise<string>) {
-	if (entry.source === "uploaded" && entry.content) {
-		return () => Promise.resolve(entry.content as string);
-	}
-	return entry.path ?? `/models/${entry.name}-ui.model`;
-}
