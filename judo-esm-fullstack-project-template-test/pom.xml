@@ -959,6 +959,60 @@
                         </configuration>
                     </execution>
 
+                    <!-- Variant (frontendType=runtime, address-pr173-review): application templates only, default toolchain, into target/test-classes/esm/variants/runtime/application. -->
+                    <execution>
+                        <id>execute-esm-test-model-application-runtime</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/runtime/application</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <frontendType>runtime</frontendType>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
+                    <!-- Variant (frontendType=runtime with toolchain parameters, address-pr173-review): into target/test-classes/esm/variants/runtime-toolchain/application. -->
+                    <execution>
+                        <id>execute-esm-test-model-application-runtime-toolchain</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/runtime-toolchain/application</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <frontendType>runtime</frontendType>
+                                <nodeVersion>22.14.0</nodeVersion>
+                                <pnpmVersion>9.15.9</pnpmVersion>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
                     <!-- Variant (.gitattributes extra fragment, generated twice into the same directory, TP-13): the second run validates the checksums of the first. -->
                     <execution>
                         <id>execute-esm-test-model-root-gitattributes-1</id>

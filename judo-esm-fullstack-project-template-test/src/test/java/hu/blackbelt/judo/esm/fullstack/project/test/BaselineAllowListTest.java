@@ -56,7 +56,10 @@ class BaselineAllowListTest {
             // module poms whose node/pnpm literals come from the shared default, and the e2e generator parameters
             Pattern.compile("(application/)?(frontend-react|e2e|model|web-root)/pom\\.xml"),
             Pattern.compile("(application/)?e2e/[^/]+/pom\\.xml"),
-            Pattern.compile("(application/)?model/pipeline\\.yaml"));
+            Pattern.compile("(application/)?model/pipeline\\.yaml"),
+            // single-frontend-selection (JNG-6411): the frontendType comment block of the project-level parameter file
+            // (actor-level generator-parameter.properties files stay outside the list)
+            Pattern.compile("generator-parameter\\.properties"));
 
     static String relativeToTree(String path) {
         String tree = path.replaceFirst("^(.*/)?src/test/resources/", "");
@@ -84,7 +87,9 @@ class BaselineAllowListTest {
                 "src/test/resources/baseline-pipeline/root/application/keycloak-theme/test-theme-with-compose.sh",
                 "src/test/resources/baseline-pipeline/northwind-launcher/e2e/pom.xml",
                 "src/test/resources/baseline-workflow/application/e2e/northwind__admin/pom.xml",
-                "src/test/resources/baseline-workflow/judo.sh")) {
+                "src/test/resources/baseline-workflow/judo.sh",
+                "src/test/resources/baseline-workflow/generator-parameter.properties",
+                "src/test/resources/baseline-pipeline/root/generator-parameter.properties")) {
             assertTrue(allowed(ok), ok);
         }
         for (String notOk : List.of(
@@ -94,7 +99,7 @@ class BaselineAllowListTest {
                 "src/test/resources/baseline-pipeline/root/application/model/northwind.model",
                 "src/test/resources/baseline-pipeline/root/judo.properties",
                 "src/test/resources/baseline-workflow/application/karaf-features/pom.xml",
-                "src/test/resources/baseline-workflow/generator-parameter.properties")) {
+                "src/test/resources/baseline-workflow/application/frontend-react/northwind__admin/generator-parameter.properties")) {
             assertFalse(allowed(notOk), notOk);
         }
     }
