@@ -1,1 +1,3 @@
 index.db*
+# kb knowledge base index (generated binaries)
+/index.db*
