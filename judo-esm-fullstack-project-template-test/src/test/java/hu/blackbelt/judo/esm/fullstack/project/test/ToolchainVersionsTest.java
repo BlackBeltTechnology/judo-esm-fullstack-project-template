@@ -106,6 +106,29 @@ class ToolchainVersionsTest {
         }
     }
 
+    /** The runtime frontend pom of a {@code frontendType=runtime} application tree, next to its e2e pom (address-pr173-review). */
+    static Map<String, String> runtimePins(String tree, String property) {
+        Path app = GeneratedTrees.tree(tree).resolve("application");
+        Map<String, String> result = new LinkedHashMap<>();
+        result.put("frontend-runtime/pom.xml", pomProperty(app.resolve("frontend-runtime/pom.xml"), property));
+        result.put("e2e/pom.xml", pomProperty(app.resolve("e2e/pom.xml"), property));
+        return result;
+    }
+
+    // The runtime frontend shares the defaults: one node/pnpm pair in .nodejs, the one pnpmw installs
+    @Test
+    void runtimeFrontendUsesTheSharedDefaults() {
+        assertAll("node", NODE_DEFAULT, runtimePins("variants/runtime", "node-version"));
+        assertAll("pnpm", PNPM_DEFAULT, runtimePins("variants/runtime", "pnpm-version"));
+        assertAll("frontend-maven-plugin", PLUGIN_DEFAULT, runtimePins("variants/runtime", "frontend-maven-plugin-version"));
+    }
+
+    @Test
+    void runtimeFrontendTakesTheToolchainParameters() {
+        assertAll("node", NODE_VARIANT, runtimePins("variants/runtime-toolchain", "node-version"));
+        assertAll("pnpm", PNPM_VARIANT, runtimePins("variants/runtime-toolchain", "pnpm-version"));
+    }
+
     /** One plugin version literal across all generated poms of the tree (no module keeps its own). */
     @Test
     void oneFrontendPluginVersion() {
