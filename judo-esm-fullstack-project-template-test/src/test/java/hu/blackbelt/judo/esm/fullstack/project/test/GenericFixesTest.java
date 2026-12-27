@@ -24,10 +24,16 @@ import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static hu.blackbelt.judo.esm.fullstack.project.test.PipelineLayoutTest.SDK_CORE;
 import static hu.blackbelt.judo.esm.fullstack.project.test.PipelineLayoutTest.app;
@@ -49,6 +55,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class GenericFixesTest {
 
     static final String GUICE_URI = String.format(SDK_CORE, "guice");
+    static final Pattern EMPTY_VERSION = Pattern.compile("<((?:[\\w.-]+-)?version)>\\s*</\\1>");
     static final String GUICE_PREFIX = "${project.groupId}.northwind.guice";
 
     // ---------- D5: Guice modules ----------
@@ -104,6 +111,37 @@ class GenericFixesTest {
             assertFalse(text.contains("com.google.inject"), text);
         }
         assertFalse(internalPom.contains("_exportcontents"), internalPom);
+    }
+
+    // ---------- JNG-6491: versions of the integration-test module ----------
+
+    @Test
+    void integrationTestVersionsComeFromJudoVersionProperties() throws IOException {
+        Properties versions = new Properties();
+        try (Reader reader = Files.newBufferedReader(app().getParent().resolve("judo-version.properties"))) {
+            versions.load(reader);
+        }
+        for (Path application : List.of(app(), workflowApp())) {
+            Document parent = Poms.parse(application.resolve("pom.xml"));
+            Document pom = Poms.parse(application.resolve("integration-test/pom.xml"));
+            Map.of("filestore-api", "osgi-filestore-version", "i18n-api", "osgi-i18n-version").forEach((artifact, key) -> {
+                assertEquals(List.of("${" + key + "}"), Poms.texts(pom,
+                        "/project/dependencies/dependency[artifactId='" + artifact + "']/version"), application.toString());
+                assertEquals(List.of(versions.getProperty(key)), Poms.texts(parent, "/project/properties/" + key), application.toString());
+            });
+        }
+    }
+
+    /** An unknown template variable renders as an empty string, and Maven then rejects the module. */
+    @Test
+    void noGeneratedPomHasAnEmptyVersion() throws IOException {
+        for (Path application : List.of(app(), workflowApp())) {
+            try (Stream<Path> files = Files.walk(application)) {
+                List<Path> empty = files.filter(p -> p.getFileName().toString().equals("pom.xml"))
+                        .filter(p -> EMPTY_VERSION.matcher(GeneratedTrees.read(p)).find()).toList();
+                assertEquals(List.of(), empty);
+            }
+        }
     }
 
     // ---------- D2 / D3: judo.sh ----------
