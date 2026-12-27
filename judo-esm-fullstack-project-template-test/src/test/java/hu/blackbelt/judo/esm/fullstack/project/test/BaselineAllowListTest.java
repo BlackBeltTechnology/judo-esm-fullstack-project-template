@@ -56,7 +56,10 @@ class BaselineAllowListTest {
             // module poms whose node/pnpm literals come from the shared default, and the e2e generator parameters
             Pattern.compile("(application/)?(frontend-react|e2e|model|web-root)/pom\\.xml"),
             Pattern.compile("(application/)?e2e/[^/]+/pom\\.xml"),
-            Pattern.compile("(application/)?model/pipeline\\.yaml"));
+            Pattern.compile("(application/)?model/pipeline\\.yaml"),
+            // JNG-6491: osgi-filestore-version / osgi-i18n-version properties and their use
+            Pattern.compile("(application/)?pom\\.xml"),
+            Pattern.compile("(application/)?integration-test/pom\\.xml"));
 
     static String relativeToTree(String path) {
         String tree = path.replaceFirst("^(.*/)?src/test/resources/", "");
