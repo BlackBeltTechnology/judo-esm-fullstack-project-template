@@ -562,6 +562,19 @@ Helper methods are available in templates for string transformations.
 {{ pathName "com::example::Entity" }}
 ```
 
+### Versions of JUDO Artifacts
+
+Never write the version of a JUDO artifact into a template. Every key of `judo-version.properties` is available as a
+template variable: the generator removes the separators and continues with an upper-case letter.
+
+| Key in `judo-version.properties` | Template variable |
+|---|---|
+| `judo-runtime-core-version` | `{{ judoRuntimeCoreVersion }}` |
+| `osgi-i18n-version` | `{{ osgiI18nVersion }}` |
+
+Define the version once as a Maven property in `pom.xml.judo-properties-definition.fragment.hbs` and use the property in the
+modules (`${osgi-i18n-version}`). An unknown variable is not an error: it renders as an empty string.
+
 ### Testing Changes
 
 1. Build the template: `mvn clean install`

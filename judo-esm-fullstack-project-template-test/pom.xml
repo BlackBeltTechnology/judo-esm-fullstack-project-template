@@ -17,6 +17,10 @@
         <!-- judo.sh evaluates the project version with this plugin (resolved in advance, so the smoke run works offline) -->
         <smoke.help.plugin.version>3.2.0</smoke.help.plugin.version>
         <skipSmokeRun>false</skipSmokeRun>
+        <!-- The last template without the project-local toolchain files (JNG-6469 added them). Upgrade fixture: the version a
+             project upgrades FROM. Fixed on purpose: the latest released template already generates these files. Nexus deletes
+             develop versions after about a year; when this one is gone, remove the upgrade fixture (nobody upgrades from it). -->
+        <upgrade.from.template.version>1.0.0.20261216_043858_3643b300_develop</upgrade.from.template.version>
     </properties>
 
     <build>
@@ -1098,19 +1102,18 @@
                         </configuration>
                     </execution>
 
-                    <!-- Upgrade fixture (task 3.0.2): the project as the LAST RELEASED template generated it (pass A of
-                         TP-8/TP-9; the version is the judo-esm-fullstack-project-template-version of the channel's
-                         judo-version.properties, read as released.* by read-released-versions). The invoker execution
+                    <!-- Upgrade fixture (task 3.0.2): the project as the last template WITHOUT the toolchain files generated
+                         it (pass A of TP-8/TP-9; version: upgrade.from.template.version). The invoker execution
                          upgrade-fixture runs it from there. -->
                     <execution>
-                        <id>execute-esm-test-model-root-released</id>
+                        <id>execute-esm-test-model-root-upgrade-from</id>
                         <phase>generate-sources</phase>
                         <goals>
                             <goal>generate</goal>
                         </goals>
                         <configuration>
                             <uris>
-                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-root:${released.judo-esm-fullstack-project-template-version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-root:${upgrade.from.template.version}</uri>
                             </uris>
                             <type>fullstack-project</type>
                             <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
@@ -1118,7 +1121,7 @@
                             <templateParameters>
                                 <createdModelName>northwind</createdModelName>
                                 <judoMetaEsmVersion>${judo-meta-esm-version}</judoMetaEsmVersion>
-                                <judoEsmFullstackProjectTemplateVersion>${released.judo-esm-fullstack-project-template-version}</judoEsmFullstackProjectTemplateVersion>
+                                <judoEsmFullstackProjectTemplateVersion>${upgrade.from.template.version}</judoEsmFullstackProjectTemplateVersion>
                             </templateParameters>
                         </configuration>
                     </execution>
@@ -1131,29 +1134,6 @@
                         <version>${judo-meta-esm-version}</version>
                     </dependency>
                 </dependencies>
-            </plugin>
-
-            <!-- The last released template version (channel judo-version.properties, written by update-judo-versions in
-                 validate), as released.judo-esm-fullstack-project-template-version: the upgrade fixture generates with it. -->
-            <plugin>
-                <groupId>org.codehaus.mojo</groupId>
-                <artifactId>properties-maven-plugin</artifactId>
-                <version>1.2.0</version>
-                <executions>
-                    <execution>
-                        <id>read-released-versions</id>
-                        <phase>initialize</phase>
-                        <goals>
-                            <goal>read-project-properties</goal>
-                        </goals>
-                        <configuration>
-                            <files>
-                                <file>${basedir}/target/test-classes/esm/root/judo-version.properties</file>
-                            </files>
-                            <keyPrefix>released.</keyPrefix>
-                        </configuration>
-                    </execution>
-                </executions>
             </plugin>
 
             <!-- The generated project reads its ESM model from model/${model-name}.model, as a real project does. -->
@@ -1350,6 +1330,10 @@
                                 </propertyfile>
                                 <copy file="${basedir}/target/test-classes/esm/root/judo-version.properties"
                                       todir="${basedir}/target/test-classes/esm/upgrade-fixture"/>
+                                <!-- the upgrade fixture starts on the template it was generated with; verify.groovy moves it on -->
+                                <propertyfile file="${basedir}/target/test-classes/esm/upgrade-fixture/judo-version.properties">
+                                    <entry key="judo-esm-fullstack-project-template-version" value="${upgrade.from.template.version}"/>
+                                </propertyfile>
                                 <copy file="${basedir}/target/test-classes/esm/root/judo-version.properties"
                                       todir="${basedir}/target/test-classes/esm/variants/customfrontend"/>
                             </target>
@@ -1676,7 +1660,7 @@
                             </execution>
 
                             <!--
-                                Upgrade fixture (task 3.0.2; TP-8, TP-9): the project as the last released template generated it,
+                                Upgrade fixture (task 3.0.2; TP-8, TP-9): the project as the last template without the toolchain files generated it,
                                 synchronised by its own generate-root (pass A); verify.groovy then reproduces the documented upgrade
                                 (pass B: in-tree template, old pom drives the sync; pass C: the new pom's sync + checksum).
                             -->
