@@ -47,8 +47,8 @@
         <log4j.configuration>log4j.properties</log4j.configuration>
 
         <judo-generator-commons-version>1.0.0.20261227_091210_59d6d990_develop</judo-generator-commons-version>
-        <judo-meta-esm-version>1.2.0.20261228_085541_c1b95003_develop</judo-meta-esm-version>
-        <judo-tatami-version>1.1.0.20261228_091918_1ccb05c6_develop</judo-tatami-version>
+        <judo-meta-esm-version>1.2.0.20261228_162207_e23525aa_develop</judo-meta-esm-version>
+        <judo-tatami-version>1.1.0.20261228_164659_4840c0cd_develop</judo-tatami-version>
         <!-- judoTatamiPipelineVersion of the template-test (pipeline layout); = versions develop. Not a project-meta
              dependency, so the [Release] Updating versions commits do not refresh it; the generated projects and the
              template-test take the real value from judo-version.properties (update-judo-versions / judo.sh update). -->
