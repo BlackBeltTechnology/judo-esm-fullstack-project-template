@@ -363,3 +363,7 @@ Templates can be:
 ## commons-lang3 (JNG-6430)
 
 Helpers use `org.apache.commons.lang3.StringUtils` (`capitalize`/`uncapitalize`); root `pom.xml` shared `<dependencies>` adds `commons-lang3:3.14.0` next to `handlebars`. Was handlebars' shaded `com.github.jknack.handlebars.internal.lang3`, absent in handlebars 4.4.0 → `NoClassDefFoundError` when a newer handlebars wins on the generator classpath.
+
+## Build tool versions (JNG-6500)
+
+Lombok 1.18.48, JaCoCo 0.8.16, explicit `<proc>full</proc>` on `maven-compiler-plugin` (root `pom.xml` and generated root + application poms, ecj and javac branch). Generated poms: Lombok 1.18.48, Mockito 5.25.0 (`mockito-core` + `mockito-junit-jupiter`). JDK stays 21. Change of a version in a `pom.xml.hbs` needs the same change in `src/test/resources/baseline-*`.

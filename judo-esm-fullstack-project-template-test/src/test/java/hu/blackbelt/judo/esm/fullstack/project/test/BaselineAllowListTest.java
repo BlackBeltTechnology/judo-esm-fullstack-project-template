@@ -59,7 +59,9 @@ class BaselineAllowListTest {
             Pattern.compile("(application/)?model/pipeline\\.yaml"),
             // JNG-6491: osgi-filestore-version / osgi-i18n-version properties and their use
             Pattern.compile("(application/)?pom\\.xml"),
-            Pattern.compile("(application/)?integration-test/pom\\.xml"));
+            Pattern.compile("(application/)?integration-test/pom\\.xml"),
+            // JNG-6500: Lombok and Mockito versions
+            Pattern.compile("(application/)?(app|interceptors)/pom\\.xml"));
 
     static String relativeToTree(String path) {
         String tree = path.replaceFirst("^(.*/)?src/test/resources/", "");
