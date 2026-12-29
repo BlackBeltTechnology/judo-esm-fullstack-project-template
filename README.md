@@ -112,7 +112,7 @@ graph LR
   GenCommons["judo-generator-commons<br/><i>Generator Framework</i>"]
   HBS["Handlebars 4.1.2<br/><i>Template Engine</i>"]
   SpEL["Spring Expression 5.0<br/><i>Path Expressions</i>"]
-  Lombok["Lombok 1.18.34<br/><i>Code Generation</i>"]
+  Lombok["Lombok 1.18.48<br/><i>Code Generation</i>"]
   OSGi["Apache Felix<br/><i>OSGi Bundles</i>"]
   SLF4J["SLF4J + Logback<br/><i>Logging</i>"]
 
