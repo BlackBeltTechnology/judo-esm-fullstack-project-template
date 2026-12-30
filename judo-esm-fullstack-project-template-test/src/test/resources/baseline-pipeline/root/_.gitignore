@@ -57,6 +57,9 @@ app.*.map.json
 # Karaf runtime
 .karaf
 
+# Standalone runtime (targetPlatform=guice)
+.standalone
+
 # Maven
 .flattened-pom.xml
 

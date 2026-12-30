@@ -11,6 +11,9 @@
 {{# if shouldGenerateGuiceModules }}
       - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-guice:${judo-psm-generator-sdk-core-version}
 {{/ if }}
+{{# if isStandaloneTarget }}
+      - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-guice-operation:${judo-psm-generator-sdk-core-version}
+{{/ if }}
     classpath:                        # helpers only (OperationHelper); the old plugin found them through the plugin
       # realm it shared with the sdk module's execution
       - mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-operation:${judo-psm-generator-sdk-core-version}
