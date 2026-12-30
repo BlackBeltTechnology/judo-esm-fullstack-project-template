@@ -45,6 +45,13 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
     public static final String GENERATE_SCHEMA_MODULE = "generateSchemaModule";
     public static final String GENERATE_KEYCLOAK_THEME = "generateKeycloakTheme";
     public static final String GENERATE_KARAF_MODULE = "generateKarafModule";
+    /**
+     * What runs the application (JNG-6055): {@code karaf} (default) or {@code guice}, the standalone Java process of
+     * {@code judo-platform-standalone}. A project has one target at a time.
+     */
+    public static final String TARGET_PLATFORM = "targetPlatform";
+    public static final String TARGET_PLATFORM_KARAF = "karaf";
+    public static final String TARGET_PLATFORM_GUICE = "guice";
     public static final String GENERATE_LAUNCHER_MODULE = "generateLauncherModule";
     public static final String GENERATE_SINGLE_ACTOR_APPLICATION = "generateSingleActorApplication";
     public static final String GENERATE_WEBROOT_MODULE = "generateWebrootModule";
@@ -89,7 +96,7 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
 
     /** Directories of {@code application/} the templates generate: a custom frontend must not lie in or equal them. */
     static final List<String> GENERATED_APPLICATION_DIRECTORIES = List.of("model", "sdk", "internal", "rest", "app",
-            "interceptors", "schema", "docker", "karaf-features", "karaf-offline", "keycloak-theme", "launcher",
+            "interceptors", "schema", "docker", "karaf-features", "karaf-offline", "standalone", "keycloak-theme", "launcher",
             "integration-test", "frontend-react", "e2e", "web-root", "generator-overrides");
 
     private static final Logger LOG = LoggerFactory.getLogger(StoredVariableHelper.class);
@@ -143,7 +150,34 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
         return Boolean.parseBoolean((String) ThreadLocalContextHolder.getVariable(GENERATE_KEYCLOAK_THEME));
     }
 
+    /**
+     * Whether the application runs without Karaf ({@code targetPlatform=guice}). The message of an invalid value is logged
+     * at ERROR first, because the engine rethrows a failed template expression without its cause.
+     */
+    public static synchronized Boolean isStandaloneTarget() {
+        Object value = ThreadLocalContextHolder.getVariable(TARGET_PLATFORM);
+        String target = value == null ? "" : String.valueOf(value).trim();
+        if (target.isEmpty() || TARGET_PLATFORM_KARAF.equals(target)) {
+            return false;
+        }
+        String problem = null;
+        if (!TARGET_PLATFORM_GUICE.equals(target)) {
+            problem = "Invalid " + TARGET_PLATFORM + ": '" + target + "' (supported: " + TARGET_PLATFORM_KARAF + ", " + TARGET_PLATFORM_GUICE + ")";
+        } else if ("false".equalsIgnoreCase(String.valueOf(ThreadLocalContextHolder.getVariable(GENERATE_GUICE_MODULES)).trim())) {
+            problem = TARGET_PLATFORM + "=" + TARGET_PLATFORM_GUICE + " needs the Guice modules, but " + GENERATE_GUICE_MODULES + "=false";
+        }
+        if (problem != null) {
+            LOG.error(problem);
+            throw new IllegalArgumentException(problem);
+        }
+        return true;
+    }
+
+    /** The Karaf modules; never generated for the standalone target, whatever {@code generateKarafModule} says. */
     public static synchronized Boolean shouldGenerateKarafModule() {
+        if (isStandaloneTarget()) {
+            return false;
+        }
         if (ThreadLocalContextHolder.getVariable(GENERATE_KARAF_MODULE) == null) {
             return true;
         }

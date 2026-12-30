@@ -215,7 +215,13 @@ templates:
     pathExpression: "'docker/pom.xml'"
     templateName: docker/pom.xml.hbs
     actorTypeBased: false
-    conditionExpression: "#shouldGenerateDockerModule()"
+    conditionExpression: "#shouldGenerateDockerModule() and !#isStandaloneTarget()"
+
+  - name: docker/pom.xml (standalone)
+    pathExpression: "'docker/pom.xml'"
+    templateName: docker/pom.xml.standalone.hbs
+    actorTypeBased: false
+    conditionExpression: "#shouldGenerateDockerModule() and #isStandaloneTarget()"
 
   - name: docker/src/main/resources/gitkeep
     pathExpression: "'docker/src/main/resources/gitkeep'"
@@ -229,7 +235,7 @@ templates:
     templateName: docker/overrided/bin/setenv
     actorTypeBased: false
     copy: true
-    conditionExpression: "#shouldGenerateDockerModule()"
+    conditionExpression: "#shouldGenerateDockerModule() and !#isStandaloneTarget()"
 
   - name: docker/compose-develop/docker-compose.yml
     pathExpression: "'docker/compose-develop/docker-compose.yml'"
@@ -282,6 +288,16 @@ templates:
     templateName: karaf-offline/pom.xml.hbs
     actorTypeBased: false
     conditionExpression: "#shouldGenerateKarafModule()"
+
+  ###############################################
+  # standalone (targetPlatform=guice)
+  ###############################################
+
+  - name: standalone/pom.xml
+    pathExpression: "'standalone/pom.xml'"
+    templateName: standalone/pom.xml.hbs
+    actorTypeBased: false
+    conditionExpression: "#isStandaloneTarget()"
 
   ###############################################
   # keycloak-theme

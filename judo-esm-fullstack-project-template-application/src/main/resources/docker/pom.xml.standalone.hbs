@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}</artifactId>
+        <groupId>{{ groupId }}</groupId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-docker</artifactId>
+    <packaging>jar</packaging>
+
+    <name>{{ model.name }} docker</name>
+    <description>{{ model.name }} Docker image in {{ model.name }}{{ projectPostfix }}</description>
+    <properties>
+        <DOCKER_IMAGE_TAGS>dev</DOCKER_IMAGE_TAGS>
+        <standalone.directory>${project.build.directory}/assembly/{{ lowerCase model.name }}{{ projectPostfix }}-standalone-${project.version}</standalone.directory>
+    </properties>
+
+    <profiles>
+        <profile>
+            <id>docker-image-x86_64</id>
+            <activation>
+                <os><arch>x86_64</arch></os>
+            </activation>
+            <properties>
+                <docker.architecture>amd64</docker.architecture>
+                <docker.classifier>x86_64</docker.classifier>
+            </properties>
+        </profile>
+        <profile>
+            <id>docker-image-amd64</id>
+            <activation>
+                <os><arch>amd64</arch></os>
+            </activation>
+            <properties>
+                <docker.architecture>amd64</docker.architecture>
+                <docker.classifier>amd64</docker.classifier>
+            </properties>
+        </profile>
+        <profile>
+            <id>docker-image-arm64</id>
+            <activation>
+                <os><arch>aarch64</arch></os>
+            </activation>
+            <properties>
+                <docker.architecture>arm64</docker.architecture>
+                <docker.classifier>arm64</docker.classifier>
+            </properties>
+        </profile>
+
+        <profile>
+            <id>create-docker-image</id>
+            <activation>
+                <property>
+                    <name>!skipDocker</name>
+                </property>
+            </activation>
+            <build>
+                <plugins>
+                    <!-- 1. Unpack the standalone application -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-dependency-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>unpack-standalone</id>
+                                <phase>prepare-package</phase>
+                                <goals>
+                                    <goal>unpack</goal>
+                                </goals>
+                                <configuration>
+                                    <artifactItems>
+                                        <artifactItem>
+                                            <groupId>{{ groupId }}</groupId>
+                                            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-standalone</artifactId>
+                                            <type>tar.gz</type>
+                                            <version>${project.version}</version>
+                                            <outputDirectory>${project.build.directory}/assembly</outputDirectory>
+                                            <overWrite>true</overWrite>
+                                        </artifactItem>
+                                    </artifactItems>
+                                </configuration>
+                            </execution>
+                            {{# if dockerPrometheusJmxExporterAgentVersion }}
+                            <execution>
+                                <id>add-jmx-exporter-agent</id>
+                                <phase>prepare-package</phase>
+                                <goals>
+                                    <goal>copy</goal>
+                                </goals>
+                                <configuration>
+                                    <artifactItems>
+                                        <artifactItem>
+                                            <groupId>io.prometheus.jmx</groupId>
+                                            <artifactId>jmx_prometheus_javaagent</artifactId>
+                                            <version>{{ dockerPrometheusJmxExporterAgentVersion }}</version>
+                                            <outputDirectory>${project.build.directory}/agents</outputDirectory>
+                                        </artifactItem>
+                                    </artifactItems>
+                                </configuration>
+                            </execution>
+                            {{/ if }}
+                            {{# if dockerElasticApmAgentVersion }}
+                            <execution>
+                                <id>add-apm-agent</id>
+                                <phase>prepare-package</phase>
+                                <goals>
+                                    <goal>copy</goal>
+                                </goals>
+                                <configuration>
+                                    <artifactItems>
+                                        <artifactItem>
+                                            <groupId>co.elastic.apm</groupId>
+                                            <artifactId>elastic-apm-agent</artifactId>
+                                            <version>{{ dockerElasticApmAgentVersion }}</version>
+                                            <outputDirectory>${project.build.directory}/agents</outputDirectory>
+                                        </artifactItem>
+                                    </artifactItems>
+                                </configuration>
+                            </execution>
+                            {{/ if }}
+                            {{# if dockerNewrelicAgentVersion }}
+                            <execution>
+                                <id>add-newrelic-agent</id>
+                                <phase>prepare-package</phase>
+                                <goals>
+                                    <goal>copy</goal>
+                                </goals>
+                                <configuration>
+                                    <artifactItems>
+                                        <artifactItem>
+                                            <groupId>com.newrelic.agent.java</groupId>
+                                            <artifactId>newrelic-agent</artifactId>
+                                            <version>{{ dockerNewrelicAgentVersion }}</version>
+                                            <outputDirectory>${project.build.directory}/agents</outputDirectory>
+                                        </artifactItem>
+                                    </artifactItems>
+                                </configuration>
+                            </execution>
+                            {{/ if }}
+                        </executions>
+                    </plugin>
+
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-antrun-plugin</artifactId>
+                        <version>3.1.0</version>
+                        <executions>
+                            <execution>
+                                <id>prepare-directories</id>
+                                <phase>process-resources</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <configuration>
+                                    <target>
+                                        <delete dir="${project.build.directory}/assembly"/>
+                                        <delete dir="${project.build.directory}/agents"/>
+                                        <mkdir dir="${project.build.directory}/agents"/>
+                                        <copy todir="${project.build.directory}/agents" failonerror="false">
+                                            <fileset dir="${project.basedir}/jmx-exporter" erroronmissingdir="false"/>
+                                        </copy>
+                                    </target>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+
+                    <!-- 2. Create image: the same content and start as the Dockerfile in the archive of the platform -->
+                    <plugin>
+                        <groupId>com.google.cloud.tools</groupId>
+                        <artifactId>jib-maven-plugin</artifactId>
+                        <version>3.3.2</version>
+                        <executions>
+                            <execution>
+                                <id>build-platform-docker</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>buildTar</goal>
+                                </goals>
+                                <configuration>
+                                    <from>
+                                        <image>azul/zulu-openjdk-debian:21-jre-latest</image>
+                                        <platforms>
+                                            <platform>
+                                                <architecture>${docker.architecture}</architecture>
+                                                <os>linux</os>
+                                            </platform>
+                                        </platforms>
+                                    </from>
+                                    <to>
+                                        <image>${project.parent.artifactId}</image>
+                                        <tags>${DOCKER_IMAGE_TAGS}</tags>
+                                    </to>
+                                    <container>
+                                        <creationTime>USE_CURRENT_TIMESTAMP</creationTime>
+                                        <entrypoint>/judo/bin/judo</entrypoint>
+                                        <environment>
+                                            <LC_ALL>C.UTF-8</LC_ALL>
+                                            <!-- docx4j writes temporary fonts to the home directory -->
+                                            <HOME>/tmp</HOME>
+                                        </environment>
+                                        <user>1000:1000</user>
+                                        <workingDirectory>/tmp</workingDirectory>
+                                        <ports>
+                                            <port>8181</port>
+                                        </ports>
+                                        <format>Docker</format>
+                                    </container>
+                                    <outputPaths>
+                                        <tar>${project.build.directory}/${project.parent.artifactId}-${project.version}_docker_image_${docker.classifier}.tar</tar>
+                                    </outputPaths>
+                                    <!-- one layer for each path: a new version of the application does not change the libraries -->
+                                    <extraDirectories>
+                                        <paths>
+                                            <path>
+                                                <from>${standalone.directory}/bin</from>
+                                                <into>/judo/bin</into>
+                                            </path>
+                                            <path>
+                                                <from>${standalone.directory}/lib</from>
+                                                <into>/judo/lib</into>
+                                            </path>
+                                            <path>
+                                                <from>${standalone.directory}/etc</from>
+                                                <into>/judo/etc</into>
+                                            </path>
+                                            <path>
+                                                <from>${project.build.directory}/agents</from>
+                                                <into>/</into>
+                                            </path>
+                                            <path>
+                                                <from>${standalone.directory}/app</from>
+                                                <into>/judo/app</into>
+                                            </path>
+                                        </paths>
+                                        <permissions>
+                                            <permission>
+                                                <file>/judo/bin/judo</file>
+                                                <mode>755</mode>
+                                            </permission>
+                                        </permissions>
+                                    </extraDirectories>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+
+                    <!-- 3. Attach the artifact -->
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>attach-docker-image</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>attach-artifact</goal>
+                                </goals>
+                                <configuration>
+                                    <artifacts>
+                                        <artifact>
+                                            <file>${project.build.directory}/${project.parent.artifactId}-${project.version}_docker_image_${docker.classifier}.tar</file>
+                                            <classifier>${docker.classifier}</classifier>
+                                            <type>tar</type>
+                                        </artifact>
+                                    </artifacts>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+            <dependencies>
+                <dependency>
+                    <groupId>{{ groupId }}</groupId>
+                    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-standalone</artifactId>
+                    <version>${project.version}</version>
+                    <type>tar.gz</type>
+                </dependency>
+            </dependencies>
+        </profile>
+    </profiles>
+</project>
