@@ -22,6 +22,7 @@ package hu.blackbelt.judo.esm.fullstack.project.test;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.io.TempDir;
 import org.w3c.dom.Document;
 
 import java.nio.charset.StandardCharsets;
@@ -104,7 +105,10 @@ class StandaloneTargetTest {
         for (String module : List.of("model", "rest", "sdk", "internal", "app", "interceptors", "web-root")) {
             assertTrue(artifacts.contains("northwind-application-" + module), module + ": " + artifacts);
         }
-        for (String actor : GeneratedTrees.frontendActors(APPLICATION)) {
+        final List<String> actors = GeneratedTrees.frontendActors(APPLICATION);
+        assertEquals(5, actors.size(), actors.toString());
+        assertEquals(GeneratedTrees.frontendActors(GeneratedTrees.application()), actors);
+        for (String actor : actors) {
             assertTrue(artifacts.contains("northwind-application-frontend-react-" + actor), actor + ": " + artifacts);
             assertEquals(List.of("*"), Poms.texts(pom, "/project/dependencies/dependency[artifactId='northwind-application-frontend-react-" + actor + "']/exclusions/exclusion/groupId"));
         }
@@ -123,7 +127,7 @@ class StandaloneTargetTest {
     @DisabledOnOs(OS.WINDOWS)
     void scriptStartsTheStandaloneApplication() throws Exception {
         final String script = GeneratedTrees.read(ROOT.resolve("judo.sh"));
-        assertTrue(script.contains("$KARAF_DIR/bin/judo >"), "start");
+        assertTrue(script.contains("nohup \"$KARAF_DIR/bin/judo\" >"), "start");
         assertFalse(script.contains("bin/karaf"), "start of Karaf");
         assertFalse(script.contains("karaf-offline"), "archive of Karaf");
         assertFalse(GeneratedTrees.read(GeneratedTrees.root().resolve("judo.sh")).contains("bin/judo"), "project for Karaf");
@@ -136,25 +140,33 @@ class StandaloneTargetTest {
     /** The commands are cut out of the script: the rest of it needs Maven and Docker. */
     @Test
     @DisabledOnOs(OS.WINDOWS)
-    void onlyTheOwnProcessIsStopped() throws Exception {
-        final Path directory = Files.createTempDirectory("standalone");
+    void onlyTheOwnProcessIsStopped(@TempDir final Path temporary) throws Exception {
+        final Path directory = Files.createDirectories(temporary.resolve("my application"));
         final String script = GeneratedTrees.read(ROOT.resolve("judo.sh"));
         final String functions = script.substring(script.indexOf("karaf_running () {"), script.indexOf("# Args:\n# 1 - dbtype\n"));
         final String test = functions + """
+                trap 'kill $other $another $own 2>/dev/null' EXIT
                 running () { karaf_running 1 "$DIR"; echo "$1 $?"; }
                 DIR='%s'
+                mkfifo "$DIR/endless"
+                start () { exec -a "java hu.blackbelt.judo.platform.standalone.Main $1" cat <> "$DIR/endless"; }
                 running none
-                sleep 60 & other=$!
+                sleep 600 & other=$!
                 echo $other > "$DIR/judo.pid"
                 running other
                 stop_karaf 1 "$DIR"
                 kill -0 $other && echo "other lives"
-                kill $other
-                bash -c 'exec -a "java hu.blackbelt.judo.platform.standalone.Main /x" sleep 60' & echo $! > "$DIR/judo.pid"
+                start /another & another=$!
+                echo $another > "$DIR/judo.pid"
+                sleep 1
+                running another
+                start "$(cd "$DIR" && pwd -P)" & own=$!
+                echo $own > "$DIR/judo.pid"
                 sleep 1
                 running own
                 stop_karaf 1 "$DIR"
                 running stopped
+                kill -0 $own 2>/dev/null || echo "own ended"
                 """.formatted(directory);
         final Process process = new ProcessBuilder("bash", "-c", test).start();
         final List<String> output;
@@ -162,6 +174,6 @@ class StandaloneTargetTest {
             output = lines.toList();
         }
         process.waitFor();
-        assertEquals(List.of("none 0", "other 0", "Application is not running", "other lives", "own 1", "Stopping application", "stopped 0"), output);
+        assertEquals(List.of("none 0", "other 0", "Application is not running", "other lives", "another 0", "own 1", "Stopping application", "stopped 0", "own ended"), output);
     }
 }

@@ -96,7 +96,7 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
 
     /** Directories of {@code application/} the templates generate: a custom frontend must not lie in or equal them. */
     static final List<String> GENERATED_APPLICATION_DIRECTORIES = List.of("model", "sdk", "internal", "rest", "app",
-            "interceptors", "schema", "docker", "karaf-features", "karaf-offline", "standalone", "keycloak-theme", "launcher",
+            "interceptors", "schema", "docker", "karaf-features", "karaf-offline", "keycloak-theme", "launcher",
             "integration-test", "frontend-react", "e2e", "web-root", "generator-overrides");
 
     private static final Logger LOG = LoggerFactory.getLogger(StoredVariableHelper.class);
@@ -163,8 +163,9 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
         String problem = null;
         if (!TARGET_PLATFORM_GUICE.equals(target)) {
             problem = "Invalid " + TARGET_PLATFORM + ": '" + target + "' (supported: " + TARGET_PLATFORM_KARAF + ", " + TARGET_PLATFORM_GUICE + ")";
-        } else if ("false".equalsIgnoreCase(String.valueOf(ThreadLocalContextHolder.getVariable(GENERATE_GUICE_MODULES)).trim())) {
-            problem = TARGET_PLATFORM + "=" + TARGET_PLATFORM_GUICE + " needs the Guice modules, but " + GENERATE_GUICE_MODULES + "=false";
+        } else if (ThreadLocalContextHolder.getVariable(GENERATE_GUICE_MODULES) != null
+                && !Boolean.parseBoolean(String.valueOf(ThreadLocalContextHolder.getVariable(GENERATE_GUICE_MODULES)))) {
+            problem = TARGET_PLATFORM + "=" + TARGET_PLATFORM_GUICE + " needs the Guice modules, but " + GENERATE_GUICE_MODULES + "=" + ThreadLocalContextHolder.getVariable(GENERATE_GUICE_MODULES);
         }
         if (problem != null) {
             LOG.error(problem);
@@ -355,7 +356,7 @@ public class StoredVariableHelper extends StaticMethodValueResolver {
         }
         if (checkGeneratedDirectories) {
             String first = normalised.split("/", -1)[0];
-            if (GENERATED_APPLICATION_DIRECTORIES.contains(first)) {
+            if (GENERATED_APPLICATION_DIRECTORIES.contains(first) || ("standalone".equals(first) && isStandaloneTarget())) {
                 return "must not lie in or equal the generated directory '" + first + "'";
             }
         }

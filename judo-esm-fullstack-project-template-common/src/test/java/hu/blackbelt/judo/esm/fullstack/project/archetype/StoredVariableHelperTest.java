@@ -144,9 +144,20 @@ class StoredVariableHelperTest {
         assertEquals("Invalid targetPlatform: 'Guice' (supported: karaf, guice)",
                 assertThrows(IllegalArgumentException.class, StoredVariableHelper::isStandaloneTarget).getMessage());
 
-        StoredVariableHelper.bindContext(Map.of(StoredVariableHelper.TARGET_PLATFORM, "guice", StoredVariableHelper.GENERATE_GUICE_MODULES, "false"));
-        assertEquals("targetPlatform=guice needs the Guice modules, but generateGuiceModules=false",
-                assertThrows(IllegalArgumentException.class, StoredVariableHelper::isStandaloneTarget).getMessage());
+        for (String value : List.of("false", "")) {
+            StoredVariableHelper.bindContext(Map.of(StoredVariableHelper.TARGET_PLATFORM, "guice", StoredVariableHelper.GENERATE_GUICE_MODULES, value));
+            assertEquals("targetPlatform=guice needs the Guice modules, but generateGuiceModules=" + value,
+                    assertThrows(IllegalArgumentException.class, StoredVariableHelper::isStandaloneTarget).getMessage());
+        }
+    }
+
+    @Test
+    void standaloneDirectoryIsReservedOnlyWithoutKaraf() {
+        StoredVariableHelper.bindContext(Map.of(StoredVariableHelper.CUSTOM_FRONTEND_DIR, "standalone/ui"));
+        assertEquals("standalone/ui", StoredVariableHelper.customFrontendDirectory());
+
+        StoredVariableHelper.bindContext(Map.of(StoredVariableHelper.CUSTOM_FRONTEND_DIR, "standalone/ui", StoredVariableHelper.TARGET_PLATFORM, "guice"));
+        assertThrows(IllegalArgumentException.class, StoredVariableHelper::customFrontendDirectory);
     }
 
     static Stream<Arguments> dialectValues() {

@@ -583,9 +583,10 @@ karaf_running () {
     local pid
     pid=$(cat "${KARAF_DIR}/judo.pid" 2>/dev/null)
     [ -z "$pid" ] && return 0
-    # after a restart of the computer another process can have the same id
+    # After a restart of the computer another process can have the same id. The last argument of the application is its
+    # directory, without symbolic links.
     case "$(ps -p "$pid" -o command= 2>/dev/null)" in
-        *"judo.platform.standalone.Main "*)
+        *"judo.platform.standalone.Main $(cd "$KARAF_DIR" && pwd -P)")
             return 1
             ;;
     esac
@@ -597,7 +598,7 @@ karaf_running () {
 # 2 - directory of the running application
 stop_karaf () {
     local KARAF_DIR=$2
-    karaf_running $1 $KARAF_DIR
+    karaf_running $1 "$KARAF_DIR"
     if [ $? -eq 1 ]; then
         echo "Stopping application"
         local pid
@@ -605,7 +606,7 @@ stop_karaf () {
         kill "$pid"
         # running requests are finished first
         for i in $(seq 1 60); do
-            karaf_running $1 $KARAF_DIR && return 0
+            karaf_running $1 "$KARAF_DIR" && return 0
             sleep 1
         done
         echo "The application did not stop in 60 seconds, killing it"
@@ -628,7 +629,7 @@ start_karaf () {
     local KARAF_DIR=$4
     local POSTGRES_PORT=$5
 
-    karaf_running $KARAF_PORT $KARAF_DIR
+    karaf_running $KARAF_PORT "$KARAF_DIR"
     if [ $? -eq 1 ]; then
         echo "Application is already running. You can stop it before run for restart."
         return 0
@@ -661,17 +662,16 @@ start_karaf () {
         export ${variables_export}
     fi
 
-    rm -rf $KARAF_DIR && \
-    mkdir $KARAF_DIR && \
-    tar xzf $APP_DIR/standalone/target/${app_name}-application-standalone-${VERSION_NUMBER}.tar.gz -C $KARAF_DIR && \
-    mv $KARAF_DIR/${app_name}-application-standalone-${VERSION_NUMBER}/* $KARAF_DIR/ || exit
+    rm -rf "$KARAF_DIR" && \
+    mkdir "$KARAF_DIR" && \
+    tar xzf "$APP_DIR/standalone/target/${app_name}-application-standalone-${VERSION_NUMBER}.tar.gz" -C "$KARAF_DIR" --strip-components 1 || exit
 
     export EXTRA_JAVA_OPTS="-Xms1024m -Xmx1024m -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:${debug_port:-5005}"
 
-    cd $KARAF_DIR || exit
+    cd "$KARAF_DIR" || exit
     # bin/judo replaces itself with Java, so this is the id of the Java process
-    nohup $KARAF_DIR/bin/judo > ${KARAF_DIR}/console.out 2>&1 &
-    echo $! > ${KARAF_DIR}/judo.pid
+    nohup "$KARAF_DIR/bin/judo" > "${KARAF_DIR}/console.out" 2>&1 &
+    echo $! > "${KARAF_DIR}/judo.pid"
 }
 
 {{ else }}

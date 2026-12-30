@@ -158,15 +158,38 @@
                                         <delete dir="${project.build.directory}/assembly"/>
                                         <delete dir="${project.build.directory}/agents"/>
                                         <mkdir dir="${project.build.directory}/agents"/>
-                                        <copy todir="${project.build.directory}/agents" failonerror="false">
-                                            <fileset dir="${project.basedir}/jmx-exporter" erroronmissingdir="false"/>
-                                        </copy>
                                     </target>
                                 </configuration>
                             </execution>
                         </executions>
                     </plugin>
 
+                    {{# if dockerPrometheusJmxExporterAgentVersion }}
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-resources-plugin</artifactId>
+                        <version>3.0.2</version>
+                        <executions>
+                            <execution>
+                                <id>copy-jmx-config</id>
+                                <phase>prepare-package</phase>
+                                <goals>
+                                    <goal>copy-resources</goal>
+                                </goals>
+                                <configuration>
+                                    <outputDirectory>${project.build.directory}/agents</outputDirectory>
+                                    <resources>
+                                        <resource>
+                                            <directory>${project.basedir}/jmx-exporter</directory>
+                                            <filtering>true</filtering>
+                                        </resource>
+                                    </resources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+
+                    {{/ if }}
                     <!-- 2. Create image: the same content and start as the Dockerfile in the archive of the platform -->
                     <plugin>
                         <groupId>com.google.cloud.tools</groupId>
