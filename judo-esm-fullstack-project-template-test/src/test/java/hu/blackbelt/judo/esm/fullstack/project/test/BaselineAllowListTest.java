@@ -64,7 +64,9 @@ class BaselineAllowListTest {
             Pattern.compile("(application/)?(app|interceptors)/pom\\.xml"),
             // JNG-6055: targetPlatform parameter of new projects, .standalone directory
             Pattern.compile("generator-parameter\\.properties"),
-            Pattern.compile("application/\\.gitignore"));
+            Pattern.compile("application/\\.gitignore"),
+            // karaf45-jakarta-runtime: Karaf 4.5, Jakarta REST
+            Pattern.compile("(application/)?(rest|karaf-features|karaf-offline)/pom\\.xml"));
 
     static String relativeToTree(String path) {
         String tree = path.replaceFirst("^(.*/)?src/test/resources/", "");
@@ -96,12 +98,12 @@ class BaselineAllowListTest {
             assertTrue(allowed(ok), ok);
         }
         for (String notOk : List.of(
-                "src/test/resources/baseline-pipeline/root/application/rest/pom.xml",
+                "src/test/resources/baseline-pipeline/root/application/schema/pom.xml",
                 "src/test/resources/baseline-pipeline/root/application/sdk/pom.xml",
                 "src/test/resources/baseline-pipeline/root/application/web-root/src/main/resources/index.html",
                 "src/test/resources/baseline-pipeline/root/application/model/northwind.model",
                 "src/test/resources/baseline-pipeline/root/judo.properties",
-                "src/test/resources/baseline-workflow/application/karaf-features/pom.xml",
+                "src/test/resources/baseline-workflow/application/karaf-features/src/main/feature/feature.xml",
                 "src/test/resources/baseline-pipeline/root/application/frontend-react/northwind__admin/generator-parameter.properties")) {
             assertFalse(allowed(notOk), notOk);
         }
