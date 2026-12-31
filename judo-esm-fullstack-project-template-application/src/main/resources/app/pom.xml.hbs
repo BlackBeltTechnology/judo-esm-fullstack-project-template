@@ -116,6 +116,29 @@
                         <arg>-Ajudo.component.module=${project.groupId}.{{ lowerCase model.name }}.guice.app.{{ capitalizeEL model.name }}AppModule</arg>
                     </compilerArgs>
                 </configuration>
+            </plugin>
+
+            <plugin>
+                <!-- the compiler fails if it finds the classes that the annotation processor generated in the previous build -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-clean-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>clean-generated-components</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>clean</goal>
+                        </goals>
+                        <configuration>
+                            <excludeDefaultDirectories>true</excludeDefaultDirectories>
+                            <filesets>
+                                <fileset>
+                                    <directory>${project.build.directory}/generated-sources/annotations</directory>
+                                </fileset>
+                            </filesets>
+                        </configuration>
+                    </execution>
+                </executions>
 {{/ if }}
             </plugin>
 
