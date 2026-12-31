@@ -22,6 +22,12 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- Guice of the test runtime needs Guava 31 or newer, judo-dao-api and judo-dispatcher-api ask for 30.0 -->
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>guava</artifactId>
+                <version>33.4.8-jre</version>
+            </dependency>
             <!-- Force consistent logback version to avoid NoSuchMethodError in tests -->
             <dependency>
                 <groupId>ch.qos.logback</groupId>
