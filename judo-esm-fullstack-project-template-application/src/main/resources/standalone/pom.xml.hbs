@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}</artifactId>
+        <groupId>{{ groupId }}</groupId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-standalone</artifactId>
+    <packaging>pom</packaging>
+
+    <name>{{ model.name }} standalone</name>
+    <description>{{ model.name }} as one Java process: the application, judo-platform-standalone and their libraries</description>
+    <!-- This is generated file. It is composed from template fragment which can be extended -->
+
+    <properties>
+        <distribution.directory>${project.build.directory}/distribution/judo-platform-standalone</distribution.directory>
+        {{> standalone/pom.xml.properties-definition.fragment.hbs }}
+    </properties>
+
+    <!-- The jars of the application. The generators of their code are not needed at runtime, the frontends are static files. -->
+    <dependencies>
+        {{# if shouldGenerateModelModule }}
+        <dependency>
+            <groupId>{{ groupId }}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-model</artifactId>
+            <version>${project.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>hu.blackbelt.judo.generator</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        {{/ if }}
+        {{# if shouldGenerateRestModule }}
+        <dependency>
+            <groupId>{{ groupId }}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-rest</artifactId>
+            <version>${project.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>hu.blackbelt.judo.generator</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        {{/ if }}
+        {{# if shouldGenerateSdkModule }}
+        <dependency>
+            <groupId>{{ groupId }}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-sdk</artifactId>
+            <version>${project.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>hu.blackbelt.judo.generator</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        {{/ if }}
+        {{# if shouldGenerateInternalModule }}
+        <dependency>
+            <groupId>{{ groupId }}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-internal</artifactId>
+            <version>${project.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>hu.blackbelt.judo.generator</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        {{/ if }}
+        {{# if shouldGenerateApplicationModule }}
+        <dependency>
+            <groupId>{{ groupId }}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-app</artifactId>
+            <version>${project.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>hu.blackbelt.judo.generator</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        {{/ if }}
+        {{# if shouldGenerateInterceptorModule }}
+        <dependency>
+            <groupId>{{ groupId }}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-interceptors</artifactId>
+            <version>${project.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>hu.blackbelt.judo.generator</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        {{/ if }}
+        {{# if shouldGenerateWebrootModule }}
+        <dependency>
+            <groupId>{{ groupId }}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-web-root</artifactId>
+            <version>${project.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        {{/ if }}
+        {{# if shouldGenerateFrontendModule }}
+        {{# if (hasFrontendActors model) }}
+        {{# each (frontendActorTypes actorTypes) as |actorType| }}
+        {{# each (resolveFrontendType frontendType) as |frontendName| }}
+        <dependency>
+            <groupId>{{ groupId }}</groupId>
+            <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-frontend-{{ frontendName }}-{{ pathName actorType.fQName }}</artifactId>
+            <version>${project.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        {{/ each }}
+        {{/ each }}
+        {{/ if }}
+        {{/ if }}
+        {{> standalone/pom.xml.extra-dependencies.fragment.hbs }}
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- 1. The platform and all jars of the application -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>unpack-platform</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>unpack</goal>
+                        </goals>
+                        <configuration>
+                            <artifactItems>
+                                <artifactItem>
+                                    <groupId>hu.blackbelt.judo.platform</groupId>
+                                    <artifactId>judo-platform-standalone</artifactId>
+                                    <version>${judo-platform-version}</version>
+                                    <classifier>distribution</classifier>
+                                    <type>tar.gz</type>
+                                    <outputDirectory>${project.build.directory}/distribution</outputDirectory>
+                                    <overWrite>true</overWrite>
+                                </artifactItem>
+                            </artifactItems>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>copy-application</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>copy-dependencies</goal>
+                        </goals>
+                        <configuration>
+                            <includeScope>runtime</includeScope>
+                            <!-- some libraries bring their test framework -->
+                            <excludeGroupIds>org.junit.jupiter,org.junit.platform,org.apiguardian,org.opentest4j</excludeGroupIds>
+                            <includeTypes>jar,bundle</includeTypes>
+                            <outputDirectory>${project.build.directory}/application</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- 2. The jars that the platform does not have. Stops if two jars contain different classes with the same name:
+                 exclude one of them in the module that needs it, or accept the conflict in standalone.accepted-conflicts. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>remove-previous-build</id>
+                        <phase>initialize</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <delete dir="${project.build.directory}/distribution"/>
+                                <delete dir="${project.build.directory}/application"/>
+                            </target>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>assemble-application</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <java classname="hu.blackbelt.judo.platform.standalone.ApplicationAssembly" fork="true" failonerror="true">
+                                    <classpath>
+                                        <fileset dir="${distribution.directory}/lib" includes="*.jar"/>
+                                    </classpath>
+                                    <arg file="${distribution.directory}"/>
+                                    <arg file="${project.build.directory}/application"/>
+                                    <arg value="${standalone.accepted-conflicts}"/>
+                                </java>
+                                <!-- own files over those of the platform, for example overrided/etc/logback.xml -->
+                                <copy todir="${distribution.directory}" overwrite="true" failonerror="false">
+                                    <fileset dir="${project.basedir}/overrided" erroronmissingdir="false"/>
+                                </copy>
+                                <chmod file="${distribution.directory}/bin/judo" perm="755"/>
+                                <tar destfile="${project.build.directory}/${project.build.finalName}.tar.gz" compression="gzip" longfile="posix">
+                                    <tarfileset dir="${distribution.directory}" prefix="${project.build.finalName}" excludes="bin/**"/>
+                                    <tarfileset dir="${distribution.directory}" prefix="${project.build.finalName}" includes="bin/**" filemode="755"/>
+                                </tar>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- 3. Attach the artifact -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>attach-standalone</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>attach-artifact</goal>
+                        </goals>
+                        <configuration>
+                            <artifacts>
+                                <artifact>
+                                    <file>${project.build.directory}/${project.build.finalName}.tar.gz</file>
+                                    <type>tar.gz</type>
+                                </artifact>
+                            </artifacts>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            {{> standalone/pom.xml.extra-plugins.fragment.hbs }}
+        </plugins>
+    </build>
+</project>

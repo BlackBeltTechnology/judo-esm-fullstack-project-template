@@ -116,6 +116,50 @@ class StoredVariableHelperTest {
         assertEquals(expected, StoredVariableHelper.shouldGenerateGuiceModules());
     }
 
+    @ParameterizedTest(name = "targetPlatform={0}, generateKarafModule={1} -> standalone {2}, karaf {3}")
+    @CsvSource({
+            "<unset>, <unset>, false, true",
+            "'',      <unset>, false, true",
+            "karaf,   true,    false, true",
+            "karaf,   false,   false, false",
+            "guice,   <unset>, true,  false",
+            "' guice ', true,  true,  false"
+    })
+    void targetPlatform(String targetPlatform, String generateKarafModule, boolean standalone, boolean karaf) {
+        Map<String, Object> context = new HashMap<>();
+        if (!UNSET.equals(targetPlatform)) {
+            context.put(StoredVariableHelper.TARGET_PLATFORM, targetPlatform);
+        }
+        if (!UNSET.equals(generateKarafModule)) {
+            context.put(StoredVariableHelper.GENERATE_KARAF_MODULE, generateKarafModule);
+        }
+        StoredVariableHelper.bindContext(context);
+        assertEquals(standalone, StoredVariableHelper.isStandaloneTarget());
+        assertEquals(karaf, StoredVariableHelper.shouldGenerateKarafModule());
+    }
+
+    @Test
+    void invalidTargetPlatformIsRefused() {
+        StoredVariableHelper.bindContext(Map.of(StoredVariableHelper.TARGET_PLATFORM, "Guice"));
+        assertEquals("Invalid targetPlatform: 'Guice' (supported: karaf, guice)",
+                assertThrows(IllegalArgumentException.class, StoredVariableHelper::isStandaloneTarget).getMessage());
+
+        for (String value : List.of("false", "")) {
+            StoredVariableHelper.bindContext(Map.of(StoredVariableHelper.TARGET_PLATFORM, "guice", StoredVariableHelper.GENERATE_GUICE_MODULES, value));
+            assertEquals("targetPlatform=guice needs the Guice modules, but generateGuiceModules=" + value,
+                    assertThrows(IllegalArgumentException.class, StoredVariableHelper::isStandaloneTarget).getMessage());
+        }
+    }
+
+    @Test
+    void standaloneDirectoryIsReservedOnlyWithoutKaraf() {
+        StoredVariableHelper.bindContext(Map.of(StoredVariableHelper.CUSTOM_FRONTEND_DIR, "standalone/ui"));
+        assertEquals("standalone/ui", StoredVariableHelper.customFrontendDirectory());
+
+        StoredVariableHelper.bindContext(Map.of(StoredVariableHelper.CUSTOM_FRONTEND_DIR, "standalone/ui", StoredVariableHelper.TARGET_PLATFORM, "guice"));
+        assertThrows(IllegalArgumentException.class, StoredVariableHelper::customFrontendDirectory);
+    }
+
     static Stream<Arguments> dialectValues() {
         return Stream.of(
                 Arguments.of("postgresql, hsqldb", List.of("postgresql", "hsqldb")),

@@ -23,6 +23,50 @@
             <plugin>
                 <groupId>org.apache.felix</groupId>
                 <artifactId>maven-bundle-plugin</artifactId>
+{{# if isStandaloneTarget }}
+                <configuration>
+                    <instructions>
+                        <!-- the module that the annotation processor of judo-runtime-core-component generates from the OSGi
+                             annotations; empty while there is no component -->
+                        <Judo-Guice-Modules>${classes;NAMED;${project.groupId}.{{ lowerCase model.name }}.guice.interceptors.{{ capitalizeEL model.name }}InterceptorsModule}</Judo-Guice-Modules>
+                        <_exportcontents>!${project.groupId}.{{ lowerCase model.name }}.guice.interceptors, *</_exportcontents>
+                        <Import-Package>!com.google.inject.*, !hu.blackbelt.judo.runtime.core.component.*, ${osgi-default-import}, *</Import-Package>
+                    </instructions>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <compilerArgs>
+                        <arg>-Ajudo.component.module=${project.groupId}.{{ lowerCase model.name }}.guice.interceptors.{{ capitalizeEL model.name }}InterceptorsModule</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <!-- the compiler fails if it finds the classes that the annotation processor generated in the previous build -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-clean-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>clean-generated-components</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>clean</goal>
+                        </goals>
+                        <configuration>
+                            <excludeDefaultDirectories>true</excludeDefaultDirectories>
+                            <filesets>
+                                <fileset>
+                                    <directory>${project.build.directory}/generated-sources/annotations</directory>
+                                </fileset>
+                            </filesets>
+                        </configuration>
+                    </execution>
+                </executions>
+{{/ if }}
             </plugin>
 
             {{> interceptors/pom.xml.extra-plugins.fragment.hbs }}
@@ -31,6 +75,15 @@
     </build>
 
     <dependencies>
+{{# if isStandaloneTarget }}
+        <dependency>
+            <groupId>hu.blackbelt.judo.runtime</groupId>
+            <artifactId>judo-runtime-core-component</artifactId>
+            <version>${judo-runtime-core-version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+{{/ if }}
         <dependency>
             <groupId>{{ groupId }}</groupId>
             <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-sdk</artifactId>

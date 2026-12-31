@@ -446,7 +446,8 @@ These boolean parameters (managed by `StoredVariableHelper`) control which modul
 | `generateInterceptorModule` | `true` | Interceptor module |
 | `generateSchemaModule` | `true` | Database schema module |
 | `generateKeycloakTheme` | `false` | Keycloak theme |
-| `generateKarafModule` | `true` | Karaf runtime module |
+| `generateKarafModule` | `true` | Karaf runtime module (ignored with `targetPlatform=guice`) |
+| `targetPlatform` | `karaf` | What runs the application: `karaf`, or `guice` for one Java process without Karaf. `guice` generates the `standalone` module instead of `karaf-features` and `karaf-offline`, and `docker` and `judo.sh` use it. Needs `judo-platform` with `judo-platform-standalone`. |
 | `generateLauncherModule` | `false` | Launcher module |
 | `generateSingleActorApplication` | `false` | Single-actor application mode |
 | `generateWebrootModule` | `true` | Webroot module (disabled when single-actor is on) |

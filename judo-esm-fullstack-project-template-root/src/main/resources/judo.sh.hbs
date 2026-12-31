@@ -34,28 +34,50 @@ USAGE: judo.sh COMMANDS... [OPTIONS...]
         -M --skip-model                     Skip model building.
         -B --skip-backend                   Skip backend building.
         -F --skip-frontend                  Skip frontend building (also the custom frontend of the web-root module).
+{{# if isStandaloneTarget }}
+        -KA --skip-standalone               Skip assembling the standalone application.
+{{ else }}
         -KA --skip-karaf                    Skip Backend Karaf building.
+{{/ if }}
         -S --skip-schema                    Skip building schema migration image.
         -ma --maven-argument                Add extra maven argument.
         -q --quick                          Quick mode which uses cache and ignores validations.
         -i --ignore-checksum                Ignores checksum errors and updates checksums according to new sources.
 
+{{# if isStandaloneTarget }}
+{{ else }}
     reckless                                Build and run project in reckless mode. It is skipping validations, docker builds and run as fast as possible.
+{{/ if }}
     start                                   Run application with postgresql and keycloak.
+{{# if isStandaloneTarget }}
+{{ else }}
         -W --skip-watch-bundles             Disable watching of bundle changes
+{{/ if }}
         -K --skip-keycloak                  Skip starting keycloak.
         -o \"<name>=<value>,<name2>=<value2>, ...\" --options \"<name>=<value>,<name2>=<value2>, ...\"
                                             Add options (defaults can be defined in judo.properties)
                                             Available options:
+{{# if isStandaloneTarget }}
+                                               runtime = standalone | compose (karaf means standalone too)
+{{ else }}
                                                runtime = karaf | compose
+{{/ if }}
                                                dbtype = hsqldb | postgresql
                                                compose_env = compose-develop | compose-postgresql-https | or any directory defined in ${MODEL_DIR}/docker
                                                model_dir = model project directory. Default is the application's parent.
+{{# if isStandaloneTarget }}
+                                               karaf_port = <port of the application>
+{{ else }}
                                                karaf_port = <port>
+{{/ if }}
                                                postgres_port = <port>
                                                keycloak_port = <port>
                                                compose_access_ip = <alternate ip address to access app>
+{{# if isStandaloneTarget }}
+                                               debug_port = <port of the Java debugger>, default is 5005
+{{ else }}
                                                karaf_enable_admin_user = 1
+{{/ if }}
                                                java_compiler = ejc | javac. Which compuler can be used, default is ejc
     stop                                    Stop application, postgresql and keycloak. (if running)
     status                                  Print status of containers
@@ -87,7 +109,11 @@ EXAMPLES:
     ./judo.sh build start -K                Stop postgresql docker container then build and restart application.
     ./judo.sh build -M -F clean start       Stop postgresql docker container then rebuild app and start application with clean db.
     ./judo.sh build -M -F start -K          Rebuild app and restart application.
+{{# if isStandaloneTarget }}
+    ./judo.sh build -ma \"-rf :${app_name}-application-standalone\"
+{{ else }}
     ./judo.sh build -ma \"-rf :${app_name}-application-karaf-offline\"
+{{/ if }}
                                             Continue build from module.
     ./judo.sh start -o \"runtime=compose,compose_env=compose-postgresql-https'\"
                                             Run application in docker compose using the compose-postgresql-https's docker-compose.yaml
@@ -207,7 +233,11 @@ parse_command_args () {
                 -M | --skip-model)              buildModel=0; shift 1;;
                 -B | --skip-backend)            buildBackend=0; shift 1;;
                 -F | --skip-frontend)           buildFrontend=0; shift 1;;
+{{# if isStandaloneTarget }}
+                -KA | --skip-karaf | --skip-standalone) buildKaraf=0; shift 1;;
+{{ else }}
                 -KA | --skip-karaf)             buildKaraf=0; shift 1;;
+{{/ if }}
                 -d | --docker)                  dockerBuilding=1; shift 1;;
                 -S | --skip-schema)             schemaBuilding=0; shift 1;;
                 -v | --version)                 shift 1; versionNumber=$1; shift 1;;
@@ -540,6 +570,111 @@ start_postgres () {
 }
 
 
+{{# if isStandaloneTarget }}
+# This project was generated for the standalone runtime (targetPlatform=guice in generator-parameter.properties): one
+# Java process without Karaf. The names of the functions and variables are the same as in a project for Karaf.
+
+# Args:
+# 1 - port
+# 2 - directory of the running application
+# Returns 1 if the application is running
+karaf_running () {
+    local KARAF_DIR=$2
+    local pid
+    pid=$(cat "${KARAF_DIR}/judo.pid" 2>/dev/null)
+    [ -z "$pid" ] && return 0
+    # After a restart of the computer another process can have the same id. The last argument of the application is its
+    # directory, without symbolic links.
+    case "$(ps -p "$pid" -o command= 2>/dev/null)" in
+        *"judo.platform.standalone.Main $(cd "$KARAF_DIR" && pwd -P)")
+            return 1
+            ;;
+    esac
+    return 0
+}
+
+# Args:
+# 1 - port
+# 2 - directory of the running application
+stop_karaf () {
+    local KARAF_DIR=$2
+    karaf_running $1 "$KARAF_DIR"
+    if [ $? -eq 1 ]; then
+        echo "Stopping application"
+        local pid
+        pid=$(cat "${KARAF_DIR}/judo.pid")
+        kill "$pid"
+        # running requests are finished first
+        for i in $(seq 1 60); do
+            karaf_running $1 "$KARAF_DIR" && return 0
+            sleep 1
+        done
+        echo "The application did not stop in 60 seconds, killing it"
+        kill -9 "$pid"
+    else
+        echo "Application is not running"
+    fi
+}
+
+# Args:
+# 1 - dbtype
+# 2 - port
+# 3 - keycloak port
+# 4 - directory of the running application
+# 5 - postgres port (optional)
+start_karaf () {
+    local DB_TYPE=$1
+    local KARAF_PORT=$2
+    local KEYCLOAK_PORT=$3
+    local KARAF_DIR=$4
+    local POSTGRES_PORT=$5
+
+    karaf_running $KARAF_PORT "$KARAF_DIR"
+    if [ $? -eq 1 ]; then
+        echo "Application is already running. You can stop it before run for restart."
+        return 0
+    else
+        tcp_port_is_open 127.0.0.1 $KARAF_PORT
+        if [ $? -eq 0 ]
+        then
+            echo "Port is already used: ${KARAF_PORT}"
+            exit 1
+        fi
+    fi
+    export JUDO_PLATFORM_HTTP_PORT=$KARAF_PORT
+    export JUDO_PLATFORM_RDBMS_DIALECT=$DB_TYPE
+
+    if [ "$DB_TYPE" = "postgresql" ]; then
+        export JUDO_PLATFORM_RDBMS_DB_HOST=localhost
+        export JUDO_PLATFORM_RDBMS_DB_PORT=$POSTGRES_PORT
+    fi
+
+    export JUDO_PLATFORM_RDBMS_DB_DATABASE=${schema_name}
+    export JUDO_PLATFORM_RDBMS_DB_USER=${schema_name}
+    export JUDO_PLATFORM_RDBMS_DB_PASSWORD=${schema_name}
+    export JUDO_PLATFORM_KEYCLOAK_AUTH_SERVER_URL=http://localhost:${KEYCLOAK_PORT}/auth
+    local VERSION_NUMBER
+    VERSION_NUMBER=$(project_version) || exit 1
+
+    if [ -f ${MODEL_DIR}/judo-karaf.env ]; then
+        source ${MODEL_DIR}/judo-karaf.env
+        local variables_export=$(cut -d= -f1 ${MODEL_DIR}/judo-karaf.env)
+        export ${variables_export}
+    fi
+
+    rm -rf "$KARAF_DIR" && \
+    mkdir "$KARAF_DIR" && \
+    tar xzf "$APP_DIR/standalone/target/${app_name}-application-standalone-${VERSION_NUMBER}.tar.gz" -C "$KARAF_DIR" --strip-components 1 || exit
+
+    export EXTRA_JAVA_OPTS="-Xms1024m -Xmx1024m -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:${debug_port:-5005}"
+
+    cd "$KARAF_DIR" || exit
+    # bin/judo replaces itself with Java, so this is the id of the Java process
+    nohup "$KARAF_DIR/bin/judo" > "${KARAF_DIR}/console.out" 2>&1 &
+    echo $! > "${KARAF_DIR}/judo.pid"
+}
+
+{{ else }}
 # Args:
 # 1 - karaf port
 # 2 - karaf dir
@@ -647,6 +782,7 @@ start_karaf () {
     (nohup $KARAF_DIR/bin/karaf debug run clean > ${KARAF_DIR}/console.out &) || exit
 }
 
+{{/ if }}
 append () {
     local orig=$1
     local added=$2
@@ -832,6 +968,12 @@ build () {
     if [ $ignoreBuildChecksum -eq 1 ]; then
         args="$args -DvalidateChecksum=false"
     fi
+{{# if isStandaloneTarget }}
+    if [ $reckless -eq 1 ]; then
+        echo "Reckless mode replaces modules of a running Karaf, this project runs without it. Use: ./judo.sh build -q start"
+        exit 1
+    fi
+{{/ if }}
     if [ $reckless -eq 1 ]; then
         if [ $karaf -eq 0 ]; then
            echo "Reckless mode can be used with local karaf only"
@@ -886,7 +1028,11 @@ build () {
             args="$args -DskipModels"
         fi
         if [ $buildKaraf -eq 0 ]; then
+{{# if isStandaloneTarget }}
+            args="$args -DskipStandalone"
+{{ else }}
             args="$args -DskipKaraf"
+{{/ if }}
         fi
         if [ $dockerBuilding -eq 0 ]; then
             args="$args -DskipDocker -DskipSchemaDocker -DkarafOfflineZip=false"
@@ -1066,7 +1212,11 @@ CURR_DIR=$PROJECT_ROOT
 APP_DIR=$PROJECT_ROOT/application
 MODEL_DIR=$PROJECT_ROOT
 
+{{# if isStandaloneTarget }}
+KARAF_DIR="${APP_DIR}/.standalone"
+{{ else }}
 KARAF_DIR="${APP_DIR}/.karaf"
+{{/ if }}
 
 # JUDO_MVN is checked before the usage text, the profile or sdkman (it reads only the environment and PROJECT_ROOT)
 validate_judo_mvn
@@ -1288,9 +1438,17 @@ if [ $status -eq 1 ]; then
     if [ $karaf -eq 1 ]; then
         karaf_running $KARAF_PORT $KARAF_DIR
         if [ $? -eq 1 ]; then
+{{# if isStandaloneTarget }}
+            echo "Application is running"
+{{ else }}
             echo "Karaf is running"
+{{/ if }}
         else
+{{# if isStandaloneTarget }}
+            echo "Application is not running"
+{{ else }}
             echo "Karaf is not running"
+{{/ if }}
         fi
         if [ $postgres -eq 1 ]; then
             docker_instance_running postgres-${schema_name}
@@ -1339,7 +1497,11 @@ fi
 if [ $start -eq 1 ]; then
     if [ $karaf -eq 1 ]; then
         start_local_env
+{{# if isStandaloneTarget }}
+        (tail -n 200 -f ${KARAF_DIR}/console.out ; echo "Application and other services still running\n")
+{{ else }}
         (tail -n 200 -f ${KARAF_DIR}/console.out ; echo "Karaf and other services still running\n")
+{{/ if }}
     elif [ $compose -eq 1 ]; then
         dashed_domain=$(get_dashed_ip)
         start_compose $compose_env

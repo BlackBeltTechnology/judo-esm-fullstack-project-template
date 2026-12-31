@@ -57,11 +57,14 @@ class BaselineAllowListTest {
             Pattern.compile("(application/)?(frontend-react|e2e|model|web-root)/pom\\.xml"),
             Pattern.compile("(application/)?e2e/[^/]+/pom\\.xml"),
             Pattern.compile("(application/)?model/pipeline\\.yaml"),
-            // JNG-6491: osgi-filestore-version / osgi-i18n-version properties and their use
+            // JNG-6491: osgi-filestore-version / osgi-i18n-version properties and their use; JNG-6555: Guava version
             Pattern.compile("(application/)?pom\\.xml"),
             Pattern.compile("(application/)?integration-test/pom\\.xml"),
             // JNG-6500: Lombok and Mockito versions
-            Pattern.compile("(application/)?(app|interceptors)/pom\\.xml"));
+            Pattern.compile("(application/)?(app|interceptors)/pom\\.xml"),
+            // JNG-6055: targetPlatform parameter of new projects, .standalone directory
+            Pattern.compile("generator-parameter\\.properties"),
+            Pattern.compile("application/\\.gitignore"));
 
     static String relativeToTree(String path) {
         String tree = path.replaceFirst("^(.*/)?src/test/resources/", "");
@@ -99,7 +102,7 @@ class BaselineAllowListTest {
                 "src/test/resources/baseline-pipeline/root/application/model/northwind.model",
                 "src/test/resources/baseline-pipeline/root/judo.properties",
                 "src/test/resources/baseline-workflow/application/karaf-features/pom.xml",
-                "src/test/resources/baseline-workflow/generator-parameter.properties")) {
+                "src/test/resources/baseline-pipeline/root/application/frontend-react/northwind__admin/generator-parameter.properties")) {
             assertFalse(allowed(notOk), notOk);
         }
     }
