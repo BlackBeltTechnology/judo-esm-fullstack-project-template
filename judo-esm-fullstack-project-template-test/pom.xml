@@ -1624,17 +1624,11 @@
                                 </goals>
                                 <configuration>
                                     <target>
-                                        <property name="fv.versions" location="${basedir}/target/test-classes/esm/root/judo-version.properties"/>
-                                        <loadproperties srcFile="${basedir}/src/test/resources/feature-versions.properties" prefix="fv."/>
-                                        <fail unless="fv.judo-tatami-client-version" message="feature-versions.properties: judo-tatami-client-version missing"/>
-                                        <fail unless="fv.judo-tatami-pipeline-version" message="feature-versions.properties: judo-tatami-pipeline-version missing"/>
-                                        <fail unless="fv.judo-tatami-version" message="feature-versions.properties: judo-tatami-version missing"/>
-                                        <propertyfile file="${fv.versions}">
-                                            <entry key="judo-tatami-client-version" value="${fv.judo-tatami-client-version}"/>
-                                            <entry key="judo-tatami-pipeline-version" value="${fv.judo-tatami-pipeline-version}"/>
-                                            <entry key="judo-tatami-version" value="${fv.judo-tatami-version}"/>
-                                        </propertyfile>
-                                        <echo message="feature-versions: judo-tatami-client-version=${fv.judo-tatami-client-version}, judo-tatami-pipeline-version=${fv.judo-tatami-pipeline-version}, judo-tatami-version=${fv.judo-tatami-version} -> ${fv.versions}"/>
+                                        <!-- appended: the last value of a key wins -->
+                                        <concat destfile="${basedir}/target/test-classes/esm/root/judo-version.properties" append="true" fixlastline="true">
+                                            <header>${line.separator}</header>
+                                            <fileset file="${basedir}/src/test/resources/feature-versions.properties"/>
+                                        </concat>
                                     </target>
                                 </configuration>
                             </execution>
