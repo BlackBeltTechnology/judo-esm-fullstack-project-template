@@ -157,7 +157,7 @@ To generate a new JUDO application from your ESM model, create a consumer POM:
         <judo-platform-version>2.0.1</judo-platform-version>
 
         <!-- Template Version -->
-        <judo-esm-fullstack-project-template-version>1.0.0-SNAPSHOT</judo-esm-fullstack-project-template-version>
+        <judo-esm-fullstack-project-template-version>2.0.0-SNAPSHOT</judo-esm-fullstack-project-template-version>
 
         <!-- Frontend Configuration -->
         <frontend-type>react</frontend-type>
@@ -652,7 +652,7 @@ For detailed CI/CD workflow, see [CIFLOW.md](.github/CIFLOW.md).
 
 This project uses **CI-friendly versioning** with the `flatten-maven-plugin`:
 
-- Version defined in root POM: `<revision>1.0.0-SNAPSHOT</revision>`
+- Version defined in root POM: `<revision>2.0.0-SNAPSHOT</revision>`
 - Child POMs reference: `<version>${revision}</version>`
 - Flattened POMs are generated during build to resolve the placeholder
 

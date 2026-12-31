@@ -236,6 +236,10 @@ of one of the jars to `standalone.accepted-conflicts`.
 More libraries or modules of the application can be added in `standalone/pom.xml.extra-dependencies.fragment.hbs`. Files in
 `standalone/overrided` replace the files of the platform, for example `overrided/etc/logback.xml`.
 
+The platform contains the JAXB of `jakarta.xml.bind`. An application with a library that uses the old JAXB, for example docx4j 8,
+needs `com.sun.xml.bind:jaxb-impl:2.3.9` in `standalone/pom.xml.extra-dependencies.fragment.hbs` and `jaxb-impl` in
+`standalone.accepted-conflicts`.
+
 {{ else }}
 === `karaf-features`
 
