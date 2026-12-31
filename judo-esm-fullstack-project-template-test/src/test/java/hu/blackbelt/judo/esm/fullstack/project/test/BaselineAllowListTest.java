@@ -57,7 +57,7 @@ class BaselineAllowListTest {
             Pattern.compile("(application/)?(frontend-react|e2e|model|web-root)/pom\\.xml"),
             Pattern.compile("(application/)?e2e/[^/]+/pom\\.xml"),
             Pattern.compile("(application/)?model/pipeline\\.yaml"),
-            // JNG-6491: osgi-filestore-version / osgi-i18n-version properties and their use
+            // JNG-6491: osgi-filestore-version / osgi-i18n-version properties and their use; JNG-6555: Guava version
             Pattern.compile("(application/)?pom\\.xml"),
             Pattern.compile("(application/)?integration-test/pom\\.xml"),
             // JNG-6500: Lombok and Mockito versions
