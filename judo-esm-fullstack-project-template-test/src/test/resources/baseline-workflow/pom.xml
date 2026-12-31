@@ -19,7 +19,7 @@
     <properties>
         <revision>@project.version@</revision>
         <judo-meta-esm-version>1.2.0.V</judo-meta-esm-version>
-        <judo-esm-fullstack-project-template-version>1.0.0.V</judo-esm-fullstack-project-template-version>
+        <judo-esm-fullstack-project-template-version>2.0.0.V</judo-esm-fullstack-project-template-version>
         <judo-version-updater-maven-plugin-version>1.0.0.V</judo-version-updater-maven-plugin-version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <timestamp>${maven.build.timestamp}</timestamp>
