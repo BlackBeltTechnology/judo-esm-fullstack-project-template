@@ -24,7 +24,12 @@
                 <configuration>
                     <instructions>
                         <_exportcontents>!${project.groupId}.{{ lowerCase model.name }}.guice, !*.internal*, !*.impl*, *</_exportcontents>
+{{# if isStandaloneTarget }}
+                        <Judo-Guice-Modules>${project.groupId}.{{ lowerCase model.name }}.guice.{{ capitalizeEL model.name }}DaoModules,${project.groupId}.{{ lowerCase model.name }}.guice.{{ capitalizeEL model.name }}OperationModules</Judo-Guice-Modules>
+                        <Import-Package>!com.google.inject.*, !hu.blackbelt.judo.runtime.core.component.*, ${osgi-default-import}, *</Import-Package>
+{{ else }}
                         <Import-Package>!com.google.inject, ${osgi-default-import}, *</Import-Package>
+{{/ if }}
                     </instructions>
                 </configuration>
 {{/ if }}
@@ -78,6 +83,9 @@
                                 <uri>mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-internal-wrapper:${judo-psm-generator-sdk-core-version}</uri>
 {{# if shouldGenerateGuiceModules }}
                                 <uri>mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-guice:${judo-psm-generator-sdk-core-version}</uri>
+{{/ if }}
+{{# if isStandaloneTarget }}
+                                <uri>mvn:hu.blackbelt.judo.generator:judo-psm-generator-sdk-core-guice-operation:${judo-psm-generator-sdk-core-version}</uri>
 {{/ if }}
                             </uris>
                             <type>psm-sdk-core</type>
@@ -226,6 +234,14 @@
             <artifactId>judo-psm-generator-sdk-core-guice</artifactId>
             <version>${judo-psm-generator-sdk-core-version}</version>
         </dependency>
+{{# if isStandaloneTarget }}
+
+        <dependency>
+            <groupId>hu.blackbelt.judo.generator</groupId>
+            <artifactId>judo-psm-generator-sdk-core-guice-operation</artifactId>
+            <version>${judo-psm-generator-sdk-core-version}</version>
+        </dependency>
+{{/ if }}
 
         <dependency>
             <groupId>com.google.inject</groupId>

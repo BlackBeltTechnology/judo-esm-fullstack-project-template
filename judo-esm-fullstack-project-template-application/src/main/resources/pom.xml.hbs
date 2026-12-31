@@ -368,6 +368,21 @@
             </modules>
         </profile>
         {{/ if }}
+        {{# if isStandaloneTarget }}
+
+        <profile>
+            <id>build-standalone</id>
+            <activation>
+                <property>
+                    <name>!skipStandalone</name>
+                </property>
+            </activation>
+
+            <modules>
+                <module>standalone</module>
+            </modules>
+        </profile>
+        {{/ if }}
 
         <profile>
             <id>sign-artifacts</id>
