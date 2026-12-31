@@ -137,6 +137,15 @@ class StandaloneTargetTest {
         assertEquals(0, process.waitFor(), output);
     }
 
+    /** The Eclipse compiler refuses a class that is both a source and a result of the annotation processor. */
+    @Test
+    void generatedComponentsAreDeletedBeforeTheCompilation() {
+        for (String module : List.of("app", "interceptors")) {
+            assertEquals(List.of("${project.build.directory}/generated-sources/annotations"), Poms.texts(Poms.parse(APPLICATION.resolve(module).resolve("pom.xml")),
+                    "/project/build/plugins/plugin[artifactId='maven-clean-plugin']/executions/execution[phase='generate-sources']/configuration/filesets/fileset/directory"), module);
+        }
+    }
+
     /** The commands are cut out of the script: the rest of it needs Maven and Docker. */
     @Test
     @DisabledOnOs(OS.WINDOWS)
