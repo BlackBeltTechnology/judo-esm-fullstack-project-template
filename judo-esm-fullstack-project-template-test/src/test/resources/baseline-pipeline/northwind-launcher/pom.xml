@@ -47,7 +47,7 @@
         <!-- End of 'pom.xml.model-properties-definition.fragment.hbs' -->
 
         <!-- To define create 'pom.xml.judo-properties-definition.fragment.hbs' file -->
-        <judo-runtime-core-version>2.0.0.20261231_120250_daf39d64_feature_JNG_6548_Karaf45Jakarta</judo-runtime-core-version>
+        <judo-runtime-core-version>2.0.0.20261231_170655_46acc6e0_feature_JNG_6548_Karaf45Jakarta</judo-runtime-core-version>
         <judo-dao-api-version>1.0.4.20260311_102800_7e7131d1_develop</judo-dao-api-version>
         <judo-dispatcher-api-version>1.0.3.20260311_104219_ef26bd53_develop</judo-dispatcher-api-version>
         <judo-sdk-common-version>1.0.4.20261128_041700_7a85ec3a_develop</judo-sdk-common-version>
@@ -55,8 +55,8 @@
         <osgi-filestore-version>2.0.0.V</osgi-filestore-version>
         <osgi-i18n-version>1.1.0.V</osgi-i18n-version>
         
-        <judo-tatami-version>2.0.0.20261231_023210_f4beb8d1_feature_JNG_6548_Karaf45Jakarta </judo-tatami-version>
-        <judo-platform-version>3.0.0.20261231_121905_bc39778d_feature_JNG_6548_Karaf45Jakarta</judo-platform-version>
+        <judo-tatami-version>2.0.0.20261231_164235_3029adf6_feature_JNG_6548_Karaf45Jakarta </judo-tatami-version>
+        <judo-platform-version>3.0.0.20261231_172036_1825c165_feature_JNG_6548_Karaf45Jakarta</judo-platform-version>
         <judo-rdbms-schema-version>1.0.0.20261207_165626_5587dee2_develop</judo-rdbms-schema-version>
         <judo-tatami-client-version>1.1.0.20261207_165616_dd9da5af_develop</judo-tatami-client-version>
         <judo-tatami-pipeline-version>1.1.0.20261207_172002_c6e6a3ba_develop</judo-tatami-pipeline-version>

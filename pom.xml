@@ -48,7 +48,7 @@
 
         <judo-generator-commons-version>1.0.0.20261231_093321_9d3450ca_develop</judo-generator-commons-version>
         <judo-meta-esm-version>1.2.0.20261231_095843_b6be8951_develop</judo-meta-esm-version>
-        <judo-tatami-version>2.0.0.20261231_023210_f4beb8d1_feature_JNG_6548_Karaf45Jakarta</judo-tatami-version>
+        <judo-tatami-version>2.0.0.20261231_164235_3029adf6_feature_JNG_6548_Karaf45Jakarta</judo-tatami-version>
         <!-- judoTatamiPipelineVersion of the template-test (pipeline layout); = versions develop. Not a project-meta
              dependency, so the [Release] Updating versions commits do not refresh it; the generated projects and the
              template-test take the real value from judo-version.properties (update-judo-versions / judo.sh update). -->
