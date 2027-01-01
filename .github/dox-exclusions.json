@@ -1,0 +1,10 @@
+[
+  {
+    "path": "judo-esm-fullstack-project-template-test/src/test/resources/baseline-pipeline",
+    "reason": "Expected generator output, compared byte by byte by tests; its AGENTS.md is output too"
+  },
+  {
+    "path": "judo-esm-fullstack-project-template-test/src/test/resources/baseline-workflow",
+    "reason": "Expected generator output, compared byte by byte by tests; its AGENTS.md is output too"
+  }
+]
