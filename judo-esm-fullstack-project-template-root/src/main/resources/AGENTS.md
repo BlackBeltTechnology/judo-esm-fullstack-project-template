@@ -22,15 +22,15 @@ Templates of the generated project root: Handlebars sources that `fullstack-proj
 | `mvnw.hbs` | Apache Maven Wrapper 3.3.2 POSIX start script. Reads `MVNW_REPOURL`, `MVNW_USERNAME`/`MVNW_PASSWORD`, `MVNW_VERBOSE`, `JAVA_HOME`. Only its first 40 lines were reviewed. |
 | `pnpmw.cmd.hbs` | Windows wrapper of the pinned pnpm and Node from `.nodejs\`; installs them through `mvnw.cmd` when missing. Cannot `exec`, so Ctrl-C asks "Terminate batch job (Y/N)?". |
 | `pnpmw.hbs` | POSIX wrapper of the pinned pnpm and Node: `exec`s `$NODE` with `$PNPM_CLI` and `--config.manage-package-manager-versions=false`. Installs missing versions through `./mvnw` (`install-node-and-pnpm`). No global node or pnpm is used. |
-| `pom.xml.distribution-management.fragment.hbs` | Empty extension point for `distributionManagement`: one comment. Included by `pom.xml.hbs`; defines no repository itself. |
-| `pom.xml.extra-dependency-management.fragment.hbs` | Empty extension point for dependency management entries: one comment. No template in this directory includes it. |
-| `pom.xml.extra-modules.fragment.hbs` | Empty extension point for Maven modules: one comment. No template in this directory includes it. |
+| `pom.xml.distribution-management.fragment.hbs` | Empty extension point for `distributionManagement`: two comments only. Included by `pom.xml.hbs`; defines no repository itself. |
+| `pom.xml.extra-dependency-management.fragment.hbs` | Empty extension point for dependency management entries: two comments only. No template in this directory includes it. |
+| `pom.xml.extra-modules.fragment.hbs` | Empty extension point for Maven modules: two comments only. No template in this directory includes it. |
 | `pom.xml.extra-plugin-management.fragment.hbs` | Empty extension point for `pluginManagement` plugins: two comments only, included by `pom.xml.hbs` inside `pluginManagement`. |
-| `pom.xml.extra-plugins.fragment.hbs` | Empty extension point for `plugins`: one comment, included by `pom.xml.hbs` at its plugin list. |
-| `pom.xml.extra-profiles.fragment.hbs` | Empty extension point for `profiles`: one comment, included by `pom.xml.hbs` after the last profile, before `</profiles>`. |
+| `pom.xml.extra-plugins.fragment.hbs` | Empty extension point for `plugins`: two comments only, included by `pom.xml.hbs` at its plugin list. |
+| `pom.xml.extra-profiles.fragment.hbs` | Empty extension point for `profiles`: two comments only, included by `pom.xml.hbs` after the last profile, before `</profiles>`. |
 | `pom.xml.hbs` | Root POM template: profiles `build-application`, `update-version`, `generate-root`, `download-cli-for-generate-root`, `generate-application`. Pins `maven-compiler-plugin` 3.11.0, `maven-clean-plugin` 3.2.0, `flatten-maven-plugin` 1.5.0. The CLI download profile is wrapped in `shouldGenerateAgentCli`. |
-| `pom.xml.model-properties-definition.fragment.hbs` | Empty override point for model properties, included in `<properties>`: one comment, which says "To redifine" and asks for an override file. |
+| `pom.xml.model-properties-definition.fragment.hbs` | Empty override point for model properties, included in `<properties>`: two comments only, the first says "To redifine" and asks for an override file. |
 | `pom.xml.project-definition.fragment.hbs` | Identity fragment included at the top of `pom.xml.hbs`: `artifactId` from lowercased `model.name`, `groupId`, `version` `${revision}`, `name` as "`model.name` model". |
-| `pom.xml.properties-definition.fragment.hbs` | Empty extension point for `<properties>`: one comment, included by `pom.xml.hbs` after the model properties. |
+| `pom.xml.properties-definition.fragment.hbs` | Empty extension point for `<properties>`: two comments only, included by `pom.xml.hbs` after the model properties. |
 | `pom.xml.repository-definition.fragment.hbs` | Declares the `judo-ng` repository and plugin repository at `https://nexus.judo.technology/repository/maven-judong`, releases enabled, snapshots disabled. |
 | `sdkmanrc.hbs` | Template of `.sdkmanrc`: `java` from `toolchainSdkmanJava`, `mvnd` from `toolchainSdkmanMvnd`, both triple-brace (unescaped). Pins no Maven version. |
