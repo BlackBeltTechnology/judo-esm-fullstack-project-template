@@ -112,7 +112,7 @@ graph LR
   GenCommons["judo-generator-commons<br/><i>Generator Framework</i>"]
   HBS["Handlebars 4.1.2<br/><i>Template Engine</i>"]
   SpEL["Spring Expression 5.0<br/><i>Path Expressions</i>"]
-  Lombok["Lombok 1.18.34<br/><i>Code Generation</i>"]
+  Lombok["Lombok 1.18.48<br/><i>Code Generation</i>"]
   OSGi["Apache Felix<br/><i>OSGi Bundles</i>"]
   SLF4J["SLF4J + Logback<br/><i>Logging</i>"]
 
@@ -157,7 +157,7 @@ To generate a new JUDO application from your ESM model, create a consumer POM:
         <judo-platform-version>2.0.1</judo-platform-version>
 
         <!-- Template Version -->
-        <judo-esm-fullstack-project-template-version>1.0.0-SNAPSHOT</judo-esm-fullstack-project-template-version>
+        <judo-esm-fullstack-project-template-version>2.0.0-SNAPSHOT</judo-esm-fullstack-project-template-version>
 
         <!-- Frontend Configuration -->
         <frontend-type>react</frontend-type>
@@ -456,7 +456,8 @@ These boolean parameters (managed by `StoredVariableHelper`) control which modul
 | `generateInterceptorModule` | `true` | Interceptor module |
 | `generateSchemaModule` | `true` | Database schema module |
 | `generateKeycloakTheme` | `false` | Keycloak theme |
-| `generateKarafModule` | `true` | Karaf runtime module |
+| `generateKarafModule` | `true` | Karaf runtime module (ignored with `targetPlatform=guice`) |
+| `targetPlatform` | `karaf` | What runs the application: `karaf`, or `guice` for one Java process without Karaf. `guice` generates the `standalone` module instead of `karaf-features` and `karaf-offline`, and `docker` and `judo.sh` use it. Needs `judo-platform` with `judo-platform-standalone`. |
 | `generateLauncherModule` | `false` | Launcher module |
 | `generateSingleActorApplication` | `false` | Single-actor application mode |
 | `generateWebrootModule` | `true` | Webroot module (disabled when single-actor is on) |
@@ -572,6 +573,19 @@ Helper methods are available in templates for string transformations.
 {{ pathName "com::example::Entity" }}
 ```
 
+### Versions of JUDO Artifacts
+
+Never write the version of a JUDO artifact into a template. Every key of `judo-version.properties` is available as a
+template variable: the generator removes the separators and continues with an upper-case letter.
+
+| Key in `judo-version.properties` | Template variable |
+|---|---|
+| `judo-runtime-core-version` | `{{ judoRuntimeCoreVersion }}` |
+| `osgi-i18n-version` | `{{ osgiI18nVersion }}` |
+
+Define the version once as a Maven property in `pom.xml.judo-properties-definition.fragment.hbs` and use the property in the
+modules (`${osgi-i18n-version}`). An unknown variable is not an error: it renders as an empty string.
+
 ### Testing Changes
 
 1. Build the template: `mvn clean install`
@@ -648,7 +662,7 @@ For detailed CI/CD workflow, see [CIFLOW.md](.github/CIFLOW.md).
 
 This project uses **CI-friendly versioning** with the `flatten-maven-plugin`:
 
-- Version defined in root POM: `<revision>1.0.0-SNAPSHOT</revision>`
+- Version defined in root POM: `<revision>2.0.0-SNAPSHOT</revision>`
 - Child POMs reference: `<version>${revision}</version>`
 - Flattened POMs are generated during build to resolve the placeholder
 
