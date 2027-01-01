@@ -2,7 +2,7 @@
 
 | File | Purpose |
 |---|---|
-| `BaselineAllowListTest.java` | TP-67: baseline diff vs merge-base with `origin/develop` stays on the allow-list (skipped without that ref); pure allow-list samples. JNG-6491 adds `application/pom.xml`, `integration-test/pom.xml`. JNG-6500 adds `app/pom.xml`, `interceptors/pom.xml`. JNG-6548 adds `(rest|karaf-features|karaf-offline)/pom.xml`. JNG-6055 adds `generator-parameter.properties`, `application/.gitignore`. |
+| `BaselineAllowListTest.java` | TP-67: baseline diff vs merge-base with `origin/develop` stays on the allow-list (skipped without that ref); pure allow-list samples. JNG-6491 adds `application/pom.xml`, `integration-test/pom.xml`. JNG-6500 adds `app/pom.xml`, `interceptors/pom.xml`. JNG-6548 adds `(rest|karaf-features|karaf-offline)/pom.xml`. JNG-6055 adds `generator-parameter.properties`, `application/.gitignore`. JNG-6588 adds the removed HTTPS compose files. |
 | `CustomFrontendGenerationTest.java` | TP-49/50: default and `customFrontendDir=` web-root equal baseline; custom-frontend pom bindings. |
 | `FeatureVersionsTest.java` | TP-34: keys of `src/test/resources/feature-versions.properties` reach root `judo-version.properties` and `application/pom.xml`; `Assume`-skips when the file is absent. |
 | `GeneratedTrees.java` | Access to `target/test-classes/esm/<tree>`: `root()`, `application()`, `tree(name)`, `yaml(file)` (SnakeYAML), `files(tree)` (without `.generated-files*`), `raw(file)` (ISO-8859-1), `normalised(file|content)` (`VERSION_STAMP` -> `V`), `frontendActors(application)` (empty without `frontend-react/`, JNG-6466). |
