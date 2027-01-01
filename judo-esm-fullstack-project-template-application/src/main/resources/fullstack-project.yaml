@@ -243,26 +243,6 @@ templates:
     actorTypeBased: false
     conditionExpression: "#shouldGenerateDockerModule()"
 
-  - name: docker/compose-postgresql-https/docker-compose.yml
-    pathExpression: "'docker/compose-postgresql-https/docker-compose.yml'"
-    templateName: docker/compose-postgresql-https/docker-compose.yml.hbs
-    actorTypeBased: false
-    conditionExpression: "#shouldGenerateDockerModule()"
-
-  - name: docker/compose-postgresql-https/tls.yml
-    pathExpression: "'docker/compose-postgresql-https/tls.yml'"
-    templateName: docker/compose-postgresql-https/tls.yml
-    actorTypeBased: false
-    copy: true
-    conditionExpression: "#shouldGenerateDockerModule()"
-
-  - name: docker/compose-postgresql-https/traefik.yml
-    pathExpression: "'docker/compose-postgresql-https/traefik.yml'"
-    templateName: docker/compose-postgresql-https/traefik.yml
-    actorTypeBased: false
-    copy: true
-    conditionExpression: "#shouldGenerateDockerModule()"
-
   ###############################################
   # karaf-features
   ###############################################
