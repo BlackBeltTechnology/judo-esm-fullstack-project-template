@@ -157,7 +157,7 @@ To generate a new JUDO application from your ESM model, create a consumer POM:
         <judo-platform-version>2.0.1</judo-platform-version>
 
         <!-- Template Version -->
-        <judo-esm-fullstack-project-template-version>1.0.0-SNAPSHOT</judo-esm-fullstack-project-template-version>
+        <judo-esm-fullstack-project-template-version>2.0.0-SNAPSHOT</judo-esm-fullstack-project-template-version>
 
         <!-- Frontend Configuration -->
         <frontend-type>react</frontend-type>
@@ -446,7 +446,8 @@ These boolean parameters (managed by `StoredVariableHelper`) control which modul
 | `generateInterceptorModule` | `true` | Interceptor module |
 | `generateSchemaModule` | `true` | Database schema module |
 | `generateKeycloakTheme` | `false` | Keycloak theme |
-| `generateKarafModule` | `true` | Karaf runtime module |
+| `generateKarafModule` | `true` | Karaf runtime module (ignored with `targetPlatform=guice`) |
+| `targetPlatform` | `karaf` | What runs the application: `karaf`, or `guice` for one Java process without Karaf. `guice` generates the `standalone` module instead of `karaf-features` and `karaf-offline`, and `docker` and `judo.sh` use it. Needs `judo-platform` with `judo-platform-standalone`. |
 | `generateLauncherModule` | `false` | Launcher module |
 | `generateSingleActorApplication` | `false` | Single-actor application mode |
 | `generateWebrootModule` | `true` | Webroot module (disabled when single-actor is on) |
@@ -651,7 +652,7 @@ For detailed CI/CD workflow, see [CIFLOW.md](.github/CIFLOW.md).
 
 This project uses **CI-friendly versioning** with the `flatten-maven-plugin`:
 
-- Version defined in root POM: `<revision>1.0.0-SNAPSHOT</revision>`
+- Version defined in root POM: `<revision>2.0.0-SNAPSHOT</revision>`
 - Child POMs reference: `<version>${revision}</version>`
 - Flattened POMs are generated during build to resolve the placeholder
 

@@ -387,6 +387,55 @@
                         </configuration>
                     </execution>
 
+                    <!-- Variant (targetPlatform=guice): root and application, into target/test-classes/esm/variants/standalone.
+                         Inherits the plugin-level templateParameters; asserted by StandaloneTargetTest. See JNG-6055. -->
+                    <execution>
+                        <id>execute-esm-test-model-root-standalone</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-root:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/standalone</destination>
+                            <templateParameters>
+                                <targetPlatform>guice</targetPlatform>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
+                    <execution>
+                        <id>execute-esm-test-model-application-standalone</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <uris>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:${project.version}</uri>
+                                <uri>mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-application:${project.version}</uri>
+                            </uris>
+                            <type>fullstack-project</type>
+                            <esm>mvn:hu.blackbelt.judo.meta:hu.blackbelt.judo.meta.esm.model.northwind:${judo-meta-esm-version}!northwind-esm.model</esm>
+                            <destination>${basedir}/target/test-classes/esm/variants/standalone/application</destination>
+                            <parameterFiles>
+                                <parameterFile>${basedir}/target/test-classes/esm/root/judo-version.properties</parameterFile>
+                            </parameterFiles>
+                            <templateParameters>
+                                <projectPostfix>-application</projectPostfix>
+                                <judoUiE2eTemplateVersion>${judo-ui-e2e-template-version}</judoUiE2eTemplateVersion>
+                                <generateKeycloakTheme>true</generateKeycloakTheme>
+                                <generateE2eModule>true</generateE2eModule>
+                                <dockerPrometheusJmxExporterAgentVersion>0.20.0</dockerPrometheusJmxExporterAgentVersion>
+                                <targetPlatform>guice</targetPlatform>
+                            </templateParameters>
+                        </configuration>
+                    </execution>
+
                     <!-- Variant (root UI generator keys set): application templates only, into target/test-classes/esm/variants/uikeys.
                          Asserted by GenericFixesTest. See change: backport-rackinspect-generic-fixes. -->
                     <execution>
@@ -1575,17 +1624,11 @@
                                 </goals>
                                 <configuration>
                                     <target>
-                                        <property name="fv.versions" location="${basedir}/target/test-classes/esm/root/judo-version.properties"/>
-                                        <loadproperties srcFile="${basedir}/src/test/resources/feature-versions.properties" prefix="fv."/>
-                                        <fail unless="fv.judo-tatami-client-version" message="feature-versions.properties: judo-tatami-client-version missing"/>
-                                        <fail unless="fv.judo-tatami-pipeline-version" message="feature-versions.properties: judo-tatami-pipeline-version missing"/>
-                                        <fail unless="fv.judo-tatami-version" message="feature-versions.properties: judo-tatami-version missing"/>
-                                        <propertyfile file="${fv.versions}">
-                                            <entry key="judo-tatami-client-version" value="${fv.judo-tatami-client-version}"/>
-                                            <entry key="judo-tatami-pipeline-version" value="${fv.judo-tatami-pipeline-version}"/>
-                                            <entry key="judo-tatami-version" value="${fv.judo-tatami-version}"/>
-                                        </propertyfile>
-                                        <echo message="feature-versions: judo-tatami-client-version=${fv.judo-tatami-client-version}, judo-tatami-pipeline-version=${fv.judo-tatami-pipeline-version}, judo-tatami-version=${fv.judo-tatami-version} -> ${fv.versions}"/>
+                                        <!-- appended: the last value of a key wins -->
+                                        <concat destfile="${basedir}/target/test-classes/esm/root/judo-version.properties" append="true" fixlastline="true">
+                                            <header>${line.separator}</header>
+                                            <fileset file="${basedir}/src/test/resources/feature-versions.properties"/>
+                                        </concat>
                                     </target>
                                 </configuration>
                             </execution>

@@ -132,6 +132,15 @@ class GenericFixesTest {
         }
     }
 
+    /** JNG-6555: Guice 6 of the test runtime fails with the Guava 30 of judo-dao-api. */
+    @Test
+    void integrationTestSetsTheGuavaVersion() {
+        for (Path application : List.of(app(), workflowApp())) {
+            assertEquals(List.of("33.4.8-jre"), Poms.texts(Poms.parse(application.resolve("integration-test/pom.xml")),
+                    "/project/dependencyManagement/dependencies/dependency[artifactId='guava']/version"), application.toString());
+        }
+    }
+
     /** An unknown template variable renders as an empty string, and Maven then rejects the module. */
     @Test
     void noGeneratedPomHasAnEmptyVersion() throws IOException {

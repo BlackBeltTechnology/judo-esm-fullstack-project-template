@@ -58,6 +58,22 @@ Each `shouldGenerate*()` flag SHALL return its documented default when no contex
 - **WHEN** `shouldGenerateDockerModule()` is called
 - **THEN** the result is `false`
 
+#### Scenario: Application without Karaf
+- **GIVEN** `targetPlatform` is `"guice"`
+- **WHEN** a project is generated
+- **THEN** it has a `standalone` module and no Karaf modules, whatever `generateKarafModule` says
+- **AND** `docker` and `judo.sh` use the standalone application
+
+#### Scenario: Default target platform
+- **GIVEN** `targetPlatform` is not set or is `"karaf"`
+- **WHEN** a project is generated
+- **THEN** the output is the same as without this parameter
+
+#### Scenario: Invalid target platform
+- **GIVEN** `targetPlatform` has another value, or is `"guice"` while `generateGuiceModules` is `"false"`
+- **WHEN** a project is generated
+- **THEN** the generation fails, and the message names the parameter
+
 #### Scenario: Mutual exclusion between single-actor and webroot modules
 - **GIVEN** `generateSingleActorApplication` is `"true"`
 - **WHEN** `shouldGenerateWebrootModule()` is called
