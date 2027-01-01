@@ -244,6 +244,50 @@ The platform contains the JAXB of `jakarta.xml.bind`. An application with a libr
 needs `com.sun.xml.bind:jaxb-impl:2.3.9` in `standalone/pom.xml.extra-dependencies.fragment.hbs` and `jaxb-impl` in
 `standalone.accepted-conflicts`.
 
+==== Own modules with components
+
+Modules that the generator does not create, for example a module with jobs, need this in their `pom.xml` if they contain OSGi components.
+It has no effect on Karaf. Use another package for the generated class in each module.
+
+[source,xml]
+----
+<plugin>
+    <groupId>org.apache.felix</groupId>
+    <artifactId>maven-bundle-plugin</artifactId>
+    <extensions>true</extensions>
+    <configuration>
+        <instructions>
+            <Judo-Guice-Modules>${classes;NAMED;${project.groupId}.guice.jobs.JobsModule}</Judo-Guice-Modules>
+            <_exportcontents>!${project.groupId}.guice.jobs, *</_exportcontents>
+            <Import-Package>!com.google.inject.*, !hu.blackbelt.judo.runtime.core.component.*, ${osgi-default-import}, *</Import-Package>
+        </instructions>
+    </configuration>
+</plugin>
+<plugin>
+    <groupId>org.apache.maven.plugins</groupId>
+    <artifactId>maven-compiler-plugin</artifactId>
+    <configuration>
+        <compilerArgs>
+            <arg>-Ajudo.component.module=${project.groupId}.guice.jobs.JobsModule</arg>
+        </compilerArgs>
+    </configuration>
+</plugin>
+----
+
+[source,xml]
+----
+<dependency>
+    <groupId>hu.blackbelt.judo.runtime</groupId>
+    <artifactId>judo-runtime-core-component</artifactId>
+    <version>${judo-runtime-core-version}</version>
+    <scope>provided</scope>
+</dependency>
+----
+
+With `javaCompiler=ecj` copy also the execution `clean-generated-components` from `app/pom.xml`. Add the module to
+`standalone/pom.xml.extra-dependencies.fragment.hbs`. A bundle that embeds its libraries does not need them embedded here: they come as
+dependencies.
+
 {{ else }}
 === `karaf-features`
 
