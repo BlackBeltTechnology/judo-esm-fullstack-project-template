@@ -88,12 +88,6 @@ templates:
     actorTypeBased: false
     copy: true
 
-  - name: compose-full.properties
-    pathExpression: "'compose-full.properties'"
-    templateName: compose-full.properties
-    actorTypeBased: false
-    copy: true
-
   - name: jvm.config
     pathExpression: "'.mvn/jvm.config'"
     templateName: mvn/jvm.config
