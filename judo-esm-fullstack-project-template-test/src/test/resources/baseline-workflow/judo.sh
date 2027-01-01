@@ -49,7 +49,7 @@ USAGE: judo.sh COMMANDS... [OPTIONS...]
                                             Available options:
                                                runtime = karaf | compose
                                                dbtype = hsqldb | postgresql
-                                               compose_env = compose-develop | compose-postgresql-https | or any directory defined in ${MODEL_DIR}/docker
+                                               compose_env = compose-develop | or any directory defined in ${MODEL_DIR}/docker
                                                model_dir = model project directory. Default is the application's parent.
                                                karaf_port = <port>
                                                postgres_port = <port>
@@ -89,8 +89,8 @@ EXAMPLES:
     ./judo.sh build -M -F start -K          Rebuild app and restart application.
     ./judo.sh build -ma \"-rf :${app_name}-application-karaf-offline\"
                                             Continue build from module.
-    ./judo.sh start -o \"runtime=compose,compose_env=compose-postgresql-https'\"
-                                            Run application in docker compose using the compose-postgresql-https's docker-compose.yaml
+    ./judo.sh start -o \"runtime=compose,compose_env=compose-develop\"
+                                            Run application in docker compose using the compose-develop's docker-compose.yaml
 
     ./judo.sh env compose-dev build start   Build and run application with compose-dev env. (have to be described in compose-dev.properties)
 
@@ -771,20 +771,11 @@ Access in DEV mode:
      Keycloak - http://auth.traefik.me
      Proxy    - http://proxy.traefik.me
 """
-    elif [[ $compose_env == 'compose-postgresql-https' ]]; then
-      echo """
-Access in PROD mode:
-     App      - https://app-${EXTERNAL_IP_DASH}.traefik.me/apps
-     Keycloak - https://auth-${EXTERNAL_IP_DASH}.traefik.me
-     Proxy    - https://proxy-${EXTERNAL_IP_DASH}.traefik.me
-"""
     fi
 
     create_docker_network ${app_name}
-    create_docker_volume ${app_name}_certs
     create_docker_volume ${app_name}_postgresql_db
     create_docker_volume ${app_name}_postgresql_data
-    create_docker_volume ${app_name}_filestore
     load_application_image
     docker compose -f ${APP_DIR}/docker/${compose_env}/docker-compose.yml up || exit
 }
@@ -1225,10 +1216,8 @@ if [ $clean -eq 1 ]; then
     remove_docker_instance postgres-${schema_name}
     remove_docker_instance keycloak-${keycloak_name}
     remove_docker_network ${app_name}
-    remove_docker_volume ${app_name}_certs
     remove_docker_volume ${schema_name}_postgresql_db
     remove_docker_volume ${schema_name}_postgresql_data
-    remove_docker_volume ${app_name}_filestore
     if [ $karaf -eq 1 ]; then
         stop_karaf $KARAF_PORT $KARAF_DIR
         rm -rf $KARAF_DIR
