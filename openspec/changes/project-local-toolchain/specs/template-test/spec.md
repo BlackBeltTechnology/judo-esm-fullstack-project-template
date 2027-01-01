@@ -46,7 +46,7 @@ The template-test module SHALL run a POSIX smoke run against a freshly generated
 - **THEN** the template-test build fails
 
 ### Requirement: The upgrade path SHALL be reproduced in the template build
-The template-test module SHALL reproduce the upgrade from the last released template: a first in-tree generation driven by the previous pom's gitignore sync, then the new pom's sync and checksum executions, run through the generated root pom.
+The template-test module SHALL reproduce the upgrade from the last template version without the toolchain files, given as a fixed version: a first in-tree generation driven by the previous pom's gitignore sync, then the new pom's sync and checksum executions, run through the generated root pom.
 
 #### Scenario: Double generate-root
 - **WHEN** the upgrade fixture runs

@@ -57,9 +57,16 @@ class BaselineAllowListTest {
             Pattern.compile("(application/)?(frontend-react|e2e|model|web-root)/pom\\.xml"),
             Pattern.compile("(application/)?e2e/[^/]+/pom\\.xml"),
             Pattern.compile("(application/)?model/pipeline\\.yaml"),
-            // single-frontend-selection (JNG-6411): the frontendType comment block of the project-level parameter file
-            // (actor-level generator-parameter.properties files stay outside the list)
-            Pattern.compile("generator-parameter\\.properties"));
+            // JNG-6491: osgi-filestore-version / osgi-i18n-version properties and their use; JNG-6555: Guava version
+            Pattern.compile("(application/)?pom\\.xml"),
+            Pattern.compile("(application/)?integration-test/pom\\.xml"),
+            // JNG-6500: Lombok and Mockito versions
+            Pattern.compile("(application/)?(app|interceptors)/pom\\.xml"),
+            // JNG-6055: targetPlatform parameter of new projects, .standalone directory
+            Pattern.compile("generator-parameter\\.properties"),
+            Pattern.compile("application/\\.gitignore"),
+            // karaf45-jakarta-runtime: Karaf 4.5, Jakarta REST
+            Pattern.compile("(application/)?(rest|karaf-features|karaf-offline)/pom\\.xml"));
 
     static String relativeToTree(String path) {
         String tree = path.replaceFirst("^(.*/)?src/test/resources/", "");
@@ -93,13 +100,13 @@ class BaselineAllowListTest {
             assertTrue(allowed(ok), ok);
         }
         for (String notOk : List.of(
-                "src/test/resources/baseline-pipeline/root/application/rest/pom.xml",
+                "src/test/resources/baseline-pipeline/root/application/schema/pom.xml",
                 "src/test/resources/baseline-pipeline/root/application/sdk/pom.xml",
                 "src/test/resources/baseline-pipeline/root/application/web-root/src/main/resources/index.html",
                 "src/test/resources/baseline-pipeline/root/application/model/northwind.model",
                 "src/test/resources/baseline-pipeline/root/judo.properties",
-                "src/test/resources/baseline-workflow/application/karaf-features/pom.xml",
-                "src/test/resources/baseline-workflow/application/frontend-react/northwind__admin/generator-parameter.properties")) {
+                "src/test/resources/baseline-workflow/application/karaf-features/src/main/feature/feature.xml",
+                "src/test/resources/baseline-pipeline/root/application/frontend-react/northwind__admin/generator-parameter.properties")) {
             assertFalse(allowed(notOk), notOk);
         }
     }

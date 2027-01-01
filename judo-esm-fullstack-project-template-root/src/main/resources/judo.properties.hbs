@@ -23,8 +23,15 @@ keycloak_name={{ lowerCase model.name }}
 path_name={{ pathName model.name }}
 projectPostfix=-application
 dbtype=hsqldb
+{{# if isStandaloneTarget }}
+runtime=standalone
+{{ else }}
 runtime=karaf
+{{/ if }}
 postgres_port=5432
 karaf_port=8181
 keycloak_port=8080
+{{# if isStandaloneTarget }}
+{{ else }}
 karaf_enable_admin_user=1
+{{/ if }}

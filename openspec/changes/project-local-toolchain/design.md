@@ -8,7 +8,7 @@ The design lives in the master change: `judo-ng/openspec/changes/project-local-t
 - **Validation placement:** templates render concurrently. The custom-frontend validation therefore runs first in every web-root/single-actor accessor of `StoredVariableHelper`, so the message is deterministic. It does not run only in registry condition expressions (master D7).
 - **Model pom:** keeps `node-version`, `pnpm-version`, `node-install-dir` (`model-build-pipeline`). `PipelineLayoutTest.modelPomDefinesEveryPropertyThePipelineReads` must stay green.
 - **Baselines:** both `baseline-pipeline` and `baseline-workflow` are re-captured once. The diff must stay within the allow-list in the master `model-build-pipeline` delta (test-plan TP-67).
-- **Upgrade fixture:** pass 1 uses the last released template artifact, resolved like the develop baseline. Syncs run through the generated pom's own executions, not inline test-pom configuration (TP-8, TP-9).
+- **Upgrade fixture:** pass 1 uses the last template version without the toolchain files, as a fixed version (the latest release generates them itself). Syncs run through the generated pom's own executions, not inline test-pom configuration (TP-8, TP-9).
 
 ## Superseded draft decisions
 
