@@ -242,10 +242,22 @@ Templates have access to model-based variables through the JUDO ESM generator:
 
 ### Common Variables in Templates
 
-- `{{ model.name }}` - The ESM model name
-- `{{ lowerCase model.name }}` - Lowercase model name
+- `{{ model.name }}` - The ESM model name (**guaranteed PascalCase** — see below)
+- `{{ lowerCase model.name }}` - Lowercase model name (jammed, no separators; `NewTestModel` → `newtestmodel`)
 - `{{ upperCase model.name }}` - Uppercase model name
 - Template parameters from generator configuration (groupId, artifactId, version, etc.)
+
+#### `model.name` is canonical PascalCase (JNG-6395)
+
+As of JNG-6395, the user-supplied `-DmodelName=...` value is canonicalized to PascalCase **upstream** by the `create-judo-project` / `create-jsl-judo-karaf-project` Mojos in [`judo-version-updater-maven-plugin`](https://github.com/BlackBeltTechnology/judo-version-updater-maven-plugin). Every input casing (`New_test_model`, `new-test-model`, `newTestModel`, `NEW_TEST_MODEL`, ...) reaches the templates as the same canonical form (e.g. `NewTestModel`).
+
+Consequences for `.hbs` authors in this repo:
+
+- `{{ model.name }}` SHOULD be used directly in identifier slots. **No further normalization is necessary.**
+- `{{ lowerCase model.name }}` produces a deterministic, jammed lowercase form (`newtestmodel`). The previous JNG-6395 attempt added per-slot helpers (`kebabName` / `snakeName` / `pascalName`) to repair separator-bearing inputs; that approach was superseded once the upstream Mojos took ownership of canonicalization.
+- Hyphenated artifactIds (`new-test-model`) are NOT produced today. The Mojo passes an `artifactId` parameter derived via `modelName.toLowerCase()` for compatibility, but the templates derive Maven coordinates from `{{ lowerCase model.name }}` directly. A future template sweep can swap the derivation to honor the upstream `ModelNameNormalizer.toArtifactId(...)`; until then, accept `newtestmodel` as the canonical artifactId base.
+
+For the full cross-repo design, see `openspec/changes/pascalcase-model-name-standardization-noop/` in this repo and `openspec/changes/pascalcase-model-name-standardization/` in `judo-version-updater-maven-plugin`.
 
 ### Conditional Logic in Templates
 
