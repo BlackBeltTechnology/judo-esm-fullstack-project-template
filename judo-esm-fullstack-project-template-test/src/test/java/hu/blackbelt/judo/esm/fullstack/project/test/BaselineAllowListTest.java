@@ -65,6 +65,8 @@ class BaselineAllowListTest {
             // JNG-6055: targetPlatform parameter of new projects, .standalone directory
             Pattern.compile("generator-parameter\\.properties"),
             Pattern.compile("application/\\.gitignore"),
+            // JNG-6588: HTTPS compose environment removed
+            Pattern.compile("(application/)?docker/compose-postgresql-https/.*|compose-full\\.properties"),
             // karaf45-jakarta-runtime: Karaf 4.5, Jakarta REST
             Pattern.compile("(application/)?(rest|karaf-features|karaf-offline)/pom\\.xml"));
 
