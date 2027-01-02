@@ -150,6 +150,29 @@ class ToolchainVersionsTest {
         }
     }
 
+    // JNG-6592: the base images of all Docker images have the Java version of .sdkmanrc
+    @Test
+    void dockerImagesFollowSdkmanJava() {
+        assertJavaImages("root", "21-latest");
+        assertJavaImages("root-workflow", "21-latest");
+        assertJavaImages("variants/toolchain", "25-latest");
+        assertJavaImages("variants/standalone", "25-jre-latest");
+    }
+
+    private static void assertJavaImages(String tree, String dockerTag) {
+        Path root = GeneratedTrees.tree(tree);
+        String major = dockerTag.substring(0, dockerTag.indexOf('-'));
+        assertTrue(GeneratedTrees.read(root.resolve(".sdkmanrc")).contains("java=" + major + "."), tree + ": .sdkmanrc");
+        Path application = root.resolve("application");
+        List<String> images = Poms.texts(Poms.parse(application.resolve("docker/pom.xml")), "//from/image");
+        assertFalse(images.isEmpty(), tree + ": images of docker");
+        images.forEach(image -> assertEquals("azul/zulu-openjdk-debian:" + dockerTag, image, tree + ": docker"));
+        Path schema = application.resolve("schema/pom.xml");
+        assertEquals("azul/zulu-openjdk-debian:" + major + "-latest", pomProperty(schema, "java-base-image"), tree + ": schema");
+        assertEquals(List.of("${java-base-image}"),
+                Poms.texts(Poms.parse(schema), "//from/image").stream().distinct().toList(), tree + ": schema");
+    }
+
     // TP-37: the model pom keeps the pipeline properties
     @Test
     void modelPomKeepsPipelineProperties() {

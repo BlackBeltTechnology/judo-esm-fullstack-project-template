@@ -3,8 +3,8 @@
  * offending parameter(s). Template of target/it-src/validation/<case>/verify.groovy.
  */
 String log = new File(basedir, 'build.log').text
-String expect = '@EXPECT@'
+String expect = "@EXPECT@"
 assert log.contains('BUILD FAILURE') : 'the generation did not fail'
 assert log.contains('ERROR') && log.contains(expect) : "the failure does not name ${expect}:\n" + log.readLines().takeRight(60).join('\n')
-assert log.contains('customFrontend') : 'the failure does not mention the custom frontend settings'
+assert '@KEY@' == 'sdkmanJava' || log.contains('customFrontend') : 'the failure does not mention the custom frontend settings'
 return true

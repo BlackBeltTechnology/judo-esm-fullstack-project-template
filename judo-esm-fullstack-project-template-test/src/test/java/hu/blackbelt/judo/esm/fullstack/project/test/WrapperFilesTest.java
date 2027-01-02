@@ -408,7 +408,7 @@ class WrapperFilesTest {
             assertFalse(content.lines().anyMatch(l -> l.startsWith("maven")), tree + " pins no maven:\n" + content);
         }
         Path variantRc = variant("toolchain").resolve(".sdkmanrc");
-        assertEquals("21.0.8-tem", property(variantRc, "java"));
+        assertEquals("25.0.1-tem", property(variantRc, "java"));
         assertEquals("1.0.3", property(variantRc, "mvnd"));
         assertFalse(GeneratedTrees.read(variantRc).lines().anyMatch(l -> l.startsWith("maven")));
         assertEquals(1, sdkmanrcFiles(variant("toolchain")).size(), "no application sdkmanrc");

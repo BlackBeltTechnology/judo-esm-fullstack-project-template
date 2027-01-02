@@ -38,7 +38,7 @@ Understanding this distinction is essential: you are editing the templates that 
 
 | Tool | Version | Purpose |
 |------|---------|---------|
-| Java | 21 | Building template helper classes |
+| Java | 21 or 25 (CI: 25) | Building template helper classes |
 | Maven | 3.9.4+ | Build system and dependency management |
 | Git | Latest | Version control |
 | IDE | IntelliJ IDEA or Eclipse | Development (Maven support required) |
