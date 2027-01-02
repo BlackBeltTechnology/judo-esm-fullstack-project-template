@@ -162,7 +162,7 @@ To test template changes in a real project:
 
 ### Build Constraints
 
-- **Java 21 required** - Set in `maven.compiler.source` and `maven.compiler.target`
+- **Java 21 bytecode** - `<release>21</release>` in the `maven-compiler-plugin` configuration; CI builds on JDK 25
 - **Maven 3.9.4+** - Minimum version specified in properties
 - **OSGi/Felix Bundle Plugin** - All modules are OSGi bundles
 - **Flatten Maven Plugin** - Resolves CI-friendly versions
@@ -366,7 +366,7 @@ Helpers use `org.apache.commons.lang3.StringUtils` (`capitalize`/`uncapitalize`)
 
 ## Build tool versions (JNG-6500)
 
-Lombok 1.18.48, JaCoCo 0.8.16, explicit `<proc>full</proc>` on `maven-compiler-plugin` (root `pom.xml` and generated root + application poms, ecj and javac branch). Generated poms: Lombok 1.18.48, Mockito 5.25.0 (`mockito-core` + `mockito-junit-jupiter`). JDK stays 21. Change of a version in a `pom.xml.hbs` needs the same change in `src/test/resources/baseline-*`.
+Lombok 1.18.48, JaCoCo 0.8.16, explicit `<proc>full</proc>` on `maven-compiler-plugin` (root `pom.xml` and generated root + application poms, ecj and javac branch). Generated poms: Lombok 1.18.48, Mockito 5.25.0 (`mockito-core` + `mockito-junit-jupiter`). Bytecode stays Java 21; build and CI run on JDK 25 (JNG-6592). `sdkmanJava` of a generated project: 21 (default) or 25. Change of a version in a `pom.xml.hbs` needs the same change in `src/test/resources/baseline-*`.
 
 <!-- dox-doctrine -->
 ## Documentation Update Protocol (WRITE discipline)

@@ -269,7 +269,7 @@ mvn clean install
 
 | Tool | Version | Purpose |
 |------|---------|---------|
-| Java | 21 | Building the template and helper classes |
+| Java | 21 or 25 (CI: 25) | Building the template and helper classes |
 | Maven | 3.9.4+ | Build system |
 | Git | any | Version control |
 
@@ -407,7 +407,7 @@ Every generated project carries its own toolchain (`mvnw`, `pnpmw`, `.sdkmanrc`)
 |-----------|---------|----------|
 | `mavenVersion` | `3.9.10` | Apache Maven of `./mvnw` (`.mvn/wrapper/maven-wrapper.properties`; script-only wrapper, no jar) |
 | `mavenRepoUrl` | `https://repo.maven.apache.org/maven2` | Repository (mirror) the wrapper downloads Maven from; a trailing slash is dropped |
-| `sdkmanJava` | `21.0.7-zulu` | `java` pin of the generated `.sdkmanrc` |
+| `sdkmanJava` | `21.0.7-zulu` | `java` pin of the generated `.sdkmanrc`. Its major version also selects the base image of the Docker images. Java 21 and 25 are supported, for example `25.0.1-zulu`; any other major version fails the generation |
 | `sdkmanMvnd` | `1.0.2` | `mvnd` pin of `.sdkmanrc`, the default Maven of `./judo.sh` (Maven itself is never pinned there: that is `./mvnw`) |
 | `nodeVersion` | `24.13.1` | Node of `./pnpmw`, of the frontend modules and of the e2e module (installed into `.nodejs/`) |
 | `pnpmVersion` | `10.15.0` | pnpm of `./pnpmw` and the same modules |
