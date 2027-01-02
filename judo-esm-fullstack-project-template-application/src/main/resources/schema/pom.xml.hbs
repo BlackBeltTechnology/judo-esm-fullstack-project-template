@@ -21,7 +21,7 @@
         <updateModel>mvn:{{ groupId }}:{{ lowerCase model.name }}:${model-version}!model/${modelName}-rdbms_postgresql.model</updateModel>
         <DOCKER_IMAGE_TAGS>dev</DOCKER_IMAGE_TAGS>
         <jib-maven-plugin-version>3.3.2</jib-maven-plugin-version>
-        <java-base-image>azul/zulu-openjdk-debian:21-latest</java-base-image>
+        <java-base-image>azul/zulu-openjdk-debian:{{ toolchainJavaMajorVersion }}-latest</java-base-image>
 
         {{> schema/pom.xml.extra-properties-definition.fragment.hbs }}
     </properties>
