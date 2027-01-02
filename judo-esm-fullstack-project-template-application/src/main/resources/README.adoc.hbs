@@ -244,10 +244,14 @@ The platform contains the JAXB of `jakarta.xml.bind`. An application with a libr
 needs `com.sun.xml.bind:jaxb-impl:2.3.9` in `standalone/pom.xml.extra-dependencies.fragment.hbs` and `jaxb-impl` in
 `standalone.accepted-conflicts`.
 
+Jxls and PDFBox bring `commons-logging` and `jcl-over-slf4j`. Accept both: `commons-logging,jcl-over-slf4j`. The platform has the same
+interface in `spring-jcl`, which comes first and logs to SLF4J.
+
 ==== Own modules with components
 
 Modules that the generator does not create, for example a module with jobs, need this in their `pom.xml` if they contain OSGi components.
 It has no effect on Karaf. Use another package for the generated class in each module.
+Keep `${project.groupId}` in `Judo-Guice-Modules`: Maven removes the header without a message if the value is only one unknown expression.
 
 [source,xml]
 ----
