@@ -67,6 +67,8 @@ class BaselineAllowListTest {
             Pattern.compile("application/\\.gitignore"),
             // JNG-6588: HTTPS compose environment removed
             Pattern.compile("(application/)?docker/compose-postgresql-https/.*|compose-full\\.properties"),
+            // JNG-6595: no fixed identifier signer secret
+            Pattern.compile("judo-karaf\\.env|(application/)?docker/compose-develop/docker-compose\\.yml"),
             // karaf45-jakarta-runtime: Karaf 4.5, Jakarta REST
             Pattern.compile("(application/)?(rest|karaf-features|karaf-offline)/pom\\.xml"));
 
