@@ -404,6 +404,7 @@
                             <destination>${basedir}/target/test-classes/esm/variants/standalone</destination>
                             <templateParameters>
                                 <targetPlatform>guice</targetPlatform>
+                                <sdkmanJava>25.0.1-zulu</sdkmanJava>
                             </templateParameters>
                         </configuration>
                     </execution>
@@ -432,6 +433,7 @@
                                 <generateE2eModule>true</generateE2eModule>
                                 <dockerPrometheusJmxExporterAgentVersion>0.20.0</dockerPrometheusJmxExporterAgentVersion>
                                 <targetPlatform>guice</targetPlatform>
+                                <sdkmanJava>25.0.1-zulu</sdkmanJava>
                             </templateParameters>
                         </configuration>
                     </execution>
@@ -973,7 +975,7 @@
                             <templateParameters>
                                 <mavenVersion>3.9.11</mavenVersion>
                                 <mavenRepoUrl>https://nexus.example/maven2</mavenRepoUrl>
-                                <sdkmanJava>21.0.8-tem</sdkmanJava>
+                                <sdkmanJava>25.0.1-tem</sdkmanJava>
                                 <sdkmanMvnd>1.0.3</sdkmanMvnd>
                                 <nodeVersion>22.14.0</nodeVersion>
                                 <pnpmVersion>9.15.9</pnpmVersion>
@@ -1004,7 +1006,7 @@
                                 <generateKeycloakTheme>true</generateKeycloakTheme>
                                 <mavenVersion>3.9.11</mavenVersion>
                                 <mavenRepoUrl>https://nexus.example/maven2</mavenRepoUrl>
-                                <sdkmanJava>21.0.8-tem</sdkmanJava>
+                                <sdkmanJava>25.0.1-tem</sdkmanJava>
                                 <sdkmanMvnd>1.0.3</sdkmanMvnd>
                                 <nodeVersion>22.14.0</nodeVersion>
                                 <pnpmVersion>9.15.9</pnpmVersion>
@@ -1389,7 +1391,7 @@
                         </configuration>
                     </execution>
 
-                    <!-- Generation-only projects that must fail (TP-59 / TP-60 end to end): one directory per case under
+                    <!-- Generation-only projects that must fail (TP-59 / TP-60 end to end, and an unsupported sdkmanJava): one directory per case under
                          target/it-src/validation, filled from src/it/validation-template. Run by the invoker execution
                          custom-frontend-validation. -->
                     <execution>
@@ -1430,6 +1432,8 @@
                                 <validation-case case="dir-outside" dir="../ui" expect="customFrontendDir"/>
                                 <validation-case case="dir-generated" dir="frontend-react" expect="customFrontendDir"/>
                                 <validation-case case="dist-outside" dist="../out" expect="customFrontendDist"/>
+                                <validation-case case="java-unsupported" key="sdkmanJava" value="17.0.12-zulu"
+                                                 expect="Invalid sdkmanJava: '17.0.12-zulu' (supported Java versions: 21, 25)"/>
                             </target>
                         </configuration>
                     </execution>
@@ -1652,7 +1656,8 @@
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-invoker-plugin</artifactId>
-                        <version>3.6.0</version>
+                        <version>3.9.1</version>
+                        <!-- from 3.9.1 its Groovy runs the scripts on JDK 25 -->
                         <!--
                             Builds the generated Northwind project (root pom.xml, which pulls in application/).
                             Skips: docker images (skipDocker, skipSchemaDocker), the offline Karaf zip
