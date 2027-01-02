@@ -60,6 +60,9 @@ app.*.map.json
 # Standalone runtime (targetPlatform=guice)
 .standalone
 
+# Random identifier signer secret of this checkout, created by ./judo.sh
+.judo-signer.env
+
 # Maven
 .flattened-pom.xml
 
