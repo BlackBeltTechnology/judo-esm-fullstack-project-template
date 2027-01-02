@@ -301,6 +301,8 @@
                     <artifactId>{{ lowerCase model.name }}{{ projectPostfix }}-standalone</artifactId>
                     <version>${project.version}</version>
                     <type>tar.gz</type>
+                    <!-- only for the order of the modules: Jib would add it with all its libraries as /app/libs -->
+                    <scope>provided</scope>
                 </dependency>
             </dependencies>
         </profile>
