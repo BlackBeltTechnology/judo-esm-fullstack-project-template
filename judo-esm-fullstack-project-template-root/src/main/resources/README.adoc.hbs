@@ -230,10 +230,10 @@ modules and their libraries next to the libraries of `judo-platform-standalone`,
 The class path is flat. If two jars contain different classes with the same name, the build stops:
 
 - exclude one of the jars in the module that needs it, or
-- accept the conflict: copy `standalone/pom.xml.properties-definition.fragment.hbs` to `generator-overrides`, and add the artifact id
-of one of the jars to `standalone.accepted-conflicts`.
+- accept the conflict: create `application/generator-overrides/standalone/pom.xml.properties-definition.fragment.hbs` with the artifact id of one of the jars,
+for example `<standalone.accepted-conflicts>jaxb-impl</standalone.accepted-conflicts>`. Separate several with a comma.
 
-More libraries or modules of the application can be added in `standalone/pom.xml.extra-dependencies.fragment.hbs`. Files in
+More libraries or modules of the application can be added in `application/generator-overrides/standalone/pom.xml.extra-dependencies.fragment.hbs`. Files in
 `standalone/overrided` replace the files of the platform, for example `overrided/etc/logback.xml`.
 
 Configurations of components, which are `<config name="...">` in the `feature.xml` of Karaf, belong in `standalone/overrided/etc/<name>.cfg`
@@ -241,7 +241,7 @@ with the same content. Scheduled jobs get their schedule there too. Leave out th
 has its own scheduler.
 
 The platform contains the JAXB of `jakarta.xml.bind`. An application with a library that uses the old JAXB, for example docx4j 8,
-needs `com.sun.xml.bind:jaxb-impl:2.3.9` in `standalone/pom.xml.extra-dependencies.fragment.hbs` and `jaxb-impl` in
+needs `com.sun.xml.bind:jaxb-impl:2.3.9` in `application/generator-overrides/standalone/pom.xml.extra-dependencies.fragment.hbs` and `jaxb-impl` in
 `standalone.accepted-conflicts`.
 
 Jxls and PDFBox bring `commons-logging` and `jcl-over-slf4j`. Accept both: `commons-logging,jcl-over-slf4j`. The platform has the same
@@ -289,7 +289,7 @@ Keep `${project.groupId}` in `Judo-Guice-Modules`: Maven removes the header with
 ----
 
 With `javaCompiler=ecj` copy also the execution `clean-generated-components` from `app/pom.xml`. Add the module to
-`standalone/pom.xml.extra-dependencies.fragment.hbs`. A bundle that embeds its libraries does not need them embedded here: they come as
+`application/generator-overrides/standalone/pom.xml.extra-dependencies.fragment.hbs`. A bundle that embeds its libraries does not need them embedded here: they come as
 dependencies.
 
 {{ else }}
